@@ -1,0 +1,2073 @@
+<!doctype html>
+<html lang="ru" style="--course-accent:#8E5BC8;--course-tint:#EBE0EC;--course-accent-dark:#B184F0;--course-tint-dark:#2C2236;">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Code review</title>
+<script>(function(){try{var t=localStorage.getItem("mdk-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* course-studio: chapter, notes and course pages.
+   Course-catalog look: warm paper, heavy grotesk display type,
+   mono metadata, one accent per course. Anatomy figures sit in their own
+   frames and keep their own monochrome craft styling. */
+
+:root {
+  --paper: #F0EBE3; --card: #F9F7F2; --ink: #1A1916; --ink-2: #4A4740; --ink-3: #8A857B;
+  --rule: #DDD6CA; --rule-2: #E8E2D8; --code-bg: #F3EFE7;
+  --ok: #2E8B57; --bad: #C0392B; --warn: #B07A00;
+  --accent: var(--course-accent, #D04A28); --tint: var(--course-tint, #F4E1D8);
+  --quiz-card: #FFFFFF; --quiz-line: #EAEAEA; --quiz-ink: #1E1E1E;
+  --quiz-num-bg: #F0F0F0; --quiz-num-ink: #666666; --quiz-hover: #F7F7F7;
+  --quiz-ok: #22C55E; --quiz-ok-bg: #F4FBF7; --quiz-bad: #EF4444; --quiz-bad-bg: #FEF5F5;
+  --quiz-accent: #FF6B00;
+  --font-display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --radius: 18px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1E1E1E; --card: #2A2A2A; --ink: #E0E0E0; --ink-2: #A0A0A0; --ink-3: #7A7A7A;
+    --rule: #3A3A3A; --rule-2: #333333; --code-bg: #252525; --ok: #4CC38A; --bad: #F2685A; --warn: #E0A93A;
+    --accent: #FF6B00; --tint: #2A2A2A;
+    --quiz-card: #2A2A2A; --quiz-line: #3A3A3A; --quiz-ink: #E0E0E0;
+    --quiz-num-bg: #363636; --quiz-num-ink: #A0A0A0; --quiz-hover: #333333;
+    --quiz-ok: #22C55E; --quiz-ok-bg: #1F3528; --quiz-bad: #EF4444; --quiz-bad-bg: #3A2323;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1E1E1E; --card: #2A2A2A; --ink: #E0E0E0; --ink-2: #A0A0A0; --ink-3: #7A7A7A;
+  --rule: #3A3A3A; --rule-2: #333333; --code-bg: #252525; --ok: #4CC38A; --bad: #F2685A; --warn: #E0A93A;
+  --accent: #FF6B00; --tint: #2A2A2A;
+  --quiz-card: #2A2A2A; --quiz-line: #3A3A3A; --quiz-ink: #E0E0E0;
+  --quiz-num-bg: #363636; --quiz-num-ink: #A0A0A0; --quiz-hover: #333333;
+  --quiz-ok: #22C55E; --quiz-ok-bg: #1F3528; --quiz-bad: #EF4444; --quiz-bad-bg: #3A2323;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16.5px/1.7 var(--font-body); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-underline-offset: 3px; }
+
+/* ---------- scrollbars ---------- */
+/* Chrome, Safari, Edge */
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0);
+  border-radius: 999px;
+  transition: background-color .2s ease;
+}
+/* the thumb appears as soon as the pointer is anywhere on the page */
+:root:hover::-webkit-scrollbar-thumb,
+:root:hover ::-webkit-scrollbar-thumb { background-color: rgba(0, 0, 0, 0.34); }
+:root:hover::-webkit-scrollbar-thumb:hover,
+:root:hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(0, 0, 0, 0.58); }
+/* Firefox: same behaviour through scrollbar-color */
+* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+:root:hover,
+:root:hover * { scrollbar-color: rgba(0, 0, 0, 0.34) transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):hover::-webkit-scrollbar-thumb,
+  :root:not([data-theme="light"]):hover ::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.38); }
+  :root:not([data-theme="light"]):hover::-webkit-scrollbar-thumb:hover,
+  :root:not([data-theme="light"]):hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.62); }
+  :root:not([data-theme="light"]):hover,
+  :root:not([data-theme="light"]):hover * { scrollbar-color: rgba(255, 255, 255, 0.38) transparent; }
+}
+:root[data-theme="dark"]:hover::-webkit-scrollbar-thumb,
+:root[data-theme="dark"]:hover ::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.38); }
+:root[data-theme="dark"]:hover::-webkit-scrollbar-thumb:hover,
+:root[data-theme="dark"]:hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.62); }
+:root[data-theme="dark"]:hover,
+:root[data-theme="dark"]:hover * { scrollbar-color: rgba(255, 255, 255, 0.38) transparent; }
+
+/* ---------- chapter page ---------- */
+.page { max-width: 820px; margin: 0 auto; padding: 28px 16px 96px; }
+.crumbs { font: 12px var(--font-mono); color: var(--ink-3); margin-bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+.crumbs a { color: var(--ink-3); text-decoration: none; } .crumbs a:hover { color: var(--accent); }
+
+/* ---------- lesson reading aids ---------- */
+.read-progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 100; pointer-events: none; background: var(--rule-2); }
+.read-progress > span { display: block; height: 100%; width: 0; background: var(--accent); will-change: width; }
+.lesson-tools { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.lesson-tools-right { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.nav-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); text-decoration: none; }
+.nav-btn::before { content: "←"; margin-right: 6px; color: var(--accent); }
+.nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+.nav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pdf-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.pdf-btn:hover { border-color: var(--accent); color: var(--accent); }
+.pdf-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+.theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 640px) { .lesson-tools-right { width: 100%; justify-content: flex-end; } }
+
+/* ---------- left-edge navigation rail ---------- */
+.edge-rail {
+  position: fixed; left: 6px; top: 50%;
+  transform: translateY(-50%); z-index: 90;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.rail-btn {
+  position: relative; display: grid; place-items: center;
+  width: 40px; height: 40px; padding: 0; border-radius: 50%;
+  -webkit-appearance: none; appearance: none;
+  border: 1px solid var(--rule); background: color-mix(in srgb, var(--card) 84%, transparent);
+  color: var(--ink); text-decoration: none; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .12);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: transform .15s, border-color .15s, color .15s, background .15s;
+}
+.rail-btn svg { display: block; }
+.rail-btn:hover, .rail-btn:focus-visible { border-color: var(--accent); color: var(--accent); transform: scale(1.06); }
+.rail-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rail-warn { color: var(--bad); }
+.rail-warn:hover, .rail-warn:focus-visible { border-color: var(--bad); color: var(--bad); }
+.rail-grow { flex: 1 1 auto; }
+
+/* hover tooltips on the rail icons */
+[data-tip]::before {
+  content: ""; position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%);
+  border: 6px solid transparent; border-right-color: var(--ink); opacity: 0;
+  pointer-events: none; transition: opacity .15s; z-index: 121;
+}
+[data-tip]::after {
+  content: attr(data-tip); position: absolute; left: calc(100% + 16px); top: 50%;
+  transform: translateY(-50%); white-space: nowrap;
+  background: var(--ink); color: var(--paper); padding: 6px 10px; border-radius: 8px;
+  font: 600 12px/1.35 var(--font-body); letter-spacing: .01em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .18); opacity: 0; pointer-events: none;
+  transition: opacity .15s; z-index: 122;
+}
+[data-tip]:hover::before, [data-tip]:focus-visible::before,
+[data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; }
+@media (hover: none) { [data-tip]::before, [data-tip]::after { display: none; } }
+
+/* icon theme button in the rail: moon in light, sun in dark */
+.theme-ico { display: grid; place-items: center; transform-origin: center; }
+.theme-ico.is-spinning { animation: theme-spin .5s cubic-bezier(.16, 1, .3, 1); }
+@keyframes theme-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .theme-ico.is-spinning { animation: none; } }
+.theme-ico .ico-sun { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .theme-ico .ico-sun { display: block; }
+  :root:not([data-theme=light]) .theme-ico .ico-moon { display: none; }
+}
+:root[data-theme=dark] .theme-ico .ico-sun { display: block; }
+:root[data-theme=dark] .theme-ico .ico-moon { display: none; }
+@media (max-width: 920px) {
+  .page { padding-left: 56px; }
+}
+@media (max-width: 640px) {
+  .edge-rail { left: 4px; gap: 6px; }
+  .rail-btn { width: 34px; height: 34px; }
+  .page { padding-left: 48px; }
+}
+.syllabus > li.locked { opacity: .6; }
+.syllabus > li.locked h3 { color: var(--ink-3); }
+.syllabus > li.locked .mins { color: var(--bad); }
+
+
+.hero {
+  position: relative; overflow: hidden; border-radius: var(--radius); background: var(--tint);
+  border: 1px solid var(--rule); padding: 22px 24px 0; min-height: 230px; margin-bottom: 36px;
+}
+.hero .badges { display: flex; gap: 8px; flex-wrap: wrap; position: relative; z-index: 1; }
+.pill { font: 600 11px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; padding: 7px 10px; border-radius: 999px; background: var(--card); color: var(--ink); }
+.pill.dark { background: var(--ink); color: var(--paper); }
+.hero .meta { position: absolute; top: 24px; right: 24px; font: 12px var(--font-mono); color: var(--ink-2); z-index: 1; }
+.hero h1 { font: 800 clamp(30px, 5vw, 46px)/1.05 var(--font-display); letter-spacing: -.02em; margin: 26px 0 8px; max-width: 64%; position: relative; z-index: 1; }
+.hero .dek { color: var(--ink-2); max-width: 54%; margin: 0 0 28px; position: relative; z-index: 1; }
+.hero .glyph { position: absolute; right: -8px; bottom: -.2em; font: 900 clamp(110px, 17vw, 180px)/.8 var(--font-display); letter-spacing: -.06em; color: var(--accent); pointer-events: none; user-select: none; }
+.hero .glyph.code-md { font-size: clamp(80px, 12vw, 130px); }
+.hero .glyph.code-lg { font-size: clamp(48px, 7.5vw, 88px); right: 4px; bottom: 0; letter-spacing: -.04em; }
+.hero .glyph.code-xl { font-size: clamp(36px, 5.5vw, 64px); right: 6px; bottom: 2px; letter-spacing: -.03em; }
+@media (max-width: 640px) { .hero h1, .hero .dek { max-width: 100%; } .hero .glyph { opacity: .2; } .hero .meta { position: relative; top: auto; right: auto; margin-top: 10px; z-index: 1; } }
+
+/* shader hero on course and lesson pages */
+.hero[data-shader] { background: #08090D; color: #fff; border-color: rgba(255,255,255,.16); isolation: isolate; padding: 22px 24px 26px; }
+.hero[data-shader] .shader-bg { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; pointer-events: none; background: linear-gradient(135deg,#08090D,var(--accent) 58%,#08090D); }
+.hero[data-shader] .badges { position: relative; z-index: 2; }
+.hero[data-shader] .hero-panel { position: relative; z-index: 2; display: block; width: 100%; max-width: none; margin-top: 18px; padding: 18px 20px; border: 1px solid rgba(255,255,255,.2); border-radius: 18px; background: rgba(8,9,13,.46); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 20px 50px -30px rgba(0,0,0,.85); }
+.hero[data-shader] .hero-panel h1 { margin: 0 0 8px; }
+.hero[data-shader] h1 { color: #fff; max-width: 100%; text-shadow: 0 2px 18px rgba(0,0,0,.55); }
+.hero[data-shader] .dek { color: rgba(255,255,255,.8); max-width: 100%; text-shadow: 0 1px 12px rgba(0,0,0,.6); }
+.hero[data-shader] .pill { background: rgba(8,9,13,.55); color: #fff; border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(10px); }
+.hero[data-shader] .pill.dark { background: color-mix(in srgb,var(--accent) 72%,#08090D); border-color: color-mix(in srgb,var(--accent) 55%,#fff); color: #fff; }
+.hero[data-shader] .glyph { z-index: 0; color: var(--accent); opacity: .34; text-shadow: 0 2px 20px rgba(0,0,0,.7); }
+.hero.hero-course h1 { margin: 26px 0 8px; }
+.hero.hero-course .dek { margin: 0; max-width: 76%; }
+.hero.hero-course .meta { position: absolute; top: 24px; right: 24px; color: rgba(255,255,255,.86); background: none; border: 0; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.hero.hero-lesson .glyph { top: 6px; right: 16px; bottom: auto; font-size: clamp(40px, 6vw, 72px); line-height: 1; letter-spacing: -.03em; color: rgba(255,255,255,.4); opacity: 1; }
+@media (max-width: 760px) {
+  .hero.hero-course .meta { position: relative; top: auto; right: auto; display: block; margin-top: 10px; color: rgba(255,255,255,.8); }
+  .hero.hero-course .dek { max-width: 100%; }
+  .hero.hero-lesson .glyph { top: 8px; right: 12px; font-size: 40px; color: rgba(255,255,255,.34); }
+}
+
+/* apple liquid glass hero on the landing */
+.hero.hero-glass { min-height: 236px; display: grid; place-items: center; text-align: center; background: linear-gradient(135deg,rgba(255,255,255,.62),rgba(255,255,255,.2)); backdrop-filter: blur(40px) saturate(160%); -webkit-backdrop-filter: blur(40px) saturate(160%); border: 1px solid rgba(255,255,255,.7); border-radius: 28px; box-shadow: 0 26px 70px -42px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.85); }
+.hero.hero-glass::before { content: ""; position: absolute; inset: -2px; border-radius: 30px; padding: 2px; background: conic-gradient(from 210deg,#ff6b6b,#ffd93d,#4ecdc4,#6c5ce7,#ff6b6b); -webkit-mask: linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: .55; pointer-events: none; }
+.hero.hero-glass h1 { max-width: 100%; margin: 0; font-size: clamp(46px,8vw,86px); letter-spacing: -.045em; background: linear-gradient(110deg,var(--ink),var(--accent) 52%,var(--ink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .hero.hero-glass { background: linear-gradient(135deg,rgba(42,42,42,.66),rgba(42,42,42,.3)); border-color: rgba(255,255,255,.14); box-shadow: 0 26px 70px -42px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.12); }
+  :root:not([data-theme=light]) .hero.hero-glass h1 { background: linear-gradient(110deg,#E0E0E0,var(--accent) 52%,#E0E0E0); -webkit-background-clip: text; background-clip: text; }
+}
+:root[data-theme=dark] .hero.hero-glass { background: linear-gradient(135deg,rgba(42,42,42,.66),rgba(42,42,42,.3)); border-color: rgba(255,255,255,.14); box-shadow: 0 26px 70px -42px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.12); }
+:root[data-theme=dark] .hero.hero-glass h1 { background: linear-gradient(110deg,#E0E0E0,var(--accent) 52%,#E0E0E0); -webkit-background-clip: text; background-clip: text; }
+@media (max-width: 640px) { .hero.hero-glass { min-height: 170px; } }
+
+.outcomes { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 14px 18px; margin-bottom: 28px; }
+.outcomes b, .toc b { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.outcomes ul { margin: 6px 0 0; padding-left: 20px; }
+.toc { border: 1px solid var(--rule); border-radius: 14px; padding: 14px 18px; margin-bottom: 8px; }
+.toc ol { margin: 6px 0 0; padding-left: 20px; columns: 2; column-gap: 32px; font-size: 14px; }
+.toc li { break-inside: avoid; }
+@media (max-width: 640px) { .toc ol { columns: 1; } }
+
+.prose h2 { font: 800 28px/1.15 var(--font-display); letter-spacing: -.015em; margin: 56px 0 14px; scroll-margin-top: 16px; }
+.prose h2 .num { font: 600 13px var(--font-mono); color: var(--accent); margin-right: 12px; vertical-align: 4px; }
+.prose h3 { font: 700 19px/1.3 var(--font-display); margin: 32px 0 8px; }
+.prose p.lede, .prose .lede { font-size: 18.5px; color: var(--ink-2); }
+.prose a.lesson-ref { color: var(--accent); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; border-radius: 3px; padding: 0 1px; }
+.prose a.lesson-ref:hover { animation: lesson-ref-blink .8s steps(2, end) infinite; background: var(--tint); }
+.prose a.lesson-ref:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes lesson-ref-blink { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .prose a.lesson-ref:hover { animation: none; } }
+.prose p, .prose li { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.prose strong { font-weight: 650; }
+.prose hr { border: 0; border-top: 1px solid var(--rule); margin: 40px 0; }
+.prose img { max-width: 100%; border-radius: 12px; }
+.prose li { margin: 3px 0; }
+.prose :not(pre) > code { font: .87em var(--font-mono); background: var(--code-bg); border: 1px solid var(--rule-2); padding: .1em .35em; border-radius: 6px; overflow-wrap: anywhere; }
+.prose pre { font: 13.5px/1.6 var(--font-mono); background: var(--code-bg); border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px; overflow-x: auto; }
+.prose .codehilite { background: transparent; }
+.prose .codehilite[data-lang] { position: relative; }
+.prose .codehilite[data-lang]::before {
+  content: attr(data-lang); position: absolute; top: 8px; right: 10px;
+  font: 600 10px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-3); background: var(--card); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 3px 6px; pointer-events: none;
+}
+.prose .codehilite[data-lang] pre { padding-top: 34px; }
+
+/* self-check questions without answers: visible, but not copyable by selection */
+.selfcheck { border: 1px solid var(--rule); background: var(--card); border-radius: 14px; padding: 16px 20px; margin: 18px 0; }
+.selfcheck ol { margin: 0; padding-left: 22px; }
+.selfcheck li { margin: 8px 0; }
+.no-copy, .no-copy * { -webkit-user-select: none; user-select: none; }
+
+.prose table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 18px 0; display: block; overflow-x: auto; }
+.prose th { font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); text-align: left; }
+.prose th, .prose td { padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+
+/* callouts: > [!INTUITION] etc. */
+.callout { border: 1px solid var(--rule); background: var(--card); border-radius: 14px; padding: 14px 18px; margin: 22px 0; border-left: 4px solid var(--accent); }
+.callout > .label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.callout > :nth-child(2) { margin-top: 0; } .callout > :last-child { margin-bottom: 0; }
+.callout.pitfall { border-left-color: var(--bad); } .callout.pitfall > .label { color: var(--bad); }
+.callout.interview { border-left-color: var(--ink); } .callout.interview > .label { color: var(--ink); }
+.callout.intuition { border-left-color: var(--ok); } .callout.intuition > .label { color: var(--ok); }
+.callout.tradeoff { border-left-color: var(--warn); } .callout.tradeoff > .label { color: var(--warn); }
+
+/* self-checks: > [!CHECK] question */
+.check { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); margin: 10px 0; }
+.check summary { cursor: pointer; padding: 12px 16px; font-weight: 600; list-style: none; display: flex; gap: 10px; }
+.check summary::-webkit-details-marker { display: none; }
+.check summary::before { content: "Q"; font: 700 12px var(--font-mono); color: var(--accent); padding-top: 4px; }
+.check[open] summary { border-bottom: 1px solid var(--rule-2); }
+.check > div { padding: 12px 16px 14px; color: var(--ink-2); }
+.check > div > :first-child { margin-top: 0; } .check > div > :last-child { margin-bottom: 0; }
+
+/* recap: > [!RECAP] */
+.recap { background: var(--ink); color: var(--paper); border-radius: var(--radius); padding: 22px 24px; margin-top: 48px; }
+.recap > .label { font: 800 24px var(--font-display); display: block; margin-bottom: 6px; }
+.recap li, .recap p { color: var(--paper); } .recap code { background: transparent !important; border-color: var(--ink-2) !important; color: var(--paper); }
+
+/* anatomy figure slot */
+.figure { margin: 30px -8px; }
+.figure iframe { display: block; width: 100%; border: 0; background: transparent; color-scheme: normal; min-height: 200px; }
+.figure figcaption { font-size: 14px; color: var(--ink-2); padding: 8px 12px 0; }
+.figure figcaption .fig-no { font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; margin-right: 8px; }
+.figure.pending { border: 1.5px dashed var(--rule); border-radius: var(--radius); padding: 18px 20px; background: var(--card); margin: 30px 0; }
+.figure.pending .fig-no { font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+.figure.pending p { margin: 6px 0 0; color: var(--ink-2); font-size: 14.5px; }
+.video-figure { margin: 34px -8px; }
+.video-frame { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--rule); background: #000; box-shadow: 0 24px 50px rgba(20, 18, 12, .12); }
+.video-frame video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
+.video-frame iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #000; }
+.video-figure figcaption { display: flex; gap: 10px; align-items: baseline; font-size: 14px; color: var(--ink-2); padding: 10px 12px 0; }
+.video-figure figcaption .fig-no { flex: none; font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 14px; }
+.pager a { text-decoration: none; color: var(--ink); max-width: 48%; }
+.pager span { display: block; font: 11px var(--font-mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+/* while a lecture is split by gates, the visible page ends at the next-part button:
+   the lesson pager would be read as another part, so it waits until every gate is open */
+html.gated .pager { display: none; }
+/* on a lecture with a test, the pager also waits until the result card appears */
+html.quiz-pending .pager { display: none; }
+
+/* ---------- course catalog + syllabus ---------- */
+.catalog { max-width: 1240px; margin: 0 auto; padding: 32px 16px 80px; }
+/* the rail sits at the viewport edge, so keep catalog content clear of it */
+@media (max-width: 1320px) { main.catalog { padding-left: 56px; } }
+@media (max-width: 640px) { main.catalog { padding-left: 48px; } }
+.catalog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; gap: 12px; flex-wrap: wrap; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.filters button { font: 500 13px var(--font-body); padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.count { font: 12px var(--font-mono); color: var(--ink-2); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.course-card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; text-decoration: none; color: var(--ink); transition: transform .22s cubic-bezier(.16,1,.3,1), box-shadow .22s cubic-bezier(.16,1,.3,1), opacity .22s; }
+.course-card:hover { transform: translateY(-5px) scale(1.018); box-shadow: 0 26px 58px -32px rgba(0,0,0,.55); }
+.course-card .art { position: relative; height: 205px; background: var(--c-tint); overflow: hidden; }
+.course-card .art .glyph { position: absolute; right: -6px; bottom: -22px; font: 900 128px/1 var(--font-display); letter-spacing: -.06em; color: var(--c-accent); }
+.course-card .art .pill { position: absolute; top: 16px; left: 16px; }
+.course-card .art .ch { position: absolute; top: 18px; right: 16px; font: 12px var(--font-mono); color: var(--ink-2); }
+.course-card .body { padding: 18px 22px 20px; display: flex; flex-direction: column; flex: 1; }
+.course-card h3 { font: 700 22px/1.2 var(--font-display); margin: 0 0 8px; }
+.course-card p { margin: 0 0 10px; color: var(--ink-2); font-size: 15px; }
+.course-card .spec { font: 12px/1.6 var(--font-mono); color: var(--ink-2); }
+.course-card .foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: center; }
+.course-card .price { font: 700 19px var(--font-display); }
+.btn { font: 600 13px var(--font-body); padding: 9px 14px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
+.btn.primary { background: var(--c-accent, var(--accent)); color: #fff; border-color: transparent; }
+
+.syllabus { list-style: none; padding: 0; margin: 0; counter-reset: ch; }
+.syllabus > li { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; margin-bottom: 12px; padding: 0; overflow: hidden; transition: transform .2s cubic-bezier(.16,1,.3,1), box-shadow .2s cubic-bezier(.16,1,.3,1); }
+.syllabus > li:hover { transform: scale(1.012); box-shadow: 0 16px 34px -26px rgba(0,0,0,.45); z-index: 1; position: relative; }
+.syllabus > li.pinned { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.syllabus > li.pinned .n { color: var(--accent); }
+.syllabus .lesson-card { --n-w: 82px; display: grid; grid-template-columns: minmax(0, 1fr) 66px; grid-template-rows: auto auto 1fr; gap: 4px 14px; padding: 16px 20px 16px var(--n-w); color: inherit; text-decoration: none; border-radius: inherit; position: relative; }
+.syllabus .lesson-card-static { cursor: default; }
+.syllabus .lesson-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.syllabus .n { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: var(--n-w); text-align: center; font: 800 26px/1 var(--font-display); color: var(--accent); }
+.syllabus h3 { grid-column: 1; grid-row: 1; min-width: 0; margin: 0; font: 700 18px var(--font-display); overflow-wrap: anywhere; }
+.syllabus h3 a { color: var(--ink); text-decoration: none; } .syllabus h3 a:hover { color: var(--accent); }
+.syllabus .mins { grid-column: 1; grid-row: 2; font: 12px var(--font-mono); color: var(--ink-3); white-space: nowrap; }
+.syllabus p { grid-column: 1; grid-row: 3; margin: 0; color: var(--ink-2); font-size: 14.5px; }
+.syllabus .card-art { grid-column: 2; grid-row: 1 / span 3; align-self: center; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 10px; background: var(--tint); background: linear-gradient(145deg, color-mix(in srgb, var(--course-accent, var(--accent)) 13%, transparent), transparent 72%); }
+.syllabus .card-art svg { width: 100%; height: auto; max-height: 56px; display: block; }
+@media (max-width: 700px) {
+  .syllabus .lesson-card { --n-w: 58px; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px 10px; padding: 14px 14px 14px var(--n-w); }
+}
+@media (max-width: 520px) {
+  .syllabus .lesson-card { --n-w: 48px; grid-template-columns: minmax(0, 1fr) 32px; }
+  .syllabus .card-art svg { max-height: 28px; }
+}
+
+/* ---------- lecture reveal gates (::gate) ---------- */
+.gate-step { margin: 34px 0 0; }
+.gate-step[hidden] { display: none; }
+.gate-action { display: flex; justify-content: center; margin: 30px 0 0; }
+.gate-btn { display: inline-flex; align-items: center; gap: 11px; max-width: min(680px, 100%); padding: 14px 21px; border: 1px solid var(--accent); border-radius: 14px; background: var(--card); color: var(--ink); font: 600 16px/1.45 var(--font-body); text-align: left; cursor: pointer; box-shadow: 0 14px 34px -26px color-mix(in srgb, var(--accent) 70%, transparent); }
+.gate-btn[hidden] { display: none; }
+.gate-btn:hover { background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
+.gate-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.gate-q { display: grid; place-items: center; flex: none; width: 27px; height: 27px; border-radius: 50%; background: var(--accent); color: #fff; font: 800 15px/1 var(--font-mono); }
+.gate-content { margin-top: 28px; animation: gate-in .28s ease both; }
+@keyframes gate-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gate-content { animation: none; } }
+@media (max-width: 560px) { .gate-btn { width: 100%; } }
+
+/* ---------- interactive test (::quiz) ---------- */
+.quiz { margin: 24px 0; }
+.quiz[data-quiz-guard] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.quiz[data-quiz-guard] input { -webkit-user-select: text; user-select: text; }
+.quiz-q {
+  background-color: var(--quiz-card);
+  border-radius: 12px;
+  padding: 24px 32px;
+  border: 1px solid var(--quiz-line);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .02);
+  margin: 0 0 24px;
+  color: var(--quiz-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.quiz-q[hidden] { display: none; }
+.quiz-p { font-size: 18px; font-weight: 600; color: var(--quiz-ink); margin: 0 0 20px; display: flex; align-items: flex-start; gap: 12px; overflow-wrap: anywhere; }
+.quiz-no { flex: none; background-color: var(--quiz-num-bg); color: var(--quiz-num-ink); font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 10px; margin-top: 2px; font-family: var(--font-mono); }
+.quiz .opts { display: flex; flex-direction: column; gap: 8px; }
+.quiz .opt {
+  display: flex; align-items: center; padding: 12px 16px; border-radius: 8px;
+  background-color: transparent; border: 1px solid transparent; cursor: pointer;
+  transition: background-color .2s, border-color .2s; font-size: 16px; color: var(--quiz-ink);
+}
+.quiz .opt:hover { background-color: var(--quiz-hover); }
+.quiz .opt span { overflow-wrap: anywhere; min-width: 0; }
+.quiz .opt input[type="radio"], .quiz .opt input[type="checkbox"] {
+  margin-right: 12px; width: 20px; height: 20px; accent-color: var(--quiz-accent); cursor: pointer; flex: none;
+}
+.quiz .opt.correct { border-left: 4px solid var(--quiz-ok); border-radius: 4px 8px 8px 4px; padding-left: 12px; }
+.quiz-q.ok .opt.correct, .quiz-q.bad .opt.picked.correct { background-color: var(--quiz-ok-bg); }
+.quiz-q.bad .opt.correct:not(.picked) { background-color: transparent; }
+.quiz-q.bad .opt.picked:not(.correct) { background-color: var(--quiz-bad-bg); border-left: 4px solid var(--quiz-bad); border-radius: 4px 8px 8px 4px; padding-left: 12px; }
+.quiz-why { margin: 12px 0 2px; padding: 9px 13px; border-left: 3px solid var(--quiz-bad); border-radius: 0 9px 9px 0; background: var(--quiz-bad-bg); color: var(--ink-2); font-size: 13.5px; line-height: 1.5; text-align: left; }
+.quiz-why[hidden] { display: none; }
+.quiz-why::before { content: "Почему неверно: "; font-weight: 700; color: var(--quiz-bad); }
+.quiz-q.ok .quiz-why { border-left-color: var(--quiz-ok); background: var(--quiz-ok-bg); }
+.quiz-q.ok .quiz-why::before { content: "Почему верно: "; color: var(--quiz-ok); }
+.quiz-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.quiz-actions button { -webkit-appearance: none; appearance: none; font: 600 13px var(--font-body); padding: 9px 15px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); background-color: var(--paper); color: var(--ink); cursor: pointer; }
+.quiz-actions button[data-answer], .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: transparent; }
+.quiz-actions button:hover { filter: brightness(.96); }
+.quiz-actions button:disabled { opacity: .45; cursor: default; filter: none; }
+.quiz-actions button:focus-visible { outline: 2px solid var(--quiz-accent); outline-offset: 2px; }
+.quiz-note { font-size: 13px; color: var(--bad); }
+.quiz .short-answer { width: 100%; font: 16px var(--font-body); padding: 12px 16px; border: 1px solid var(--quiz-line); border-radius: 8px; background: transparent; color: var(--quiz-ink); }
+.quiz .short-answer:focus { outline: 2px solid var(--quiz-accent); outline-offset: 1px; border-color: transparent; }
+.quiz-q.ok .short-answer { border-color: var(--quiz-ok); background: var(--quiz-ok-bg); }
+.quiz-q.bad .short-answer { border-color: var(--quiz-bad); background: var(--quiz-bad-bg); }
+.quiz-who { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 16px; }
+.quiz-who-label { display: flex; align-items: center; gap: 10px; font: 600 13px var(--font-body); color: var(--ink-2); }
+.quiz-who-label input { font: 15px var(--font-body); padding: 10px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--card); color: var(--quiz-ink); min-width: 220px; max-width: 100%; }
+.quiz-who-label input:focus { outline: 2px solid var(--quiz-accent); outline-offset: 1px; border-color: transparent; }
+.quiz-attempts { font: 12px var(--font-mono); color: var(--ink-3); }
+.quiz-attempts.limit { color: var(--quiz-bad); font-weight: 600; }
+.modal-name-line { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
+.quiz-q.missing { outline: 2px solid var(--quiz-bad); outline-offset: 2px; }
+.quiz-note[hidden] { display: none; }
+.quiz-submit-note { margin: 14px 0 0; }
+.quiz-result { margin-top: 22px; padding: 20px 22px; border: 1px solid var(--quiz-line); border-radius: 12px; background: var(--quiz-card); box-shadow: 0 2px 8px rgba(0,0,0,.02); color: var(--quiz-ink); }
+.quiz-result[hidden] { display: none; }
+.quiz-result > .label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+.quiz-result h3 { margin: 0 0 14px; font: 800 24px/1.2 var(--font-display); }
+.quiz-result .modal-result { margin: 0 0 14px; }
+.quiz-result [data-modal-wrong] { margin-top: -6px; font-size: 14px; font-weight: 400; color: var(--quiz-ink); }
+.quiz-result .modal-times { margin-bottom: 0; }
+@media (max-width: 560px) {
+  .quiz-q { padding: 18px 16px; }
+  .quiz-p { font-size: 16px; gap: 10px; }
+  .quiz .opt { padding: 10px 12px; font-size: 15px; }
+  .quiz .opt.correct, .quiz-q.bad .opt.picked:not(.correct) { padding-left: 9px; }
+  .quiz-no { font-size: 11px; padding: 2px 7px; }
+  .quiz-result { padding: 16px 16px; }
+  .quiz-result h3 { font-size: 20px; }
+}
+
+/* ---------- test submission and warnings ---------- */
+.warn-btn { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--bad); color: #fff; font: 900 19px/1 var(--font-body); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.warn-btn:hover { filter: brightness(.92); }
+.warn-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+html.modal-open { overflow: hidden; }
+.modal[hidden] { display: none; }
+.modal { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(12, 11, 9, .58); }
+.modal-card { position: relative; width: min(460px, 100%); background: var(--card); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius); padding: 24px 24px 20px; box-shadow: 0 24px 80px -24px rgba(0, 0, 0, .5); }
+.modal-card h2 { font: 800 24px/1.2 var(--font-display); margin: 0 0 12px; padding-right: 30px; }
+.modal-card p { margin: 0 0 14px; color: var(--ink-2); }
+.modal-close { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); font: 700 20px/1 var(--font-body); cursor: pointer; }
+.modal-name { display: block; margin: 0 0 14px; }
+.modal-name[hidden] { display: none; }
+.modal-name span { display: block; font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+.modal-name input { width: 100%; font: 15px var(--font-body); padding: 10px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); color: var(--ink); }
+.modal-name input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.modal-student { font-weight: 600; }
+.modal-result { font: 700 18px/1.3 var(--font-display); color: var(--accent); }
+.modal-times { display: grid; gap: 8px; margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); }
+.modal-times div { display: flex; justify-content: space-between; gap: 12px; }
+.modal-times dt { font-size: 13px; color: var(--ink-2); }
+.modal-times dd { margin: 0; font: 600 13px var(--font-mono); color: var(--ink); }
+.modal-ok { width: 100%; font: 600 14px var(--font-body); padding: 11px 16px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+@media print { .modal { display: none !important; } }
+
+/* ---------- practicals: figures, screenshot slots, steps ---------- */
+.diagram { margin: 24px 0; padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); text-align: center; overflow-x: auto; }
+.diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+@media (max-width: 640px) { .diagram svg { min-width: 540px; } }
+.diagram img { max-width: 100%; height: auto; border-radius: 10px; display: block; margin: 0 auto; }
+.diagram { --paper: #F0EBE3; --card: #F9F7F2; --ink: #1A1916; --ink-2: #4A4740; --ink-3: #8A857B; --rule: #DDD6CA; --rule-2: #E8E2D8; --ok: #2E8B57; --bad: #C0392B; --warn: #B07A00; --accent: var(--course-accent, #3A5BBF); --tint: var(--course-tint, #DDE3F4); color-scheme: light; }
+.diagram figcaption { font-size: 13.5px; color: var(--ink-2); margin-top: 10px; text-align: left; }
+.shot { border: 1.5px dashed var(--accent); border-radius: 12px; padding: 16px 18px; background: color-mix(in srgb, var(--accent) 6%, var(--card)); margin: 14px 0; color: var(--ink-2); font-size: 14.5px; }
+.shot b { color: var(--accent); font-family: var(--font-mono); font-size: 12px; letter-spacing: .05em; text-transform: uppercase; display: block; margin-bottom: 4px; }
+.k-v { font: 12px var(--font-mono); color: var(--ink-2); }
+.prose h3 .lead { color: var(--accent); font: 600 12px var(--font-mono); margin-right: 8px; vertical-align: 2px; }
+
+/* ---------- downloadable materials attached to a work ---------- */
+.files { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); padding: 16px 18px 12px; margin: 20px 0; }
+.files b.label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.files a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 15px; margin: 0 8px 8px 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; }
+.files a:hover { border-color: var(--accent); color: var(--accent); }
+.files a::before { content: "\2193"; font-family: var(--font-mono); color: var(--accent); }
+.files p { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
+
+/* ---------- paper-craft buttons ---------- */
+.nav-btn, .pager a { background: #121212; color: #fff; border: 2px solid #121212; border-radius: 12px; box-shadow: 4px 4px 0 rgba(0,0,0,.18); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), background .18s; }
+.nav-btn { padding: 9px 15px; }
+.pager a { display: block; padding: 10px 14px; }
+.nav-btn:hover, .pager a:hover { color: #fff; background: #1d1d1d; border-color: #1d1d1d; transform: translate(-1px,-1px) rotate(-.35deg); box-shadow: 6px 6px 0 rgba(0,0,0,.22); }
+.nav-btn:active, .pager a:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+.nav-btn::before { color: #fff; opacity: .7; }
+.pager span { color: rgba(255,255,255,.6); }
+.pager .pager-off { display: block; max-width: 48%; padding: 10px 14px; border: 2px dashed var(--rule); border-radius: 12px; color: var(--ink-3); opacity: .58; cursor: not-allowed; font: 14px var(--font-body); text-transform: none; letter-spacing: normal; }
+.pager .pager-off > span { color: var(--ink-3); font: 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+.gate-btn { background: #121212; color: #fff; border: 2px solid #121212; box-shadow: 4px 4px 0 rgba(0,0,0,.2); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), background .18s; }
+.gate-btn:hover { background: #1d1d1d; color: #fff; border-color: #1d1d1d; transform: translate(-1px,-1px) rotate(-.3deg); box-shadow: 6px 6px 0 rgba(0,0,0,.24); }
+.gate-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+.gate-q { background: #fff; color: #121212; }
+.pdf-btn, .theme-btn, .quiz-actions button, .modal-ok, .modal-close, .filters button, .files a { background: #fdf6ee; color: #2d2d2d; border: 2px solid #e0d8cc; border-radius: 12px; box-shadow: 3px 3px 0 rgba(0,0,0,.1); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), border-color .18s, background .18s; }
+.pdf-btn:hover, .theme-btn:hover, .quiz-actions button:hover, .modal-ok:hover, .modal-close:hover, .filters button:hover, .files a:hover { color: #2d2d2d; border-color: #d3c7b6; background: #fffaf2; transform: translate(-1px,-1px) rotate(-.3deg); box-shadow: 5px 5px 0 rgba(0,0,0,.14); }
+.pdf-btn:active, .theme-btn:active, .quiz-actions button:active, .modal-ok:active, .modal-close:active, .filters button:active, .files a:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.08); }
+.quiz-actions button[data-answer], .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: 4px 4px 0 rgba(0,0,0,.18); }
+.quiz-actions button[data-answer]:hover, .quiz-actions button.quiz-answer:hover { background: #1D1D1D; background-color: #1D1D1D; color: #fff; border-color: #1D1D1D; }
+.filters button[aria-pressed="true"] { background: #121212; color: #fff; border-color: #121212; }
+.warn-btn { box-shadow: 3px 3px 0 rgba(0,0,0,.18); transition: transform .18s, box-shadow .18s; }
+.warn-btn:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 rgba(0,0,0,.22); filter: none; }
+
+/* dark theme: neutral panels instead of bright cream */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .pdf-btn, :root:not([data-theme=light]) .theme-btn,
+  :root:not([data-theme=light]) .quiz-actions button, :root:not([data-theme=light]) .modal-ok,
+  :root:not([data-theme=light]) .modal-close, :root:not([data-theme=light]) .filters button,
+  :root:not([data-theme=light]) .files a { background: #2A2A2A; color: #E0E0E0; border-color: #3A3A3A; box-shadow: 3px 3px 0 rgba(0,0,0,.3); }
+  :root:not([data-theme=light]) .pdf-btn:hover, :root:not([data-theme=light]) .theme-btn:hover,
+  :root:not([data-theme=light]) .quiz-actions button:hover, :root:not([data-theme=light]) .modal-ok:hover,
+  :root:not([data-theme=light]) .modal-close:hover, :root:not([data-theme=light]) .filters button:hover,
+  :root:not([data-theme=light]) .files a:hover { background: #333333; color: #FFFFFF; border-color: #4A4A4A; }
+  :root:not([data-theme=light]) .quiz-actions button[data-answer], :root:not([data-theme=light]) .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: none; }
+  :root:not([data-theme=light]) .quiz-actions button[data-answer]:hover, :root:not([data-theme=light]) .quiz-actions button.quiz-answer:hover { background: #262626; background-color: #262626; color: #fff; border-color: #262626; }
+  :root:not([data-theme=light]) .gate-q { background: #1E1E1E; color: #FF6B00; }
+}
+:root[data-theme=dark] .pdf-btn, :root[data-theme=dark] .theme-btn,
+:root[data-theme=dark] .quiz-actions button, :root[data-theme=dark] .modal-ok,
+:root[data-theme=dark] .modal-close, :root[data-theme=dark] .filters button,
+:root[data-theme=dark] .files a { background: #2A2A2A; color: #E0E0E0; border-color: #3A3A3A; box-shadow: 3px 3px 0 rgba(0,0,0,.3); }
+:root[data-theme=dark] .pdf-btn:hover, :root[data-theme=dark] .theme-btn:hover,
+:root[data-theme=dark] .quiz-actions button:hover, :root[data-theme=dark] .modal-ok:hover,
+:root[data-theme=dark] .modal-close:hover, :root[data-theme=dark] .filters button:hover,
+:root[data-theme=dark] .files a:hover { background: #333333; color: #FFFFFF; border-color: #4A4A4A; }
+:root[data-theme=dark] .quiz-actions button[data-answer], :root[data-theme=dark] .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: none; }
+:root[data-theme=dark] .quiz-actions button[data-answer]:hover, :root[data-theme=dark] .quiz-actions button.quiz-answer:hover { background: #262626; background-color: #262626; color: #fff; border-color: #262626; }
+:root[data-theme=dark] .gate-q { background: #1E1E1E; color: #FF6B00; }
+
+/* the whole-variant archive is the main action in a download block */
+.files a.zip { background: #121212; color: #fff; border-color: #121212; font-weight: 700; box-shadow: 4px 4px 0 rgba(0,0,0,.18); }
+.files a.zip::before { color: #fff; }
+.files a.zip:hover { background: #1D1D1D; color: #fff; border-color: #1D1D1D; box-shadow: 5px 5px 0 rgba(0,0,0,.22); }
+.files a.zip:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+
+/* ---------- practical work checklist ---------- */
+.work-checklist { width: 100%; border-collapse: collapse; margin: 14px 0 4px; }
+.work-checklist th, .work-checklist td { border: 1px solid var(--rule); padding: 9px 10px; vertical-align: top; }
+.work-checklist th { background: var(--paper); font: 600 12px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.work-checklist td:nth-child(2), .work-checklist td:nth-child(3) { width: 104px; text-align: center; }
+.work-checklist input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+@media (max-width: 560px) {
+  .work-checklist th, .work-checklist td { padding: 7px 6px; }
+  .work-checklist th { font-size: 10px; letter-spacing: 0; }
+  .work-checklist td:nth-child(2), .work-checklist td:nth-child(3) { width: 62px; }
+  .work-checklist input[type="checkbox"] { width: 16px; height: 16px; }
+}
+
+/* ---------- scroll reveal in lessons ---------- */
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s cubic-bezier(.16,1,.3,1), transform .7s cubic-bezier(.16,1,.3,1); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1 !important; transform: none !important; transition: none !important; } }
+.quiz-q { animation: quiz-in .32s cubic-bezier(.16,1,.3,1) both; }
+@keyframes quiz-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .quiz-q { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .quiz-q { animation: none; } }
+
+/* ---------- variant cards on the practice page ---------- */
+.variant { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); margin: 0 0 12px; overflow: hidden; }
+.variant > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; padding: 14px 18px; font: 700 17px/1.35 var(--font-display); }
+.variant > summary::-webkit-details-marker { display: none; }
+.variant > summary::after { content: '+'; margin-left: auto; font: 600 20px/1 var(--font-mono); color: var(--accent); }
+.variant[open] > summary::after { content: '−'; }
+.variant > summary .variant-no { font: 700 13px/1 var(--font-mono); color: var(--accent); background: var(--paper); border: 1px solid var(--rule-2); border-radius: 6px; padding: 4px 7px; }
+.variant-body { padding: 0 18px 18px; }
+.variant-body h4 { margin: 18px 0 8px; font: 700 15px/1.3 var(--font-display); }
+.variant-body table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.variant-body th, .variant-body td { border: 1px solid var(--rule-2); padding: 6px 8px; text-align: left; vertical-align: top; }
+.variant-body th { background: var(--paper); font-weight: 600; }
+.variant-body .files { margin-top: 14px; }
+.variant-body .task-list { margin: 8px 0 0; padding-left: 20px; }
+.variant-body .task-list li { margin: 0 0 8px; }
+@media (max-width: 620px) { .variant-body { overflow-x: auto; } .variant-body table { min-width: 520px; } }
+
+/* ---------- schema slider: all CREATE TABLE examples ---------- */
+.schema-slider { margin: 18px 0 24px; border: 1px solid #d8d5cc; border-radius: 14px; background: #fff; color: #1a1916; overflow: hidden; }
+.schema-slider-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; background: #f5f2ea; border-bottom: 1px solid #d8d5cc; }
+.schema-slider-bar strong { font: 700 14px/1.2 var(--font-display); color: #1a1916; }
+.schema-slider-actions { display: flex; align-items: center; gap: 8px; }
+.schema-slider-counter { min-width: 62px; text-align: center; font: 600 13px/1 var(--font-mono); color: #59544a; }
+.schema-btn { width: 34px; height: 34px; border: 1px solid #c9c4b8; border-radius: 8px; background: #fff; color: #1a1916; font: 700 18px/1 var(--font-mono); cursor: pointer; }
+.schema-btn:hover { background: #ece7dc; }
+.schema-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.schema-slide { flex: 0 0 100%; min-width: 100%; box-sizing: border-box; padding: 16px 18px 18px; scroll-snap-align: start; }
+.schema-slide h4 { margin: 0 0 10px; font: 700 16px/1.3 var(--font-display); color: #1a1916; }
+.schema-slide h4 code, .schema-slide p code { color: #1a1916; background: #f1ede4; padding: 1px 4px; border-radius: 4px; }
+.schema-slide p { margin: 0 0 10px; font-size: 14px; line-height: 1.55; color: #3a372f; }
+.schema-slide pre { margin: 0; padding: 14px 16px; overflow-x: auto; border: 1px solid #ddd8cc; border-radius: 10px; background: #fbfaf6; color: #1a1916; font: 12.5px/1.5 var(--font-mono); }
+.schema-slide code { color: inherit; background: none; padding: 0; }
+.schema-lines { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 13px; line-height: 1.45; color: #1a1916; }
+.schema-lines th, .schema-lines td { border: 1px solid #ddd8cc; padding: 6px 8px; vertical-align: top; text-align: left; }
+.schema-lines th { background: #f5f2ea; font-weight: 600; }
+.schema-lines td code { white-space: nowrap; color: #1a1916; background: #f1ede4; padding: 1px 4px; border-radius: 4px; }
+@media (max-width: 620px) { .schema-lines { font-size: 12px; } .schema-lines td code { white-space: normal; } }
+.schema-slider:focus-within { outline: 2px solid #b9a97f; outline-offset: 2px; }
+@media (max-width: 620px) { .schema-slide { padding: 12px; } .schema-slider-bar { padding: 8px 10px; } }
+
+/* ---------- print / PDF export ---------- */
+@page { margin: 16mm; }
+@media print {
+  body { background: #fff; color: #000; font-size: 11.5pt; }
+  .read-progress, .lesson-tools, .edge-rail, .crumbs, .toc, .pager, .hero .glyph, .hero .meta { display: none !important; }
+  .page { max-width: none; padding: 0; }
+  .hero { padding: 0; border: 0; background: none; }
+  .hero h1, .hero .dek { max-width: 100%; }
+  .prose p, .prose li { text-align: left; hyphens: none; }
+  a { color: #000; text-decoration: none; }
+  .callout, .check, .recap, .quiz-q, .quiz-result, .figure, .outcomes { border-color: #999; }
+  .gate-step[hidden], .gate-content[hidden], .quiz-q[hidden] { display: block !important; }
+  .gate-action, .quiz-actions, .quiz-who { display: none !important; }
+  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .recap { background: #fff; color: #000; }
+  .recap li, .recap p { color: #000; }
+  .figure { break-inside: avoid; }
+  .figure iframe { min-height: 0; }
+  .diagram { break-inside: avoid; overflow: visible; }
+  .diagram svg { min-width: 0 !important; max-width: 100% !important; }
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.codehilite .hll { background-color: #ffffcc }
+.codehilite { background: #f8f8f8; }
+.codehilite .c { color: #3D7B7B; font-style: italic } /* Comment */
+.codehilite .err { border: 1px solid #F00 } /* Error */
+.codehilite .k { color: #008000; font-weight: bold } /* Keyword */
+.codehilite .o { color: #666 } /* Operator */
+.codehilite .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.codehilite .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.codehilite .cp { color: #9C6500 } /* Comment.Preproc */
+.codehilite .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.codehilite .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.codehilite .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.codehilite .gd { color: #A00000 } /* Generic.Deleted */
+.codehilite .ge { font-style: italic } /* Generic.Emph */
+.codehilite .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.codehilite .gr { color: #E40000 } /* Generic.Error */
+.codehilite .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.codehilite .gi { color: #008400 } /* Generic.Inserted */
+.codehilite .go { color: #717171 } /* Generic.Output */
+.codehilite .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.codehilite .gs { font-weight: bold } /* Generic.Strong */
+.codehilite .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.codehilite .gt { color: #04D } /* Generic.Traceback */
+.codehilite .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.codehilite .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.codehilite .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.codehilite .kp { color: #008000 } /* Keyword.Pseudo */
+.codehilite .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.codehilite .kt { color: #B00040 } /* Keyword.Type */
+.codehilite .m { color: #666 } /* Literal.Number */
+.codehilite .s { color: #BA2121 } /* Literal.String */
+.codehilite .na { color: #687822 } /* Name.Attribute */
+.codehilite .nb { color: #008000 } /* Name.Builtin */
+.codehilite .nc { color: #00F; font-weight: bold } /* Name.Class */
+.codehilite .no { color: #800 } /* Name.Constant */
+.codehilite .nd { color: #A2F } /* Name.Decorator */
+.codehilite .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.codehilite .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.codehilite .nf { color: #00F } /* Name.Function */
+.codehilite .nl { color: #767600 } /* Name.Label */
+.codehilite .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.codehilite .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.codehilite .nv { color: #19177C } /* Name.Variable */
+.codehilite .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.codehilite .w { color: #BBB } /* Text.Whitespace */
+.codehilite .mb { color: #666 } /* Literal.Number.Bin */
+.codehilite .mf { color: #666 } /* Literal.Number.Float */
+.codehilite .mh { color: #666 } /* Literal.Number.Hex */
+.codehilite .mi { color: #666 } /* Literal.Number.Integer */
+.codehilite .mo { color: #666 } /* Literal.Number.Oct */
+.codehilite .sa { color: #BA2121 } /* Literal.String.Affix */
+.codehilite .sb { color: #BA2121 } /* Literal.String.Backtick */
+.codehilite .sc { color: #BA2121 } /* Literal.String.Char */
+.codehilite .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.codehilite .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.codehilite .s2 { color: #BA2121 } /* Literal.String.Double */
+.codehilite .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.codehilite .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.codehilite .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.codehilite .sx { color: #008000 } /* Literal.String.Other */
+.codehilite .sr { color: #A45A77 } /* Literal.String.Regex */
+.codehilite .s1 { color: #BA2121 } /* Literal.String.Single */
+.codehilite .ss { color: #19177C } /* Literal.String.Symbol */
+.codehilite .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.codehilite .fm { color: #00F } /* Name.Function.Magic */
+.codehilite .vc { color: #19177C } /* Name.Variable.Class */
+.codehilite .vg { color: #19177C } /* Name.Variable.Global */
+.codehilite .vi { color: #19177C } /* Name.Variable.Instance */
+.codehilite .vm { color: #19177C } /* Name.Variable.Magic */
+.codehilite .il { color: #666 } /* Literal.Number.Integer.Long */
+pre { line-height: 125%; }
+td.linenos .normal { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+:root[data-theme=dark] .codehilite .hll { background-color: #6e7681 }
+:root[data-theme=dark] .codehilite { background: #0d1117; color: #E6EDF3 }
+:root[data-theme=dark] .codehilite .c { color: #8B949E; font-style: italic } /* Comment */
+:root[data-theme=dark] .codehilite .err { color: #F85149 } /* Error */
+:root[data-theme=dark] .codehilite .esc { color: #E6EDF3 } /* Escape */
+:root[data-theme=dark] .codehilite .g { color: #E6EDF3 } /* Generic */
+:root[data-theme=dark] .codehilite .k { color: #FF7B72 } /* Keyword */
+:root[data-theme=dark] .codehilite .l { color: #A5D6FF } /* Literal */
+:root[data-theme=dark] .codehilite .n { color: #E6EDF3 } /* Name */
+:root[data-theme=dark] .codehilite .o { color: #FF7B72; font-weight: bold } /* Operator */
+:root[data-theme=dark] .codehilite .x { color: #E6EDF3 } /* Other */
+:root[data-theme=dark] .codehilite .p { color: #E6EDF3 } /* Punctuation */
+:root[data-theme=dark] .codehilite .ch { color: #8B949E; font-style: italic } /* Comment.Hashbang */
+:root[data-theme=dark] .codehilite .cm { color: #8B949E; font-style: italic } /* Comment.Multiline */
+:root[data-theme=dark] .codehilite .cp { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Preproc */
+:root[data-theme=dark] .codehilite .cpf { color: #8B949E; font-style: italic } /* Comment.PreprocFile */
+:root[data-theme=dark] .codehilite .c1 { color: #8B949E; font-style: italic } /* Comment.Single */
+:root[data-theme=dark] .codehilite .cs { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Special */
+:root[data-theme=dark] .codehilite .gd { color: #FFA198; background-color: #490202 } /* Generic.Deleted */
+:root[data-theme=dark] .codehilite .ge { color: #E6EDF3; font-style: italic } /* Generic.Emph */
+:root[data-theme=dark] .codehilite .ges { color: #E6EDF3; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme=dark] .codehilite .gr { color: #FFA198 } /* Generic.Error */
+:root[data-theme=dark] .codehilite .gh { color: #79C0FF; font-weight: bold } /* Generic.Heading */
+:root[data-theme=dark] .codehilite .gi { color: #56D364; background-color: #0F5323 } /* Generic.Inserted */
+:root[data-theme=dark] .codehilite .go { color: #8B949E } /* Generic.Output */
+:root[data-theme=dark] .codehilite .gp { color: #8B949E } /* Generic.Prompt */
+:root[data-theme=dark] .codehilite .gs { color: #E6EDF3; font-weight: bold } /* Generic.Strong */
+:root[data-theme=dark] .codehilite .gu { color: #79C0FF } /* Generic.Subheading */
+:root[data-theme=dark] .codehilite .gt { color: #FF7B72 } /* Generic.Traceback */
+:root[data-theme=dark] .codehilite .g-Underline { color: #E6EDF3; text-decoration: underline } /* Generic.Underline */
+:root[data-theme=dark] .codehilite .kc { color: #79C0FF } /* Keyword.Constant */
+:root[data-theme=dark] .codehilite .kd { color: #FF7B72 } /* Keyword.Declaration */
+:root[data-theme=dark] .codehilite .kn { color: #FF7B72 } /* Keyword.Namespace */
+:root[data-theme=dark] .codehilite .kp { color: #79C0FF } /* Keyword.Pseudo */
+:root[data-theme=dark] .codehilite .kr { color: #FF7B72 } /* Keyword.Reserved */
+:root[data-theme=dark] .codehilite .kt { color: #FF7B72 } /* Keyword.Type */
+:root[data-theme=dark] .codehilite .ld { color: #79C0FF } /* Literal.Date */
+:root[data-theme=dark] .codehilite .m { color: #A5D6FF } /* Literal.Number */
+:root[data-theme=dark] .codehilite .s { color: #A5D6FF } /* Literal.String */
+:root[data-theme=dark] .codehilite .na { color: #E6EDF3 } /* Name.Attribute */
+:root[data-theme=dark] .codehilite .nb { color: #E6EDF3 } /* Name.Builtin */
+:root[data-theme=dark] .codehilite .nc { color: #F0883E; font-weight: bold } /* Name.Class */
+:root[data-theme=dark] .codehilite .no { color: #79C0FF; font-weight: bold } /* Name.Constant */
+:root[data-theme=dark] .codehilite .nd { color: #D2A8FF; font-weight: bold } /* Name.Decorator */
+:root[data-theme=dark] .codehilite .ni { color: #FFA657 } /* Name.Entity */
+:root[data-theme=dark] .codehilite .ne { color: #F0883E; font-weight: bold } /* Name.Exception */
+:root[data-theme=dark] .codehilite .nf { color: #D2A8FF; font-weight: bold } /* Name.Function */
+:root[data-theme=dark] .codehilite .nl { color: #79C0FF; font-weight: bold } /* Name.Label */
+:root[data-theme=dark] .codehilite .nn { color: #FF7B72 } /* Name.Namespace */
+:root[data-theme=dark] .codehilite .nx { color: #E6EDF3 } /* Name.Other */
+:root[data-theme=dark] .codehilite .py { color: #79C0FF } /* Name.Property */
+:root[data-theme=dark] .codehilite .nt { color: #7EE787 } /* Name.Tag */
+:root[data-theme=dark] .codehilite .nv { color: #79C0FF } /* Name.Variable */
+:root[data-theme=dark] .codehilite .ow { color: #FF7B72; font-weight: bold } /* Operator.Word */
+:root[data-theme=dark] .codehilite .pm { color: #E6EDF3 } /* Punctuation.Marker */
+:root[data-theme=dark] .codehilite .w { color: #6E7681 } /* Text.Whitespace */
+:root[data-theme=dark] .codehilite .mb { color: #A5D6FF } /* Literal.Number.Bin */
+:root[data-theme=dark] .codehilite .mf { color: #A5D6FF } /* Literal.Number.Float */
+:root[data-theme=dark] .codehilite .mh { color: #A5D6FF } /* Literal.Number.Hex */
+:root[data-theme=dark] .codehilite .mi { color: #A5D6FF } /* Literal.Number.Integer */
+:root[data-theme=dark] .codehilite .mo { color: #A5D6FF } /* Literal.Number.Oct */
+:root[data-theme=dark] .codehilite .sa { color: #79C0FF } /* Literal.String.Affix */
+:root[data-theme=dark] .codehilite .sb { color: #A5D6FF } /* Literal.String.Backtick */
+:root[data-theme=dark] .codehilite .sc { color: #A5D6FF } /* Literal.String.Char */
+:root[data-theme=dark] .codehilite .dl { color: #79C0FF } /* Literal.String.Delimiter */
+:root[data-theme=dark] .codehilite .sd { color: #A5D6FF } /* Literal.String.Doc */
+:root[data-theme=dark] .codehilite .s2 { color: #A5D6FF } /* Literal.String.Double */
+:root[data-theme=dark] .codehilite .se { color: #79C0FF } /* Literal.String.Escape */
+:root[data-theme=dark] .codehilite .sh { color: #79C0FF } /* Literal.String.Heredoc */
+:root[data-theme=dark] .codehilite .si { color: #A5D6FF } /* Literal.String.Interpol */
+:root[data-theme=dark] .codehilite .sx { color: #A5D6FF } /* Literal.String.Other */
+:root[data-theme=dark] .codehilite .sr { color: #79C0FF } /* Literal.String.Regex */
+:root[data-theme=dark] .codehilite .s1 { color: #A5D6FF } /* Literal.String.Single */
+:root[data-theme=dark] .codehilite .ss { color: #A5D6FF } /* Literal.String.Symbol */
+:root[data-theme=dark] .codehilite .bp { color: #E6EDF3 } /* Name.Builtin.Pseudo */
+:root[data-theme=dark] .codehilite .fm { color: #D2A8FF; font-weight: bold } /* Name.Function.Magic */
+:root[data-theme=dark] .codehilite .vc { color: #79C0FF } /* Name.Variable.Class */
+:root[data-theme=dark] .codehilite .vg { color: #79C0FF } /* Name.Variable.Global */
+:root[data-theme=dark] .codehilite .vi { color: #79C0FF } /* Name.Variable.Instance */
+:root[data-theme=dark] .codehilite .vm { color: #79C0FF } /* Name.Variable.Magic */
+:root[data-theme=dark] .codehilite .il { color: #A5D6FF } /* Literal.Number.Integer.Long */
+@media (prefers-color-scheme: dark){
+pre { line-height: 125%; }
+td.linenos .normal { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+:root:not([data-theme=light]) .codehilite .hll { background-color: #6e7681 }
+:root:not([data-theme=light]) .codehilite { background: #0d1117; color: #E6EDF3 }
+:root:not([data-theme=light]) .codehilite .c { color: #8B949E; font-style: italic } /* Comment */
+:root:not([data-theme=light]) .codehilite .err { color: #F85149 } /* Error */
+:root:not([data-theme=light]) .codehilite .esc { color: #E6EDF3 } /* Escape */
+:root:not([data-theme=light]) .codehilite .g { color: #E6EDF3 } /* Generic */
+:root:not([data-theme=light]) .codehilite .k { color: #FF7B72 } /* Keyword */
+:root:not([data-theme=light]) .codehilite .l { color: #A5D6FF } /* Literal */
+:root:not([data-theme=light]) .codehilite .n { color: #E6EDF3 } /* Name */
+:root:not([data-theme=light]) .codehilite .o { color: #FF7B72; font-weight: bold } /* Operator */
+:root:not([data-theme=light]) .codehilite .x { color: #E6EDF3 } /* Other */
+:root:not([data-theme=light]) .codehilite .p { color: #E6EDF3 } /* Punctuation */
+:root:not([data-theme=light]) .codehilite .ch { color: #8B949E; font-style: italic } /* Comment.Hashbang */
+:root:not([data-theme=light]) .codehilite .cm { color: #8B949E; font-style: italic } /* Comment.Multiline */
+:root:not([data-theme=light]) .codehilite .cp { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Preproc */
+:root:not([data-theme=light]) .codehilite .cpf { color: #8B949E; font-style: italic } /* Comment.PreprocFile */
+:root:not([data-theme=light]) .codehilite .c1 { color: #8B949E; font-style: italic } /* Comment.Single */
+:root:not([data-theme=light]) .codehilite .cs { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Special */
+:root:not([data-theme=light]) .codehilite .gd { color: #FFA198; background-color: #490202 } /* Generic.Deleted */
+:root:not([data-theme=light]) .codehilite .ge { color: #E6EDF3; font-style: italic } /* Generic.Emph */
+:root:not([data-theme=light]) .codehilite .ges { color: #E6EDF3; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme=light]) .codehilite .gr { color: #FFA198 } /* Generic.Error */
+:root:not([data-theme=light]) .codehilite .gh { color: #79C0FF; font-weight: bold } /* Generic.Heading */
+:root:not([data-theme=light]) .codehilite .gi { color: #56D364; background-color: #0F5323 } /* Generic.Inserted */
+:root:not([data-theme=light]) .codehilite .go { color: #8B949E } /* Generic.Output */
+:root:not([data-theme=light]) .codehilite .gp { color: #8B949E } /* Generic.Prompt */
+:root:not([data-theme=light]) .codehilite .gs { color: #E6EDF3; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme=light]) .codehilite .gu { color: #79C0FF } /* Generic.Subheading */
+:root:not([data-theme=light]) .codehilite .gt { color: #FF7B72 } /* Generic.Traceback */
+:root:not([data-theme=light]) .codehilite .g-Underline { color: #E6EDF3; text-decoration: underline } /* Generic.Underline */
+:root:not([data-theme=light]) .codehilite .kc { color: #79C0FF } /* Keyword.Constant */
+:root:not([data-theme=light]) .codehilite .kd { color: #FF7B72 } /* Keyword.Declaration */
+:root:not([data-theme=light]) .codehilite .kn { color: #FF7B72 } /* Keyword.Namespace */
+:root:not([data-theme=light]) .codehilite .kp { color: #79C0FF } /* Keyword.Pseudo */
+:root:not([data-theme=light]) .codehilite .kr { color: #FF7B72 } /* Keyword.Reserved */
+:root:not([data-theme=light]) .codehilite .kt { color: #FF7B72 } /* Keyword.Type */
+:root:not([data-theme=light]) .codehilite .ld { color: #79C0FF } /* Literal.Date */
+:root:not([data-theme=light]) .codehilite .m { color: #A5D6FF } /* Literal.Number */
+:root:not([data-theme=light]) .codehilite .s { color: #A5D6FF } /* Literal.String */
+:root:not([data-theme=light]) .codehilite .na { color: #E6EDF3 } /* Name.Attribute */
+:root:not([data-theme=light]) .codehilite .nb { color: #E6EDF3 } /* Name.Builtin */
+:root:not([data-theme=light]) .codehilite .nc { color: #F0883E; font-weight: bold } /* Name.Class */
+:root:not([data-theme=light]) .codehilite .no { color: #79C0FF; font-weight: bold } /* Name.Constant */
+:root:not([data-theme=light]) .codehilite .nd { color: #D2A8FF; font-weight: bold } /* Name.Decorator */
+:root:not([data-theme=light]) .codehilite .ni { color: #FFA657 } /* Name.Entity */
+:root:not([data-theme=light]) .codehilite .ne { color: #F0883E; font-weight: bold } /* Name.Exception */
+:root:not([data-theme=light]) .codehilite .nf { color: #D2A8FF; font-weight: bold } /* Name.Function */
+:root:not([data-theme=light]) .codehilite .nl { color: #79C0FF; font-weight: bold } /* Name.Label */
+:root:not([data-theme=light]) .codehilite .nn { color: #FF7B72 } /* Name.Namespace */
+:root:not([data-theme=light]) .codehilite .nx { color: #E6EDF3 } /* Name.Other */
+:root:not([data-theme=light]) .codehilite .py { color: #79C0FF } /* Name.Property */
+:root:not([data-theme=light]) .codehilite .nt { color: #7EE787 } /* Name.Tag */
+:root:not([data-theme=light]) .codehilite .nv { color: #79C0FF } /* Name.Variable */
+:root:not([data-theme=light]) .codehilite .ow { color: #FF7B72; font-weight: bold } /* Operator.Word */
+:root:not([data-theme=light]) .codehilite .pm { color: #E6EDF3 } /* Punctuation.Marker */
+:root:not([data-theme=light]) .codehilite .w { color: #6E7681 } /* Text.Whitespace */
+:root:not([data-theme=light]) .codehilite .mb { color: #A5D6FF } /* Literal.Number.Bin */
+:root:not([data-theme=light]) .codehilite .mf { color: #A5D6FF } /* Literal.Number.Float */
+:root:not([data-theme=light]) .codehilite .mh { color: #A5D6FF } /* Literal.Number.Hex */
+:root:not([data-theme=light]) .codehilite .mi { color: #A5D6FF } /* Literal.Number.Integer */
+:root:not([data-theme=light]) .codehilite .mo { color: #A5D6FF } /* Literal.Number.Oct */
+:root:not([data-theme=light]) .codehilite .sa { color: #79C0FF } /* Literal.String.Affix */
+:root:not([data-theme=light]) .codehilite .sb { color: #A5D6FF } /* Literal.String.Backtick */
+:root:not([data-theme=light]) .codehilite .sc { color: #A5D6FF } /* Literal.String.Char */
+:root:not([data-theme=light]) .codehilite .dl { color: #79C0FF } /* Literal.String.Delimiter */
+:root:not([data-theme=light]) .codehilite .sd { color: #A5D6FF } /* Literal.String.Doc */
+:root:not([data-theme=light]) .codehilite .s2 { color: #A5D6FF } /* Literal.String.Double */
+:root:not([data-theme=light]) .codehilite .se { color: #79C0FF } /* Literal.String.Escape */
+:root:not([data-theme=light]) .codehilite .sh { color: #79C0FF } /* Literal.String.Heredoc */
+:root:not([data-theme=light]) .codehilite .si { color: #A5D6FF } /* Literal.String.Interpol */
+:root:not([data-theme=light]) .codehilite .sx { color: #A5D6FF } /* Literal.String.Other */
+:root:not([data-theme=light]) .codehilite .sr { color: #79C0FF } /* Literal.String.Regex */
+:root:not([data-theme=light]) .codehilite .s1 { color: #A5D6FF } /* Literal.String.Single */
+:root:not([data-theme=light]) .codehilite .ss { color: #A5D6FF } /* Literal.String.Symbol */
+:root:not([data-theme=light]) .codehilite .bp { color: #E6EDF3 } /* Name.Builtin.Pseudo */
+:root:not([data-theme=light]) .codehilite .fm { color: #D2A8FF; font-weight: bold } /* Name.Function.Magic */
+:root:not([data-theme=light]) .codehilite .vc { color: #79C0FF } /* Name.Variable.Class */
+:root:not([data-theme=light]) .codehilite .vg { color: #79C0FF } /* Name.Variable.Global */
+:root:not([data-theme=light]) .codehilite .vi { color: #79C0FF } /* Name.Variable.Instance */
+:root:not([data-theme=light]) .codehilite .vm { color: #79C0FF } /* Name.Variable.Magic */
+:root:not([data-theme=light]) .codehilite .il { color: #A5D6FF } /* Literal.Number.Integer.Long */
+}
+.codehilite,.codehilite pre{background:var(--code-bg)!important}
+</style>
+</head>
+<body>
+<div class="read-progress" role="progressbar" aria-label="Прогресс чтения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><main class="page"><nav class="crumbs"><a href="index.html">Разработка кода информационных систем</a><span>/</span><span>Code review</span></nav><nav class="edge-rail" aria-label="Навигация по странице"><a class="rail-btn" href="index.html" data-tip="Вернуться обратно" aria-label="Вернуться обратно"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></a><span class="rail-grow" aria-hidden="true"></span><button type="button" class="rail-btn" data-pdf data-tip="Экспорт в PDF" aria-label="Экспорт в PDF, откроется окно печати"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg></button><button type="button" class="rail-btn rail-warn" data-warn data-tip="Предупреждение о прогрессе" aria-label="Предупреждение о прогрессе"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v9"/><path d="M12 18.5h.01"/></svg></button><button type="button" class="rail-btn rail-top" data-to-top data-tip="К началу страницы" aria-label="К началу страницы"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button><button type="button" class="rail-btn" data-theme-toggle aria-pressed="false" data-tip="Смена темы" aria-label="Смена темы"><span class="theme-ico" aria-hidden="true"><svg class="ico-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ico-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span></button></nav><header class="hero hero-lesson" data-shader data-accent="#8E5BC8" data-seed="0.969">
+<canvas class="shader-bg" width="820" height="300" aria-hidden="true" style="background:linear-gradient(135deg,#08090D,#8E5BC8 58%,#08090D)"></canvas>
+<div class="badges"><span class="pill dark">Занятие 48</span><span class="pill">Разработка кода информационных систем</span></div>
+<div class="hero-panel"><h1>Code review</h1><p class="dek">Чужой взгляд на изменение до слияния ловит дефекты, передаёт знание и превращает личную правку в общую ответственность.</p></div>
+<div class="glyph" aria-hidden="true">Л26</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Называть цели рецензирования кода</li><li>Отличать дефект от стилевого замечания</li><li>Формулировать замечание без оценки личности автора</li><li>Читать diff в порядке от риска к оформлению</li><li>Оценивать, какие проверки автоматика не заменяет</li><li>Встраивать рецензию в процесс до слияния</li></ul></section><nav class="toc"><b>Содержание занятия</b><ol><li><a href="#шестьсот-строк-которые-никто-не-прочитал">Шестьсот строк, которые никто не прочитал</a></li><li><a href="#зачем-читать-чужой-код">Зачем читать чужой код</a></li><li><a href="#diff-и-порядок-чтения">Diff и порядок чтения</a></li><li><a href="#что-проверять-в-первую-очередь">Что проверять в первую очередь</a></li><li><a href="#замечание-которое-можно-применить">Замечание, которое можно применить</a></li><li><a href="#рецензия-как-процесс">Рецензия как процесс</a></li><li><a href="#три-случая-где-рецензия-не-спасла">Три случая, где рецензия не спасла</a></li><li><a href="#типичные-ошибки-и-чек-лист">Типичные ошибки и чек-лист</a></li><li><a href="#итоги">Итоги</a></li><li><a href="#источники">Источники</a></li></ol></nav><article class="prose"><h2 id="шестьсот-строк-которые-никто-не-прочитал"><span class="num">01</span>Шестьсот строк, которые никто не прочитал</h2>
+<p>В понедельник в репозиторий <code>sklad-plus</code> пришёл пул-реквест на 620 строк. Автор торопился к показу заказчику, описание состояло из одной фразы «доработка резервирования», тесты были зелёными. Рецензент открыл вкладку, пролистал diff, увидел знакомые имена файлов и нажал «Approve». Через четыре дня кладовщик в Туле отгрузил 25 перфораторов, хотя свободных на складе было 10. Система не остановила отгрузку, потому что проверка сравнивала запрос с общим остатком, а не со свободным.</p>
+<p>Дефект был в одной строке. Его не нашли не потому, что рецензент плохо знал Python, а потому, что 620 строк невозможно прочитать внимательно за один подход. Глаза скользят по знакомому коду, мозг достраивает ожидаемое поведение, и строка <code>if requested &gt; stock</code> выглядит правильной, хотя рядом уже есть <code>reserved</code>.</p>
+<p><strong>Code review это чтение изменения другим человеком до того, как оно попадёт в общую ветку.</strong> Рецензент отвечает не за красоту кода и не за переписывание работы автора. Он отвечает за то, чтобы изменение решало поставленную задачу, не ломало данные и было понятно следующему человеку.</p>
+<p>Рецензирование не заменяет тесты и не заменяет отладку. Тесты проверяют то, что кто-то уже придумал проверить. Рецензент смотрит на изменение целиком и замечает случай, который автор не представил: пустой резерв, чужую площадку, повторную отправку формы. Поэтому в проекте нужны оба механизма.</p>
+<p>В команде «Северного склада» четыре разработчика и шесть пул-реквестов в неделю. Средний размер изменения около 180 строк, крупные задачи делят на части. Такая дисциплина появилась после случая с перфораторами: команда посчитала, что дешевле читать по 180 строк, чем разбирать отрицательный остаток на складе.</p>
+<p>У этого случая есть ещё одна сторона, которая видна не сразу. Проверка была формально пройдена: кнопка нажата, статус зелёный, ответственность как будто распределена. Именно поэтому дефект искали не в рецензии, а в коде. Формальная рецензия опаснее отсутствующей: она создаёт запись о проверке, которой не было. Через месяц никто не сможет сказать, почему решили, что изменение безопасно.</p>
+<h2 id="зачем-читать-чужой-код"><span class="num">02</span>Зачем читать чужой код</h2>
+<p>У рецензии несколько целей, и все они полезны бизнесу, а не только разработчику. Первая цель это найти дефект до слияния. Вторая проверить, что изменение соответствует задаче и не добавляет лишнего. Третья передать знание: после рецензии хотя бы два человека понимают, как устроен участок кода. Четвёртая поддержать единый стиль и договорённости проекта. Пятая снизить риск: критическое изменение читают двое, а не один.</p>
+<table>
+<thead>
+<tr>
+<th>Цель</th>
+<th>Что даёт проекту</th>
+<th>Как проверяется</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Поиск дефектов</td>
+<td>ошибка не доходит до пользователя</td>
+<td>чтение diff и запуск тестов</td>
+</tr>
+<tr>
+<td>Соответствие задаче</td>
+<td>нет лишних функций и пропущенных требований</td>
+<td>сверка с описанием задачи</td>
+</tr>
+<tr>
+<td>Передача знания</td>
+<td>участок кода понимают несколько человек</td>
+<td>вопросы и объяснения в комментариях</td>
+</tr>
+<tr>
+<td>Единый стиль</td>
+<td>код проще читать и сопровождать</td>
+<td>чек-лист и автоматические проверки</td>
+</tr>
+<tr>
+<td>Снижение риска</td>
+<td>критичное изменение видят двое</td>
+<td>обязательный второй рецензент</td>
+</tr>
+</tbody>
+</table>
+<figure class="figure" data-fig="review-goals" data-one="H4sIAAAAAAACCqVabU8b2RX+nl9xO6gCKtvYBhwYMG0goEbaqivt9kNVVdV45tqMGM94Z8aAGyEFkmzaJg3ZbaPmw27SpNJK1apax+DF4cVI+QUz/6jnnHvHHhsbO9kPwb5v55x7znPerrP8s9u/Xfv895+us02/bK3cWMYPZml2Ka+4VQUnuGbAR5n7GtM3Ndfjfl6p+sXkghJN21qZ55Vtk+9UHNdXmO7YPrdh245p+Jt5g2+bOk/SIMFM2/RNzUp6umbxfAaJ+KZv8ZXgu6AZnAUtFt4LmuGXMLgIToIWjNpBI6jDqBUesuAUhsdBfXlGnLqx7Pk1/GRMdR3HZ3dZMlnRKtxVJ9ZX19Pra0swoWuuoU5sbGzc3tjAsWlvqRPZW9m52TQOy1Wfw3pudX7jZhYn3KrF1YnbubW526s41nQdLqROLKzPr64t4IznFGG8Mbt+ayO3xPaA/S+AdcHZTXrmn027pBYc1+BuEmbEMio2ARuMGuwra27JtFVgXtD0rZLrVG1D9V3N9iqaC5yWQIeW46rbmjtF0k4vsSJoNVnUyqZVU5XPeMnh7Hd3lIRX83xeTlbNhAfHkx53zaLgmCq6YBiUqstDECT9AEkho5qp7DLPsUyDiWW8fWc16WqGWfXUTLYCN6lohoG3y+Qq8l4pXuMF19mJ3YqlGS2jxGounWaZdGV3JpPKsjXHBkaalyg7tgN31fkSs7jvAxscIeVUZo6Xl5jPd/0kaaTouGW1WgGJdc3jvZoRdpkWknjbJRDCML2KpdXUguXoW0uMUKdm0umfL7FNbpY2fVWr+o6UveRoFpzRq64HNCuOCcB142su1xFSRdOyJEuEEjD0fNfZAoysLd7auJ2NxknJLjUHN0DhAeuOreJxlsrMewm5jwYxPinH7mHVAZZk03fbHmbZVDYuMSoOyXwIWuTFk3wb6Huq7dhckvR8za96aFvTTkr93UyjcYWxk75TURd6kAGrTIClF0CLNNUPRfSjCNzgOVzNzOI+y7R5xA+0Od8rTgFtNgwGKQw/rmN5MTAULQ5ES1pFFcCEYXLHhSH+6blLJh0Bu1D1fTDL3RiMM6l5AnKGjVapVMcCaiN9VRsL3amh/tevKwm9q6FhEH6F+Oqms81dikzEfaDWhqpS0EiRFq5I09k5mvREsRjFJNvxeTdUACYYQIWlZbDoaHh+tIbj/CiAS6F/VeaGqbGpsrYrPWQ+BwaYBq6diNgBK+F0L4bzGBCzKAuu7t1YnpFZZnlG5kMM5PBhmNtMh4Dm5RWirWAiWq5EczI2KitrjsHBwzFHsvcnjNIb5LrlmQodwNCFa6vObl6h+LmQZrPptMIAyJBbzXJJYZpraklLK3DL4kahBgm6lKQkyOCLwT2dmAM1MWka3R3KSvAqPAwPwicR62bw7gMTLZFGNhFlwTJ4Bfta4X5wymB7M3wA9E7DA6SVYDDdDtowasDKQbhP31pBkwHDOlIPHwXNBAsuYRmEkTN1XL6IJIFlXGgFF+FjFBqJtIIzuArWCvu4KfiRLoGEgQwJE9RTLPgWaPwYnMPMAfKEyfAeigY8TsP7IN4jEvRt+JiF90myY5ITSF8iITgKcglh8eujSKbU8gzefuWG0EopsjdGYIUZmq8lt/KKwYsQ06VVYBtFeDBwJqcwMF92QRHpCb6m4bsId3llcQ7MDtsWlZnOUYrqMDebpqPz8NFBKhAEqMqJHUnkJoIHc0lekYXOcFOhjYH+MGa5xV5maWImSIuSCUi3w7+Avt6ijhnoqIkc2uFDwhCo/3oOC3NjcAB6CJQ2mh4sQlhFu8L48HrymXSuj36HuijolBXDLBYRT8ER2F0Y+REBDi7SENcIH8e5LM+URljf17ytq7bPzn688bPzP8n6r8fwxSGKjDiPBYULpM8wvAEmUJMPWfgA/OsCwPYlcHw3gslYaGgJF23D3/vhX8n9wVzI6oAiydtuMBvJcAx8gNM0KEYhvsN9iCUUaA5oDgICBpkPg8eW7exAHC/xqxiZm/94jMzd/IkRYnggHqLFiOM42ABbAVXCXhujkMwxwq8vKODWw6dDw0XEaiyEIAz3iQMGDPhkCHCAJQIDAt8IHmOAAui0BQrhRo8pfGAy+RtkWkxLzatqGw0LqjOGpozM7MfnjEzu4yDxfGDyHRFxb44TKMj60o/Rh9FA6FN1TMEjGCyOFySoALmUpU0bioHjcahnM6Ntf0ZKORAFQovSXXAk2ECR8RXGI8JFH7PRCHDN6/JGHAFz2Q9MHB8LgddDi6xRkXU8HMhYijk38llISy0IPufEs8M3wsdTTDDHZFIsH6OSoy2gOkqocbAj62Kg3K1swMqiRqR5qkca4BaYgcZRxjioalB5inDtK8+bCDYC2qWAFcxcRmkPNsclGYK3SJ6o/MwtKPFngrxy9XWmR97FQbb7N8SH7+Dft8G/ghfBD1hzP2fw/VnwDc3+AH/fsOANfLyGv9+DtV7C9DMGw2/g6xug8ELs+E/wz+AZrP8DPp93j7wMvmbw9b/BPhEP3vRcr/9SC7m+S0Vt5MAucgxwXt9DIErxzRLmLzDSiLlLCmxgpYdgoXM0ZldmaCW3S/Ql1juK9lOJOis5XIEuw9zu3xs9b3R2iy7di7o/+W7R14REpx372j5AHB5MSRS0Y5aR1xGKlT4jCo7rqMhMOTQ/XXdWxNhr41r3eNcKnb4eXzHg/EsZC/oa6UMmr4RFB/VBQqwjuBiVxg1g0sRaNdaL71PjcRLeh74V7YPTqIs2KVZ2JU0hZBNDEmaWBAGSQHkoqWHzegSn62CWC5oHCc5w+e9UdR0hxb7QSg1tBV836KbLnu6aFUDrVLFq6/iCyaam2V3QwLbmkg5ZnoaMCXSpbHK5MBxWQLywArfqttQqe/+95+oznu/oW6lKTc1k4CpvqTg7xacICGRPqaxvqrIXZ3PpBJtNYwjMzjNZjV+EXxEGD1mG5pA4FZc9YTshgibe/hzcU3T9rFMWRGU95RCqUFG3j6l9QHORMU9oW+P9WQqjW89zAJ0iO5zETkVtY4KJdHEqJCCe5yJENAgkMfDVKWTIlpmuha0Gli2YdSSz4Dw1mSDlo0NK1Y/jlIPNgNE1tikqx/ZlYAMrkj9hW0VSixCI6eeIbtMi/TYYddBXd5M7IRqPCdn/E6o/RgujPyA8u9zrUTgd0MT1FAS4C73qyS/fnzHIIP15MmrXoDEjWwzQ9uAeToIN6rdziZwIFwe9jQTVIQIe+yQtATeyTCfCdTxjeJQbYpaXsU6ChJQoxh6GUBxDJWX/uFCEHfli0oPylsoQYeACMk1dyGdBDKH0ooJS1FGJPc9jQgf75KDnooRmAgJiton2lS77TjDFAISV3DvymVeEqTOhyTotUCSKtVAYSMfsDzvFX6RwSgZS2YMTwnD0Cw2JWNWMXv5ILyCgZ2tb/E/4y1MCrXZMAeYJ07Uyt9Zgtotp0Vi25NNH1BuQ+/eaAd0DzRmPQ3Xy1zOhEXAYuOQjwipOsLU7pMPXnZfPvvwCBymJCV+K9EQ2atDWcwwlPd0vRGWpOsyFnSgy9DF1sPZeXCnRKVkd0I2OYKLRk/KEfLGO+ZTd+vROStDFC53RMTCxeNglZ8HJWHlLfQJdTVTnlIIxpEJAOSGAdYpkLL1EJBEHRKBBR/gR6zTS6ddd/DEE8z3a06JCuino3KMKsBm9izdoKHIxrD6gHefkA8KfJ0Gte0syW+JvNh6kS8PRq2Vu+6kvqtytfcYtSJuOe8uypibpd7vJ6eiELOeuPzPRrfvkgS4B+VtG7HyJ++sWx6+rtTvG1GSnxMRDcKqT5rVKxapNbfHatMzvJH6q6Ljrmr4ZKwd0/DlFT1E59Inp+SnfKZUsPjUJgiRgAYsEj/upLZbP5xkSXGJ7JGH0q9IgqgWkWhhGtXAtVXGhlGnb3P3157/5BO8P2/8Au/6IO/CnoRG30QxjHX8BRdYcyExN6papbwHrnjpIail2SSGGFGXk9T6MTWEIG7E6KQowtOPe9BT8hfZCFm/gseI3qhnxXzv+D/wkDWvrIQAA"><iframe title="Figure 1: review-goals" scrolling="no"></iframe><figcaption>Пять целей рецензии и цена каждой. Нажмите цель на схеме или кнопку: подсветится карточка и появится пример замечания, которое эту цель реализует.</figcaption></figure>
+
+<p>У рецензии есть и обратная сторона. Она занимает время, создаёт ожидание и может превратиться в формальность. Если рецензент ставит «Approve» сразу после открытия, пользы нет, а ответственность размывается: автор считает, что проверили, рецензент считает, что автор и так знает. Формальная рецензия хуже отсутствующей, потому что создаёт ложное чувство защиты.</p>
+<p>Рецензия не должна становиться экзаменом для автора. Замечание относится к строке, а не к человеку. Фраза «ты опять не подумал» обсуждает личность, а фраза «здесь проверка не учитывает резерв» обсуждает код. Первая вызывает защиту, вторая позволяет исправить строку и вернуться к задаче.</p>
+<p>Полезно различать <strong>формальную инспекцию</strong> и <strong>современное рецензирование</strong>. Инспекция появилась в 1970-х годах: несколько участников заранее читают документ или код по чек-листу, собираются на встречу и фиксируют дефекты по ролям. Майкл Фейган описал такой процесс и показал, что систематическое чтение по чек-листу находит дефекты, которые тесты не покрывают <a href="https://doi.org/10.1147/sj.153.0182">Fagan, 1976</a>. Современное рецензирование в распределённой команде легче: один или два читателя, комментарии в интерфейсе, автоматические проверки. Но принцип остался: читать нужно по заранее известным вопросам, иначе внимание уходит на первое, что бросилось в глаза.</p>
+<p>Исследование рецензирования в Google показывает, как это работает в большой команде. По данным авторов, около 80 процентов изменений проверяет один рецензент, а медианное время до первого ответа меньше четырёх часов. При этом значительная часть замечаний касается читаемости, сопровождения и устройства кода, а не только прямых дефектов <a href="https://research.google/pubs/pub47025/">Sadowski et al., 2018</a>. Отсюда два вывода. Рецензия должна быть быстрой, иначе она становится узким местом. Рецензия не должна сводиться к поиску ошибок: объяснение устройства кода тоже является результатом.</p>
+<p>Есть и ограничение у таких данных. Google это компания с развитой инженерией, внутренними стандартами и культурой маленьких изменений. Переносить числа на учебный проект напрямую нельзя. Но направление полезно: маленькое изменение, быстрый первый ответ, один внимательный читатель и автоматика для рутины работают лучше, чем редкая проверка огромного пул-реквеста.</p>
+<h2 id="diff-и-порядок-чтения"><span class="num">03</span>Diff и порядок чтения</h2>
+<p>Пул-реквест это предложение слить изменения одной ветки в другую. В нём видны заголовок, описание, список коммитов, изменённые файлы и diff. Diff показывает, что именно добавилось и удалилось относительно общей базовой версии.</p>
+<table>
+<thead>
+<tr>
+<th>Элемент пул-реквеста</th>
+<th>Что показывает</th>
+<th>Зачем смотреть</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Заголовок и описание</td>
+<td>задачу и ожидаемый результат</td>
+<td>понять, что проверять</td>
+</tr>
+<tr>
+<td>Список коммитов</td>
+<td>ход работы автора</td>
+<td>увидеть лишние и случайные правки</td>
+</tr>
+<tr>
+<td>Изменённые файлы</td>
+<td>область изменения</td>
+<td>оценить размер и риск</td>
+</tr>
+<tr>
+<td>Diff</td>
+<td>добавленные и удалённые строки</td>
+<td>найти дефект и лишний код</td>
+</tr>
+<tr>
+<td>Проверки</td>
+<td>тесты, сборка, линтер</td>
+<td>понять, что уже проверено автоматически</td>
+</tr>
+</tbody>
+</table>
+<p>В unified diff строки с минусом относятся к базовой версии, строки с плюсом к новой. Заголовок <code>@@ -7,7 +7,7 @@</code> означает, что фрагмент начинается с седьмой строки и занимает семь строк в обеих версиях. Три строки контекста вокруг изменения нужны, чтобы понять окружение, но по ним нельзя судить о функции целиком.</p>
+<p>Diff читают не только построчно. Сначала смотрят, какие файлы затронуты и нет ли среди них неожиданных. Потом читают описание и коммиты. Затем открывают изменённый файл целиком, чтобы увидеть функцию в контексте. И только после этого разбирают отдельные строки. Порядок экономит время: половина проблем видна уже на уровне списка файлов.</p>
+<figure class="figure" data-fig="diff-order" data-one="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"><iframe title="Figure 2: diff-order" scrolling="no"></iframe><figcaption>Четыре шага чтения изменения: файлы, описание и коммиты, файл целиком, строки. На каждом шаге показано, что ищут и какой дефект можно поймать. Пройдите схему сверху вниз.</figcaption></figure>
+
+<p>Первый шаг часто пропускают, а он самый дешёвый. В списке файлов видно изменение схемы базы, миграцию, файл с настройками, обновление замка зависимостей, сгенерированный код. Если в пул-реквесте про фильтр по складу появилась миграция базы, это повод остановиться и спросить, зачем. Если в списке оказался <code>.env</code>, работа заканчивается до чтения строк: секрет уже попал в историю.</p>
+<p>Второй шаг отвечает на вопрос «что автор хотел сделать». Описание с критериями приёмки даёт масштаб. Без него рецензент проверяет код в вакууме и может предложить решение, которое противоречит требованию. Список коммитов показывает, не смешаны ли в ветке задача, рефакторинг и обновление зависимостей. Смешанное изменение почти невозможно проверить: непонятно, какая строка относится к задаче, а какая к попутной уборке.</p>
+<p>Третий шаг возвращает контекст. Строка может быть правильной сама по себе и неправильной внутри функции. Классический пример: проверка <code>if requested &gt; stock</code> выглядит разумно, пока не видно, что рядом есть <code>reserved</code>. Поэтому изменённую функцию читают целиком, а не только подсвеченные строки.</p>
+<p>Четвёртый шаг это построчное чтение. Здесь помогают вопросы: что будет при пустом значении, отрицательном числе, отсутствующей записи, повторном вызове? Где округление? Кто проверяет право на операцию? Что произойдёт, если внешний сервис не ответит? Такие вопросы задают к коду, а не к личности.</p>
+<p>Размер изменения важнее количества комментариев. Внимание падает после нескольких сотен строк, поэтому в командах договариваются о пределе. Документация Google рекомендует небольшие изменения: около 100 строк считать разумным, 1000 строк слишком большим <a href="https://google.github.io/eng-practices/review/developer/small-cls.html">Google, Small CLs</a>. Для учебного проекта удобен предел 200-400 строк: большее изменение делят на части по смыслу, а не по файлам. Если разделить нельзя, рецензию проводят по частям с перерывами.</p>
+<p>Делить нужно по смыслу, а не механически. Вертикальная часть это законченный слой: схема данных, затем расчёт, затем маршрут API, затем тесты. Горизонтальная часть это половина функции, которая не работает без второй половины. Первый вариант можно слить и проверить, второй нельзя. Поэтому вопрос «как разделить» решается до открытия пул-реквеста, а не уговорами рецензента.</p>
+<p>Отдельно стоит договориться о сгенерированных файлах. Замок зависимостей, файлы миграций и код, собранный из схемы, могут занимать сотни строк, но читать их построчно бессмысленно. Их проверяют иначе: по источнику, по версии инструмента, по числу изменённых записей. Если команда этого не различает, рецензент тратит время на сгенерированный код и пропускает ручной.</p>
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Что проверять в первую очередь, если времени на рецензию мало?</span></button></p>
+<div class="gate-content" hidden><h2 id="что-проверять-в-первую-очередь"><span class="num">04</span>Что проверять в первую очередь</h2>
+<p>Проверка идёт от риска к оформлению. Сначала смотрят то, что может испортить данные или сломать работу, затем то, что мешает читать. Стиль стоит последним, потому что значительную его часть ловит автоформаттер, а не человек.</p>
+<table>
+<thead>
+<tr>
+<th>Порядок</th>
+<th>Что проверить</th>
+<th>Пример вопроса</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Соответствие задаче</td>
+<td>все требования выполнены, лишнего нет</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Корректность расчёта</td>
+<td>учтены ли резерв, скидка, налог, округление</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Данные и доступ</td>
+<td>нет ли потери данных, обхода прав, секретов</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Обработка ошибок</td>
+<td>что будет при пустом вводе и сбое базы</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Тесты</td>
+<td>упадёт ли тест, если код сломать</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Читаемость</td>
+<td>понятны ли имена и границы функции</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Стиль</td>
+<td>соответствует ли код принятому оформлению</td>
+</tr>
+</tbody>
+</table>
+<p>Первый пункт часто пропускают. Автор приносит аккуратный код, который решает не ту задачу: добавляет фильтр по складу, хотя в задаче просили фильтр по категории. Рецензент проверяет строки и не сверяет поведение с описанием. Поэтому описание пул-реквеста должно содержать критерии приёмки, а рецензент должен пройти по ним.</p>
+<p>Второй пункт касается расчётов. В <code>sklad-plus</code> есть остаток, резерв, цена, скидка, налог и округление. Для каждого числа важно, в каких единицах оно хранится и на каком шаге округляется. Ошибка на копейку в накладной выглядит мелочью, но при 4800 позициях и четырёх площадках она превращается в расхождение, которое ищут неделю.</p>
+<p>Третий пункт связан с безопасностью. В изменении не должно быть паролей, токенов и строк подключения. Запрос к базе не должен собираться склейкой строк. Проверка прав не должна оставаться только на кнопке в интерфейсе. Эти вещи уже разбирались отдельно, но рецензент всё равно смотрит на каждое изменение, которое касается данных или доступа.</p>
+<p>Четвёртый пункт проверяет ошибки. Что вернёт функция при <code>None</code>, пустой строке, отрицательном числе, отсутствующей записи? Если автор обрабатывает только удачный случай, рецензент просит добавить ветку и тест. Особенно важно, чтобы сообщение об ошибке было понятным и не раскрывало внутренние детали вроде текста SQL-запроса.</p>
+<p>Пятый пункт отличает проверку от имитации. Тест, который проходит и до, и после поломки кода, ничего не проверяет. Рецензент смотрит, есть ли в тесте граничное значение, которое могло бы упасть. Если тест вызывает функцию с нулевым резервом, он не заметит ошибку в расчёте резерва.</p>
+<p>Шестой и седьмой пункты нужны, но не должны вытеснять первые пять. Длинная функция, неясное имя <code>data2</code>, копия блока на двадцать строк затрудняют сопровождение. Стиль же чаще всего проверяется автоматически: отступы, длина строки, порядок импортов. Человеку остаются решения, которые нельзя описать правилом.</p>
+<p>Набор проверок зависит от типа изменения. Для расчёта главное границы и округление, для запроса к базе параметры и транзакция, для API коды ответа и валидация, для интерфейса состояния загрузки и ошибки, для конфигурации значения по умолчанию и секреты, для зависимости версия и лицензия. Один общий чек-лист не заменяет этот список: он напоминает направление, но не говорит, что именно искать.</p>
+<table>
+<thead>
+<tr>
+<th>Тип изменения</th>
+<th>Главный риск</th>
+<th>Что проверить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Расчёт</td>
+<td>неверная сумма или остаток</td>
+<td>единицы, округление, границы</td>
+</tr>
+<tr>
+<td>Запрос к базе</td>
+<td>потеря или порча данных</td>
+<td>параметры, транзакция, пустой результат</td>
+</tr>
+<tr>
+<td>API</td>
+<td>неверный контракт</td>
+<td>код ответа, валидация, совместимость</td>
+</tr>
+<tr>
+<td>Интерфейс</td>
+<td>обманчивое состояние</td>
+<td>загрузка, ошибка, пустой список</td>
+</tr>
+<tr>
+<td>Конфигурация</td>
+<td>секрет в репозитории</td>
+<td>значения по умолчанию, переменные среды</td>
+</tr>
+<tr>
+<td>Зависимость</td>
+<td>несовместимая версия</td>
+<td>замок, лицензия, известные уязвимости</td>
+</tr>
+</tbody>
+</table>
+<h3>Дефект, который прошёл проверку</h3>
+<p>В проекте <code>sklad-plus</code> функция резервирования возвращает новый свободный остаток. В базовой версии она вычитала резерв до проверки. Автор пул-реквеста решил упростить код и заменил две строки одной.</p>
+<div class="codehilite" data-lang="text"><pre><span></span><code><span class="gu">@@ -7,7 +7,7 @@ def reserve(stock: int, reserved: int, requested: int) -&gt; int:</span>
+<span class="w"> </span>    """Резервирует товар и возвращает новый свободный остаток."""
+<span class="w"> </span>    if requested &lt;= 0:
+<span class="w"> </span>        raise ValueError("количество должно быть положительным")
+<span class="gd">-    free = stock - reserved</span>
+<span class="gd">-    if requested &gt; free:</span>
+<span class="gi">+    print(f"reserve: stock={stock}, requested={requested}")</span>
+<span class="gi">+    if requested &gt; stock:</span>
+<span class="w"> </span>        raise ValueError("недостаточно товара")
+<span class="gd">-    return free - requested</span>
+<span class="gi">+    return stock - requested</span>
+</code></pre></div>
+
+<p>В описании пул-реквеста написано: «Упростить проверку остатка, поведение не меняется». Это ключевая фраза. Если поведение не должно меняться, рецензент сравнивает старое и новое поведение на граничных данных, а не только читает строки.</p>
+<p>Проверим новый код на двух наборах. На складе 40 перфораторов, 30 уже зарезервированы, свободно 10. Первый запрос просит 25 единиц, второй 5.</p>
+<div class="codehilite" data-lang="text"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">src.stock</span><span class="w"> </span><span class="kn">import</span> <span class="n">reserve</span>
+
+<span class="nb">print</span><span class="p">(</span><span class="n">reserve</span><span class="p">(</span><span class="mi">40</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">25</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">reserve</span><span class="p">(</span><span class="mi">40</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+</code></pre></div>
+
+<div class="codehilite" data-lang="text"><pre><span></span><code>reserve: stock=40, requested=25
+15
+reserve: stock=40, requested=5
+35
+</code></pre></div>
+
+<p>Первый вызов должен был завершиться ошибкой: свободных единиц только 10, а запрошено 25. Второй должен был вернуть 5: после резервирования пяти единиц из десяти свободных остаётся пять. Функция вернула 15 и 35, потому что вычитала запрос из общего остатка и не учитывала уже зарезервированное.</p>
+<p>Дефект не один. Строка <code>print</code> пишет в стандартный вывод при каждом вызове. В учебной программе это безобидно, в сервисе такой вывод попадает в журнал и раскрывает количество товара. Это отдельное замечание, менее серьёзное, но его тоже нужно назвать.</p>
+<p>Тесты пул-реквеста при этом зелёные:</p>
+<div class="codehilite" data-lang="text"><pre><span></span><code><span class="k">def</span><span class="w"> </span><span class="nf">test_reserve_reduces_stock</span><span class="p">():</span>
+    <span class="k">assert</span> <span class="n">reserve</span><span class="p">(</span><span class="mi">40</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span> <span class="o">==</span> <span class="mi">30</span>
+</code></pre></div>
+
+<p>Единственный тест вызывает функцию с нулевым резервом. При <code>reserved = 0</code> старое и новое поведение совпадают, поэтому проверка проходит. Рецензент должен спросить: какой тест упадёт, если убрать учёт резерва? Если ответа нет, тест не покрывает риск.</p>
+<table>
+<thead>
+<tr>
+<th>Вход</th>
+<th>Ожидалось</th>
+<th>Получено</th>
+<th>Что это показывает</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>40, 30, 25</td>
+<td>ошибка «недостаточно товара»</td>
+<td>15</td>
+<td>проверка игнорирует резерв</td>
+</tr>
+<tr>
+<td>40, 30, 5</td>
+<td>5</td>
+<td>35</td>
+<td>возврат вычитает из общего остатка</td>
+</tr>
+<tr>
+<td>40, 0, 10</td>
+<td>30</td>
+<td>30</td>
+<td>тест проходит на обоих вариантах</td>
+</tr>
+</tbody>
+</table>
+<p>Один и тот же дефект даёт два разных симптома. Кладовщик видит отрицательный остаток после отгрузки, а менеджер видит завышенный свободный остаток до неё. По симптомам искать причину долго, по diff и одному граничному входу быстро.</p>
+<p>Этот пример объясняет, почему рецензия не сводится к чтению. Автор и рецензент могут оба понимать код и всё равно пропустить дефект, если не сформулировали инвариант. Инвариант здесь простой: свободный остаток равен общему минус резерв, а после резервирования уменьшается на запрошенное количество. Проверка на одном примере с нулевым резервом этот инвариант не проверяет.</p></div>
+</div>
+
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Как написать замечание, которое автор сможет применить без переписки?</span></button></p>
+<div class="gate-content" hidden><h2 id="замечание-которое-можно-применить"><span class="num">05</span>Замечание, которое можно применить</h2>
+<p>Хорошее замечание можно применить, не задавая уточняющих вопросов. В нём есть место, серьёзность, наблюдение, причина и предложение. Чем точнее место, тем меньше времени автор тратит на поиск.</p>
+<p>Формула выглядит так: файл и строка, уровень, что происходит, почему это проблема, что сделать. Уровни помогают автору понять, что обязательно, а что можно обсудить.</p>
+<table>
+<thead>
+<tr>
+<th>Уровень</th>
+<th>Значение</th>
+<th>Что делает автор</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Блокирующее</td>
+<td>дефект, потеря данных, обход прав, неверный расчёт</td>
+<td>исправляет до слияния</td>
+</tr>
+<tr>
+<td>Серьёзное</td>
+<td>ошибка в редком случае, слабый тест, непонятная обработка</td>
+<td>исправляет или объясняет решение</td>
+</tr>
+<tr>
+<td>Незначительное</td>
+<td>читаемость, дублирование, лишний код</td>
+<td>исправляет, если успевает</td>
+</tr>
+<tr>
+<td>Nit</td>
+<td>вкусовое или мелкое оформление</td>
+<td>решает сам, не блокирует</td>
+</tr>
+</tbody>
+</table>
+<figure class="figure" data-fig="comment-anatomy" data-one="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"><iframe title="Figure 3: comment-anatomy" scrolling="no"></iframe><figcaption>Устройство замечания: место, уровень, наблюдение, причина и предложение. Нажмите на часть комментария, чтобы увидеть, зачем она нужна и что будет, если её убрать.</figcaption></figure>
+
+<p>Сравним две формулировки одного и того же замечания.</p>
+<table>
+<thead>
+<tr>
+<th>Плохо</th>
+<th>Почему плохо</th>
+<th>Хорошо</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>«Тут всё неправильно, переделай»</td>
+<td>нет места, причины и направления</td>
+<td>«<code>src/stock.py:11</code>, блокирующее: условие сравнивает запрос с общим остатком. При 40, 30 и 25 вернётся 15 вместо ошибки. Нужно вычесть резерв до проверки»</td>
+</tr>
+<tr>
+<td>«Зачем ты это напечатал?»</td>
+<td>обсуждает автора, а не код</td>
+<td>«<code>src/stock.py:10</code>, незначительное: <code>print</code> останется в журнале сервиса. Убрать или заменить на <code>logging.debug</code>»</td>
+</tr>
+<tr>
+<td>«Переименуй, так не принято»</td>
+<td>нет причины и ссылки на договорённость</td>
+<td>«<code>src/stock.py:10</code>, nit: <code>requested</code> можно назвать <code>requested_qty</code>, чтобы имя явно говорило о количестве. Не блокирует»</td>
+</tr>
+</tbody>
+</table>
+<p>Вопрос тоже бывает замечанием. Если рецензент не уверен, он спрашивает: «Почему здесь берётся общий остаток, а не свободный?» Вопрос не обвиняет и не требует немедленной правки, но заставляет автора объяснить решение. Иногда объяснение показывает, что рецензент не учёл требование, и тогда замечание снимают.</p>
+<p>Рецензент не переписывает код за автора. Предложение в комментарии может быть коротким, но автор должен сам внести правку и прогнать тесты. Если рецензент присылает готовый патч на 200 строк, автор перестаёт понимать свой код, а ответственность за изменение размывается.</p>
+<p>Похвала тоже уместна, если она конкретна. «Хорошо, что добавил тест на пустой резерв» закрепляет полезную привычку. «Молодец» ничего не сообщает. В рецензии на 10 замечаний одно точное одобрение помогает автору не воспринимать разбор как список провалов.</p>
+<p>Есть ещё один приём: отделять факт от предложения. Факт «при 40, 30 и 25 функция вернёт 15» не обсуждается, его можно проверить. Предложение «вычесть резерв до проверки» обсуждается, потому что может быть и другое решение. Если смешать факт и вкус в одной фразе, автор будет спорить со всем сразу и не услышит главного.</p>
+<h3>Культура замечаний</h3>
+<p>Код пишут люди, и они реагируют на форму. Одно и то же содержание можно подать так, что автор захочет исправить, или так, что он начнёт защищаться. Правила простые: обсуждать строку, а не человека; предполагать добрые намерения; отделять обязательное от вкусового; объяснять причину.</p>
+<table>
+<thead>
+<tr>
+<th>Фраза</th>
+<th>Что слышит автор</th>
+<th>Как переписать</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>«Ты не учёл резерв»</td>
+<td>оценка человека</td>
+<td>«Здесь не учтён резерв: при 40, 30 и 25 вернётся 15»</td>
+</tr>
+<tr>
+<td>«Это ужасный код»</td>
+<td>обесценивание работы</td>
+<td>«Функция делает три вещи, её трудно проверить. Разделить на расчёт и запись»</td>
+</tr>
+<tr>
+<td>«Так никто не пишет»</td>
+<td>ссылка на неизвестное правило</td>
+<td>«В проекте принято <code>snake_case</code>, здесь <code>camelCase</code>»</td>
+</tr>
+<tr>
+<td>«Почему не сделал, я же просил»</td>
+<td>конфликт</td>
+<td>«В задаче был фильтр по категории, в diff его нет. Он остался за рамками?»</td>
+</tr>
+</tbody>
+</table>
+<p>Рецензент не обязан знать весь проект. Если он не понимает участок, он задаёт вопрос и просит автора объяснить. Это не признак слабости, а способ найти место, которое будет непонятно и следующему читателю. Если автор не может объяснить изменение без ссылки на переписку, код стоит упростить.</p>
+<p>Автор тоже отвечает за разговор. Он не игнорирует замечания и не закрывает их без ответа. На каждое замечание есть три реакции: исправить, объяснить, почему правка не нужна, или договориться об отдельной задаче. Молчаливое «исправлено» без коммита рецензент проверяет по diff, а не по обещанию.</p>
+<p>Спор о вкусе решает договорённость проекта, а не должность. Если в проекте есть автоформаттер, спорить о пробелах не нужно: форматтер уже всё решил. Если правила нет, его добавляют в документ, чтобы не повторять спор в каждом пул-реквесте.</p>
+<p>Отдельно стоит сказать о темпе. Рецензент не обязан отвечать мгновенно, но и не должен держать изменение неделю. Рабочее правило: первый ответ в течение рабочего дня, полная проверка после этого. Если рецензент занят, он пишет, когда освободится, чтобы автор мог планировать работу. Молчание хуже отказа: автор не знает, ждать ему или искать другого читателя.</p></div>
+</div>
+
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Как встроить рецензию в рабочий процесс, чтобы она не превращалась в формальность?</span></button></p>
+<div class="gate-content" hidden><h2 id="рецензия-как-процесс"><span class="num">06</span>Рецензия как процесс</h2>
+<p>Рецензия начинается до того, как автор нажал «Create pull request». Автор читает свой diff целиком, убирает отладочный вывод, проверяет, что тесты запускаются, и пишет описание. Самопроверка занимает меньше времени, чем разбор тех же замечаний от коллеги.</p>
+<p>Описание пул-реквеста отвечает на три вопроса: что меняется, зачем и как проверено. В нём есть ссылка на задачу, критерии приёмки и список проверок. Если изменение меняет поведение, это указывают отдельно. Фраза «поведение не меняется» обязывает автора доказать её тестами.</p>
+<table>
+<thead>
+<tr>
+<th>Этап</th>
+<th>Кто</th>
+<th>Что происходит</th>
+<th>Результат</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Подготовка</td>
+<td>автор</td>
+<td>самопроверка, тесты, описание</td>
+<td>пул-реквест готов к чтению</td>
+</tr>
+<tr>
+<td>Назначение</td>
+<td>автор</td>
+<td>выбирает рецензента, знакомого с участком</td>
+<td>у изменения есть читатель</td>
+</tr>
+<tr>
+<td>Чтение</td>
+<td>рецензент</td>
+<td>diff, файл целиком, запуск тестов</td>
+<td>список замечаний</td>
+</tr>
+<tr>
+<td>Обсуждение</td>
+<td>автор и рецензент</td>
+<td>ответы, правки, уточнения</td>
+<td>согласованное решение</td>
+</tr>
+<tr>
+<td>Повторная проверка</td>
+<td>рецензент</td>
+<td>смотрит только изменения после замечаний</td>
+<td>подтверждение или новые вопросы</td>
+</tr>
+<tr>
+<td>Слияние</td>
+<td>автор</td>
+<td>сливает ветку после одобрения</td>
+<td>изменение в общей ветке</td>
+</tr>
+</tbody>
+</table>
+<p>Сроки важны не меньше содержания. Если рецензент читает пул-реквест через три дня, автор всё это время не может двигаться дальше или начинает новую задачу и забывает контекст. В команде договариваются о первом ответе в течение рабочего дня. Это не значит, что за день нужно провести полную рецензию: достаточно сказать, когда возьмётесь.</p>
+<p>Размер пул-реквеста влияет на качество сильнее, чем опыт рецензента. Изменение на 100 строк читают внимательно, на 600 строк просматривают. Поэтому большие задачи делят на вертикальные части: сначала схема данных, потом расчёт, потом маршрут API, потом тесты. Каждая часть проходит проверку отдельно и сливается, не ломая общую ветку.</p>
+<p>Автоматические проверки снимают с человека рутину. Линтер, тесты и сборка запускаются на каждом пул-реквесте и не пропускают заведомо сломанное изменение. Но зелёные проверки не означают, что код правильный: они подтверждают только то, что уже описано в тестах и правилах. Рецензент смотрит на то, чего автоматика не знает.</p>
+<p>Защита главной ветки делает рецензию обязательной. Прямая отправка в <code>main</code> запрещена, изменение попадает туда только через пул-реквест. Обязательные проверки не дают слить сломанную сборку. Владельцы участков кода получают запрос на рецензию автоматически. Эти настройки не заменяют культуру, но убирают возможность обойти процесс по забывчивости.</p>
+<table>
+<thead>
+<tr>
+<th>Правило</th>
+<th>Что запрещает</th>
+<th>Что даёт</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Защита главной ветки</td>
+<td>прямую отправку в <code>main</code></td>
+<td>общая ветка всегда собирается</td>
+</tr>
+<tr>
+<td>Обязательные проверки</td>
+<td>слияние со сломанной сборкой</td>
+<td>автор не спорит о тестах</td>
+</tr>
+<tr>
+<td>Предел размера</td>
+<td>пул-реквест на сотни строк</td>
+<td>рецензент читает внимательно</td>
+</tr>
+<tr>
+<td>Закрытые замечания</td>
+<td>слияние с открытыми блокирующими пунктами</td>
+<td>исправление подтверждено</td>
+</tr>
+<tr>
+<td>Релиз с главной ветки</td>
+<td>сборку из случайной ветки</td>
+<td>артефакт соответствует проверенному коду</td>
+</tr>
+</tbody>
+</table>
+<p>Метрики рецензии полезны, если они измеряют процесс, а не людей. Время до первого ответа, доля изменений без рецензии, средний размер, число дефектов, найденных после слияния, показывают, где процесс буксует. Рейтинг «кто сколько замечаний оставил» бесполезен: он поощряет количество, а не пользу. Метрика должна отвечать на вопрос «что улучшить», а не «кого наказать».</p>
+<p>Есть и организационная сторона. Рецензия это способ обучения: новый участник читает чужие изменения и постепенно понимает архитектуру. Поэтому полезно иногда назначать рецензентом не самого опытного, а того, кому этот участок кода нужно освоить, и давать ему поддержку. Если рецензии всегда распределены между двумя экспертами, знание остаётся у двух экспертов.</p>
+<p>После слияния рабочую ветку удаляют. Она больше не нужна, а её сохранение создаёт впечатление, что работа продолжается. Если изменение нужно доработать, создают новую ветку от свежей главной, а не оживляют старую.</p>
+<h2 id="три-случая-где-рецензия-не-спасла"><span class="num">07</span>Три случая, где рецензия не спасла</h2>
+<p>Рецензия снижает риск, но не отменяет его. В этих случаях изменение прошло проверку или считалось безопасным, а сбой всё равно произошёл. Причина каждый раз лежала за границей того, что читали.</p>
+<h3>Knight Capital, 1 августа 2012 года</h3>
+<p>Брокерская компания Knight Capital обновила торговую систему. Новый код нужно было установить на восемь серверов, но на один сервер обновление не попало. На нём осталась старая функция, которая до этого не использовалась. После включения торгов система на этом сервере начала отправлять множество ошибочных заказов. Компания потеряла около 460 миллионов долларов, а Комиссия по ценным бумагам США оштрафовала её и описала процесс развёртывания как недостаточно контролируемый <a href="https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf">SEC, 2013</a>.</p>
+<p>Урок для темы: рецензия кода не заменяет проверку выпуска. Можно прочитать строки и одобрить их, но не заметить, что на одном сервере осталась другая версия. В чек-лист релиза входят сверка версий на всех узлах, проверка, что старый путь кода отключён, и наблюдение за поведением после включения. Это отдельный вид рецензии, направленный на процесс, а не на файл.</p>
+<h3>Heartbleed, 2014 год</h3>
+<p>В библиотеке OpenSSL расширение heartbeat обрабатывало запрос с длиной, которую указывал клиент. Длина не проверялась, и сервер мог прочитать данные за границами буфера. Ошибка находилась в выпусках 1.0.1 и была исправлена в 1.0.1g в апреле 2014 года <a href="https://openssl-library.org/news/secadv/20140407.txt">OpenSSL, 2014</a>.</p>
+<p>Код выглядел обычным: несколько строк, знакомая работа с памятью, отсутствие сложной логики. Рецензенты и тесты не увидели, что длина не проверяется. Урок для темы: чтение diff не доказывает отсутствие ошибки. Для работы с памятью, разбором внешних данных и криптографии нужны отдельные проверки: границы, отрицательные длины, неверный формат, инструменты поиска уязвимостей. Рецензент может заметить подозрительное место, но гарантию даёт только комбинация практик.</p>
+<h3>Cloudflare, 2 июля 2019 года</h3>
+<p>Инженер Cloudflare изменил правило фильтрации, которое содержало регулярное выражение с катастрофическим возвратом. Пул-реквест был одобрен, сборка и тесты прошли, изменение отправили на все узлы сразу, потому что правила фильтрации обновлялись быстрее обычного кода. На каждом узле процессор ушёл в полную нагрузку, и сеть на 27 минут перестала обслуживать значительную часть трафика. Компания описала это в разборе инцидента <a href="https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/">Cloudflare, 2019</a>.</p>
+<p>Рецензент не обязан предсказывать производительность регулярного выражения на миллионах запросов. Но вопрос «какова цена ошибки и можно ли выпустить изменение постепенно» относится к рецензии. Урок для темы: проверять не только правильность, но и масштаб последствий. Если изменение затрагивает все запросы, его сначала проверяют на малой группе, а не на всей сети.</p>
+<table>
+<thead>
+<tr>
+<th>Случай</th>
+<th>Что не увидели</th>
+<th>Чему учит</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Knight Capital</td>
+<td>расхождение версий на серверах</td>
+<td>рецензия выпуска отличается от рецензии кода</td>
+</tr>
+<tr>
+<td>Heartbleed</td>
+<td>отсутствие проверки длины</td>
+<td>чтение не заменяет тесты и анализ безопасности</td>
+</tr>
+<tr>
+<td>Cloudflare</td>
+<td>цену изменения в масштабе</td>
+<td>важен радиус поражения и постепенный выпуск</td>
+</tr>
+</tbody>
+</table>
+<p>Общее у трёх случаев одно: проверка была, но её границы не совпадали с границами риска. В Knight Capital смотрели код, а риск был в развёртывании. В Heartbleed смотрели логику, а риск был в работе с памятью. В Cloudflare смотрели соответствие правилу, а риск был в нагрузке. Хороший процесс рецензии задаёт вопрос «что здесь может пойти не так», а не только «соответствует ли строка стилю».</p></div>
+</div>
+
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Что из этих случаев стоит перенести в чек-лист учебного проекта?</span></button></p>
+<div class="gate-content" hidden><h2 id="типичные-ошибки-и-чек-лист"><span class="num">08</span>Типичные ошибки и чек-лист</h2>
+<p><strong>Резиновое одобрение.</strong> Рецензент ставит «Approve» сразу после открытия пул-реквеста. Симптом: дефект находят пользователи. Лечение: читать diff по чек-листу и оставлять хотя бы один вопрос или подтверждение проверки.</p>
+<p><strong>Поток придирок.</strong> Рецензент пишет двадцать замечаний о пробелах и именах, а дефект в расчёте не замечает. Симптом: автор переписывает оформление, а ошибка остаётся. Лечение: сначала корректность и данные, стиль последним.</p>
+<p><strong>Гигантский пул-реквест.</strong> Изменение на 800 строк смешивает новую функцию, рефакторинг и обновление зависимостей. Симптом: рецензент не понимает, что проверять. Лечение: делить по смыслу и сливать части по очереди.</p>
+<p><strong>Рецензия после слияния.</strong> Команда сливает изменение, а потом просит посмотреть. Симптом: замечания уже некуда применять, кроме нового коммита. Лечение: проверка до слияния, защита главной ветки в настройках репозитория.</p>
+<p><strong>Замечание без места.</strong> «Где-то тут ошибка» заставляет автора искать самому. Симптом: переписка на десять сообщений. Лечение: указывать файл, строку и входные данные.</p>
+<p><strong>Оценка личности.</strong> «Ты опять не подумал» превращает техническую задачу в конфликт. Симптом: автор защищается и не слышит суть. Лечение: говорить о строке, поведении и данных.</p>
+<p><strong>Переписывание за автора.</strong> Рецензент присылает готовый код на сотни строк. Симптом: автор не понимает изменение и боится его сопровождать. Лечение: предложение и объяснение, правку вносит автор.</p>
+<p><strong>Открытые замечания.</strong> Пул-реквест сливают, когда часть комментариев не закрыта. Симптом: через месяц никто не помнит, что хотели исправить. Лечение: закрывать каждый комментарий ответом или задачей.</p>
+<p><strong>Проверка только стиля.</strong> Рецензент смотрит отступы и не запускает тесты. Симптом: сборка падает после слияния. Лечение: запускать проверки до чтения и смотреть их результат.</p>
+<p><strong>Рецензия без контекста.</strong> Рецензент не читает описание задачи и оценивает код в вакууме. Симптом: предлагает решение, которое противоречит требованию. Лечение: начинать с задачи и критериев приёмки.</p>
+<table>
+<thead>
+<tr>
+<th>Пункт чек-листа</th>
+<th>Вопрос рецензенту</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Задача</td>
+<td>Все критерии приёмки выполнены, лишнего нет?</td>
+</tr>
+<tr>
+<td>Расчёт</td>
+<td>Учтены резерв, скидка, налог и округление?</td>
+</tr>
+<tr>
+<td>Данные</td>
+<td>Нет ли потери данных, обхода прав и секретов?</td>
+</tr>
+<tr>
+<td>Ошибки</td>
+<td>Что будет при пустом вводе и сбое базы?</td>
+</tr>
+<tr>
+<td>Тесты</td>
+<td>Какой тест упадёт, если сломать код?</td>
+</tr>
+<tr>
+<td>Читаемость</td>
+<td>Понятны ли имена и границы функции?</td>
+</tr>
+<tr>
+<td>Стиль</td>
+<td>Это проверяет автоматика или человек?</td>
+</tr>
+</tbody>
+</table>
+<h2 id="итоги"><span class="num">09</span>Итоги</h2>
+<ul>
+<li>Code review это чтение изменения другим человеком до слияния, а не проверка оформления и не экзамен для автора.</li>
+<li>Рецензия ищет дефекты, сверяет изменение с задачей, передаёт знание и снижает риск.</li>
+<li>Diff читают по частям: файлы, описание, файл целиком, затем строки.</li>
+<li>Сначала проверяют корректность, данные, доступ и ошибки, потом читаемость и стиль.</li>
+<li>Замечание содержит файл и строку, уровень, причину и предложение; обсуждают код, а не человека.</li>
+<li>Маленькие пул-реквесты, описание с критериями приёмки и проверка до слияния делают рецензию полезной.</li>
+<li>Защищённая главная ветка и обязательные проверки не дают обойти рецензию.</li>
+<li>Рецензия не заменяет проверку выпуска, тесты безопасности и постепенное развёртывание.</li>
+</ul>
+<h2 id="источники"><span class="num">10</span>Источники</h2>
+<ol>
+<li>Google. Engineering Practices: Code Review. https://google.github.io/eng-practices/review/</li>
+<li>Google. The Standard of Code Review. https://google.github.io/eng-practices/review/reviewer/standard.html</li>
+<li>Google. What to Look For in a Code Review. https://google.github.io/eng-practices/review/reviewer/looking-for.html</li>
+<li>Google. Small CLs. https://google.github.io/eng-practices/review/developer/small-cls.html</li>
+<li>Sadowski C., Söderberg E., Church L., Sipko M., Bacchelli A. Modern Code Review: A Case Study at Google. ICSE-SEIP, 2018. https://research.google/pubs/pub47025/</li>
+<li>Fagan M. Design and Code Inspections to Reduce Errors in Program Development. IBM Systems Journal, 1976. https://doi.org/10.1147/sj.153.0182</li>
+<li>GitHub Docs. About pull request reviews. https://docs.github.com/en/pull-requests/reference/pull-request-reviews</li>
+<li>U.S. Securities and Exchange Commission. Order against Knight Capital Americas LLC, 2013. https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf</li>
+<li>OpenSSL. Security Advisory: TLS heartbeat read overrun, 2014. https://openssl-library.org/news/secadv/20140407.txt</li>
+<li>Cloudflare. Details of the Cloudflare outage on July 2, 2019. https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/</li>
+</ol>
+<div class="quiz" data-quiz data-quiz-guard><div class="quiz-who"><label class="quiz-who-label"><span>ФИО</span><input type="text" class="quiz-name" data-quiz-name maxlength="80" autocomplete="off" placeholder="Иванов Иван Иванович"></label><span class="quiz-attempts" data-quiz-attempts>две попытки на лекцию</span><span class="quiz-note" data-who-note hidden></span></div><div class="quiz-q" data-type="single" data-correct="1" data-q="1"><p class="quiz-p"><span class="quiz-no" aria-hidden="true">01</span>Зачем рецензенту указывать входные данные в замечании?</p><div class="opts"><label class="opt"><input type="radio" name="q161_0" value="1" autocomplete="off"><span>Чтобы увеличить длину комментария</span></label><label class="opt"><input type="radio" name="q161_0" value="0" autocomplete="off" data-ok><span>Чтобы автор мог воспроизвести проблему и проверить исправление</span></label><label class="opt"><input type="radio" name="q161_0" value="2" autocomplete="off"><span>Чтобы скрыть причину ошибки</span></label><label class="opt"><input type="radio" name="q161_0" value="3" autocomplete="off"><span>Чтобы переложить ответственность на тесты</span></label></div><p class="quiz-why" hidden>Конкретный вход превращает замечание из мнения в проверяемый факт.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="2" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">02</span>Что такое code review?</p><div class="opts"><label class="opt"><input type="radio" name="q161_1" value="3" autocomplete="off"><span>Переписывание кода рецензентом целиком</span></label><label class="opt"><input type="radio" name="q161_1" value="2" autocomplete="off"><span>Написание тестов вместо автора изменения</span></label><label class="opt"><input type="radio" name="q161_1" value="0" autocomplete="off" data-ok><span>Чтение изменения другим человеком до слияния в общую ветку</span></label><label class="opt"><input type="radio" name="q161_1" value="1" autocomplete="off"><span>Автоматическая проверка кода линтером</span></label></div><p class="quiz-why" hidden>Рецензия это человеческая проверка изменения до слияния.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="3" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">03</span>Что должно быть в хорошем замечании?</p><div class="opts"><label class="opt"><input type="checkbox" name="q161_2" value="1" autocomplete="off" data-ok><span>Причина, почему это проблема</span></label><label class="opt"><input type="checkbox" name="q161_2" value="0" autocomplete="off" data-ok><span>Файл и строка</span></label><label class="opt"><input type="checkbox" name="q161_2" value="3" autocomplete="off"><span>Оценка личности автора</span></label><label class="opt"><input type="checkbox" name="q161_2" value="4" autocomplete="off"><span>Требование переписать всё целиком</span></label><label class="opt"><input type="checkbox" name="q161_2" value="2" autocomplete="off" data-ok><span>Предложение, что изменить</span></label></div><p class="quiz-why" hidden>Точное место, причина и направление правки экономят время автору.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="4" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">04</span>Как называется предложение слить изменения одной ветки в другую?</p><input type="text" class="short-answer" data-answers="[&quot;пул-реквест&quot;, &quot;pull request&quot;, &quot;PR&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называется предложение слить изменения одной ветки в другую?"><p class="quiz-why" hidden>Пул-реквест открывают после отправки рабочей ветки в общий репозиторий.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="5" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">05</span>Чему учит случай Cloudflare 2019 года?</p><div class="opts"><label class="opt"><input type="radio" name="q161_4" value="1" autocomplete="off"><span>Регулярные выражения запрещены в продакшене</span></label><label class="opt"><input type="radio" name="q161_4" value="3" autocomplete="off"><span>Автоматические тесты всегда ошибаются</span></label><label class="opt"><input type="radio" name="q161_4" value="0" autocomplete="off" data-ok><span>Правильность изменения не отменяет проверку его влияния в масштабе</span></label><label class="opt"><input type="radio" name="q161_4" value="2" autocomplete="off"><span>Рецензия должна занимать не больше минуты</span></label></div><p class="quiz-why" hidden>Изменение прошло рецензию и тесты, но вызвало перегрузку всех узлов.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="6" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">06</span>Какая цель рецензирования названа в лекции?</p><div class="opts"><label class="opt"><input type="radio" name="q161_5" value="3" autocomplete="off"><span>Запретить авторам делать коммиты</span></label><label class="opt"><input type="radio" name="q161_5" value="2" autocomplete="off"><span>Заменить все тесты ручной проверкой</span></label><label class="opt"><input type="radio" name="q161_5" value="0" autocomplete="off" data-ok><span>Найти дефект до того, как изменение попадёт к пользователю</span></label><label class="opt"><input type="radio" name="q161_5" value="1" autocomplete="off"><span>Повысить скорость написания кода любой ценой</span></label></div><p class="quiz-why" hidden>Рецензия дополняет тесты и ловит то, что тесты не предусмотрели.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="7" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">07</span>Какие замечания стоит считать блокирующими?</p><div class="opts"><label class="opt"><input type="checkbox" name="q161_6" value="0" autocomplete="off" data-ok><span>Потеря или порча данных</span></label><label class="opt"><input type="checkbox" name="q161_6" value="4" autocomplete="off"><span>Лишний пробел в отступе</span></label><label class="opt"><input type="checkbox" name="q161_6" value="2" autocomplete="off" data-ok><span>Неверный расчёт свободного остатка</span></label><label class="opt"><input type="checkbox" name="q161_6" value="1" autocomplete="off" data-ok><span>Обход проверки прав доступа</span></label><label class="opt"><input type="checkbox" name="q161_6" value="3" autocomplete="off"><span>Слишком длинное название переменной</span></label></div><p class="quiz-why" hidden>Блокируют то, что влияет на поведение, данные и доступ.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="8" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">08</span>Что произошло в Knight Capital в 2012 году?</p><div class="opts"><label class="opt"><input type="radio" name="q161_7" value="1" autocomplete="off"><span>Рецензенты удалили общую ветку</span></label><label class="opt"><input type="radio" name="q161_7" value="0" autocomplete="off" data-ok><span>Один сервер остался со старой версией кода, и система отправила ошибочные заказы</span></label><label class="opt"><input type="radio" name="q161_7" value="3" autocomplete="off"><span>Тесты намеренно пропустили ошибку в расчёте скидки</span></label><label class="opt"><input type="radio" name="q161_7" value="2" autocomplete="off"><span>Компания потеряла лицензию на Git</span></label></div><p class="quiz-why" hidden>Обновление не попало на один из восьми серверов, что привело к убытку около 460 миллионов долларов.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="9" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">09</span>Что проверяет рецензент в первую очередь: оформление или корректность?</p><input type="text" class="short-answer" data-answers="[&quot;корректность&quot;, &quot;правильность&quot;, &quot;корректность и данные&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Что проверяет рецензент в первую очередь: оформление или корректность?"><p class="quiz-why" hidden>Сначала проверяют поведение, данные и доступ, затем читаемость и стиль.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="10" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">10</span>Что показывает diff в пул-реквесте?</p><div class="opts"><label class="opt"><input type="radio" name="q161_9" value="1" autocomplete="off"><span>Список всех файлов проекта</span></label><label class="opt"><input type="radio" name="q161_9" value="2" autocomplete="off"><span>Историю всех коммитов репозитория</span></label><label class="opt"><input type="radio" name="q161_9" value="3" autocomplete="off"><span>Настройки удалённого репозитория</span></label><label class="opt"><input type="radio" name="q161_9" value="0" autocomplete="off" data-ok><span>Добавленные и удалённые строки относительно базовой версии</span></label></div><p class="quiz-why" hidden>Diff сравнивает базовую и новую версии изменения.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="11" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">11</span>С чего начинают чтение изменения?</p><div class="opts"><label class="opt"><input type="radio" name="q161_10" value="3" autocomplete="off"><span>С проверки количества коммитов</span></label><label class="opt"><input type="radio" name="q161_10" value="0" autocomplete="off" data-ok><span>Со списка файлов и описания задачи</span></label><label class="opt"><input type="radio" name="q161_10" value="1" autocomplete="off"><span>С последней строки diff</span></label><label class="opt"><input type="radio" name="q161_10" value="2" autocomplete="off"><span>С обсуждения стиля в комментариях</span></label></div><p class="quiz-why" hidden>Список файлов и описание показывают область и цель изменения.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="12" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">12</span>Как называют необязательное мелкое замечание в рецензии?</p><input type="text" class="short-answer" data-answers="[&quot;nit&quot;, &quot;нит&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называют необязательное мелкое замечание в рецензии?"><p class="quiz-why" hidden>Nit не блокирует слияние и оставляет решение автору.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="13" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">13</span>Что означает пометка nit в замечании?</p><div class="opts"><label class="opt"><input type="radio" name="q161_12" value="1" autocomplete="off"><span>Критический дефект в расчёте</span></label><label class="opt"><input type="radio" name="q161_12" value="2" autocomplete="off"><span>Ошибку в тестах</span></label><label class="opt"><input type="radio" name="q161_12" value="0" autocomplete="off" data-ok><span>Необязательное мелкое замечание, которое не блокирует слияние</span></label><label class="opt"><input type="radio" name="q161_12" value="3" autocomplete="off"><span>Требование переписать весь файл</span></label></div><p class="quiz-why" hidden>Nit это мелочь, решение по ней принимает автор.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="14" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">14</span>Какие цели рецензирования перечислены в лекции?</p><div class="opts"><label class="opt"><input type="checkbox" name="q161_13" value="0" autocomplete="off" data-ok><span>Найти дефекты до слияния</span></label><label class="opt"><input type="checkbox" name="q161_13" value="1" autocomplete="off" data-ok><span>Передать знание о коде другим участникам</span></label><label class="opt"><input type="checkbox" name="q161_13" value="3" autocomplete="off"><span>Повысить количество коммитов в репозитории</span></label><label class="opt"><input type="checkbox" name="q161_13" value="4" autocomplete="off"><span>Заменить ручную проверку автоматической</span></label><label class="opt"><input type="checkbox" name="q161_13" value="2" autocomplete="off" data-ok><span>Проверить соответствие изменения задаче</span></label></div><p class="quiz-why" hidden>Рецензия решает несколько задач, но не заменяет тесты.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="15" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">15</span>Почему большой пул-реквест хуже маленького?</p><div class="opts"><label class="opt"><input type="radio" name="q161_14" value="1" autocomplete="off"><span>Git не умеет сливать большие ветки</span></label><label class="opt"><input type="radio" name="q161_14" value="0" autocomplete="off" data-ok><span>Внимание рецензента падает, и дефект легче пропустить</span></label><label class="opt"><input type="radio" name="q161_14" value="3" autocomplete="off"><span>Он всегда содержит секреты</span></label><label class="opt"><input type="radio" name="q161_14" value="2" autocomplete="off"><span>Большой пул-реквест нельзя отправить на GitHub</span></label></div><p class="quiz-why" hidden>Читать сотни строк внимательно за один подход трудно.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><p class="quiz-note quiz-submit-note" data-quiz-note hidden></p><div class="quiz-result" data-quiz-result hidden aria-live="polite"><span class="label">Результат теста</span><h3>Тест завершён</h3><p class="modal-name-line">ФИО: <b data-student-name></b></p><p class="modal-result" data-modal-result></p><p class="modal-result" data-modal-wrong></p><dl class="modal-times"><div><dt>Время выполнения теста</dt><dd data-test-time>00:00</dd></div><div><dt>Время просмотра лекции</dt><dd data-view-time>00:00</dd></div></dl></div></div></div>
+</div></article><nav class="pager"><a class="" href="41-prakt-16.html"><span>← Предыдущее занятие</span>Практика 16. История изменений учебного проекта</a><a class="next" style="text-align:right;margin-left:auto" href="43-lek-27.html"><span>Следующее занятие →</span>Лекция 27. Сборка и зависимости</a></nav></main>
+<div class="modal" data-modal="warn" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="warn-title">
+    <button type="button" class="modal-close" data-modal-close aria-label="Закрыть">×</button>
+    <h2 id="warn-title">Внимание</h2>
+    <p>Если обновить страницу, прогресс прохождения обнулится: отвеченные вопросы сбросятся, таймеры начнутся заново.</p>
+    <button type="button" class="modal-ok" data-modal-close>Понятно</button>
+  </div>
+</div>
+<noscript><style>.gate-step[hidden],.gate-content[hidden]{display:block!important}.gate-btn{display:none!important}</style></noscript><noscript><style>.quiz-q[hidden]{display:block!important}.quiz-actions{display:none!important}</style></noscript>
+<script>
+(function(){
+  var root = document.documentElement;
+  var media = matchMedia('(prefers-color-scheme: dark)');
+  function current(){
+    var t = root.dataset.theme;
+    if(t === 'dark' || t === 'light') return t;
+    return media.matches ? 'dark' : 'light';
+  }
+  function label(btn){
+    var t = current();
+    var ico = btn.querySelector('.theme-ico');
+    if(ico){
+      btn.setAttribute('aria-label', t === 'dark' ? 'Светлая тема' : 'Тёмная тема');
+    } else {
+      btn.textContent = t === 'dark' ? 'Светлая тема' : 'Тёмная тема';
+    }
+    btn.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
+  }
+  function refresh(){
+    document.querySelectorAll('[data-theme-toggle]').forEach(label);
+    window.dispatchEvent(new Event('themechange'));
+  }
+  function apply(t){
+    if(t === 'dark' || t === 'light'){
+      root.dataset.theme = t;
+      try{ localStorage.setItem('mdk-theme', t); }catch(e){}
+    } else {
+      delete root.dataset.theme;
+      try{ localStorage.removeItem('mdk-theme'); }catch(e){}
+    }
+    refresh();
+  }
+  document.querySelectorAll('[data-theme-toggle]').forEach(function(btn){
+    label(btn);
+    btn.addEventListener('click', function(){
+      apply(current() === 'dark' ? 'light' : 'dark');
+      var ico = btn.querySelector('.theme-ico');
+      if(!ico) return;
+      ico.classList.remove('is-spinning');
+      void ico.offsetWidth;
+      ico.classList.add('is-spinning');
+      var stop = function(){ ico.classList.remove('is-spinning'); };
+      ico.addEventListener('animationend', stop, {once: true});
+      setTimeout(stop, 700);
+    });
+  });
+  media.addEventListener('change', function(){ if(!root.dataset.theme) refresh(); });
+})();
+
+(function(){
+  document.querySelectorAll('[data-to-top]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({top: 0, behavior: reduce ? 'auto' : 'smooth'});
+    });
+  });
+})();
+
+(function(){
+  document.querySelectorAll('[data-slider]').forEach(function(slider){
+    var track = slider.querySelector('[data-slider-track]');
+    var slides = track ? Array.prototype.slice.call(track.children) : [];
+    var counter = slider.querySelector('[data-slider-counter]');
+    var prev = slider.querySelector('[data-slider-prev]');
+    var next = slider.querySelector('[data-slider-next]');
+    if(!track || slides.length < 2) return;
+    function current(){
+      var best = 0, dist = Infinity;
+      slides.forEach(function(slide, i){
+        var d = Math.abs(slide.offsetLeft - track.scrollLeft);
+        if(d < dist){ dist = d; best = i; }
+      });
+      return best;
+    }
+    function update(){
+      if(counter) counter.textContent = (current() + 1) + ' / ' + slides.length;
+    }
+    function go(delta){
+      var i = Math.max(0, Math.min(slides.length - 1, current() + delta));
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track.scrollTo({left: slides[i].offsetLeft, behavior: reduce ? 'auto' : 'smooth'});
+    }
+    if(prev) prev.addEventListener('click', function(){ go(-1); });
+    if(next) next.addEventListener('click', function(){ go(1); });
+    track.addEventListener('scroll', function(){
+      clearTimeout(track._sliderTimer);
+      track._sliderTimer = setTimeout(update, 80);
+    }, {passive: true});
+    update();
+  });
+})();
+(function(){
+  var cards = [].slice.call(document.querySelectorAll('[data-shader]'));
+  if(!cards.length) return;
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var vsrc = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  var fsrc = `precision highp float;uniform vec2 u_res;uniform float u_time;
+  uniform vec3 u_c1;uniform vec3 u_c2;uniform vec3 u_c3;uniform float u_seed;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+  float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p*=2.03;a*=.5;}return v;}
+  void main(){
+    vec2 uv=(gl_FragCoord.xy*2.-u_res)/min(u_res.x,u_res.y);
+    uv += vec2(u_seed*1.7,u_seed*1.1);
+    float t=u_time*.05+u_seed*3.0;
+    vec2 q=vec2(fbm(uv*1.15+t*.7),fbm(uv*1.15-t*.5));
+    float r=fbm(uv*1.4+q*1.9+vec2(t*.6,0.));
+    vec3 col=vec3(.031,.035,.051);
+    col=mix(col,u_c1,smoothstep(.30,.82,r)*.95);
+    col=mix(col,u_c2,smoothstep(.50,.90,fbm(uv*2.1-q*1.6+t*.4))*.45);
+    col=mix(col,u_c3,smoothstep(.60,.95,r+q.x*.3)*.5);
+    col*=.82+.50*q.y;
+    gl_FragColor=vec4(col,1.);
+  }`;
+  function hexRgb(hex){
+    hex = String(hex||'#7C5CFF').replace('#','');
+    if(hex.length === 3) hex = hex.split('').map(function(c){ return c+c; }).join('');
+    var n = parseInt(hex,16);
+    if(isNaN(n)) return [.486,.361,1];
+    return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255];
+  }
+  function rgbHsl(c){
+    var r=c[0],g=c[1],b=c[2],max=Math.max(r,g,b),min=Math.min(r,g,b),h=0,s=0,l=(max+min)/2,d=max-min;
+    if(d){ s=l>.5?d/(2-max-min):d/(max+min);
+      if(max===r) h=(g-b)/d+(g<b?6:0);
+      else if(max===g) h=(b-r)/d+2;
+      else h=(r-g)/d+4;
+      h/=6; }
+    return [h,s,l];
+  }
+  function hue(h,s,l){
+    function f(n){var k=(n+h*12)%12;return l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,Math.min(9-k,1)));}
+    return [f(0),f(8),f(4)];
+  }
+  function palette(hex, seed){
+    var hsl=rgbHsl(hexRgb(hex));
+    var h=(hsl[0]+(seed-.5)*.75+1)%1, s=Math.max(.62,hsl[1]);
+    return [hue(h,s,.55),hue((h+.34)%1,.82,.53),hue((h+.67)%1,.78,.58)];
+  }
+  function shader(gl,type,src){
+    var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s;
+  }
+  function init(card,index){
+    var cv=card.querySelector('canvas.shader-bg'); if(!cv) return;
+    var gl=null;
+    try { gl=cv.getContext('webgl',{antialias:false,alpha:false,powerPreference:'low-power'}) || cv.getContext('experimental-webgl'); } catch(e) {}
+    if(!gl){ return; }
+    var pr=gl.createProgram();
+    gl.attachShader(pr,shader(gl,gl.VERTEX_SHADER,vsrc));
+    gl.attachShader(pr,shader(gl,gl.FRAGMENT_SHADER,fsrc));
+    gl.linkProgram(pr); gl.useProgram(pr);
+    var buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,-1,1,1,-1,1]),gl.STATIC_DRAW);
+    var loc=gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    var uRes=gl.getUniformLocation(pr,'u_res'),uT=gl.getUniformLocation(pr,'u_time');
+    var uC1=gl.getUniformLocation(pr,'u_c1'),uC2=gl.getUniformLocation(pr,'u_c2'),uC3=gl.getUniformLocation(pr,'u_c3');
+    var uSeed=gl.getUniformLocation(pr,'u_seed');
+    var seed=parseFloat(card.getAttribute('data-seed'))||0;
+    var colors=palette(card.getAttribute('data-accent'),seed);
+    gl.uniform3f(uC1,colors[0][0],colors[0][1],colors[0][2]);
+    gl.uniform3f(uC2,colors[1][0],colors[1][1],colors[1][2]);
+    gl.uniform3f(uC3,colors[2][0],colors[2][1],colors[2][2]);
+    gl.uniform1f(uSeed,seed);
+    function size(){
+      var dpr=Math.min(window.devicePixelRatio||1,2);
+      var w=cv.clientWidth||card.clientWidth||640, h=cv.clientHeight||card.clientHeight||360;
+      cv.width=Math.max(1,Math.round(w*dpr)); cv.height=Math.max(1,Math.round(h*dpr));
+      gl.viewport(0,0,cv.width,cv.height);
+    }
+    function draw(now){
+      gl.uniform2f(uRes,cv.width,cv.height);
+      gl.uniform1f(uT,(now/1000)+seed*4.0);
+      gl.drawArrays(gl.TRIANGLES,0,6);
+    }
+    size();
+    if(reduced){ draw(42000); return; }
+    if(!('IntersectionObserver' in window)){ draw(42000); return; }
+    var running=false, raf=0;
+    function frame(now){ draw(now); raf=requestAnimationFrame(frame); }
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting && !running){ running=true; raf=requestAnimationFrame(frame); }
+        else if(!en.isIntersecting && running){ running=false; cancelAnimationFrame(raf); }
+      });
+    },{threshold:.02});
+    io.observe(cv);
+    window.addEventListener('resize',function(){ size(); if(!running) draw(performance.now()); });
+  }
+  cards.forEach(init);
+})();
+
+(function(){
+  var steps = [].slice.call(document.querySelectorAll('.gate-step'));
+  if(!steps.length) return;
+  function syncPager(){
+    var done = steps.every(function(step){ return !step.hidden; });
+    document.documentElement.classList.toggle('gated', !done);
+  }
+  function open(step){
+    var button = step.querySelector('.gate-btn');
+    var body = step.querySelector('.gate-content');
+    if(button){ button.hidden = true; button.setAttribute('aria-expanded', 'true'); }
+    if(body) body.hidden = false;
+    step.classList.add('open');
+    var next = steps[steps.indexOf(step) + 1];
+    if(next) next.hidden = false;
+    syncPager();
+    if(window.__readProgress) window.__readProgress();
+    window.dispatchEvent(new Event('resize'));
+    return next;
+  }
+  function openAll(){
+    steps.forEach(function(step){ step.hidden = false; open(step); });
+  }
+  steps.forEach(function(step, i){
+    step.hidden = i > 0;
+    var button = step.querySelector('.gate-btn');
+    if(button) button.addEventListener('click', function(){ open(step); });
+  });
+  syncPager();
+  window.dispatchEvent(new Event('resize'));
+  document.querySelectorAll('.toc a[href^="#"], .prose a[href^="#"]').forEach(function(a){
+    a.addEventListener('click', openAll);
+  });
+  if(location.hash) openAll();
+})();
+
+(function(){
+  var bar=document.querySelector('.read-progress'); if(!bar) return;
+  var fill=bar.querySelector('span'), ticking=false;
+  function scrollPct(){
+    var max=document.documentElement.scrollHeight-window.innerHeight;
+    return max>0?Math.min(100,Math.max(0,window.scrollY/max*100)):100;
+  }
+  var maxPct=0;
+  function update(){
+    var pct=scrollPct();
+    if(pct>maxPct) maxPct=pct;
+    fill.style.width=maxPct.toFixed(2)+'%';
+    bar.setAttribute('aria-valuenow', String(Math.round(maxPct)));
+  }
+  function onScroll(){ if(ticking) return; ticking=true;
+    requestAnimationFrame(function(){update();ticking=false;}); }
+  addEventListener('scroll',onScroll,{passive:true});
+  addEventListener('resize',onScroll);
+  window.__readProgress = update;
+  update();
+})();
+
+(function(){
+  if(!('IntersectionObserver' in window)) return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var prose = document.querySelector('article.prose');
+  if(!prose) return;
+  var vh = window.innerHeight || 800;
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  }, {threshold: .06, rootMargin: '0px 0px -4% 0px'});
+  function add(el){
+    if(!el || el.nodeType !== 1) return;
+    if(el.classList.contains('gate-step') || el.classList.contains('gate-action')) return;
+    if(el.classList.contains('quiz')) return;
+    var hidden = el.closest('[hidden]');
+    if(!hidden && el.getBoundingClientRect().top < vh * .82) return;
+    el.classList.add('reveal');
+    io.observe(el);
+  }
+  [].slice.call(prose.children).forEach(add);
+  prose.querySelectorAll('.gate-content > *').forEach(function(el){
+    var step = el.closest('.gate-step');
+    if(step && !step.hidden) return;
+    add(el);
+  });
+})();
+
+(function(){
+  document.querySelectorAll('[data-pdf]').forEach(function(button){
+    button.addEventListener('click',function(){ window.print(); });
+  });
+})();
+
+(function(){
+  document.querySelectorAll('.work-checklist input[type="checkbox"]').forEach(function(cb){
+    cb.addEventListener('change', function(){
+      if(!cb.checked) return;
+      var row = cb.closest('tr');
+      row.querySelectorAll('input[type="checkbox"]').forEach(function(other){
+        if(other !== cb) other.checked = false;
+      });
+    });
+  });
+})();
+
+(function(){
+  var FIX = "<style>html{color-scheme:__T__!important}html,body{background:transparent!important;margin:0!important}.iso-page{margin:6px auto 4px!important}<\/style><script>window.__errs=[];addEventListener('error',function(e){__errs.push(String(e.message))});<\/script>";
+  function size(f){ try{ var d=f.contentDocument; if(!d||!d.body) return;
+    f.style.height = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight) + 'px'; }catch(e){} }
+  function load(fig){
+    var t='light'; if(fig.dataset.loaded===t) return; fig.dataset.loaded=t;
+    var f=fig.querySelector('iframe'), one=fig.getAttribute('data-one');
+    var b=atob(one || fig.getAttribute('data-light')), bytes=Uint8Array.from(b, function(c){return c.charCodeAt(0)});
+    f.style.colorScheme = 'light';
+    new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(function(html){
+      if (one) html = html.split('data-theme="dark"').join('data-theme="light"');
+      html = html.replace('</head>', FIX.split('__T__').join('light') + '</head>');
+      f.srcdoc = html;
+    });
+    f.onload=function(){ size(f); setTimeout(function(){size(f)},300); setTimeout(function(){size(f)},1200);
+      try{ new ResizeObserver(function(){size(f)}).observe(f.contentDocument.body); }catch(e){} };
+  }
+  var figs=[].slice.call(document.querySelectorAll('figure.figure'));
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ load(e.target); io.unobserve(e.target);} }); }, {rootMargin:'600px'}) : null;
+  figs.forEach(function(f){ io ? io.observe(f) : load(f); });
+  addEventListener('resize', function(){ figs.forEach(function(f){ var i=f.querySelector('iframe'); if(f.dataset.loaded) size(i); }); });
+})();
+
+(function(){
+  var activeMs = 0, lastTick = performance.now(), visible = !document.hidden;
+  function tick(){ var now = performance.now(); if(visible) activeMs += now - lastTick; lastTick = now; }
+  document.addEventListener('visibilitychange', function(){ tick(); visible = !document.hidden; lastTick = performance.now(); });
+  function viewingMs(){ tick(); return activeMs; }
+  function fmt(ms){ var s = Math.max(0, Math.round(ms/1000)); var h = Math.floor(s/3600), m = Math.floor(s%3600/60), r = s%60;
+    return (h ? h + ':' : '') + String(m).padStart(2,'0') + ':' + String(r).padStart(2,'0'); }
+  function norm(s){ return String(s||'').trim().toLowerCase().replace(/\u0451/g,'\u0435').replace(/\s+/g,' '); }
+  var warnModal = document.querySelector('[data-modal="warn"]');
+
+  function openModal(modal){ if(!modal) return; modal.hidden = false; document.documentElement.classList.add('modal-open');
+    var field = modal.querySelector('input'); if(field) setTimeout(function(){ field.focus(); }, 30); }
+  function closeModal(modal){ if(!modal) return; modal.hidden = true;
+    if(!document.querySelector('.modal:not([hidden])')) document.documentElement.classList.remove('modal-open'); }
+  document.querySelectorAll('[data-modal-close]').forEach(function(b){ b.addEventListener('click', function(){ closeModal(b.closest('.modal')); }); });
+  document.querySelectorAll('.modal').forEach(function(m){ m.addEventListener('mousedown', function(e){ if(e.target === m) closeModal(m); }); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ document.querySelectorAll('.modal:not([hidden])').forEach(closeModal); } });
+  document.querySelectorAll('[data-warn]').forEach(function(b){ b.addEventListener('click', function(){ openModal(warnModal); }); });
+
+  function questionCorrect(q){
+    if(q.dataset.type === 'short'){
+      var input = q.querySelector('.short-answer'); if(!input) return false;
+      var answers = []; try { answers = JSON.parse(input.getAttribute('data-answers') || '[]'); } catch(e) {}
+      var value = norm(input.value); if(!value) return false;
+      return answers.some(function(a){ return norm(a) === value; });
+    }
+    if(q.dataset.type === 'multi'){
+      var chosen = q.querySelectorAll('input[type=checkbox]:checked');
+      var need = Number(q.dataset.correct || 0);
+      if(!need || chosen.length !== need) return false;
+      return Array.prototype.every.call(chosen, function(i){ return i.hasAttribute('data-ok'); });
+    }
+    var chosen = q.querySelector('input[type=radio]:checked');
+    return !!(chosen && chosen.hasAttribute('data-ok'));
+  }
+
+  function hasAnswer(q){
+    if(q.dataset.type === 'short'){ var input = q.querySelector('.short-answer'); return !!(input && input.value.trim()); }
+    return q.querySelectorAll('input[type=radio]:checked,input[type=checkbox]:checked').length > 0;
+  }
+  function paintPicked(q){
+    q.querySelectorAll('.opt').forEach(function(o){
+      var i = o.querySelector('input');
+      o.classList.toggle('picked', !!(i && i.checked));
+    });
+  }
+  function paintChoices(q){
+    q.querySelectorAll('.opt').forEach(function(o){
+      var i = o.querySelector('input');
+      o.classList.toggle('picked', !!(i && i.checked));
+      o.classList.toggle('correct', !!(i && i.hasAttribute('data-ok')));
+    });
+  }
+  function lock(q){
+    q.querySelectorAll('input').forEach(function(i){ i.disabled = true; });
+  }
+
+  function resetQuiz(quiz){
+    quiz.querySelectorAll('input').forEach(function(i){
+      if(i.type === 'checkbox' || i.type === 'radio') i.checked = false;
+      else i.value = '';
+      i.disabled = false;
+    });
+    quiz.querySelectorAll('.opt').forEach(function(o){ o.classList.remove('picked', 'correct'); });
+    quiz.querySelectorAll('.quiz-q').forEach(function(q){
+      q.classList.remove('ok', 'bad', 'missing');
+      delete q.dataset.answered;
+    });
+    quiz.querySelectorAll('.quiz-why').forEach(function(w){ w.hidden = true; });
+    quiz.querySelectorAll('[data-note]').forEach(function(n){ n.hidden = true; n.textContent = ''; });
+    quiz.querySelectorAll('[data-answer]').forEach(function(b){ b.hidden = false; b.disabled = false; });
+    var note = quiz.querySelector('[data-quiz-note]');
+    if(note){ note.hidden = true; note.textContent = ''; }
+    var card = quiz.querySelector('[data-quiz-result]');
+    if(card) card.hidden = true;
+    document.documentElement.classList.add('quiz-pending');
+  }
+
+  function shuffleQuestions(quiz){
+    var list = [].slice.call(quiz.querySelectorAll('.quiz-q'));
+    var anchor = quiz.querySelector('[data-quiz-note]') || null;
+    for(var i = list.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+    }
+    list.forEach(function(q, idx){
+      var no = q.querySelector('.quiz-no');
+      if(no) no.textContent = String(idx + 1).padStart(2, '0');
+      if(anchor) quiz.insertBefore(q, anchor); else quiz.appendChild(q);
+    });
+  }
+
+  addEventListener('pageshow', function(e){ if(e.persisted) location.reload(); });
+
+  function quizStoreKey(){ return 'mdk-quiz:' + location.pathname; }
+  function readAttempts(name){
+    try { var raw = localStorage.getItem(quizStoreKey() + ':' + encodeURIComponent(name)); return raw ? JSON.parse(raw) : null; }
+    catch(e){ return null; }
+  }
+  function writeAttempts(name, data){
+    try { localStorage.setItem(quizStoreKey() + ':' + encodeURIComponent(name), JSON.stringify(data)); } catch(e){}
+  }
+  function shuffleOptions(quiz){
+    quiz.querySelectorAll('.quiz-q .opts').forEach(function(box){
+      var list = [].slice.call(box.children);
+      for(var i = list.length - 1; i > 0; i--){
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+      }
+      list.forEach(function(o){ box.appendChild(o); });
+    });
+  }
+
+  document.querySelectorAll('[data-quiz]').forEach(function(quiz){
+    resetQuiz(quiz);
+    shuffleQuestions(quiz);
+    shuffleOptions(quiz);
+    var qs = [].slice.call(quiz.querySelectorAll('.quiz-q'));
+    if(!qs.length) return;
+    var last = qs.length - 1;
+    var nameInput = quiz.querySelector('[data-quiz-name]');
+    var whoNote = quiz.querySelector('[data-who-note]');
+    var attemptsLabel = quiz.querySelector('[data-quiz-attempts]');
+    var right = 0, submitted = false, blocked = false, firstAt = null, lastAt = null;
+    function mark(){ var now = performance.now(); if(firstAt === null) firstAt = now; lastAt = now; }
+    qs.forEach(function(q, i){
+      var b = q.querySelector('[data-answer]');
+      if(b) b.textContent = i === last ? 'Завершить тест' : 'Ответить';
+      q.hidden = i > 0;
+    });
+
+    function updateAttempts(){
+      if(!nameInput) return false;
+      var name = norm(nameInput.value);
+      if(!name){
+        blocked = false;
+        if(attemptsLabel){ attemptsLabel.textContent = 'две попытки на лекцию'; attemptsLabel.classList.remove('limit'); }
+        return false;
+      }
+      var data = readAttempts(name);
+      var count = data && data.count ? data.count : 0;
+      blocked = count >= 2;
+      if(attemptsLabel){
+        attemptsLabel.textContent = 'Попыток: ' + count + ' из 2' + (data && data.best != null ? ' · лучший ' + data.best + ' из ' + qs.length : '');
+        attemptsLabel.classList.toggle('limit', blocked);
+      }
+      if(whoNote){
+        whoNote.hidden = !blocked;
+        whoNote.textContent = blocked ? 'Для этого ФИО попытки закончились: 2 из 2.' : '';
+      }
+      qs.forEach(function(q){
+        var b = q.querySelector('[data-answer]');
+        if(b && !submitted) b.disabled = blocked;
+      });
+      return blocked;
+    }
+    if(nameInput){
+      nameInput.addEventListener('input', updateAttempts);
+      nameInput.addEventListener('change', updateAttempts);
+    }
+
+    qs.forEach(function(q, idx){
+      q.addEventListener('input', function(e){ if(e.target.matches('input')){ mark(); q.classList.remove('missing'); } });
+      q.addEventListener('change', function(e){ if(e.target.matches('input')){ mark(); paintPicked(q); q.classList.remove('missing'); } });
+      var short = q.querySelector('.short-answer');
+      if(short) short.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); mark(); } });
+      var answerBtn = q.querySelector('[data-answer]');
+      if(answerBtn) answerBtn.addEventListener('click', function(){ answer(q, idx); });
+    });
+
+    function answer(q, idx){
+      if(submitted) return;
+      if(nameInput && !norm(nameInput.value)){
+        if(whoNote){ whoNote.hidden = false; whoNote.textContent = 'Укажите ФИО перед началом теста.'; }
+        nameInput.focus();
+        return;
+      }
+      if(whoNote) whoNote.hidden = true;
+      if(updateAttempts()){
+        if(whoNote){ whoNote.hidden = false; whoNote.textContent = 'Для этого ФИО попытки закончились: 2 из 2.'; }
+        return;
+      }
+      var note = q.querySelector('[data-note]');
+      if(!hasAnswer(q)){
+        if(note){ note.hidden = false; note.textContent = q.dataset.type === 'short' ? 'Введите ответ.' : 'Выберите вариант.'; }
+        return;
+      }
+      if(note) note.hidden = true;
+      mark();
+      var btn = q.querySelector('[data-answer]');
+      if(btn){ btn.disabled = true; btn.hidden = true; }
+      if(idx === last){ finish(); }
+      else { qs[idx + 1].hidden = false; if(window.__readProgress) window.__readProgress(); }
+    }
+
+    function finish(){
+      if(submitted) return;
+      var note = quiz.querySelector('[data-quiz-note]');
+      var missing = qs.filter(function(q){ return !hasAnswer(q); });
+      if(missing.length){
+        qs.forEach(function(q){ q.classList.toggle('missing', !hasAnswer(q)); });
+        if(note){ note.hidden = false; note.textContent = 'Без ответа осталось вопросов: ' + missing.length + '. Ответьте на все и завершите тест снова.'; }
+        missing[0].scrollIntoView({block:'center', behavior:'smooth'});
+        return;
+      }
+      submitted = true;
+      if(note) note.hidden = true;
+      mark();
+      var wrong = [];
+      qs.forEach(function(q, i){
+        q.classList.remove('missing');
+        var ok = questionCorrect(q);
+        q.classList.add(ok ? 'ok' : 'bad');
+        paintPicked(q);
+        lock(q);
+        var btn = q.querySelector('[data-answer]'); if(btn) btn.hidden = true;
+        if(ok) right++; else wrong.push(i + 1);
+      });
+      var name = nameInput ? nameInput.value.trim() : '';
+      var nameKey = norm(name);
+      if(nameKey){
+        var data = readAttempts(nameKey) || {count: 0, best: 0};
+        data.count = (data.count || 0) + 1;
+        data.best = Math.max(data.best || 0, right);
+        writeAttempts(nameKey, data);
+      }
+      updateAttempts();
+      var card = quiz.querySelector('[data-quiz-result]');
+      if(!card) return;
+      var total = qs.length, pct = total ? Math.round(right / total * 100) : 0;
+      var testMs = (firstAt !== null && lastAt !== null) ? Math.max(0, lastAt - firstAt) : 0;
+      card.querySelector('[data-student-name]').textContent = name || 'не указано';
+      card.querySelector('[data-modal-result]').textContent = 'Правильных ответов: ' + right + ' из ' + total + ' (' + pct + '%)';
+      card.querySelector('[data-modal-wrong]').textContent = wrong.length
+        ? 'Вопросы с ошибками: ' + wrong.join(', ') + '. Повторите эти разделы лекции.'
+        : 'Ошибок нет.';
+      card.querySelector('[data-test-time]').textContent = fmt(testMs);
+      card.querySelector('[data-view-time]').textContent = fmt(viewingMs());
+      card.hidden = false;
+      document.documentElement.classList.remove('quiz-pending');
+      if(window.__readProgress) window.__readProgress();
+      window.dispatchEvent(new Event('resize'));
+    }
+  });
+
+  document.querySelectorAll('[data-quiz-guard]').forEach(function(quiz){
+    ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart'].forEach(function(type){
+      quiz.addEventListener(type, function(e){
+        if(e.target && e.target.closest && e.target.closest('input, textarea')) return;
+        e.preventDefault();
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
