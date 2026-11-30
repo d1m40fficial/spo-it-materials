@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Виды соединений</title>
+<style>
+  :root { --paper:#DDE3F4; --card:#FFFFFF; --ink:#1B2340; --muted:#5A6480; --rule:#C9D3EC; --accent:#3A5BBF; --soft:#EEF2FB; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:16px; }
+  .eyebrow { margin:0 0 6px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  svg { display:block; width:100%; height:auto; }
+  .status { min-height:86px; margin-top:10px; padding:11px 13px; border-radius:9px; background:var(--soft); font-size:13px; line-height:1.45; }
+  .status b { color:var(--accent); }
+  .controls { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  button { font:600 11px/1.1 "Segoe UI",system-ui,sans-serif; padding:7px 10px; border-radius:7px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  @media (max-width:560px) { .frame { padding:12px; } .status { font-size:12.5px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">SQL · соединения</p>
+  <svg viewBox="0 0 680 320" role="img" aria-labelledby="jn-title jn-desc">
+    <title id="jn-title">Результат INNER, LEFT, RIGHT и FULL JOIN</title>
+    <desc id="jn-desc">Слева три заказа, в середине четыре позиции. Выберите вид соединения, чтобы увидеть, какие строки попадут в результат и где появятся NULL.</desc>
+
+    <g font-family="Segoe UI,system-ui,sans-serif">
+      <rect x="16" y="48" width="180" height="130" rx="8" fill="#FFFFFF" stroke="#C9D3EC"/>
+      <path d="M16 56 a8 8 0 0 1 8 -8 h164 a8 8 0 0 1 8 8 v16 h-180 z" fill="#EEF2FB"/>
+      <text x="28" y="67" font-size="12" font-weight="700" fill="#1B2340">orders</text>
+      <text x="28" y="96" font-size="11" fill="#1B2340">1  Анна</text>
+      <text x="28" y="120" font-size="11" fill="#1B2340">2  Борис</text>
+      <text x="28" y="144" font-size="11" fill="#1B2340">3  Вера</text>
+      <text x="28" y="166" font-size="9.5" fill="#5A6480">ключ order_id</text>
+
+      <rect x="230" y="48" width="210" height="154" rx="8" fill="#FFFFFF" stroke="#C9D3EC"/>
+      <path d="M230 56 a8 8 0 0 1 8 -8 h194 a8 8 0 0 1 8 8 v16 h-210 z" fill="#EEF2FB"/>
+      <text x="242" y="67" font-size="12" font-weight="700" fill="#1B2340">order_items</text>
+      <text x="242" y="96" font-size="11" fill="#1B2340">1  стол</text>
+      <text x="242" y="120" font-size="11" fill="#1B2340">1  стул</text>
+      <text x="242" y="144" font-size="11" fill="#1B2340">2  шкаф</text>
+      <text x="242" y="168" font-size="11" fill="#1B2340">4  полка</text>
+      <text x="242" y="190" font-size="9.5" fill="#5A6480">ключ order_id</text>
+
+      <line x1="196" y1="118" x2="230" y2="118" stroke="#3A5BBF" stroke-width="1.5"/>
+      <text x="198" y="110" font-size="9" fill="#3A5BBF">=</text>
+
+      <rect x="470" y="48" width="194" height="210" rx="8" fill="#FFFFFF" stroke="#C9D3EC"/>
+      <path d="M470 56 a8 8 0 0 1 8 -8 h178 a8 8 0 0 1 8 8 v16 h-194 z" fill="#EEF2FB"/>
+      <text x="482" y="67" font-size="12" font-weight="700" fill="#1B2340">результат</text>
+      <g id="jn-result"></g>
+      <text x="482" y="242" id="jn-count" font-size="9.5" fill="#5A6480"></text>
+    </g>
+
+    <text x="16" y="292" font-family="Consolas,monospace" font-size="9.5" fill="#5A6480">СОЕДИНЕНИЕ ИДЁТ ПО order_id, А НЕ ПО ПОРЯДКУ СТРОК В ТАБЛИЦАХ</text>
+  </svg>
+  <div class="status" id="jn-status"></div>
+  <div class="controls" id="jn-buttons">
+    <button data-k="inner" class="on">INNER JOIN</button>
+    <button data-k="left">LEFT JOIN</button>
+    <button data-k="right">RIGHT JOIN</button>
+    <button data-k="full">FULL JOIN</button>
+  </div>
+  <p class="note">Нажмите вид соединения. Строки без пары получают NULL в недостающих столбцах.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    inner: {
+      rows: ['1  Анна · стол', '1  Анна · стул', '2  Борис · шкаф'],
+      text: '<b>INNER JOIN.</b> В результат попадают только пары с совпадающим ключом. Заказ 3 без позиций и позиция 4 без заказа исчезают. Три пары дают три строки.'
+    },
+    left: {
+      rows: ['1  Анна · стол', '1  Анна · стул', '2  Борис · шкаф', '3  Вера · NULL'],
+      text: '<b>LEFT JOIN.</b> Сохраняются все строки левой таблицы. Заказ 3 остаётся, а столбцы позиции заполняются NULL. Позиция 4 по-прежнему не видна, потому что она справа.'
+    },
+    right: {
+      rows: ['1  Анна · стол', '1  Анна · стул', '2  Борис · шкаф', 'NULL · 4  полка'],
+      text: '<b>RIGHT JOIN.</b> Сохраняются все строки правой таблицы. Позиция 4 остаётся, а заказ для неё неизвестен, поэтому в левых столбцах стоит NULL. SQLite поддерживает RIGHT JOIN с версии 3.39.0.'
+    },
+    full: {
+      rows: ['1  Анна · стол', '1  Анна · стул', '2  Борис · шкаф', '3  Вера · NULL', 'NULL · 4  полка'],
+      text: '<b>FULL JOIN.</b> Сохраняются строки обеих таблиц. Пять строк показывают и заказ без позиций, и позицию без заказа. В старых версиях SQLite полное соединение собирают через UNION двух внешних соединений.'
+    }
+  };
+  var buttons = document.querySelectorAll('#jn-buttons button');
+  var status = document.getElementById('jn-status');
+  var result = document.getElementById('jn-result');
+  var count = document.getElementById('jn-count');
+
+  function apply(key) {
+    var d = data[key];
+    result.innerHTML = d.rows.map(function (r, i) {
+      var y = 96 + i * 24;
+      return '<text x="482" y="' + y + '" font-size="10.5" fill="#1B2340">' + r + '</text>';
+    }).join('');
+    count.textContent = d.rows.length + ' строк в ответе';
+    status.innerHTML = d.text;
+    buttons.forEach(function (b) { b.classList.toggle('on', b.dataset.k === key); });
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.k); }); });
+  apply('inner');
+})();
+</script>
+</body>
+</html>

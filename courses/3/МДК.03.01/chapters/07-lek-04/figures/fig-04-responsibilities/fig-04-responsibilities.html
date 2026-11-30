@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ответственности классов в сервисе записи</title>
+<style>
+  :root { --paper:#F7F9FE; --card:#FFFFFF; --ink:#1F2637; --muted:#5D677D; --rule:#C9D3EA; --accent:#3A5BBF; --soft:#DDE3F4; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  svg { display:block; width:100%; height:auto; }
+  .chip rect { fill:#FFFFFF; stroke:#C9D3EA; stroke-width:1.2; transition:fill .15s, stroke .15s; }
+  .chip.on rect { fill:var(--soft); stroke:var(--accent); stroke-width:2; }
+  .chip-title { font:700 12px "Segoe UI",system-ui,sans-serif; fill:#1F2637; }
+  .chip-type { font:10.5px "Segoe UI",system-ui,sans-serif; fill:#5D677D; }
+  .chip.on .chip-title { fill:#1B3F9E; }
+  .res rect { fill:#FFFFFF; stroke:#C9D3EA; stroke-width:1.2; transition:fill .15s, stroke .15s; }
+  .res.on rect { fill:var(--soft); stroke:var(--accent); stroke-width:2; }
+  .res .num { fill:#FFFFFF; }
+  .res .num-bg { fill:#93A2C4; }
+  .res.on .num-bg { fill:var(--accent); }
+  .res .t { font:11px "Segoe UI",system-ui,sans-serif; fill:#1F2637; }
+  .res.on .t { fill:#1B3F9E; }
+  .res { cursor:pointer; }
+  .note-line { font:9.5px Consolas,monospace; fill:#5D677D; }
+  .status { min-height:84px; margin-top:8px; padding:10px 12px; border-radius:9px; background:var(--soft); font-size:13px; line-height:1.45; }
+  .status b { color:var(--accent); }
+  .controls { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  button { font:600 11px/1.15 "Segoe UI",system-ui,sans-serif; padding:7px 9px; border-radius:8px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  @media (max-width:560px) { .frame { padding:11px; } .status { font-size:12.5px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Классы · ответственности</p>
+  <svg viewBox="0 0 680 340" role="img" aria-labelledby="rb-title rb-desc">
+    <title id="rb-title">Шесть обязанностей и пять классов сервиса записи</title>
+    <desc id="rb-desc">Сверху классы: запись, правила записи, уведомления, хранилище и экран записи. Ниже шесть обязанностей. Нажмите обязанность, чтобы увидеть, какому классу она принадлежит и почему.</desc>
+
+    <g class="chip" data-k="zapis">
+      <rect x="12" y="24" width="124" height="50" rx="8"/>
+      <text class="chip-title" x="74" y="45" text-anchor="middle">Запись</text>
+      <text class="chip-type" x="74" y="62" text-anchor="middle">данные и статус</text>
+    </g>
+    <g class="chip" data-k="pravila">
+      <rect x="145" y="24" width="124" height="50" rx="8"/>
+      <text class="chip-title" x="207" y="45" text-anchor="middle">ПравилаЗаписи</text>
+      <text class="chip-type" x="207" y="62" text-anchor="middle">правила и лимиты</text>
+    </g>
+    <g class="chip" data-k="uved">
+      <rect x="278" y="24" width="124" height="50" rx="8"/>
+      <text class="chip-title" x="340" y="45" text-anchor="middle">Уведомления</text>
+      <text class="chip-type" x="340" y="62" text-anchor="middle">письма и повторы</text>
+    </g>
+    <g class="chip" data-k="hran">
+      <rect x="411" y="24" width="124" height="50" rx="8"/>
+      <text class="chip-title" x="473" y="45" text-anchor="middle">Хранилище</text>
+      <text class="chip-type" x="473" y="62" text-anchor="middle">поиск и сохранение</text>
+    </g>
+    <g class="chip" data-k="ekran">
+      <rect x="544" y="24" width="124" height="50" rx="8"/>
+      <text class="chip-title" x="606" y="45" text-anchor="middle">ЭкранЗаписи</text>
+      <text class="chip-type" x="606" y="62" text-anchor="middle">формат для экрана</text>
+    </g>
+
+    <g class="res" data-k="r1">
+      <rect x="12" y="100" width="326" height="56" rx="9"/>
+      <circle class="num-bg" cx="34" cy="128" r="11"/>
+      <text class="num" x="34" y="132" text-anchor="middle" font-size="10.5" font-weight="700">1</text>
+      <text class="t" x="56" y="123">Проверить, что слот свободен</text>
+      <text class="t" x="56" y="140">и окно записи ещё открыто</text>
+    </g>
+    <g class="res" data-k="r2">
+      <rect x="342" y="100" width="326" height="56" rx="9"/>
+      <circle class="num-bg" cx="364" cy="128" r="11"/>
+      <text class="num" x="364" y="132" text-anchor="middle" font-size="10.5" font-weight="700">2</text>
+      <text class="t" x="386" y="123">Посчитать активные записи</text>
+      <text class="t" x="386" y="140">студента и сравнить с лимитом</text>
+    </g>
+    <g class="res" data-k="r3">
+      <rect x="12" y="168" width="326" height="56" rx="9"/>
+      <circle class="num-bg" cx="34" cy="196" r="11"/>
+      <text class="num" x="34" y="200" text-anchor="middle" font-size="10.5" font-weight="700">3</text>
+      <text class="t" x="56" y="191">Сменить статус записи</text>
+      <text class="t" x="56" y="208">и записать время изменения</text>
+    </g>
+    <g class="res" data-k="r4">
+      <rect x="342" y="168" width="326" height="56" rx="9"/>
+      <circle class="num-bg" cx="364" cy="196" r="11"/>
+      <text class="num" x="364" y="200" text-anchor="middle" font-size="10.5" font-weight="700">4</text>
+      <text class="t" x="386" y="191">Сохранить запись и найти</text>
+      <text class="t" x="386" y="208">её по номеру</text>
+    </g>
+    <g class="res" data-k="r5">
+      <rect x="12" y="236" width="326" height="56" rx="9"/>
+      <circle class="num-bg" cx="34" cy="264" r="11"/>
+      <text class="num" x="34" y="268" text-anchor="middle" font-size="10.5" font-weight="700">5</text>
+      <text class="t" x="56" y="259">Отправить письмо и повторить</text>
+      <text class="t" x="56" y="276">отправку при сбое</text>
+    </g>
+    <g class="res" data-k="r6">
+      <rect x="342" y="236" width="326" height="56" rx="9"/>
+      <circle class="num-bg" cx="364" cy="264" r="11"/>
+      <text class="num" x="364" y="268" text-anchor="middle" font-size="10.5" font-weight="700">6</text>
+      <text class="t" x="386" y="259">Показать время слота</text>
+      <text class="t" x="386" y="276">в поясе студента</text>
+    </g>
+
+    <text class="note-line" x="12" y="322">ШЕСТЬ ОБЯЗАННОСТЕЙ, ПЯТЬ КЛАССОВ: У КАЖДОГО ОДНА ПРИЧИНА ИЗМЕНЕНИЯ</text>
+  </svg>
+  <div class="status" id="rb-status"></div>
+  <div class="controls" id="rb-buttons">
+    <button data-k="all" class="on">Все обязанности</button>
+    <button data-k="r1">Свободен ли слот</button>
+    <button data-k="r2">Лимит записей</button>
+    <button data-k="r3">Статус</button>
+    <button data-k="r4">Сохранение</button>
+    <button data-k="r5">Письмо</button>
+    <button data-k="r6">Пояс студента</button>
+  </div>
+  <p class="note">Нажмите обязанность на схеме или кнопку. Подсветятся обязанность и класс, который её получает, а внизу появится причина такого решения.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    all: '<b>Распределение целиком.</b> Шесть обязанностей разошлись по пяти классам. Правила записи отвечают за решения, запись за собственный статус, хранилище за базу, уведомления за письма, экран за формат. Один класс больше не меняется из-за письма, тарифа и схемы базы одновременно.',
+    r1: '<b>1. Свободен ли слот.</b> Обязанность уходит в <b>ПравилаЗаписи</b>. Это информационный эксперт: у класса есть данные о слоте, окне записи и занятых интервалах, поэтому правило остаётся рядом с ними. Проверка не требует ни базы, ни экрана.',
+    r2: '<b>2. Лимит активных записей.</b> Тоже <b>ПравилаЗаписи</b>. Лимит и активные записи относятся к одному правилу «можно ли создать запись». Если разнести их по разным классам, при изменении лимита придётся править два места и следить, чтобы они не разошлись.',
+    r3: '<b>3. Смена статуса.</b> Остаётся у <b>Записи</b>. Статус принадлежит самой записи, а переход не требует знания расписания или почты. Класс меняется только тогда, когда меняется набор состояний, и это одна причина изменения.',
+    r4: '<b>4. Сохранение и поиск.</b> Уходит в <b>Хранилище</b>. Это чистая выдумка и косвенность: класса нет в предметной области, но он прячет SQLite. Правила записи вызывают поиск по номеру и не знают, как устроены таблицы. Замена базы не трогает правило.',
+    r5: '<b>5. Письмо и повтор отправки.</b> Уходит в <b>Уведомления</b>. Низкое зацепление: сбой почты не должен отменять запись. Класс знает только интерфейс отправки, поэтому замена почтового сервиса не меняет правила и запись.',
+    r6: '<b>6. Время в поясе студента.</b> Уходит в <b>ЭкранЗаписи</b>. Часовой пояс и формат зависят от устройства и настроек пользователя, а не от предметной области. Если оставить перевод в записи, домен начнёт зависеть от интерфейса.'
+  };
+  var owners = { r1:'pravila', r2:'pravila', r3:'zapis', r4:'hran', r5:'uved', r6:'ekran' };
+  var chips = document.querySelectorAll('.chip');
+  var cards = document.querySelectorAll('.res');
+  var buttons = document.querySelectorAll('#rb-buttons button');
+  var status = document.getElementById('rb-status');
+
+  function apply(key) {
+    var owner = owners[key] || null;
+    chips.forEach(function (c) { c.classList.toggle('on', c.dataset.k === owner); });
+    cards.forEach(function (c) { c.classList.toggle('on', c.dataset.k === key); });
+    buttons.forEach(function (b) { b.classList.toggle('on', b.dataset.k === key); });
+    status.innerHTML = data[key];
+  }
+  cards.forEach(function (c) { c.addEventListener('click', function () { apply(c.dataset.k); }); });
+  buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.k); }); });
+  apply('all');
+})();
+</script>
+</body>
+</html>

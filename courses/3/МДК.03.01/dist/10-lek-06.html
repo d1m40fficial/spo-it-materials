@@ -1,0 +1,2085 @@
+<!doctype html>
+<html lang="ru" style="--course-accent:#3A5BBF;--course-tint:#DDE3F4;--course-accent-dark:#7C9BFF;--course-tint-dark:#1B2340;">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Данные: ER-модель и нормализация</title>
+<script>(function(){try{var t=localStorage.getItem("mdk-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* course-studio: chapter, notes and course pages.
+   Course-catalog look: warm paper, heavy grotesk display type,
+   mono metadata, one accent per course. Anatomy figures sit in their own
+   frames and keep their own monochrome craft styling. */
+
+:root {
+  --paper: #F0EBE3; --card: #F9F7F2; --ink: #1A1916; --ink-2: #4A4740; --ink-3: #8A857B;
+  --rule: #DDD6CA; --rule-2: #E8E2D8; --code-bg: #F3EFE7;
+  --ok: #2E8B57; --bad: #C0392B; --warn: #B07A00;
+  --accent: var(--course-accent, #D04A28); --tint: var(--course-tint, #F4E1D8);
+  --quiz-card: #FFFFFF; --quiz-line: #EAEAEA; --quiz-ink: #1E1E1E;
+  --quiz-num-bg: #F0F0F0; --quiz-num-ink: #666666; --quiz-hover: #F7F7F7;
+  --quiz-ok: #22C55E; --quiz-ok-bg: #F4FBF7; --quiz-bad: #EF4444; --quiz-bad-bg: #FEF5F5;
+  --quiz-accent: #FF6B00;
+  --font-display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --radius: 18px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1E1E1E; --card: #2A2A2A; --ink: #E0E0E0; --ink-2: #A0A0A0; --ink-3: #7A7A7A;
+    --rule: #3A3A3A; --rule-2: #333333; --code-bg: #252525; --ok: #4CC38A; --bad: #F2685A; --warn: #E0A93A;
+    --accent: #FF6B00; --tint: #2A2A2A;
+    --quiz-card: #2A2A2A; --quiz-line: #3A3A3A; --quiz-ink: #E0E0E0;
+    --quiz-num-bg: #363636; --quiz-num-ink: #A0A0A0; --quiz-hover: #333333;
+    --quiz-ok: #22C55E; --quiz-ok-bg: #1F3528; --quiz-bad: #EF4444; --quiz-bad-bg: #3A2323;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1E1E1E; --card: #2A2A2A; --ink: #E0E0E0; --ink-2: #A0A0A0; --ink-3: #7A7A7A;
+  --rule: #3A3A3A; --rule-2: #333333; --code-bg: #252525; --ok: #4CC38A; --bad: #F2685A; --warn: #E0A93A;
+  --accent: #FF6B00; --tint: #2A2A2A;
+  --quiz-card: #2A2A2A; --quiz-line: #3A3A3A; --quiz-ink: #E0E0E0;
+  --quiz-num-bg: #363636; --quiz-num-ink: #A0A0A0; --quiz-hover: #333333;
+  --quiz-ok: #22C55E; --quiz-ok-bg: #1F3528; --quiz-bad: #EF4444; --quiz-bad-bg: #3A2323;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16.5px/1.7 var(--font-body); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-underline-offset: 3px; }
+
+/* ---------- scrollbars ---------- */
+/* Chrome, Safari, Edge */
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0);
+  border-radius: 999px;
+  transition: background-color .2s ease;
+}
+/* the thumb appears as soon as the pointer is anywhere on the page */
+:root:hover::-webkit-scrollbar-thumb,
+:root:hover ::-webkit-scrollbar-thumb { background-color: rgba(0, 0, 0, 0.34); }
+:root:hover::-webkit-scrollbar-thumb:hover,
+:root:hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(0, 0, 0, 0.58); }
+/* Firefox: same behaviour through scrollbar-color */
+* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+:root:hover,
+:root:hover * { scrollbar-color: rgba(0, 0, 0, 0.34) transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):hover::-webkit-scrollbar-thumb,
+  :root:not([data-theme="light"]):hover ::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.38); }
+  :root:not([data-theme="light"]):hover::-webkit-scrollbar-thumb:hover,
+  :root:not([data-theme="light"]):hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.62); }
+  :root:not([data-theme="light"]):hover,
+  :root:not([data-theme="light"]):hover * { scrollbar-color: rgba(255, 255, 255, 0.38) transparent; }
+}
+:root[data-theme="dark"]:hover::-webkit-scrollbar-thumb,
+:root[data-theme="dark"]:hover ::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.38); }
+:root[data-theme="dark"]:hover::-webkit-scrollbar-thumb:hover,
+:root[data-theme="dark"]:hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.62); }
+:root[data-theme="dark"]:hover,
+:root[data-theme="dark"]:hover * { scrollbar-color: rgba(255, 255, 255, 0.38) transparent; }
+
+/* ---------- chapter page ---------- */
+.page { max-width: 820px; margin: 0 auto; padding: 28px 16px 96px; }
+.crumbs { font: 12px var(--font-mono); color: var(--ink-3); margin-bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+.crumbs a { color: var(--ink-3); text-decoration: none; } .crumbs a:hover { color: var(--accent); }
+
+/* ---------- lesson reading aids ---------- */
+.read-progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 100; pointer-events: none; background: var(--rule-2); }
+.read-progress > span { display: block; height: 100%; width: 0; background: var(--accent); will-change: width; }
+.lesson-tools { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.lesson-tools-right { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.nav-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); text-decoration: none; }
+.nav-btn::before { content: "←"; margin-right: 6px; color: var(--accent); }
+.nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+.nav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pdf-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.pdf-btn:hover { border-color: var(--accent); color: var(--accent); }
+.pdf-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+.theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 640px) { .lesson-tools-right { width: 100%; justify-content: flex-end; } }
+
+/* ---------- left-edge navigation rail ---------- */
+.edge-rail {
+  position: fixed; left: 6px; top: 50%;
+  transform: translateY(-50%); z-index: 90;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.rail-btn {
+  position: relative; display: grid; place-items: center;
+  width: 40px; height: 40px; padding: 0; border-radius: 50%;
+  -webkit-appearance: none; appearance: none;
+  border: 1px solid var(--rule); background: color-mix(in srgb, var(--card) 84%, transparent);
+  color: var(--ink); text-decoration: none; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .12);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: transform .15s, border-color .15s, color .15s, background .15s;
+}
+.rail-btn svg { display: block; }
+.rail-btn:hover, .rail-btn:focus-visible { border-color: var(--accent); color: var(--accent); transform: scale(1.06); }
+.rail-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rail-warn { color: var(--bad); }
+.rail-warn:hover, .rail-warn:focus-visible { border-color: var(--bad); color: var(--bad); }
+.rail-grow { flex: 1 1 auto; }
+
+/* hover tooltips on the rail icons */
+[data-tip]::before {
+  content: ""; position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%);
+  border: 6px solid transparent; border-right-color: var(--ink); opacity: 0;
+  pointer-events: none; transition: opacity .15s; z-index: 121;
+}
+[data-tip]::after {
+  content: attr(data-tip); position: absolute; left: calc(100% + 16px); top: 50%;
+  transform: translateY(-50%); white-space: nowrap;
+  background: var(--ink); color: var(--paper); padding: 6px 10px; border-radius: 8px;
+  font: 600 12px/1.35 var(--font-body); letter-spacing: .01em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .18); opacity: 0; pointer-events: none;
+  transition: opacity .15s; z-index: 122;
+}
+[data-tip]:hover::before, [data-tip]:focus-visible::before,
+[data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; }
+@media (hover: none) { [data-tip]::before, [data-tip]::after { display: none; } }
+
+/* icon theme button in the rail: moon in light, sun in dark */
+.theme-ico { display: grid; place-items: center; transform-origin: center; }
+.theme-ico.is-spinning { animation: theme-spin .5s cubic-bezier(.16, 1, .3, 1); }
+@keyframes theme-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .theme-ico.is-spinning { animation: none; } }
+.theme-ico .ico-sun { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .theme-ico .ico-sun { display: block; }
+  :root:not([data-theme=light]) .theme-ico .ico-moon { display: none; }
+}
+:root[data-theme=dark] .theme-ico .ico-sun { display: block; }
+:root[data-theme=dark] .theme-ico .ico-moon { display: none; }
+@media (max-width: 920px) {
+  .page { padding-left: 56px; }
+}
+@media (max-width: 640px) {
+  .edge-rail { left: 4px; gap: 6px; }
+  .rail-btn { width: 34px; height: 34px; }
+  .page { padding-left: 48px; }
+}
+.syllabus > li.locked { opacity: .6; }
+.syllabus > li.locked h3 { color: var(--ink-3); }
+.syllabus > li.locked .mins { color: var(--bad); }
+
+
+.hero {
+  position: relative; overflow: hidden; border-radius: var(--radius); background: var(--tint);
+  border: 1px solid var(--rule); padding: 22px 24px 0; min-height: 230px; margin-bottom: 36px;
+}
+.hero .badges { display: flex; gap: 8px; flex-wrap: wrap; position: relative; z-index: 1; }
+.pill { font: 600 11px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; padding: 7px 10px; border-radius: 999px; background: var(--card); color: var(--ink); }
+.pill.dark { background: var(--ink); color: var(--paper); }
+.hero .meta { position: absolute; top: 24px; right: 24px; font: 12px var(--font-mono); color: var(--ink-2); z-index: 1; }
+.hero h1 { font: 800 clamp(30px, 5vw, 46px)/1.05 var(--font-display); letter-spacing: -.02em; margin: 26px 0 8px; max-width: 64%; position: relative; z-index: 1; }
+.hero .dek { color: var(--ink-2); max-width: 54%; margin: 0 0 28px; position: relative; z-index: 1; }
+.hero .glyph { position: absolute; right: -8px; bottom: -.2em; font: 900 clamp(110px, 17vw, 180px)/.8 var(--font-display); letter-spacing: -.06em; color: var(--accent); pointer-events: none; user-select: none; }
+.hero .glyph.code-md { font-size: clamp(80px, 12vw, 130px); }
+.hero .glyph.code-lg { font-size: clamp(48px, 7.5vw, 88px); right: 4px; bottom: 0; letter-spacing: -.04em; }
+.hero .glyph.code-xl { font-size: clamp(36px, 5.5vw, 64px); right: 6px; bottom: 2px; letter-spacing: -.03em; }
+@media (max-width: 640px) { .hero h1, .hero .dek { max-width: 100%; } .hero .glyph { opacity: .2; } .hero .meta { position: relative; top: auto; right: auto; margin-top: 10px; z-index: 1; } }
+
+/* shader hero on course and lesson pages */
+.hero[data-shader] { background: #08090D; color: #fff; border-color: rgba(255,255,255,.16); isolation: isolate; padding: 22px 24px 26px; }
+.hero[data-shader] .shader-bg { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; pointer-events: none; background: linear-gradient(135deg,#08090D,var(--accent) 58%,#08090D); }
+.hero[data-shader] .badges { position: relative; z-index: 2; }
+.hero[data-shader] .hero-panel { position: relative; z-index: 2; display: block; width: 100%; max-width: none; margin-top: 18px; padding: 18px 20px; border: 1px solid rgba(255,255,255,.2); border-radius: 18px; background: rgba(8,9,13,.46); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 20px 50px -30px rgba(0,0,0,.85); }
+.hero[data-shader] .hero-panel h1 { margin: 0 0 8px; }
+.hero[data-shader] h1 { color: #fff; max-width: 100%; text-shadow: 0 2px 18px rgba(0,0,0,.55); }
+.hero[data-shader] .dek { color: rgba(255,255,255,.8); max-width: 100%; text-shadow: 0 1px 12px rgba(0,0,0,.6); }
+.hero[data-shader] .pill { background: rgba(8,9,13,.55); color: #fff; border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(10px); }
+.hero[data-shader] .pill.dark { background: color-mix(in srgb,var(--accent) 72%,#08090D); border-color: color-mix(in srgb,var(--accent) 55%,#fff); color: #fff; }
+.hero[data-shader] .glyph { z-index: 0; color: var(--accent); opacity: .34; text-shadow: 0 2px 20px rgba(0,0,0,.7); }
+.hero.hero-course h1 { margin: 26px 0 8px; }
+.hero.hero-course .dek { margin: 0; max-width: 76%; }
+.hero.hero-course .meta { position: absolute; top: 24px; right: 24px; color: rgba(255,255,255,.86); background: none; border: 0; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.hero.hero-lesson .glyph { top: 6px; right: 16px; bottom: auto; font-size: clamp(40px, 6vw, 72px); line-height: 1; letter-spacing: -.03em; color: rgba(255,255,255,.4); opacity: 1; }
+@media (max-width: 760px) {
+  .hero.hero-course .meta { position: relative; top: auto; right: auto; display: block; margin-top: 10px; color: rgba(255,255,255,.8); }
+  .hero.hero-course .dek { max-width: 100%; }
+  .hero.hero-lesson .glyph { top: 8px; right: 12px; font-size: 40px; color: rgba(255,255,255,.34); }
+}
+
+/* apple liquid glass hero on the landing */
+.hero.hero-glass { min-height: 236px; display: grid; place-items: center; text-align: center; background: linear-gradient(135deg,rgba(255,255,255,.62),rgba(255,255,255,.2)); backdrop-filter: blur(40px) saturate(160%); -webkit-backdrop-filter: blur(40px) saturate(160%); border: 1px solid rgba(255,255,255,.7); border-radius: 28px; box-shadow: 0 26px 70px -42px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.85); }
+.hero.hero-glass::before { content: ""; position: absolute; inset: -2px; border-radius: 30px; padding: 2px; background: conic-gradient(from 210deg,#ff6b6b,#ffd93d,#4ecdc4,#6c5ce7,#ff6b6b); -webkit-mask: linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: .55; pointer-events: none; }
+.hero.hero-glass h1 { max-width: 100%; margin: 0; font-size: clamp(46px,8vw,86px); letter-spacing: -.045em; background: linear-gradient(110deg,var(--ink),var(--accent) 52%,var(--ink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .hero.hero-glass { background: linear-gradient(135deg,rgba(42,42,42,.66),rgba(42,42,42,.3)); border-color: rgba(255,255,255,.14); box-shadow: 0 26px 70px -42px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.12); }
+  :root:not([data-theme=light]) .hero.hero-glass h1 { background: linear-gradient(110deg,#E0E0E0,var(--accent) 52%,#E0E0E0); -webkit-background-clip: text; background-clip: text; }
+}
+:root[data-theme=dark] .hero.hero-glass { background: linear-gradient(135deg,rgba(42,42,42,.66),rgba(42,42,42,.3)); border-color: rgba(255,255,255,.14); box-shadow: 0 26px 70px -42px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.12); }
+:root[data-theme=dark] .hero.hero-glass h1 { background: linear-gradient(110deg,#E0E0E0,var(--accent) 52%,#E0E0E0); -webkit-background-clip: text; background-clip: text; }
+@media (max-width: 640px) { .hero.hero-glass { min-height: 170px; } }
+
+.outcomes { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 14px 18px; margin-bottom: 28px; }
+.outcomes b, .toc b { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.outcomes ul { margin: 6px 0 0; padding-left: 20px; }
+.toc { border: 1px solid var(--rule); border-radius: 14px; padding: 14px 18px; margin-bottom: 8px; }
+.toc ol { margin: 6px 0 0; padding-left: 20px; columns: 2; column-gap: 32px; font-size: 14px; }
+.toc li { break-inside: avoid; }
+@media (max-width: 640px) { .toc ol { columns: 1; } }
+
+.prose h2 { font: 800 28px/1.15 var(--font-display); letter-spacing: -.015em; margin: 56px 0 14px; scroll-margin-top: 16px; }
+.prose h2 .num { font: 600 13px var(--font-mono); color: var(--accent); margin-right: 12px; vertical-align: 4px; }
+.prose h3 { font: 700 19px/1.3 var(--font-display); margin: 32px 0 8px; }
+.prose p.lede, .prose .lede { font-size: 18.5px; color: var(--ink-2); }
+.prose a.lesson-ref { color: var(--accent); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; border-radius: 3px; padding: 0 1px; }
+.prose a.lesson-ref:hover { animation: lesson-ref-blink .8s steps(2, end) infinite; background: var(--tint); }
+.prose a.lesson-ref:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes lesson-ref-blink { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .prose a.lesson-ref:hover { animation: none; } }
+.prose p, .prose li { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.prose strong { font-weight: 650; }
+.prose hr { border: 0; border-top: 1px solid var(--rule); margin: 40px 0; }
+.prose img { max-width: 100%; border-radius: 12px; }
+.prose li { margin: 3px 0; }
+.prose :not(pre) > code { font: .87em var(--font-mono); background: var(--code-bg); border: 1px solid var(--rule-2); padding: .1em .35em; border-radius: 6px; overflow-wrap: anywhere; }
+.prose pre { font: 13.5px/1.6 var(--font-mono); background: var(--code-bg); border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px; overflow-x: auto; }
+.prose .codehilite { background: transparent; }
+.prose .codehilite[data-lang] { position: relative; }
+.prose .codehilite[data-lang]::before {
+  content: attr(data-lang); position: absolute; top: 8px; right: 10px;
+  font: 600 10px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-3); background: var(--card); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 3px 6px; pointer-events: none;
+}
+.prose .codehilite[data-lang] pre { padding-top: 34px; }
+
+/* self-check questions without answers: visible, but not copyable by selection */
+.selfcheck { border: 1px solid var(--rule); background: var(--card); border-radius: 14px; padding: 16px 20px; margin: 18px 0; }
+.selfcheck ol { margin: 0; padding-left: 22px; }
+.selfcheck li { margin: 8px 0; }
+.no-copy, .no-copy * { -webkit-user-select: none; user-select: none; }
+
+.prose table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 18px 0; display: block; overflow-x: auto; }
+.prose th { font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); text-align: left; }
+.prose th, .prose td { padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+
+/* callouts: > [!INTUITION] etc. */
+.callout { border: 1px solid var(--rule); background: var(--card); border-radius: 14px; padding: 14px 18px; margin: 22px 0; border-left: 4px solid var(--accent); }
+.callout > .label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.callout > :nth-child(2) { margin-top: 0; } .callout > :last-child { margin-bottom: 0; }
+.callout.pitfall { border-left-color: var(--bad); } .callout.pitfall > .label { color: var(--bad); }
+.callout.interview { border-left-color: var(--ink); } .callout.interview > .label { color: var(--ink); }
+.callout.intuition { border-left-color: var(--ok); } .callout.intuition > .label { color: var(--ok); }
+.callout.tradeoff { border-left-color: var(--warn); } .callout.tradeoff > .label { color: var(--warn); }
+
+/* self-checks: > [!CHECK] question */
+.check { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); margin: 10px 0; }
+.check summary { cursor: pointer; padding: 12px 16px; font-weight: 600; list-style: none; display: flex; gap: 10px; }
+.check summary::-webkit-details-marker { display: none; }
+.check summary::before { content: "Q"; font: 700 12px var(--font-mono); color: var(--accent); padding-top: 4px; }
+.check[open] summary { border-bottom: 1px solid var(--rule-2); }
+.check > div { padding: 12px 16px 14px; color: var(--ink-2); }
+.check > div > :first-child { margin-top: 0; } .check > div > :last-child { margin-bottom: 0; }
+
+/* recap: > [!RECAP] */
+.recap { background: var(--ink); color: var(--paper); border-radius: var(--radius); padding: 22px 24px; margin-top: 48px; }
+.recap > .label { font: 800 24px var(--font-display); display: block; margin-bottom: 6px; }
+.recap li, .recap p { color: var(--paper); } .recap code { background: transparent !important; border-color: var(--ink-2) !important; color: var(--paper); }
+
+/* anatomy figure slot */
+.figure { margin: 30px -8px; }
+.figure iframe { display: block; width: 100%; border: 0; background: transparent; color-scheme: normal; min-height: 200px; }
+.figure figcaption { font-size: 14px; color: var(--ink-2); padding: 8px 12px 0; }
+.figure figcaption .fig-no { font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; margin-right: 8px; }
+.figure.pending { border: 1.5px dashed var(--rule); border-radius: var(--radius); padding: 18px 20px; background: var(--card); margin: 30px 0; }
+.figure.pending .fig-no { font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+.figure.pending p { margin: 6px 0 0; color: var(--ink-2); font-size: 14.5px; }
+.video-figure { margin: 34px -8px; }
+.video-frame { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--rule); background: #000; box-shadow: 0 24px 50px rgba(20, 18, 12, .12); }
+.video-frame video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
+.video-frame iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #000; }
+.video-figure figcaption { display: flex; gap: 10px; align-items: baseline; font-size: 14px; color: var(--ink-2); padding: 10px 12px 0; }
+.video-figure figcaption .fig-no { flex: none; font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 14px; }
+.pager a { text-decoration: none; color: var(--ink); max-width: 48%; }
+.pager span { display: block; font: 11px var(--font-mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+/* while a lecture is split by gates, the visible page ends at the next-part button:
+   the lesson pager would be read as another part, so it waits until every gate is open */
+html.gated .pager { display: none; }
+/* on a lecture with a test, the pager also waits until the result card appears */
+html.quiz-pending .pager { display: none; }
+
+/* ---------- course catalog + syllabus ---------- */
+.catalog { max-width: 1240px; margin: 0 auto; padding: 32px 16px 80px; }
+/* the rail sits at the viewport edge, so keep catalog content clear of it */
+@media (max-width: 1320px) { main.catalog { padding-left: 56px; } }
+@media (max-width: 640px) { main.catalog { padding-left: 48px; } }
+.catalog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; gap: 12px; flex-wrap: wrap; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.filters button { font: 500 13px var(--font-body); padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.count { font: 12px var(--font-mono); color: var(--ink-2); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.course-card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; text-decoration: none; color: var(--ink); transition: transform .22s cubic-bezier(.16,1,.3,1), box-shadow .22s cubic-bezier(.16,1,.3,1), opacity .22s; }
+.course-card:hover { transform: translateY(-5px) scale(1.018); box-shadow: 0 26px 58px -32px rgba(0,0,0,.55); }
+.course-card .art { position: relative; height: 205px; background: var(--c-tint); overflow: hidden; }
+.course-card .art .glyph { position: absolute; right: -6px; bottom: -22px; font: 900 128px/1 var(--font-display); letter-spacing: -.06em; color: var(--c-accent); }
+.course-card .art .pill { position: absolute; top: 16px; left: 16px; }
+.course-card .art .ch { position: absolute; top: 18px; right: 16px; font: 12px var(--font-mono); color: var(--ink-2); }
+.course-card .body { padding: 18px 22px 20px; display: flex; flex-direction: column; flex: 1; }
+.course-card h3 { font: 700 22px/1.2 var(--font-display); margin: 0 0 8px; }
+.course-card p { margin: 0 0 10px; color: var(--ink-2); font-size: 15px; }
+.course-card .spec { font: 12px/1.6 var(--font-mono); color: var(--ink-2); }
+.course-card .foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: center; }
+.course-card .price { font: 700 19px var(--font-display); }
+.btn { font: 600 13px var(--font-body); padding: 9px 14px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
+.btn.primary { background: var(--c-accent, var(--accent)); color: #fff; border-color: transparent; }
+
+.syllabus { list-style: none; padding: 0; margin: 0; counter-reset: ch; }
+.syllabus > li { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; margin-bottom: 12px; padding: 0; overflow: hidden; transition: transform .2s cubic-bezier(.16,1,.3,1), box-shadow .2s cubic-bezier(.16,1,.3,1); }
+.syllabus > li:hover { transform: scale(1.012); box-shadow: 0 16px 34px -26px rgba(0,0,0,.45); z-index: 1; position: relative; }
+.syllabus > li.pinned { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.syllabus > li.pinned .n { color: var(--accent); }
+.syllabus .lesson-card { --n-w: 82px; display: grid; grid-template-columns: minmax(0, 1fr) 66px; grid-template-rows: auto auto 1fr; gap: 4px 14px; padding: 16px 20px 16px var(--n-w); color: inherit; text-decoration: none; border-radius: inherit; position: relative; }
+.syllabus .lesson-card-static { cursor: default; }
+.syllabus .lesson-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.syllabus .n { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: var(--n-w); text-align: center; font: 800 26px/1 var(--font-display); color: var(--accent); }
+.syllabus h3 { grid-column: 1; grid-row: 1; min-width: 0; margin: 0; font: 700 18px var(--font-display); overflow-wrap: anywhere; }
+.syllabus h3 a { color: var(--ink); text-decoration: none; } .syllabus h3 a:hover { color: var(--accent); }
+.syllabus .mins { grid-column: 1; grid-row: 2; font: 12px var(--font-mono); color: var(--ink-3); white-space: nowrap; }
+.syllabus p { grid-column: 1; grid-row: 3; margin: 0; color: var(--ink-2); font-size: 14.5px; }
+.syllabus .card-art { grid-column: 2; grid-row: 1 / span 3; align-self: center; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 10px; background: var(--tint); background: linear-gradient(145deg, color-mix(in srgb, var(--course-accent, var(--accent)) 13%, transparent), transparent 72%); }
+.syllabus .card-art svg { width: 100%; height: auto; max-height: 56px; display: block; }
+@media (max-width: 700px) {
+  .syllabus .lesson-card { --n-w: 58px; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px 10px; padding: 14px 14px 14px var(--n-w); }
+}
+@media (max-width: 520px) {
+  .syllabus .lesson-card { --n-w: 48px; grid-template-columns: minmax(0, 1fr) 32px; }
+  .syllabus .card-art svg { max-height: 28px; }
+}
+
+/* ---------- lecture reveal gates (::gate) ---------- */
+.gate-step { margin: 34px 0 0; }
+.gate-step[hidden] { display: none; }
+.gate-action { display: flex; justify-content: center; margin: 30px 0 0; }
+.gate-btn { display: inline-flex; align-items: center; gap: 11px; max-width: min(680px, 100%); padding: 14px 21px; border: 1px solid var(--accent); border-radius: 14px; background: var(--card); color: var(--ink); font: 600 16px/1.45 var(--font-body); text-align: left; cursor: pointer; box-shadow: 0 14px 34px -26px color-mix(in srgb, var(--accent) 70%, transparent); }
+.gate-btn[hidden] { display: none; }
+.gate-btn:hover { background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
+.gate-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.gate-q { display: grid; place-items: center; flex: none; width: 27px; height: 27px; border-radius: 50%; background: var(--accent); color: #fff; font: 800 15px/1 var(--font-mono); }
+.gate-content { margin-top: 28px; animation: gate-in .28s ease both; }
+@keyframes gate-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gate-content { animation: none; } }
+@media (max-width: 560px) { .gate-btn { width: 100%; } }
+
+/* ---------- interactive test (::quiz) ---------- */
+.quiz { margin: 24px 0; }
+.quiz[data-quiz-guard] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.quiz[data-quiz-guard] input { -webkit-user-select: text; user-select: text; }
+.quiz-q {
+  background-color: var(--quiz-card);
+  border-radius: 12px;
+  padding: 24px 32px;
+  border: 1px solid var(--quiz-line);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .02);
+  margin: 0 0 24px;
+  color: var(--quiz-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.quiz-q[hidden] { display: none; }
+.quiz-p { font-size: 18px; font-weight: 600; color: var(--quiz-ink); margin: 0 0 20px; display: flex; align-items: flex-start; gap: 12px; overflow-wrap: anywhere; }
+.quiz-no { flex: none; background-color: var(--quiz-num-bg); color: var(--quiz-num-ink); font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 10px; margin-top: 2px; font-family: var(--font-mono); }
+.quiz .opts { display: flex; flex-direction: column; gap: 8px; }
+.quiz .opt {
+  display: flex; align-items: center; padding: 12px 16px; border-radius: 8px;
+  background-color: transparent; border: 1px solid transparent; cursor: pointer;
+  transition: background-color .2s, border-color .2s; font-size: 16px; color: var(--quiz-ink);
+}
+.quiz .opt:hover { background-color: var(--quiz-hover); }
+.quiz .opt span { overflow-wrap: anywhere; min-width: 0; }
+.quiz .opt input[type="radio"], .quiz .opt input[type="checkbox"] {
+  margin-right: 12px; width: 20px; height: 20px; accent-color: var(--quiz-accent); cursor: pointer; flex: none;
+}
+.quiz .opt.correct { border-left: 4px solid var(--quiz-ok); border-radius: 4px 8px 8px 4px; padding-left: 12px; }
+.quiz-q.ok .opt.correct, .quiz-q.bad .opt.picked.correct { background-color: var(--quiz-ok-bg); }
+.quiz-q.bad .opt.correct:not(.picked) { background-color: transparent; }
+.quiz-q.bad .opt.picked:not(.correct) { background-color: var(--quiz-bad-bg); border-left: 4px solid var(--quiz-bad); border-radius: 4px 8px 8px 4px; padding-left: 12px; }
+.quiz-why { margin: 12px 0 2px; padding: 9px 13px; border-left: 3px solid var(--quiz-bad); border-radius: 0 9px 9px 0; background: var(--quiz-bad-bg); color: var(--ink-2); font-size: 13.5px; line-height: 1.5; text-align: left; }
+.quiz-why[hidden] { display: none; }
+.quiz-why::before { content: "Почему неверно: "; font-weight: 700; color: var(--quiz-bad); }
+.quiz-q.ok .quiz-why { border-left-color: var(--quiz-ok); background: var(--quiz-ok-bg); }
+.quiz-q.ok .quiz-why::before { content: "Почему верно: "; color: var(--quiz-ok); }
+.quiz-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.quiz-actions button { -webkit-appearance: none; appearance: none; font: 600 13px var(--font-body); padding: 9px 15px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); background-color: var(--paper); color: var(--ink); cursor: pointer; }
+.quiz-actions button[data-answer], .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: transparent; }
+.quiz-actions button:hover { filter: brightness(.96); }
+.quiz-actions button:disabled { opacity: .45; cursor: default; filter: none; }
+.quiz-actions button:focus-visible { outline: 2px solid var(--quiz-accent); outline-offset: 2px; }
+.quiz-note { font-size: 13px; color: var(--bad); }
+.quiz .short-answer { width: 100%; font: 16px var(--font-body); padding: 12px 16px; border: 1px solid var(--quiz-line); border-radius: 8px; background: transparent; color: var(--quiz-ink); }
+.quiz .short-answer:focus { outline: 2px solid var(--quiz-accent); outline-offset: 1px; border-color: transparent; }
+.quiz-q.ok .short-answer { border-color: var(--quiz-ok); background: var(--quiz-ok-bg); }
+.quiz-q.bad .short-answer { border-color: var(--quiz-bad); background: var(--quiz-bad-bg); }
+.quiz-who { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 16px; }
+.quiz-who-label { display: flex; align-items: center; gap: 10px; font: 600 13px var(--font-body); color: var(--ink-2); }
+.quiz-who-label input { font: 15px var(--font-body); padding: 10px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--card); color: var(--quiz-ink); min-width: 220px; max-width: 100%; }
+.quiz-who-label input:focus { outline: 2px solid var(--quiz-accent); outline-offset: 1px; border-color: transparent; }
+.quiz-attempts { font: 12px var(--font-mono); color: var(--ink-3); }
+.quiz-attempts.limit { color: var(--quiz-bad); font-weight: 600; }
+.modal-name-line { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
+.quiz-q.missing { outline: 2px solid var(--quiz-bad); outline-offset: 2px; }
+.quiz-note[hidden] { display: none; }
+.quiz-submit-note { margin: 14px 0 0; }
+.quiz-result { margin-top: 22px; padding: 20px 22px; border: 1px solid var(--quiz-line); border-radius: 12px; background: var(--quiz-card); box-shadow: 0 2px 8px rgba(0,0,0,.02); color: var(--quiz-ink); }
+.quiz-result[hidden] { display: none; }
+.quiz-result > .label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+.quiz-result h3 { margin: 0 0 14px; font: 800 24px/1.2 var(--font-display); }
+.quiz-result .modal-result { margin: 0 0 14px; }
+.quiz-result [data-modal-wrong] { margin-top: -6px; font-size: 14px; font-weight: 400; color: var(--quiz-ink); }
+.quiz-result .modal-times { margin-bottom: 0; }
+@media (max-width: 560px) {
+  .quiz-q { padding: 18px 16px; }
+  .quiz-p { font-size: 16px; gap: 10px; }
+  .quiz .opt { padding: 10px 12px; font-size: 15px; }
+  .quiz .opt.correct, .quiz-q.bad .opt.picked:not(.correct) { padding-left: 9px; }
+  .quiz-no { font-size: 11px; padding: 2px 7px; }
+  .quiz-result { padding: 16px 16px; }
+  .quiz-result h3 { font-size: 20px; }
+}
+
+/* ---------- test submission and warnings ---------- */
+.warn-btn { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--bad); color: #fff; font: 900 19px/1 var(--font-body); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.warn-btn:hover { filter: brightness(.92); }
+.warn-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+html.modal-open { overflow: hidden; }
+.modal[hidden] { display: none; }
+.modal { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(12, 11, 9, .58); }
+.modal-card { position: relative; width: min(460px, 100%); background: var(--card); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius); padding: 24px 24px 20px; box-shadow: 0 24px 80px -24px rgba(0, 0, 0, .5); }
+.modal-card h2 { font: 800 24px/1.2 var(--font-display); margin: 0 0 12px; padding-right: 30px; }
+.modal-card p { margin: 0 0 14px; color: var(--ink-2); }
+.modal-close { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); font: 700 20px/1 var(--font-body); cursor: pointer; }
+.modal-name { display: block; margin: 0 0 14px; }
+.modal-name[hidden] { display: none; }
+.modal-name span { display: block; font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+.modal-name input { width: 100%; font: 15px var(--font-body); padding: 10px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); color: var(--ink); }
+.modal-name input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.modal-student { font-weight: 600; }
+.modal-result { font: 700 18px/1.3 var(--font-display); color: var(--accent); }
+.modal-times { display: grid; gap: 8px; margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); }
+.modal-times div { display: flex; justify-content: space-between; gap: 12px; }
+.modal-times dt { font-size: 13px; color: var(--ink-2); }
+.modal-times dd { margin: 0; font: 600 13px var(--font-mono); color: var(--ink); }
+.modal-ok { width: 100%; font: 600 14px var(--font-body); padding: 11px 16px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+@media print { .modal { display: none !important; } }
+
+/* ---------- practicals: figures, screenshot slots, steps ---------- */
+.diagram { margin: 24px 0; padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); text-align: center; overflow-x: auto; }
+.diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+@media (max-width: 640px) { .diagram svg { min-width: 540px; } }
+.diagram img { max-width: 100%; height: auto; border-radius: 10px; display: block; margin: 0 auto; }
+.diagram { --paper: #F0EBE3; --card: #F9F7F2; --ink: #1A1916; --ink-2: #4A4740; --ink-3: #8A857B; --rule: #DDD6CA; --rule-2: #E8E2D8; --ok: #2E8B57; --bad: #C0392B; --warn: #B07A00; --accent: var(--course-accent, #3A5BBF); --tint: var(--course-tint, #DDE3F4); color-scheme: light; }
+.diagram figcaption { font-size: 13.5px; color: var(--ink-2); margin-top: 10px; text-align: left; }
+.shot { border: 1.5px dashed var(--accent); border-radius: 12px; padding: 16px 18px; background: color-mix(in srgb, var(--accent) 6%, var(--card)); margin: 14px 0; color: var(--ink-2); font-size: 14.5px; }
+.shot b { color: var(--accent); font-family: var(--font-mono); font-size: 12px; letter-spacing: .05em; text-transform: uppercase; display: block; margin-bottom: 4px; }
+.k-v { font: 12px var(--font-mono); color: var(--ink-2); }
+.prose h3 .lead { color: var(--accent); font: 600 12px var(--font-mono); margin-right: 8px; vertical-align: 2px; }
+
+/* ---------- downloadable materials attached to a work ---------- */
+.files { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); padding: 16px 18px 12px; margin: 20px 0; }
+.files b.label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.files a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 15px; margin: 0 8px 8px 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; }
+.files a:hover { border-color: var(--accent); color: var(--accent); }
+.files a::before { content: "\2193"; font-family: var(--font-mono); color: var(--accent); }
+.files p { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
+
+/* ---------- paper-craft buttons ---------- */
+.nav-btn, .pager a { background: #121212; color: #fff; border: 2px solid #121212; border-radius: 12px; box-shadow: 4px 4px 0 rgba(0,0,0,.18); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), background .18s; }
+.nav-btn { padding: 9px 15px; }
+.pager a { display: block; padding: 10px 14px; }
+.nav-btn:hover, .pager a:hover { color: #fff; background: #1d1d1d; border-color: #1d1d1d; transform: translate(-1px,-1px) rotate(-.35deg); box-shadow: 6px 6px 0 rgba(0,0,0,.22); }
+.nav-btn:active, .pager a:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+.nav-btn::before { color: #fff; opacity: .7; }
+.pager span { color: rgba(255,255,255,.6); }
+.pager .pager-off { display: block; max-width: 48%; padding: 10px 14px; border: 2px dashed var(--rule); border-radius: 12px; color: var(--ink-3); opacity: .58; cursor: not-allowed; font: 14px var(--font-body); text-transform: none; letter-spacing: normal; }
+.pager .pager-off > span { color: var(--ink-3); font: 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+.gate-btn { background: #121212; color: #fff; border: 2px solid #121212; box-shadow: 4px 4px 0 rgba(0,0,0,.2); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), background .18s; }
+.gate-btn:hover { background: #1d1d1d; color: #fff; border-color: #1d1d1d; transform: translate(-1px,-1px) rotate(-.3deg); box-shadow: 6px 6px 0 rgba(0,0,0,.24); }
+.gate-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+.gate-q { background: #fff; color: #121212; }
+.pdf-btn, .theme-btn, .quiz-actions button, .modal-ok, .modal-close, .filters button, .files a { background: #fdf6ee; color: #2d2d2d; border: 2px solid #e0d8cc; border-radius: 12px; box-shadow: 3px 3px 0 rgba(0,0,0,.1); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), border-color .18s, background .18s; }
+.pdf-btn:hover, .theme-btn:hover, .quiz-actions button:hover, .modal-ok:hover, .modal-close:hover, .filters button:hover, .files a:hover { color: #2d2d2d; border-color: #d3c7b6; background: #fffaf2; transform: translate(-1px,-1px) rotate(-.3deg); box-shadow: 5px 5px 0 rgba(0,0,0,.14); }
+.pdf-btn:active, .theme-btn:active, .quiz-actions button:active, .modal-ok:active, .modal-close:active, .filters button:active, .files a:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.08); }
+.quiz-actions button[data-answer], .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: 4px 4px 0 rgba(0,0,0,.18); }
+.quiz-actions button[data-answer]:hover, .quiz-actions button.quiz-answer:hover { background: #1D1D1D; background-color: #1D1D1D; color: #fff; border-color: #1D1D1D; }
+.filters button[aria-pressed="true"] { background: #121212; color: #fff; border-color: #121212; }
+.warn-btn { box-shadow: 3px 3px 0 rgba(0,0,0,.18); transition: transform .18s, box-shadow .18s; }
+.warn-btn:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 rgba(0,0,0,.22); filter: none; }
+
+/* dark theme: neutral panels instead of bright cream */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .pdf-btn, :root:not([data-theme=light]) .theme-btn,
+  :root:not([data-theme=light]) .quiz-actions button, :root:not([data-theme=light]) .modal-ok,
+  :root:not([data-theme=light]) .modal-close, :root:not([data-theme=light]) .filters button,
+  :root:not([data-theme=light]) .files a { background: #2A2A2A; color: #E0E0E0; border-color: #3A3A3A; box-shadow: 3px 3px 0 rgba(0,0,0,.3); }
+  :root:not([data-theme=light]) .pdf-btn:hover, :root:not([data-theme=light]) .theme-btn:hover,
+  :root:not([data-theme=light]) .quiz-actions button:hover, :root:not([data-theme=light]) .modal-ok:hover,
+  :root:not([data-theme=light]) .modal-close:hover, :root:not([data-theme=light]) .filters button:hover,
+  :root:not([data-theme=light]) .files a:hover { background: #333333; color: #FFFFFF; border-color: #4A4A4A; }
+  :root:not([data-theme=light]) .quiz-actions button[data-answer], :root:not([data-theme=light]) .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: none; }
+  :root:not([data-theme=light]) .quiz-actions button[data-answer]:hover, :root:not([data-theme=light]) .quiz-actions button.quiz-answer:hover { background: #262626; background-color: #262626; color: #fff; border-color: #262626; }
+  :root:not([data-theme=light]) .gate-q { background: #1E1E1E; color: #FF6B00; }
+}
+:root[data-theme=dark] .pdf-btn, :root[data-theme=dark] .theme-btn,
+:root[data-theme=dark] .quiz-actions button, :root[data-theme=dark] .modal-ok,
+:root[data-theme=dark] .modal-close, :root[data-theme=dark] .filters button,
+:root[data-theme=dark] .files a { background: #2A2A2A; color: #E0E0E0; border-color: #3A3A3A; box-shadow: 3px 3px 0 rgba(0,0,0,.3); }
+:root[data-theme=dark] .pdf-btn:hover, :root[data-theme=dark] .theme-btn:hover,
+:root[data-theme=dark] .quiz-actions button:hover, :root[data-theme=dark] .modal-ok:hover,
+:root[data-theme=dark] .modal-close:hover, :root[data-theme=dark] .filters button:hover,
+:root[data-theme=dark] .files a:hover { background: #333333; color: #FFFFFF; border-color: #4A4A4A; }
+:root[data-theme=dark] .quiz-actions button[data-answer], :root[data-theme=dark] .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: none; }
+:root[data-theme=dark] .quiz-actions button[data-answer]:hover, :root[data-theme=dark] .quiz-actions button.quiz-answer:hover { background: #262626; background-color: #262626; color: #fff; border-color: #262626; }
+:root[data-theme=dark] .gate-q { background: #1E1E1E; color: #FF6B00; }
+
+/* the whole-variant archive is the main action in a download block */
+.files a.zip { background: #121212; color: #fff; border-color: #121212; font-weight: 700; box-shadow: 4px 4px 0 rgba(0,0,0,.18); }
+.files a.zip::before { color: #fff; }
+.files a.zip:hover { background: #1D1D1D; color: #fff; border-color: #1D1D1D; box-shadow: 5px 5px 0 rgba(0,0,0,.22); }
+.files a.zip:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+
+/* ---------- practical work checklist ---------- */
+.work-checklist { width: 100%; border-collapse: collapse; margin: 14px 0 4px; }
+.work-checklist th, .work-checklist td { border: 1px solid var(--rule); padding: 9px 10px; vertical-align: top; }
+.work-checklist th { background: var(--paper); font: 600 12px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.work-checklist td:nth-child(2), .work-checklist td:nth-child(3) { width: 104px; text-align: center; }
+.work-checklist input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+@media (max-width: 560px) {
+  .work-checklist th, .work-checklist td { padding: 7px 6px; }
+  .work-checklist th { font-size: 10px; letter-spacing: 0; }
+  .work-checklist td:nth-child(2), .work-checklist td:nth-child(3) { width: 62px; }
+  .work-checklist input[type="checkbox"] { width: 16px; height: 16px; }
+}
+
+/* ---------- scroll reveal in lessons ---------- */
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s cubic-bezier(.16,1,.3,1), transform .7s cubic-bezier(.16,1,.3,1); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1 !important; transform: none !important; transition: none !important; } }
+.quiz-q { animation: quiz-in .32s cubic-bezier(.16,1,.3,1) both; }
+@keyframes quiz-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .quiz-q { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .quiz-q { animation: none; } }
+
+/* ---------- variant cards on the practice page ---------- */
+.variant { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); margin: 0 0 12px; overflow: hidden; }
+.variant > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; padding: 14px 18px; font: 700 17px/1.35 var(--font-display); }
+.variant > summary::-webkit-details-marker { display: none; }
+.variant > summary::after { content: '+'; margin-left: auto; font: 600 20px/1 var(--font-mono); color: var(--accent); }
+.variant[open] > summary::after { content: '−'; }
+.variant > summary .variant-no { font: 700 13px/1 var(--font-mono); color: var(--accent); background: var(--paper); border: 1px solid var(--rule-2); border-radius: 6px; padding: 4px 7px; }
+.variant-body { padding: 0 18px 18px; }
+.variant-body h4 { margin: 18px 0 8px; font: 700 15px/1.3 var(--font-display); }
+.variant-body table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.variant-body th, .variant-body td { border: 1px solid var(--rule-2); padding: 6px 8px; text-align: left; vertical-align: top; }
+.variant-body th { background: var(--paper); font-weight: 600; }
+.variant-body .files { margin-top: 14px; }
+.variant-body .task-list { margin: 8px 0 0; padding-left: 20px; }
+.variant-body .task-list li { margin: 0 0 8px; }
+@media (max-width: 620px) { .variant-body { overflow-x: auto; } .variant-body table { min-width: 520px; } }
+
+/* ---------- schema slider: all CREATE TABLE examples ---------- */
+.schema-slider { margin: 18px 0 24px; border: 1px solid #d8d5cc; border-radius: 14px; background: #fff; color: #1a1916; overflow: hidden; }
+.schema-slider-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; background: #f5f2ea; border-bottom: 1px solid #d8d5cc; }
+.schema-slider-bar strong { font: 700 14px/1.2 var(--font-display); color: #1a1916; }
+.schema-slider-actions { display: flex; align-items: center; gap: 8px; }
+.schema-slider-counter { min-width: 62px; text-align: center; font: 600 13px/1 var(--font-mono); color: #59544a; }
+.schema-btn { width: 34px; height: 34px; border: 1px solid #c9c4b8; border-radius: 8px; background: #fff; color: #1a1916; font: 700 18px/1 var(--font-mono); cursor: pointer; }
+.schema-btn:hover { background: #ece7dc; }
+.schema-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.schema-slide { flex: 0 0 100%; min-width: 100%; box-sizing: border-box; padding: 16px 18px 18px; scroll-snap-align: start; }
+.schema-slide h4 { margin: 0 0 10px; font: 700 16px/1.3 var(--font-display); color: #1a1916; }
+.schema-slide h4 code, .schema-slide p code { color: #1a1916; background: #f1ede4; padding: 1px 4px; border-radius: 4px; }
+.schema-slide p { margin: 0 0 10px; font-size: 14px; line-height: 1.55; color: #3a372f; }
+.schema-slide pre { margin: 0; padding: 14px 16px; overflow-x: auto; border: 1px solid #ddd8cc; border-radius: 10px; background: #fbfaf6; color: #1a1916; font: 12.5px/1.5 var(--font-mono); }
+.schema-slide code { color: inherit; background: none; padding: 0; }
+.schema-lines { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 13px; line-height: 1.45; color: #1a1916; }
+.schema-lines th, .schema-lines td { border: 1px solid #ddd8cc; padding: 6px 8px; vertical-align: top; text-align: left; }
+.schema-lines th { background: #f5f2ea; font-weight: 600; }
+.schema-lines td code { white-space: nowrap; color: #1a1916; background: #f1ede4; padding: 1px 4px; border-radius: 4px; }
+@media (max-width: 620px) { .schema-lines { font-size: 12px; } .schema-lines td code { white-space: normal; } }
+.schema-slider:focus-within { outline: 2px solid #b9a97f; outline-offset: 2px; }
+@media (max-width: 620px) { .schema-slide { padding: 12px; } .schema-slider-bar { padding: 8px 10px; } }
+
+/* ---------- print / PDF export ---------- */
+@page { margin: 16mm; }
+@media print {
+  body { background: #fff; color: #000; font-size: 11.5pt; }
+  .read-progress, .lesson-tools, .edge-rail, .crumbs, .toc, .pager, .hero .glyph, .hero .meta { display: none !important; }
+  .page { max-width: none; padding: 0; }
+  .hero { padding: 0; border: 0; background: none; }
+  .hero h1, .hero .dek { max-width: 100%; }
+  .prose p, .prose li { text-align: left; hyphens: none; }
+  a { color: #000; text-decoration: none; }
+  .callout, .check, .recap, .quiz-q, .quiz-result, .figure, .outcomes { border-color: #999; }
+  .gate-step[hidden], .gate-content[hidden], .quiz-q[hidden] { display: block !important; }
+  .gate-action, .quiz-actions, .quiz-who { display: none !important; }
+  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .recap { background: #fff; color: #000; }
+  .recap li, .recap p { color: #000; }
+  .figure { break-inside: avoid; }
+  .figure iframe { min-height: 0; }
+  .diagram { break-inside: avoid; overflow: visible; }
+  .diagram svg { min-width: 0 !important; max-width: 100% !important; }
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.codehilite .hll { background-color: #ffffcc }
+.codehilite { background: #f8f8f8; }
+.codehilite .c { color: #3D7B7B; font-style: italic } /* Comment */
+.codehilite .err { border: 1px solid #F00 } /* Error */
+.codehilite .k { color: #008000; font-weight: bold } /* Keyword */
+.codehilite .o { color: #666 } /* Operator */
+.codehilite .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.codehilite .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.codehilite .cp { color: #9C6500 } /* Comment.Preproc */
+.codehilite .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.codehilite .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.codehilite .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.codehilite .gd { color: #A00000 } /* Generic.Deleted */
+.codehilite .ge { font-style: italic } /* Generic.Emph */
+.codehilite .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.codehilite .gr { color: #E40000 } /* Generic.Error */
+.codehilite .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.codehilite .gi { color: #008400 } /* Generic.Inserted */
+.codehilite .go { color: #717171 } /* Generic.Output */
+.codehilite .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.codehilite .gs { font-weight: bold } /* Generic.Strong */
+.codehilite .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.codehilite .gt { color: #04D } /* Generic.Traceback */
+.codehilite .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.codehilite .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.codehilite .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.codehilite .kp { color: #008000 } /* Keyword.Pseudo */
+.codehilite .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.codehilite .kt { color: #B00040 } /* Keyword.Type */
+.codehilite .m { color: #666 } /* Literal.Number */
+.codehilite .s { color: #BA2121 } /* Literal.String */
+.codehilite .na { color: #687822 } /* Name.Attribute */
+.codehilite .nb { color: #008000 } /* Name.Builtin */
+.codehilite .nc { color: #00F; font-weight: bold } /* Name.Class */
+.codehilite .no { color: #800 } /* Name.Constant */
+.codehilite .nd { color: #A2F } /* Name.Decorator */
+.codehilite .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.codehilite .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.codehilite .nf { color: #00F } /* Name.Function */
+.codehilite .nl { color: #767600 } /* Name.Label */
+.codehilite .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.codehilite .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.codehilite .nv { color: #19177C } /* Name.Variable */
+.codehilite .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.codehilite .w { color: #BBB } /* Text.Whitespace */
+.codehilite .mb { color: #666 } /* Literal.Number.Bin */
+.codehilite .mf { color: #666 } /* Literal.Number.Float */
+.codehilite .mh { color: #666 } /* Literal.Number.Hex */
+.codehilite .mi { color: #666 } /* Literal.Number.Integer */
+.codehilite .mo { color: #666 } /* Literal.Number.Oct */
+.codehilite .sa { color: #BA2121 } /* Literal.String.Affix */
+.codehilite .sb { color: #BA2121 } /* Literal.String.Backtick */
+.codehilite .sc { color: #BA2121 } /* Literal.String.Char */
+.codehilite .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.codehilite .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.codehilite .s2 { color: #BA2121 } /* Literal.String.Double */
+.codehilite .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.codehilite .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.codehilite .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.codehilite .sx { color: #008000 } /* Literal.String.Other */
+.codehilite .sr { color: #A45A77 } /* Literal.String.Regex */
+.codehilite .s1 { color: #BA2121 } /* Literal.String.Single */
+.codehilite .ss { color: #19177C } /* Literal.String.Symbol */
+.codehilite .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.codehilite .fm { color: #00F } /* Name.Function.Magic */
+.codehilite .vc { color: #19177C } /* Name.Variable.Class */
+.codehilite .vg { color: #19177C } /* Name.Variable.Global */
+.codehilite .vi { color: #19177C } /* Name.Variable.Instance */
+.codehilite .vm { color: #19177C } /* Name.Variable.Magic */
+.codehilite .il { color: #666 } /* Literal.Number.Integer.Long */
+pre { line-height: 125%; }
+td.linenos .normal { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+:root[data-theme=dark] .codehilite .hll { background-color: #6e7681 }
+:root[data-theme=dark] .codehilite { background: #0d1117; color: #E6EDF3 }
+:root[data-theme=dark] .codehilite .c { color: #8B949E; font-style: italic } /* Comment */
+:root[data-theme=dark] .codehilite .err { color: #F85149 } /* Error */
+:root[data-theme=dark] .codehilite .esc { color: #E6EDF3 } /* Escape */
+:root[data-theme=dark] .codehilite .g { color: #E6EDF3 } /* Generic */
+:root[data-theme=dark] .codehilite .k { color: #FF7B72 } /* Keyword */
+:root[data-theme=dark] .codehilite .l { color: #A5D6FF } /* Literal */
+:root[data-theme=dark] .codehilite .n { color: #E6EDF3 } /* Name */
+:root[data-theme=dark] .codehilite .o { color: #FF7B72; font-weight: bold } /* Operator */
+:root[data-theme=dark] .codehilite .x { color: #E6EDF3 } /* Other */
+:root[data-theme=dark] .codehilite .p { color: #E6EDF3 } /* Punctuation */
+:root[data-theme=dark] .codehilite .ch { color: #8B949E; font-style: italic } /* Comment.Hashbang */
+:root[data-theme=dark] .codehilite .cm { color: #8B949E; font-style: italic } /* Comment.Multiline */
+:root[data-theme=dark] .codehilite .cp { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Preproc */
+:root[data-theme=dark] .codehilite .cpf { color: #8B949E; font-style: italic } /* Comment.PreprocFile */
+:root[data-theme=dark] .codehilite .c1 { color: #8B949E; font-style: italic } /* Comment.Single */
+:root[data-theme=dark] .codehilite .cs { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Special */
+:root[data-theme=dark] .codehilite .gd { color: #FFA198; background-color: #490202 } /* Generic.Deleted */
+:root[data-theme=dark] .codehilite .ge { color: #E6EDF3; font-style: italic } /* Generic.Emph */
+:root[data-theme=dark] .codehilite .ges { color: #E6EDF3; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme=dark] .codehilite .gr { color: #FFA198 } /* Generic.Error */
+:root[data-theme=dark] .codehilite .gh { color: #79C0FF; font-weight: bold } /* Generic.Heading */
+:root[data-theme=dark] .codehilite .gi { color: #56D364; background-color: #0F5323 } /* Generic.Inserted */
+:root[data-theme=dark] .codehilite .go { color: #8B949E } /* Generic.Output */
+:root[data-theme=dark] .codehilite .gp { color: #8B949E } /* Generic.Prompt */
+:root[data-theme=dark] .codehilite .gs { color: #E6EDF3; font-weight: bold } /* Generic.Strong */
+:root[data-theme=dark] .codehilite .gu { color: #79C0FF } /* Generic.Subheading */
+:root[data-theme=dark] .codehilite .gt { color: #FF7B72 } /* Generic.Traceback */
+:root[data-theme=dark] .codehilite .g-Underline { color: #E6EDF3; text-decoration: underline } /* Generic.Underline */
+:root[data-theme=dark] .codehilite .kc { color: #79C0FF } /* Keyword.Constant */
+:root[data-theme=dark] .codehilite .kd { color: #FF7B72 } /* Keyword.Declaration */
+:root[data-theme=dark] .codehilite .kn { color: #FF7B72 } /* Keyword.Namespace */
+:root[data-theme=dark] .codehilite .kp { color: #79C0FF } /* Keyword.Pseudo */
+:root[data-theme=dark] .codehilite .kr { color: #FF7B72 } /* Keyword.Reserved */
+:root[data-theme=dark] .codehilite .kt { color: #FF7B72 } /* Keyword.Type */
+:root[data-theme=dark] .codehilite .ld { color: #79C0FF } /* Literal.Date */
+:root[data-theme=dark] .codehilite .m { color: #A5D6FF } /* Literal.Number */
+:root[data-theme=dark] .codehilite .s { color: #A5D6FF } /* Literal.String */
+:root[data-theme=dark] .codehilite .na { color: #E6EDF3 } /* Name.Attribute */
+:root[data-theme=dark] .codehilite .nb { color: #E6EDF3 } /* Name.Builtin */
+:root[data-theme=dark] .codehilite .nc { color: #F0883E; font-weight: bold } /* Name.Class */
+:root[data-theme=dark] .codehilite .no { color: #79C0FF; font-weight: bold } /* Name.Constant */
+:root[data-theme=dark] .codehilite .nd { color: #D2A8FF; font-weight: bold } /* Name.Decorator */
+:root[data-theme=dark] .codehilite .ni { color: #FFA657 } /* Name.Entity */
+:root[data-theme=dark] .codehilite .ne { color: #F0883E; font-weight: bold } /* Name.Exception */
+:root[data-theme=dark] .codehilite .nf { color: #D2A8FF; font-weight: bold } /* Name.Function */
+:root[data-theme=dark] .codehilite .nl { color: #79C0FF; font-weight: bold } /* Name.Label */
+:root[data-theme=dark] .codehilite .nn { color: #FF7B72 } /* Name.Namespace */
+:root[data-theme=dark] .codehilite .nx { color: #E6EDF3 } /* Name.Other */
+:root[data-theme=dark] .codehilite .py { color: #79C0FF } /* Name.Property */
+:root[data-theme=dark] .codehilite .nt { color: #7EE787 } /* Name.Tag */
+:root[data-theme=dark] .codehilite .nv { color: #79C0FF } /* Name.Variable */
+:root[data-theme=dark] .codehilite .ow { color: #FF7B72; font-weight: bold } /* Operator.Word */
+:root[data-theme=dark] .codehilite .pm { color: #E6EDF3 } /* Punctuation.Marker */
+:root[data-theme=dark] .codehilite .w { color: #6E7681 } /* Text.Whitespace */
+:root[data-theme=dark] .codehilite .mb { color: #A5D6FF } /* Literal.Number.Bin */
+:root[data-theme=dark] .codehilite .mf { color: #A5D6FF } /* Literal.Number.Float */
+:root[data-theme=dark] .codehilite .mh { color: #A5D6FF } /* Literal.Number.Hex */
+:root[data-theme=dark] .codehilite .mi { color: #A5D6FF } /* Literal.Number.Integer */
+:root[data-theme=dark] .codehilite .mo { color: #A5D6FF } /* Literal.Number.Oct */
+:root[data-theme=dark] .codehilite .sa { color: #79C0FF } /* Literal.String.Affix */
+:root[data-theme=dark] .codehilite .sb { color: #A5D6FF } /* Literal.String.Backtick */
+:root[data-theme=dark] .codehilite .sc { color: #A5D6FF } /* Literal.String.Char */
+:root[data-theme=dark] .codehilite .dl { color: #79C0FF } /* Literal.String.Delimiter */
+:root[data-theme=dark] .codehilite .sd { color: #A5D6FF } /* Literal.String.Doc */
+:root[data-theme=dark] .codehilite .s2 { color: #A5D6FF } /* Literal.String.Double */
+:root[data-theme=dark] .codehilite .se { color: #79C0FF } /* Literal.String.Escape */
+:root[data-theme=dark] .codehilite .sh { color: #79C0FF } /* Literal.String.Heredoc */
+:root[data-theme=dark] .codehilite .si { color: #A5D6FF } /* Literal.String.Interpol */
+:root[data-theme=dark] .codehilite .sx { color: #A5D6FF } /* Literal.String.Other */
+:root[data-theme=dark] .codehilite .sr { color: #79C0FF } /* Literal.String.Regex */
+:root[data-theme=dark] .codehilite .s1 { color: #A5D6FF } /* Literal.String.Single */
+:root[data-theme=dark] .codehilite .ss { color: #A5D6FF } /* Literal.String.Symbol */
+:root[data-theme=dark] .codehilite .bp { color: #E6EDF3 } /* Name.Builtin.Pseudo */
+:root[data-theme=dark] .codehilite .fm { color: #D2A8FF; font-weight: bold } /* Name.Function.Magic */
+:root[data-theme=dark] .codehilite .vc { color: #79C0FF } /* Name.Variable.Class */
+:root[data-theme=dark] .codehilite .vg { color: #79C0FF } /* Name.Variable.Global */
+:root[data-theme=dark] .codehilite .vi { color: #79C0FF } /* Name.Variable.Instance */
+:root[data-theme=dark] .codehilite .vm { color: #79C0FF } /* Name.Variable.Magic */
+:root[data-theme=dark] .codehilite .il { color: #A5D6FF } /* Literal.Number.Integer.Long */
+@media (prefers-color-scheme: dark){
+pre { line-height: 125%; }
+td.linenos .normal { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+:root:not([data-theme=light]) .codehilite .hll { background-color: #6e7681 }
+:root:not([data-theme=light]) .codehilite { background: #0d1117; color: #E6EDF3 }
+:root:not([data-theme=light]) .codehilite .c { color: #8B949E; font-style: italic } /* Comment */
+:root:not([data-theme=light]) .codehilite .err { color: #F85149 } /* Error */
+:root:not([data-theme=light]) .codehilite .esc { color: #E6EDF3 } /* Escape */
+:root:not([data-theme=light]) .codehilite .g { color: #E6EDF3 } /* Generic */
+:root:not([data-theme=light]) .codehilite .k { color: #FF7B72 } /* Keyword */
+:root:not([data-theme=light]) .codehilite .l { color: #A5D6FF } /* Literal */
+:root:not([data-theme=light]) .codehilite .n { color: #E6EDF3 } /* Name */
+:root:not([data-theme=light]) .codehilite .o { color: #FF7B72; font-weight: bold } /* Operator */
+:root:not([data-theme=light]) .codehilite .x { color: #E6EDF3 } /* Other */
+:root:not([data-theme=light]) .codehilite .p { color: #E6EDF3 } /* Punctuation */
+:root:not([data-theme=light]) .codehilite .ch { color: #8B949E; font-style: italic } /* Comment.Hashbang */
+:root:not([data-theme=light]) .codehilite .cm { color: #8B949E; font-style: italic } /* Comment.Multiline */
+:root:not([data-theme=light]) .codehilite .cp { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Preproc */
+:root:not([data-theme=light]) .codehilite .cpf { color: #8B949E; font-style: italic } /* Comment.PreprocFile */
+:root:not([data-theme=light]) .codehilite .c1 { color: #8B949E; font-style: italic } /* Comment.Single */
+:root:not([data-theme=light]) .codehilite .cs { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Special */
+:root:not([data-theme=light]) .codehilite .gd { color: #FFA198; background-color: #490202 } /* Generic.Deleted */
+:root:not([data-theme=light]) .codehilite .ge { color: #E6EDF3; font-style: italic } /* Generic.Emph */
+:root:not([data-theme=light]) .codehilite .ges { color: #E6EDF3; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme=light]) .codehilite .gr { color: #FFA198 } /* Generic.Error */
+:root:not([data-theme=light]) .codehilite .gh { color: #79C0FF; font-weight: bold } /* Generic.Heading */
+:root:not([data-theme=light]) .codehilite .gi { color: #56D364; background-color: #0F5323 } /* Generic.Inserted */
+:root:not([data-theme=light]) .codehilite .go { color: #8B949E } /* Generic.Output */
+:root:not([data-theme=light]) .codehilite .gp { color: #8B949E } /* Generic.Prompt */
+:root:not([data-theme=light]) .codehilite .gs { color: #E6EDF3; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme=light]) .codehilite .gu { color: #79C0FF } /* Generic.Subheading */
+:root:not([data-theme=light]) .codehilite .gt { color: #FF7B72 } /* Generic.Traceback */
+:root:not([data-theme=light]) .codehilite .g-Underline { color: #E6EDF3; text-decoration: underline } /* Generic.Underline */
+:root:not([data-theme=light]) .codehilite .kc { color: #79C0FF } /* Keyword.Constant */
+:root:not([data-theme=light]) .codehilite .kd { color: #FF7B72 } /* Keyword.Declaration */
+:root:not([data-theme=light]) .codehilite .kn { color: #FF7B72 } /* Keyword.Namespace */
+:root:not([data-theme=light]) .codehilite .kp { color: #79C0FF } /* Keyword.Pseudo */
+:root:not([data-theme=light]) .codehilite .kr { color: #FF7B72 } /* Keyword.Reserved */
+:root:not([data-theme=light]) .codehilite .kt { color: #FF7B72 } /* Keyword.Type */
+:root:not([data-theme=light]) .codehilite .ld { color: #79C0FF } /* Literal.Date */
+:root:not([data-theme=light]) .codehilite .m { color: #A5D6FF } /* Literal.Number */
+:root:not([data-theme=light]) .codehilite .s { color: #A5D6FF } /* Literal.String */
+:root:not([data-theme=light]) .codehilite .na { color: #E6EDF3 } /* Name.Attribute */
+:root:not([data-theme=light]) .codehilite .nb { color: #E6EDF3 } /* Name.Builtin */
+:root:not([data-theme=light]) .codehilite .nc { color: #F0883E; font-weight: bold } /* Name.Class */
+:root:not([data-theme=light]) .codehilite .no { color: #79C0FF; font-weight: bold } /* Name.Constant */
+:root:not([data-theme=light]) .codehilite .nd { color: #D2A8FF; font-weight: bold } /* Name.Decorator */
+:root:not([data-theme=light]) .codehilite .ni { color: #FFA657 } /* Name.Entity */
+:root:not([data-theme=light]) .codehilite .ne { color: #F0883E; font-weight: bold } /* Name.Exception */
+:root:not([data-theme=light]) .codehilite .nf { color: #D2A8FF; font-weight: bold } /* Name.Function */
+:root:not([data-theme=light]) .codehilite .nl { color: #79C0FF; font-weight: bold } /* Name.Label */
+:root:not([data-theme=light]) .codehilite .nn { color: #FF7B72 } /* Name.Namespace */
+:root:not([data-theme=light]) .codehilite .nx { color: #E6EDF3 } /* Name.Other */
+:root:not([data-theme=light]) .codehilite .py { color: #79C0FF } /* Name.Property */
+:root:not([data-theme=light]) .codehilite .nt { color: #7EE787 } /* Name.Tag */
+:root:not([data-theme=light]) .codehilite .nv { color: #79C0FF } /* Name.Variable */
+:root:not([data-theme=light]) .codehilite .ow { color: #FF7B72; font-weight: bold } /* Operator.Word */
+:root:not([data-theme=light]) .codehilite .pm { color: #E6EDF3 } /* Punctuation.Marker */
+:root:not([data-theme=light]) .codehilite .w { color: #6E7681 } /* Text.Whitespace */
+:root:not([data-theme=light]) .codehilite .mb { color: #A5D6FF } /* Literal.Number.Bin */
+:root:not([data-theme=light]) .codehilite .mf { color: #A5D6FF } /* Literal.Number.Float */
+:root:not([data-theme=light]) .codehilite .mh { color: #A5D6FF } /* Literal.Number.Hex */
+:root:not([data-theme=light]) .codehilite .mi { color: #A5D6FF } /* Literal.Number.Integer */
+:root:not([data-theme=light]) .codehilite .mo { color: #A5D6FF } /* Literal.Number.Oct */
+:root:not([data-theme=light]) .codehilite .sa { color: #79C0FF } /* Literal.String.Affix */
+:root:not([data-theme=light]) .codehilite .sb { color: #A5D6FF } /* Literal.String.Backtick */
+:root:not([data-theme=light]) .codehilite .sc { color: #A5D6FF } /* Literal.String.Char */
+:root:not([data-theme=light]) .codehilite .dl { color: #79C0FF } /* Literal.String.Delimiter */
+:root:not([data-theme=light]) .codehilite .sd { color: #A5D6FF } /* Literal.String.Doc */
+:root:not([data-theme=light]) .codehilite .s2 { color: #A5D6FF } /* Literal.String.Double */
+:root:not([data-theme=light]) .codehilite .se { color: #79C0FF } /* Literal.String.Escape */
+:root:not([data-theme=light]) .codehilite .sh { color: #79C0FF } /* Literal.String.Heredoc */
+:root:not([data-theme=light]) .codehilite .si { color: #A5D6FF } /* Literal.String.Interpol */
+:root:not([data-theme=light]) .codehilite .sx { color: #A5D6FF } /* Literal.String.Other */
+:root:not([data-theme=light]) .codehilite .sr { color: #79C0FF } /* Literal.String.Regex */
+:root:not([data-theme=light]) .codehilite .s1 { color: #A5D6FF } /* Literal.String.Single */
+:root:not([data-theme=light]) .codehilite .ss { color: #A5D6FF } /* Literal.String.Symbol */
+:root:not([data-theme=light]) .codehilite .bp { color: #E6EDF3 } /* Name.Builtin.Pseudo */
+:root:not([data-theme=light]) .codehilite .fm { color: #D2A8FF; font-weight: bold } /* Name.Function.Magic */
+:root:not([data-theme=light]) .codehilite .vc { color: #79C0FF } /* Name.Variable.Class */
+:root:not([data-theme=light]) .codehilite .vg { color: #79C0FF } /* Name.Variable.Global */
+:root:not([data-theme=light]) .codehilite .vi { color: #79C0FF } /* Name.Variable.Instance */
+:root:not([data-theme=light]) .codehilite .vm { color: #79C0FF } /* Name.Variable.Magic */
+:root:not([data-theme=light]) .codehilite .il { color: #A5D6FF } /* Literal.Number.Integer.Long */
+}
+.codehilite,.codehilite pre{background:var(--code-bg)!important}
+</style>
+</head>
+<body>
+<div class="read-progress" role="progressbar" aria-label="Прогресс чтения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><main class="page"><nav class="crumbs"><a href="index.html">Моделирование и анализ программного обеспечения</a><span>/</span><span>Данные: ER-модель и нормализация</span></nav><nav class="edge-rail" aria-label="Навигация по странице"><a class="rail-btn" href="index.html" data-tip="Вернуться обратно" aria-label="Вернуться обратно"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></a><span class="rail-grow" aria-hidden="true"></span><button type="button" class="rail-btn" data-pdf data-tip="Экспорт в PDF" aria-label="Экспорт в PDF, откроется окно печати"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg></button><button type="button" class="rail-btn rail-warn" data-warn data-tip="Предупреждение о прогрессе" aria-label="Предупреждение о прогрессе"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v9"/><path d="M12 18.5h.01"/></svg></button><button type="button" class="rail-btn rail-top" data-to-top data-tip="К началу страницы" aria-label="К началу страницы"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button><button type="button" class="rail-btn" data-theme-toggle aria-pressed="false" data-tip="Смена темы" aria-label="Смена темы"><span class="theme-ico" aria-hidden="true"><svg class="ico-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ico-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span></button></nav><header class="hero hero-lesson" data-shader data-accent="#3A5BBF" data-seed="0.423">
+<canvas class="shader-bg" width="820" height="300" aria-hidden="true" style="background:linear-gradient(135deg,#08090D,#3A5BBF 58%,#08090D)"></canvas>
+<div class="badges"><span class="pill dark">Занятие 10</span><span class="pill">Моделирование и анализ программного обеспечения</span></div>
+<div class="hero-panel"><h1>Данные: ER-модель и нормализация</h1><p class="dek">Сущности, атрибуты и связи приводятся к 3НФ. Ключи и ограничения готовят модель к реализации в базе данных.</p></div>
+<div class="glyph" aria-hidden="true">Л6</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Строить ER-модель предметной области</li><li>Проверять 1НФ, 2НФ и 3НФ</li><li>Определять первичные и внешние ключи</li></ul></section><nav class="toc"><b>Содержание занятия</b><ol><li><a href="#таблица-которая-помнит-слишком-много">Таблица, которая помнит слишком много</a></li><li><a href="#зачем-моделировать-данные-отдельно-от-кода">Зачем моделировать данные отдельно от кода</a></li><li><a href="#сущность-атрибут-связь">Сущность, атрибут, связь</a></li><li><a href="#кратность-и-участие">Кратность и участие</a></li><li><a href="#ключи-идентичность-а-не-удобство">Ключи: идентичность, а не удобство</a></li><li><a href="#слабая-сущность">Слабая сущность</a></li><li><a href="#ограничения-схема-как-контракт">Ограничения: схема как контракт</a></li><li><a href="#функциональные-зависимости">Функциональные зависимости</a></li><li><a href="#аномалии-как-ошибка-попадает-в-данные">Аномалии: как ошибка попадает в данные</a></li><li><a href="#первая-нормальная-форма">Первая нормальная форма</a></li><li><a href="#вторая-нормальная-форма">Вторая нормальная форма</a></li><li><a href="#третья-нормальная-форма">Третья нормальная форма</a></li><li><a href="#бкнф-и-границы-нормализации">БКНФ и границы нормализации</a></li><li><a href="#денормализация-и-компромиссы">Денормализация и компромиссы</a></li><li><a href="#от-er-модели-к-таблицам">От ER-модели к таблицам</a></li><li><a href="#реальные-случаи">Реальные случаи</a></li><li><a href="#чек-лист-перед-реализацией">Чек-лист перед реализацией</a></li><li><a href="#итоги">Итоги</a></li><li><a href="#источники">Источники</a></li></ol></nav><article class="prose"><h2 id="таблица-которая-помнит-слишком-много"><span class="num">01</span>Таблица, которая помнит слишком много</h2>
+<p>В учебном сервисе консультаций появилась таблица «Записи». В одной строке лежали зачётка, фамилия и группа студента, его телефон, код слота, дата, время, табельный номер и фамилия преподавателя, кабинет и статус записи. Пока строк было двадцать, всё работало. К концу семестра выяснилось три вещи. Студент перевёлся в другую группу, и старая группа осталась в четырнадцати строках из пятнадцати. Преподаватель перешёл в другой кабинет, и расписание стало показывать два кабинета одновременно. Последнюю запись на слот отменили, строку удалили, и слот исчез из расписания, хотя время оставалось свободным.</p>
+<p>Ни одна из этих ошибок не была ошибкой кода. Приложение аккуратно сохраняло то, что ему передали. Ошибка была в схеме: одна таблица хранила факты о разных объектах, и каждый факт повторялся столько раз, сколько было записей. Исправить один факт означало исправить все копии, а забыть одну копию было вопросом времени.</p>
+<p><strong>Нормализация</strong> это последовательность преобразований схемы, которая убирает такое дублирование и вместе с ним возможность противоречивых копий. Она не делает базу красивее и не заменяет продумывание предметной области. Она отвечает на конкретный вопрос: может ли база хранить два разных значения одного и того же факта.</p>
+<h2 id="зачем-моделировать-данные-отдельно-от-кода"><span class="num">02</span>Зачем моделировать данные отдельно от кода</h2>
+<p>Код живёт годами, данные живут дольше. Приложение можно переписать, интерфейс заменить, язык программирования сменить. Накопленные заказы, записи и оценки при этом переносят в новую систему, и переносят вместе со смыслом. Если смысл не зафиксирован, миграция превращается в догадки: что означал статус «2», почему у одной записи два телефона, почему кабинет не совпадает с кабинетом преподавателя.</p>
+<p>Поэтому данные моделируют на трёх уровнях, и путать их нельзя.</p>
+<table>
+<thead>
+<tr>
+<th>Уровень</th>
+<th>Что описывает</th>
+<th>Инструмент</th>
+<th>Вопрос</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Концептуальный</td>
+<td>объекты предметной области и их связи</td>
+<td>ER-модель</td>
+<td>что мы храним и как это связано</td>
+</tr>
+<tr>
+<td>Логический</td>
+<td>таблицы, ключи, ограничения</td>
+<td>реляционная схема</td>
+<td>как это выразить в таблицах без противоречий</td>
+</tr>
+<tr>
+<td>Физический</td>
+<td>индексы, размещение, типы хранения</td>
+<td>СУБД</td>
+<td>как это будет работать быстро и надёжно</td>
+</tr>
+</tbody>
+</table>
+<p>ER-модель появилась в работе Питера Чена 1976 года как способ объединить разные взгляды на данные: иерархический, сетевой и реляционный <a href="https://doi.org/10.1145/320434.320440">Chen, 1976</a>. Чен предложил описывать предметную область через сущности, атрибуты и связи, не привязываясь к конкретной СУБД. С тех пор нотация менялась, появились «вороньи лапки» и десятки инструментов, но идея осталась: сначала договориться о смысле, потом рисовать таблицы.</p>
+<p>Реляционную основу заложил Эдгар Кодд в 1970 году. Он предложил рассматривать данные как набор отношений, а не как файлы с указателями, и тем самым отделил логическую структуру от физического хранения <a href="https://doi.org/10.1145/362384.362685">Codd, 1970</a>. Нормальные формы, которые разбираются ниже, выросли из этой работы и из последующих статей Кодда о нормализации <a href="https://doi.org/10.1145/1734714.1734716">Codd, 1971</a>.</p>
+<p>Модель данных это ещё и требования. Стандарт ISO/IEC/IEEE 29148:2018 требует, чтобы требования были однозначными, полными и проверяемыми <a href="https://www.iso.org/standard/72089.html">ISO/IEC/IEEE 29148:2018</a>. Правило «у слота не больше одного преподавателя» проверяется запросом и ограничением, а фраза «данные должны быть корректными» не проверяется никак. Свод знаний по программной инженерии SWEBOK v4 относит базы данных к вычислительным основам дисциплины и различает логическую модель и её физическую реализацию <a href="https://www.computer.org/education/bodies-of-knowledge/software-engineering/v4">SWEBOK v4</a>. Это различие и держит всю лекцию: сначала смысл, потом ключи, потом индексы.</p>
+<h2 id="сущность-атрибут-связь"><span class="num">03</span>Сущность, атрибут, связь</h2>
+<p><strong>Сущность</strong> это тип объекта, который имеет собственную идентичность и существует независимо от других объектов. В сервисе консультаций это Студент, Преподаватель, Слот и Запись. <strong>Экземпляр сущности</strong> это конкретный объект: студент с зачёткой 21-045, слот 12 марта в 14:00. На диаграмме рисуют тип, в таблице хранят экземпляры.</p>
+<p>Идентичность важнее названия. Студент остаётся собой, когда меняет фамилию, группу или телефон. Запись остаётся собой, когда меняет статус. Если объект нельзя отличить от другого без всех своих полей, скорее всего, это не сущность, а атрибут или строка отчёта.</p>
+<p><strong>Атрибут</strong> это свойство сущности или связи. У атрибута есть имя, тип и область допустимых значений, домен. Зачётка это строка из цифр и дефиса, дата это календарный день, статус это одно из трёх значений. Домен важнее типа: колонка <code>TEXT</code> может хранить и телефон, и название группы, но смысл у них разный.</p>
+<p>Атрибуты различают по устройству.</p>
+<table>
+<thead>
+<tr>
+<th>Вид</th>
+<th>Что означает</th>
+<th>Пример</th>
+<th>Что делать в схеме</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Простой</td>
+<td>одно неделимое значение</td>
+<td>дата, статус</td>
+<td>колонка в таблице</td>
+</tr>
+<tr>
+<td>Составной</td>
+<td>состоит из частей с самостоятельным смыслом</td>
+<td>адрес: город, улица, дом</td>
+<td>колонки по частям или отдельная таблица</td>
+</tr>
+<tr>
+<td>Многозначный</td>
+<td>у объекта несколько значений</td>
+<td>телефоны студента</td>
+<td>отдельная таблица со своим ключом</td>
+</tr>
+<tr>
+<td>Производный</td>
+<td>вычисляется из других</td>
+<td>число записей студента</td>
+<td>не хранить или хранить как кэш</td>
+</tr>
+<tr>
+<td>Обязательный</td>
+<td>не может отсутствовать</td>
+<td>зачётка</td>
+<td><code>NOT NULL</code></td>
+</tr>
+<tr>
+<td>Необязательный</td>
+<td>может быть неизвестен</td>
+<td>отчество</td>
+<td><code>NULL</code> и правило заполнения</td>
+</tr>
+</tbody>
+</table>
+<p>С многозначным атрибутом связана типичная ошибка. В ячейку пишут «8-900-111-22-33, 8-900-444-55-66», а потом ищут студента по телефону и получают строку, где номер спрятан внутри текста. Поиск работает медленно, уникальность проверить нельзя, а исправление одного номера требует разбора строки. Многозначный атрибут почти всегда становится отдельной таблицей.</p>
+<p><strong>Связь</strong> это отношение между сущностями, которое важно для предметной области. У связи есть имя, степень и кратность. Степень говорит, сколько сущностей участвует: бинарная связь соединяет две, тернарная три. Бинарные связи встречаются чаще, тернарные требуют отдельного обоснования: «студент записывается на слот к преподавателю» это тернарная связь только тогда, когда все три участника обязательны одновременно.</p>
+<p>У связи могут быть свои атрибуты. У записи на консультацию есть статус и время создания. Эти атрибуты принадлежат не студенту и не слоту, а самому факту записи. Если положить их в таблицу студента, придётся выбирать, какой из нескольких записей принадлежит статус.</p>
+<p>Связь может быть рекурсивной: сущность связана сама с собой. «Студент курирует студентов» задаёт роль куратора и роль подопечного на одном и том же типе. Роли обязательны, иначе непонятно, кто в паре кто.</p>
+<p>Отдельно стоит вопрос, когда объект становится сущностью, а когда остаётся атрибутом. Правило простое: сущность нужна, если у объекта есть собственная идентичность, свои атрибуты и на него ссылаются другие объекты.</p>
+<table>
+<thead>
+<tr>
+<th>Объект в рассказе заказчика</th>
+<th>Решение</th>
+<th>Почему</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Группа «ИС-31»</td>
+<td>сущность, если есть куратор, специальность и состав</td>
+<td>на группу ссылаются студенты и отчёты</td>
+</tr>
+<tr>
+<td>Название группы в строке студента</td>
+<td>атрибут, если это только ярлык</td>
+<td>нет собственных связей и атрибутов</td>
+</tr>
+<tr>
+<td>Телефон</td>
+<td>отдельная таблица</td>
+<td>значений может быть несколько</td>
+</tr>
+<tr>
+<td>Адрес</td>
+<td>составной атрибут</td>
+<td>части используются в отчётах по-разному</td>
+</tr>
+<tr>
+<td>Возраст</td>
+<td>производный атрибут</td>
+<td>вычисляется из даты рождения</td>
+</tr>
+<tr>
+<td>Статус записи</td>
+<td>атрибут связи</td>
+<td>описывает факт записи, а не студента</td>
+</tr>
+</tbody>
+</table>
+<figure class="figure" data-fig="er-to-tables" data-one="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"><iframe title="Figure 1: er-to-tables" scrolling="no"></iframe><figcaption>ER-модель сервиса консультаций. Нажмите сущность на схеме или кнопку «Связь M:N»: внизу появится правило перехода к таблице и место внешнего ключа.</figcaption></figure>
+
+<p>На рисунке четыре сущности и две связи. Преподаватель открывает слоты, студент записывается на слот, а факт записи хранит статус. Запись выглядит как сущность, но по происхождению это связь «многие ко многим» с атрибутами. Такие сущности называют ассоциативными, и в схеме они становятся отдельной таблицей.</p>
+<h2 id="кратность-и-участие"><span class="num">04</span>Кратность и участие</h2>
+<p><strong>Кратность</strong> показывает, сколько экземпляров одной сущности может участвовать в связи с одним экземпляром другой. Её пишут на обоих концах связи и читают от противоположного конца. Запись «Преподаватель 1, Слот 0..*» означает: у одного преподавателя ноль или много слотов, у одного слота ровно один преподаватель.</p>
+<p>Минимум и максимум отвечают на разные вопросы. Максимум говорит, сколько объектов может быть. Минимум говорит, сколько объектов обязано быть. «0..<em>» разрешает преподавателю не иметь слотов, «1..</em>» требует хотя бы один. Для расписания первое честнее: новый преподаватель может ещё не открыть слот.</p>
+<p><strong>Участие</strong> бывает полным и частичным. Полное участие означает, что каждый экземпляр сущности обязан участвовать в связи. Слот без преподавателя не существует, значит, участие слота в связи полное. Студент может не иметь ни одной записи, значит, его участие частичное. В нотации Чена полное участие показывают двойной линией, в «вороньих лапках» минимумом 1.</p>
+<p>Три шаблона покрывают большинство моделей.</p>
+<table>
+<thead>
+<tr>
+<th>Шаблон</th>
+<th>Пример</th>
+<th>Что появится в схеме</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Один к многим</td>
+<td>преподаватель открывает слоты</td>
+<td>внешний ключ на стороне «многие», в таблице слота</td>
+</tr>
+<tr>
+<td>Многие ко многим</td>
+<td>студент записывается на слоты</td>
+<td>отдельная таблица с двумя внешними ключами</td>
+</tr>
+<tr>
+<td>Один к одному</td>
+<td>студент имеет пропуск</td>
+<td>внешний ключ и ограничение уникальности, либо объединение таблиц</td>
+</tr>
+</tbody>
+</table>
+<p>Ошибка с кратностью стоит дороже, чем кажется. Если поставить у записи «0..1» к слоту, запись сможет существовать без времени консультации, и система не сможет показать расписание. Если поставить у преподавателя «1..1» к слоту, преподаватель сможет иметь ровно один слот, и вторая консультация станет невозможной. На диаграмме это один символ, в базе это <code>NOT NULL</code>, <code>UNIQUE</code> или отсутствие таблицы-связки.</p>
+<p>Есть правило, которое база данных не выражает декларативно: «у каждого слота есть хотя бы одна запись». Внешний ключ гарантирует, что запись ссылается на существующий слот, но не гарантирует обратное. Проверка требует отложенного ограничения, триггера или транзакции, и это законный повод оставить правило в приложении, если оно не критично для целостности.</p>
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Что именно теряет строка таблицы, если у неё нет собственного ключа?</span></button></p>
+<div class="gate-content" hidden><h2 id="ключи-идентичность-а-не-удобство"><span class="num">05</span>Ключи: идентичность, а не удобство</h2>
+<p><strong>Суперключ</strong> это набор атрибутов, который однозначно определяет строку. В таблице студента суперключами будут <code>{зачётка}</code>, <code>{зачётка, фамилия}</code>, <code>{зачётка, группа, телефон}</code>. Любое расширение суперключа остаётся суперключом, поэтому сам по себе он не помогает выбрать ключ.</p>
+<p><strong>Кандидатный ключ</strong> это минимальный суперключ: из него нельзя убрать ни один атрибут, не потеряв уникальность. У студента кандидатом будет <code>{зачётка}</code>, а <code>{зачётка, фамилия}</code> кандидатом не является, потому что фамилия лишняя.</p>
+<p><strong>Первичный ключ</strong> это кандидатный ключ, выбранный для идентификации строк. Остальные кандидаты становятся <strong>альтернативными ключами</strong> и получают ограничение уникальности. У студента первичным может быть зачётка, альтернативным адрес электронной почты, если почта уникальна.</p>
+<table>
+<thead>
+<tr>
+<th>Вид ключа</th>
+<th>Определение</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Суперключ</td>
+<td>любой набор, уникальный для строки</td>
+<td>зачётка, зачётка и группа</td>
+</tr>
+<tr>
+<td>Кандидатный</td>
+<td>минимальный суперключ</td>
+<td>зачётка</td>
+</tr>
+<tr>
+<td>Первичный</td>
+<td>выбранный кандидат</td>
+<td>зачётка в <code>PRIMARY KEY</code></td>
+</tr>
+<tr>
+<td>Альтернативный</td>
+<td>остальные кандидаты</td>
+<td>уникальная почта</td>
+</tr>
+<tr>
+<td>Составной</td>
+<td>ключ из нескольких атрибутов</td>
+<td>зачётка и код слота в записи</td>
+</tr>
+<tr>
+<td>Внешний</td>
+<td>ссылка на ключ другой таблицы</td>
+<td>код слота в записи</td>
+</tr>
+</tbody>
+</table>
+<p>Ключ выбирают по смыслу, а не по удобству. <strong>Естественный ключ</strong> берут из предметной области: зачётка, табельный номер, ISBN. Он понятен человеку и сразу ловит дубли. Но он может измениться: студент получает новую зачётку, организация меняет код подразделения, книга получает новый ISBN при переиздании.</p>
+<p><strong>Суррогатный ключ</strong> это искусственное число или UUID, не имеющее смысла вне базы. Он стабилен и компактен, удобен для ссылок и не зависит от изменений в предметной области. Его слабое место в том, что он не мешает создать двух студентов с одной зачёткой. Поэтому суррогатный первичный ключ почти всегда сопровождается уникальным ограничением на естественный ключ.</p>
+<table>
+<thead>
+<tr>
+<th>Свойство</th>
+<th>Естественный ключ</th>
+<th>Суррогатный ключ</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Понятен человеку</td>
+<td>да</td>
+<td>нет</td>
+</tr>
+<tr>
+<td>Ловит дубли сам</td>
+<td>да</td>
+<td>только вместе с <code>UNIQUE</code></td>
+</tr>
+<tr>
+<td>Меняется при реорганизации</td>
+<td>иногда</td>
+<td>почти никогда</td>
+</tr>
+<tr>
+<td>Удобен для внешних ссылок</td>
+<td>не всегда</td>
+<td>да</td>
+</tr>
+<tr>
+<td>Занимает место</td>
+<td>зависит от длины</td>
+<td>обычно мало</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Внешний ключ</strong> это атрибут или набор атрибутов, значения которого должны совпадать со значением ключа в другой таблице. Он выражает ссылку и одновременно ограничение: нельзя записать запись на слот, которого нет. Внешний ключ ссылается на первичный или альтернативный ключ, то есть на набор, который в целевой таблице уникален.</p>
+<p>У ссылки есть поведение при удалении и изменении родителя. <code>RESTRICT</code> запрещает удалять слот, пока на него есть записи. <code>CASCADE</code> удаляет записи вместе со слотом. <code>SET NULL</code> обнуляет ссылку, если колонка допускает <code>NULL</code>. Выбор зависит от смысла: отмена слота должна отменить записи, а удаление преподавателя не должна уничтожать историю консультаций. Поэтому каскад это правило предметной области, а не удобная настройка.</p>
+<p>С <code>NULL</code> связана тонкость. В стандартном поведении составного внешнего ключа, где хотя бы одна колонка равна <code>NULL</code>, ограничение считается выполненным. Это позволяет хранить неполную ссылку, но одновременно пропускает строки, которые выглядят связанными, а на деле не ссылаются ни на что. Если ссылка обязательна, все колонки внешнего ключа должны быть <code>NOT NULL</code>.</p>
+<h2 id="слабая-сущность"><span class="num">06</span>Слабая сущность</h2>
+<p><strong>Слабая сущность</strong> не имеет собственного ключа, который был бы уникален во всей базе. Её экземпляры различаются только внутри владельца. Классический пример: позиция заказа. Номер строки 1 есть в каждом заказе, поэтому <code>{номер строки}</code> не ключ. Ключом становится <code>{номер заказа, номер строки}</code>, где номер заказа это ключ владельца.</p>
+<p>Слабая сущность существует только вместе с владельцем и удаляется вместе с ним. На диаграмме её рисуют двойным прямоугольником, связь с владельцем двойным ромбом, а частичный ключ подчёркивают пунктиром. В схеме это составной первичный ключ, в который входит внешний ключ владельца, и правило <code>ON DELETE CASCADE</code>.</p>
+<figure class="figure" data-fig="keys-and-weak" data-one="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"><iframe title="Figure 2: keys-and-weak" scrolling="no"></iframe><figcaption>Слева иерархия ключей, справа слабая сущность «Позиция заказа». Пунктир показывает частичный ключ, который уникален только внутри заказа.</figcaption></figure>
+
+<p>Не всякая сущность с составным ключом слабая. Запись на консультацию тоже имеет составной ключ <code>{зачётка, код слота}</code>, но она соединяет две сильные сущности и хранит атрибуты связи. Разница в происхождении: у слабой сущности есть локальный номер, который повторяется у разных владельцев, у ассоциативной сущности локального номера нет, есть только пара ссылок.</p>
+<p>Многозначный атрибут устроен похоже, но это не сущность. Таблица телефонов с ключом <code>{зачётка, телефон}</code> хранит значения, а не объекты: у телефона нет своих связей и своей жизни. Различие влияет на модель: телефон нельзя «открыть» или «закрыть», позицию заказа можно отгрузить и вернуть.</p>
+<h2 id="ограничения-схема-как-контракт"><span class="num">07</span>Ограничения: схема как контракт</h2>
+<p>Декларативные ограничения это правила, которые проверяет сама СУБД, а не приложение. Стандарт SQL описывает их в серии ISO/IEC 9075, текущая редакция относится к 2023 году <a href="https://www.iso.org/standard/76583.html">ISO/IEC 9075-1:2023</a>. Ограничения работают для всех клиентов сразу: для приложения, для скрипта импорта, для ручной правки в консоли. Это их главное преимущество перед проверками в коде.</p>
+<table>
+<thead>
+<tr>
+<th>Правило</th>
+<th>Где проверять</th>
+<th>Почему</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Поле обязательно</td>
+<td><code>NOT NULL</code></td>
+<td>запрет отсутствия значения</td>
+</tr>
+<tr>
+<td>Значение уникально</td>
+<td><code>UNIQUE</code></td>
+<td>защита от дублей</td>
+</tr>
+<tr>
+<td>Ссылка существует</td>
+<td><code>FOREIGN KEY</code></td>
+<td>целостность связи</td>
+</tr>
+<tr>
+<td>Значение из списка</td>
+<td><code>CHECK</code></td>
+<td>домен и допустимые состояния</td>
+</tr>
+<tr>
+<td>Студент не более двух активных записей</td>
+<td>триггер или транзакция</td>
+<td>правило затрагивает несколько строк</td>
+</tr>
+<tr>
+<td>Слот не в прошлом</td>
+<td>приложение или периодическая проверка</td>
+<td>зависит от текущего времени</td>
+</tr>
+<tr>
+<td>Кабинет не занят другим преподавателем</td>
+<td>транзакция с блокировкой</td>
+<td>правило между строками</td>
+</tr>
+</tbody>
+</table>
+<p>У ограничений есть цена и границы. <code>CHECK</code> не может ссылаться на другие строки и на недетерминированные функции: в PostgreSQL выражение с <code>CURRENT_DATE</code> в <code>CHECK</code> недопустимо, потому что результат меняется во времени. Правило «не более двух активных записей» требует запроса по всем записям студента и потому не выражается обычным <code>CHECK</code>. Такие правила живут в триггере, в транзакции с нужным уровнем изоляции или в приложении, и тогда их нужно тестировать отдельно.</p>
+<p>Поведение СУБД различается, и это важно для учебного проекта. В SQLite внешние ключи по умолчанию выключены: их включают отдельно для каждого соединения, иначе <code>REFERENCES</code> только записывается в схему, но не проверяется <a href="https://www.sqlite.org/foreignkeys.html">SQLite Foreign Key Support</a>. SQLite также снисходительна к типам: тип колонки скорее рекомендация, чем жёсткий запрет. В PostgreSQL внешний ключ требует, чтобы целевые колонки были первичным или уникальным ключом, а составной ключ с <code>NULL</code> по умолчанию считается выполненным.</p>
+<p>Отсюда практический вывод: схема становится контрактом только тогда, когда ограничения включены и проверены на данных. Нарисованный внешний ключ без работающего ограничения это документация, а не защита.</p></div>
+</div>
+
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Какие зависимости между полями не видит ни один внешний ключ?</span></button></p>
+<div class="gate-content" hidden><h2 id="функциональные-зависимости"><span class="num">08</span>Функциональные зависимости</h2>
+<p><strong>Функциональная зависимость</strong> X → Y означает: если две строки совпадают по набору X, они обязаны совпадать по набору Y. В таблице студента <code>{зачётка} → {фамилия, группа}</code>: одна зачётка не может дать две разные фамилии. В расписании <code>{код слота} → {дата, время, кабинет}</code>.</p>
+<p>Зависимость это утверждение о смысле, а не о текущих данных. По выборке можно опровергнуть зависимость: если нашлись две строки с одной зачёткой и разными фамилиями, зависимости нет. Подтвердить зависимость выборкой нельзя: завтра появится строка, которая её нарушит. Поэтому функциональные зависимости выводят из правил предметной области и согласуют с заказчиком, а не ищут автоматически по таблице.</p>
+<p>Из зависимостей выводят новые по правилам Армстронга: рефлексивность, пополнение и транзитивность. Если X → Y и Y → Z, то X → Z. Если X → Y, то X и Z → Y и Z. Замыкание набора X это все атрибуты, которые из него следуют. Кандидатный ключ это такой минимальный набор X, замыкание которого содержит все атрибуты таблицы.</p>
+<p>Два вида зависимостей создают основные проблемы.</p>
+<p><strong>Частичная зависимость</strong> это зависимость неключевого атрибута от части составного ключа. В таблице записей с ключом <code>{зачётка, код слота}</code> фамилия зависит только от зачётки. Фамилия хранится в каждой записи студента, хотя относится к студенту.</p>
+<p><strong>Транзитивная зависимость</strong> это цепочка, где неключевой атрибут зависит от другого неключевого атрибута. В расписании <code>{код слота} → {табельный}</code> и <code>{табельный} → {кабинет}</code>. Кабинет зависит от преподавателя, а не от слота напрямую, и при переезде преподавателя придётся править все его слоты.</p>
+<p>Есть и многозначные зависимости, которые описывают независимые наборы значений, например несколько телефонов и несколько адресов у одного человека. Их устраняет четвёртая нормальная форма. Для учебного проекта достаточно знать, что такие зависимости существуют и что комбинация двух независимых списков в одной таблице создаёт лишние сочетания.</p>
+<h2 id="аномалии-как-ошибка-попадает-в-данные"><span class="num">09</span>Аномалии: как ошибка попадает в данные</h2>
+<p>Ненормализованная схема ломается не в момент создания, а в момент изменения. Три аномалии называют по операции, которая их вызывает.</p>
+<table>
+<thead>
+<tr>
+<th>Аномалия</th>
+<th>Что происходит</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Вставки</td>
+<td>нельзя добавить факт, не добавив другой</td>
+<td>слот нельзя открыть без студента</td>
+</tr>
+<tr>
+<td>Обновления</td>
+<td>один факт приходится править в нескольких строках</td>
+<td>группа студента в каждой записи</td>
+</tr>
+<tr>
+<td>Удаления</td>
+<td>удаление одной строки уносит другой факт</td>
+<td>последняя запись уносит слот</td>
+</tr>
+</tbody>
+</table>
+<p>Аномалия вставки выглядит как ограничение интерфейса, но причина в схеме. Если слот существует только как часть строки записи, то свободного слота в базе нет. Преподаватель не может открыть время до того, как найдётся студент, хотя по смыслу слот первичен.</p>
+<p>Аномалия обновления проявляется как расхождение копий. Один факт хранится в нескольких строках, и после правки часть строк остаётся со старым значением. База не знает, какая копия верна, и отчёт начинает зависеть от порядка строк.</p>
+<p>Аномалия удаления проявляется как потеря факта. Удалили последнюю запись, и вместе с ней исчезло время консультации. Если слот был нужен для отчёта о загрузке преподавателя, отчёт стал неполным.</p>
+<p>Есть и четвёртый эффект, который не всегда называют аномалией: избыточность. Она увеличивает размер базы, замедляет запись и создаёт работу по синхронизации. Избыточность допустима, когда она осознанна, и опасна, когда никто не знает, какая копия главная.</p>
+<h2 id="первая-нормальная-форма"><span class="num">10</span>Первая нормальная форма</h2>
+<p><strong>1НФ</strong> требует, чтобы все значения были атомарными, повторяющиеся группы отсутствовали, а у таблицы был ключ. Атомарность означает, что значение нельзя осмысленно разделить на части, с которыми работают отдельно.</p>
+<p>Список телефонов в одной ячейке нарушает 1НФ. Составное значение «Москва, ул. Ленина, 10, кв. 5» может нарушать, а может не нарушать: если приложение всегда хранит адрес целиком и никогда не ищет по городу, это допустимое атомарное значение для данного вопроса. Атомарность относительна: она определяется тем, как значение используется, а не количеством запятых.</p>
+<p>Отдельный случай это колонка JSON. Формально в ней лежит одно значение, и таблица может считаться нормализованной. По смыслу внутри лежит документ с повторяющимися полями, и запросы к отдельным ключам обходят ограничения. JSON удобен для неоднородных атрибутов и журналов, но он не заменяет таблицы, если по полям нужно искать, связывать и проверять уникальность.</p>
+<p>Приведение к 1НФ в учебном примере выглядит так: телефоны переезжают в таблицу <code>student_phone</code> с ключом <code>{зачётка, телефон}</code>, а в основной таблице остаются атомарные значения. После этого можно проверить уникальность номера и найти студента по телефону индексом.</p>
+<h2 id="вторая-нормальная-форма"><span class="num">11</span>Вторая нормальная форма</h2>
+<p><strong>2НФ</strong> требует 1НФ и отсутствия частичных зависимостей: каждый неключевой атрибут зависит от всего составного ключа, а не от его части.</p>
+<p>Если единственный кандидатный ключ состоит из одной колонки, 2НФ выполняется автоматически: части ключа просто нет. Поэтому 2НФ важна для таблиц-связок, строк документов и любых сущностей с составным ключом.</p>
+<p>В таблице консультаций ключ <code>{зачётка, код слота}</code>. Фамилия и группа зависят только от зачётки, дата и кабинет только от кода слота, статус от обоих. По условию задачи у преподавателя один постоянный кабинет. Приведение к 2НФ разносит факты по трём основным таблицам: студент, слот и запись. Таблица телефонов появилась ещё в 1НФ и остаётся рядом. Запись сохраняет оба внешних ключа и атрибуты, которые зависят от пары.</p>
+<p>После 2НФ исчезает дублирование, связанное с составным ключом. Фамилия студента хранится один раз, дата слота один раз. Но транзитивные зависимости внутри слота ещё остались.</p>
+<h2 id="третья-нормальная-форма"><span class="num">12</span>Третья нормальная форма</h2>
+<p><strong>3НФ</strong> требует 2НФ и отсутствия транзитивных зависимостей: неключевой атрибут не должен зависеть от другого неключевого атрибута. Формально для каждой нетривиальной зависимости X → A либо X является суперключом, либо A входит в какой-то кандидатный ключ.</p>
+<p>В таблице слотов после 2НФ остаются поля <code>табельный</code>, <code>фамилия преподавателя</code> и <code>кабинет</code>. Зависимости: <code>{код слота} → {табельный}</code>, <code>{табельный} → {фамилия, кабинет}</code>. Кабинет зависит от преподавателя, а преподаватель от слота, значит, кабинет зависит от слота транзитивно. Приведение к 3НФ выносит преподавателя в отдельную таблицу, а в слоте оставляет только <code>табельный</code> как внешний ключ.</p>
+<p>После 3НФ каждый факт хранится в одном месте: группа студента в студенте, кабинет в преподавателе, время в слоте, статус в записи. Изменение факта затрагивает одну строку, и противоречивая копия не появляется.</p>
+<figure class="figure" data-fig="normal-forms" data-one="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"><iframe title="Figure 3: normal-forms" scrolling="no"></iframe><figcaption>Четыре состояния одной таблицы. Нажимайте кнопки «Исходная», «1НФ», «2НФ», «3НФ»: схема перестраивается, а внизу объясняется, какая аномалия исчезла.</figcaption></figure>
+
+<p>Разложение должно быть <strong>без потерь</strong>: соединение новых таблиц по общим атрибутам даёт исходные строки, без выдуманных сочетаний. Достаточное условие для разложения на две таблицы: общие атрибуты образуют ключ хотя бы одной из них. Второе требование это <strong>сохранение зависимостей</strong>: все исходные функциональные зависимости должны выводиться из зависимостей новых таблиц. Если зависимости теряются, ограничение придётся проверять запросом, и схема станет слабее.</p>
+<h2 id="бкнф-и-границы-нормализации"><span class="num">13</span>БКНФ и границы нормализации</h2>
+<p><strong>Нормальная форма Бойса Кодда</strong> усиливает 3НФ: каждая нетривиальная зависимость должна иметь суперключ слева. Разница видна на схеме «студент, курс, преподаватель», где студент слушает курс у одного преподавателя, а преподаватель ведёт только один курс. Зависимости: <code>{студент, курс} → {преподаватель}</code> и <code>{преподаватель} → {курс}</code>. Ключи <code>{студент, курс}</code> и <code>{студент, преподаватель}</code>. Схема в 3НФ, потому что курс входит в ключ, но не в БКНФ, потому что преподаватель не суперключ.</p>
+<p>Разложение в БКНФ убирает аномалию, но теряет зависимость <code>{студент, курс} → {преподаватель}</code>: её приходится восстанавливать соединением или проверять приложением. Это компромисс, а не ошибка. Для учебной схемы чаще достаточно 3НФ: она всегда достижима без потери зависимостей, хотя иногда с большим числом таблиц.</p>
+<p>Нормализация не является самоцелью. Четвёртая и пятая формы нужны для независимых многозначных наборов и сложных зависимостей соединения, но в типовой информационной системе до них доходят редко. Гораздо чаще вред приносит не недонормализованная схема, а схема, где нормализацию имитируют, разбивая таблицы без проверки зависимостей.</p></div>
+</div>
+
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Чем платят за скорость, когда схему сознательно денормализуют?</span></button></p>
+<div class="gate-content" hidden><h2 id="денормализация-и-компромиссы"><span class="num">14</span>Денормализация и компромиссы</h2>
+<p><strong>Денормализация</strong> это осознанное добавление избыточности в нормализованную схему ради конкретной цели: ускорить чтение, упростить отчёт, сохранить снимок состояния на момент операции. Она отличается от ненормализованной схемы тем, что решение принято после анализа и у него есть правило поддержания согласованности.</p>
+<p>Сначала полезно разделить два вида повторения. Когда в строке заказа хранится цена на момент покупки, это не копия текущей цены, а отдельный факт: сколько стоило тогда. Когда в каждой записи хранится текущая группа студента, это копия текущего факта. Первое повторение законно, второе создаёт аномалию обновления.</p>
+<table>
+<thead>
+<tr>
+<th>Приём</th>
+<th>Что даёт</th>
+<th>Чем платим</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Копия поля в таблице</td>
+<td>меньше соединений при чтении</td>
+<td>синхронизация при изменении</td>
+</tr>
+<tr>
+<td>Сводная таблица</td>
+<td>быстрый отчёт по периодам</td>
+<td>задержка и пересчёт</td>
+</tr>
+<tr>
+<td>Материализованное представление</td>
+<td>готовый результат сложного запроса</td>
+<td>место и обновление</td>
+</tr>
+<tr>
+<td>Широкая таблица для BI</td>
+<td>простые запросы аналитика</td>
+<td>дублирование и потеря гибкости</td>
+</tr>
+<tr>
+<td>Звёздная схема</td>
+<td>понятная модель для отчётов</td>
+<td>избыточность измерений</td>
+</tr>
+</tbody>
+</table>
+<p>Денормализация ускоряет чтение не бесплатно. Запись становится дороже: нужно обновить основную таблицу и копию. Появляется окно, в котором копии расходятся. Нужен механизм синхронизации: триггер, задание, очередь событий или материализованное представление. Если механизма нет, избыточность превращается в источник ошибок.</p>
+<p>Второй риск это потеря гибкости. Широкая таблица отчёта удобна, пока вопросы не изменились. Новый разрез требует новой таблицы и новой загрузки. Нормализованная схема отвечает на новые вопросы соединением, денормализованная требует перестройки.</p>
+<p>Третий риск это ложная экономия. Иногда медленный запрос лечится индексом или переписыванием, а не копией поля. Прежде чем денормализовать, полезно посмотреть план запроса и измерить, сколько времени действительно уходит на соединение. Нормализация и производительность не враги: хорошо спроектированные ключи и индексы часто дают нужную скорость без дублей.</p>
+<p>Практическое правило: сначала нормализовать, потом измерить, затем денормализовать точечно и записать причину. Причина фиксируется в решении по образцу архитектурной записи: какой запрос страдал, какой прирост получен, кто отвечает за синхронизацию.</p>
+<h2 id="от-er-модели-к-таблицам"><span class="num">15</span>От ER-модели к таблицам</h2>
+<p>Переход от диаграммы к схеме это набор правил, а не творчество. Правила одинаковы для большинства реляционных СУБД, хотя синтаксис отличается.</p>
+<table>
+<thead>
+<tr>
+<th>Элемент ER-модели</th>
+<th>Таблица и ключи</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Сильная сущность</td>
+<td>отдельная таблица, первичный ключ из кандидатного</td>
+</tr>
+<tr>
+<td>Связь один к многим</td>
+<td>внешний ключ на стороне «многие»</td>
+</tr>
+<tr>
+<td>Связь многие ко многим</td>
+<td>таблица-связка с составным первичным ключом</td>
+</tr>
+<tr>
+<td>Связь один к одному</td>
+<td>внешний ключ с <code>UNIQUE</code> на одной стороне</td>
+</tr>
+<tr>
+<td>Слабая сущность</td>
+<td>составной ключ из ключа владельца и частичного ключа</td>
+</tr>
+<tr>
+<td>Многозначный атрибут</td>
+<td>отдельная таблица со значением и ссылкой на владельца</td>
+</tr>
+<tr>
+<td>Составной атрибут</td>
+<td>колонки по частям или отдельная таблица</td>
+</tr>
+<tr>
+<td>Подтип</td>
+<td>одна таблица с дискриминатором или таблицы на подтип</td>
+</tr>
+<tr>
+<td>Тернарная связь</td>
+<td>таблица с тремя внешними ключами</td>
+</tr>
+</tbody>
+</table>
+<p>Для связи один ко многим внешний ключ всегда стоит на стороне «многие». У одного преподавателя много слотов, поэтому <code>табельный</code> хранится в слоте. У одной записи один студент и один слот, поэтому оба ключа хранятся в записи. Поставить ссылку на другой стороне нельзя: у преподавателя нет одной колонки, в которую поместится список слотов.</p>
+<p>Для связи «многие ко многим» таблица-связка обязательна. В неё переезжают внешние ключи обеих сторон и атрибуты связи. Первичный ключ такой таблицы это пара ссылок, а если пара может повторяться, нужен дополнительный атрибут или суррогатный ключ.</p>
+<p>Схема для учебного сервиса выглядит так.</p>
+<div class="codehilite" data-lang="text"><pre><span></span><code><span class="n">PRAGMA</span><span class="w"> </span><span class="n">foreign_keys</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">ON</span><span class="p">;</span>
+
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">student</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">zachyotka</span><span class="w"> </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">    </span><span class="n">fio</span><span class="w">       </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">gruppa</span><span class="w">    </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<span class="p">);</span>
+
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">teacher</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">tabelny</span><span class="w"> </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">    </span><span class="n">fio</span><span class="w">     </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">kabinet</span><span class="w"> </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<span class="p">);</span>
+
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">student_phone</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">zachyotka</span><span class="w"> </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">student</span><span class="w"> </span><span class="p">(</span><span class="n">zachyotka</span><span class="p">)</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">DELETE</span><span class="w"> </span><span class="k">CASCADE</span><span class="p">,</span>
+<span class="w">    </span><span class="n">telefon</span><span class="w">   </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">zachyotka</span><span class="p">,</span><span class="w"> </span><span class="n">telefon</span><span class="p">)</span>
+<span class="p">);</span>
+
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">slot</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">kod</span><span class="w">     </span><span class="nb">INTEGER</span><span class="w"> </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="p">,</span>
+<span class="w">    </span><span class="k">data</span><span class="w">    </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">vremya</span><span class="w">  </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
+<span class="w">    </span><span class="n">tabelny</span><span class="w"> </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">teacher</span><span class="w"> </span><span class="p">(</span><span class="n">tabelny</span><span class="p">),</span>
+<span class="w">    </span><span class="k">UNIQUE</span><span class="w"> </span><span class="p">(</span><span class="n">tabelny</span><span class="p">,</span><span class="w"> </span><span class="k">data</span><span class="p">,</span><span class="w"> </span><span class="n">vremya</span><span class="p">)</span>
+<span class="p">);</span>
+
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">zapis</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">zachyotka</span><span class="w"> </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">student</span><span class="w"> </span><span class="p">(</span><span class="n">zachyotka</span><span class="p">),</span>
+<span class="w">    </span><span class="n">kod</span><span class="w">       </span><span class="nb">INTEGER</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">REFERENCES</span><span class="w"> </span><span class="n">slot</span><span class="w"> </span><span class="p">(</span><span class="n">kod</span><span class="p">),</span>
+<span class="w">    </span><span class="n">status</span><span class="w">    </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="s1">'ожидает'</span>
+<span class="w">              </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">status</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">'ожидает'</span><span class="p">,</span><span class="w"> </span><span class="s1">'подтверждена'</span><span class="p">,</span><span class="w"> </span><span class="s1">'отменена'</span><span class="p">)),</span>
+<span class="w">    </span><span class="n">sozdana</span><span class="w">   </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="k">CURRENT_TIMESTAMP</span><span class="p">,</span>
+<span class="w">    </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="n">zachyotka</span><span class="p">,</span><span class="w"> </span><span class="n">kod</span><span class="p">)</span>
+<span class="p">);</span>
+</code></pre></div>
+
+<p>Здесь видно несколько решений. Суррогатный <code>kod</code> у слота стабилен и удобен для ссылки, а уникальность натурального ключа <code>{tabelny, data, vremya}</code> держит ограничение <code>UNIQUE</code>. Статус ограничен списком, поэтому опечатка не создаст новое состояние. Первичный ключ записи составной, потому что один студент не может дважды записаться на один слот. Внешние ключи включены явно: без первой строки SQLite не будет их проверять.</p>
+<p>Проверить схему нужно не только успешной вставкой. Полезны три проверки: вставка записи на несуществующий слот должна завершиться ошибкой, повторная запись того же студента на тот же слот должна нарушить первичный ключ, попытка удалить преподавателя со слотами должна завершиться ошибкой ссылочной целостности. Если хотя бы одна проверка проходит молча, ограничение не работает.</p>
+<p>Подтипы требуют отдельного решения. Общая таблица с дискриминатором проста и быстра, но оставляет много пустых колонок. Таблица на подтип убирает пустые поля, но требует соединения. Таблица на тип с общей частью и таблицами наследников ближе к объектной модели, но усложняет запросы. Выбор зависит от того, сколько общих полей и как часто подтипы используются вместе.</p>
+<h2 id="реальные-случаи"><span class="num">16</span>Реальные случаи</h2>
+<p>Теория проверяется на проектах, где схема и миграция столкнулись с реальностью. В каждом из трёх случаев ошибка была не в одной формуле, а в разрыве между моделью и работой системы.</p>
+<h3>TSB, 2018: данные переехали, система не заработала</h3>
+<p>22 апреля 2018 года TSB перевёл данные 5,2 миллиона клиентов с унаследованной платформы на новую. Независимый обзор Slaughter and May отмечает, что перенос данных завершился успешно: каждый счёт был перенесён с точностью до копейки. Через несколько часов новая платформа начала сбоить, и банк потерял доступ к обслуживанию клиентов.</p>
+<p>Регуляторы оштрафовали TSB на 48,65 миллиона фунтов за недостатки управления операционными рисками при миграции. Все отделения и значительная часть клиентов пострадали, обычная работа восстановилась только к декабрю 2018 года, а компенсации клиентам составили 32,7 миллиона фунтов <a href="https://www.fca.org.uk/news/press-releases/tsb-fined-48m-operational-resilience-failings">FCA, 2022</a>.</p>
+<p>Для темы данных здесь два урока. Первый: корректный перенос строк и сумм не доказывает корректность модели. Схема может быть целой, а отображение старых полей в новые, поведение при нагрузке и связи между системами могут не работать. Второй: миграцию проверяют не только сверкой количества записей и сумм, но и сценариями, которые проходят через все затронутые системы.</p>
+<h3>NHS NPfIT: единая запись при разных смыслах</h3>
+<p>Национальная программа информационных технологий в здравоохранении Англии начиналась в 2002 году с целью создать единую электронную медицинскую карту. Программа оценивалась в 11,4 миллиарда фунтов. К 2011 году Национальное аудиторское управление подсчитало, что 2,7 миллиарда фунтов, потраченных на системы медицинских записей, не дали соразмерной отдачи, а в том, что оставшиеся 4,3 миллиарда дадут отдачу, аудиторы не были уверены.</p>
+<p>В северном, центральном и восточном регионах за семь лет в больницы поставили четыре системы из 97 запланированных. Поставщики выполняли больше доработок под отдельные организации, чем предполагалось. В итоге ведомство отказалось от замены всех систем целиком и оценило интеграцию существующих систем не менее чем в 220 миллионов фунтов <a href="https://www.nao.org.uk/reports/the-national-programme-for-it-in-the-nhs-an-update-on-the-delivery-of-detailed-care-records-systems/">NAO, 2011</a>.</p>
+<p>Урок для модели данных: одинаковое имя поля не означает одинаковый факт. «Дата начала лечения» в двух больницах может означать дату первого приёма, дату госпитализации или дату открытия случая. Пока значения не согласованы на уровне справочников и правил, общая таблица объединяет разные смыслы и создаёт ложную уверенность в совместимости.</p>
+<h3>GitLab, 2017: ограничения не заменяют резервные копии</h3>
+<p>31 января 2017 года инженер GitLab удалил каталог с данными основной базы на сервере. Восстановление шло несколько часов, а часть изменений за период с 17:20 до 00:00 UTC восстановить не удалось. По оценке компании, пострадали около 5000 проектов, 5000 комментариев и 700 новых учётных записей. Резервное копирование через <code>pg_dump</code> не работало, снимки дисков не были включены, а вторичный сервер оказался очищен при восстановлении репликации <a href="https://about.gitlab.com/blog/2017/02/10/postmortem-of-database-outage-of-january-31/">GitLab, 2017</a>.</p>
+<p>Урок для темы: первичные и внешние ключи защищают согласованность текущего состояния, но не защищают от потери истории. Нормализованная схема не отменяет резервное копирование, проверку восстановления и журналирование изменений. Это разные слои надёжности, и каждый нужно проектировать отдельно.</p>
+<table>
+<thead>
+<tr>
+<th>Случай</th>
+<th>Что отказало</th>
+<th>Связь с моделью данных</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TSB</td>
+<td>платформа и интеграции после переноса</td>
+<td>корректные строки не гарантируют работающую систему</td>
+</tr>
+<tr>
+<td>NPfIT</td>
+<td>согласование смыслов между организациями</td>
+<td>одинаковые имена полей не дают общей семантики</td>
+</tr>
+<tr>
+<td>GitLab</td>
+<td>резервное копирование и восстановление</td>
+<td>ключи не заменяют защиту истории</td>
+</tr>
+</tbody>
+</table>
+<h2 id="чек-лист-перед-реализацией"><span class="num">17</span>Чек-лист перед реализацией</h2>
+<p>Перед тем как превращать диаграмму в таблицы, полезно пройти десять вопросов. Они ловят большинство ошибок, которые позже стоят миграции.</p>
+<ol>
+<li>У каждой сущности есть идентичность, которая не меняется при обычных правках?</li>
+<li>Для каждой связи указана кратность на обоих концах и объяснено участие?</li>
+<li>Все многозначные атрибуты вынесены в отдельные таблицы?</li>
+<li>У каждой таблицы есть первичный ключ, а у естественного ключа ограничение уникальности?</li>
+<li>Все связи «многие ко многим» разрешены таблицей-связкой?</li>
+<li>Для каждой слабой сущности ключ владельца входит в составной ключ?</li>
+<li>Внешние ключи включены в СУБД и проверены на трёх сценариях отказа?</li>
+<li>Функциональные зависимости выписаны и проверены на частичные и транзитивные?</li>
+<li>Схема приведена к 3НФ, а каждое отклонение от неё объяснено и измерено?</li>
+<li>Для каждого правила, которое не выражается ограничением, назван способ проверки?</li>
+</ol>
+<h2 id="итоги"><span class="num">18</span>Итоги</h2>
+<ul>
+<li>ER-модель фиксирует сущности, атрибуты и связи до выбора таблиц и индексов.</li>
+<li>Кратность и участие определяют, где будет внешний ключ и какие поля обязательны.</li>
+<li>Первичный ключ отличает строку, внешний ключ поддерживает связь, уникальность защищает естественный ключ.</li>
+<li>Слабая сущность получает ключ владельца в составном первичном ключе.</li>
+<li>1НФ убирает повторяющиеся группы, 2НФ частичные зависимости, 3НФ транзитивные.</li>
+<li>Нормализация уменьшает аномалии, но не заменяет ограничения, резервные копии и проверку сценариев.</li>
+<li>Денормализация допустима как измеренное решение с правилом синхронизации, а не как способ упростить схему.</li>
+</ul>
+<h2 id="источники"><span class="num">19</span>Источники</h2>
+<ol>
+<li>Chen P. P. The Entity-Relationship Model: Toward a Unified View of Data. ACM Transactions on Database Systems, 1976. https://doi.org/10.1145/320434.320440</li>
+<li>Codd E. F. A Relational Model of Data for Large Shared Data Banks. Communications of the ACM, 1970. https://doi.org/10.1145/362384.362685</li>
+<li>Codd E. F. Normalized Data Base Structure: A Brief Tutorial. Proceedings of the 1971 ACM SIGFIDET Workshop, 1971. https://doi.org/10.1145/1734714.1734716</li>
+<li>ISO/IEC 9075-1:2023. Information technology. Database languages SQL. Part 1: Framework. https://www.iso.org/standard/76583.html</li>
+<li>SQLite. Foreign Key Support. https://www.sqlite.org/foreignkeys.html</li>
+<li>ISO/IEC/IEEE 29148:2018. Systems and software engineering. Life cycle processes. Requirements engineering. https://www.iso.org/standard/72089.html</li>
+<li>IEEE Computer Society. SWEBOK Guide v4.0. https://www.computer.org/education/bodies-of-knowledge/software-engineering/v4</li>
+<li>Financial Conduct Authority. TSB fined £48.65m for operational resilience failings, 2022. https://www.fca.org.uk/news/press-releases/tsb-fined-48m-operational-resilience-failings</li>
+<li>National Audit Office. The National Programme for IT in the NHS: an update on the delivery of detailed care records systems, 2011. https://www.nao.org.uk/reports/the-national-programme-for-it-in-the-nhs-an-update-on-the-delivery-of-detailed-care-records-systems/</li>
+<li>GitLab. Postmortem of database outage of January 31, 2017. https://about.gitlab.com/blog/2017/02/10/postmortem-of-database-outage-of-january-31/</li>
+</ol>
+<div class="quiz" data-quiz data-quiz-guard><div class="quiz-who"><label class="quiz-who-label"><span>ФИО</span><input type="text" class="quiz-name" data-quiz-name maxlength="80" autocomplete="off" placeholder="Иванов Иван Иванович"></label><span class="quiz-attempts" data-quiz-attempts>две попытки на лекцию</span><span class="quiz-note" data-who-note hidden></span></div><div class="quiz-q" data-type="single" data-correct="1" data-q="1"><p class="quiz-p"><span class="quiz-no" aria-hidden="true">01</span>Что устраняет третья нормальная форма?</p><div class="opts"><label class="opt"><input type="radio" name="q264_0" value="3" autocomplete="off"><span>Отсутствие первичного ключа</span></label><label class="opt"><input type="radio" name="q264_0" value="0" autocomplete="off" data-ok><span>Транзитивные зависимости неключевых атрибутов</span></label><label class="opt"><input type="radio" name="q264_0" value="2" autocomplete="off"><span>Дубли строк с одинаковым ключом</span></label><label class="opt"><input type="radio" name="q264_0" value="1" autocomplete="off"><span>Повторяющиеся группы в ячейках</span></label></div><p class="quiz-why" hidden>3НФ убирает цепочки, где неключевой атрибут зависит от другого неключевого атрибута.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="2" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">02</span>Какие ограничения можно задать декларативно в схеме?</p><div class="opts"><label class="opt"><input type="checkbox" name="q264_1" value="3" autocomplete="off"><span>Не более двух активных записей у студента</span></label><label class="opt"><input type="checkbox" name="q264_1" value="1" autocomplete="off" data-ok><span>Уникальность значения через UNIQUE</span></label><label class="opt"><input type="checkbox" name="q264_1" value="0" autocomplete="off" data-ok><span>Обязательность поля через NOT NULL</span></label><label class="opt"><input type="checkbox" name="q264_1" value="4" autocomplete="off"><span>Запрет слота в прошлом без триггера</span></label><label class="opt"><input type="checkbox" name="q264_1" value="2" autocomplete="off" data-ok><span>Ссылочную целостность через FOREIGN KEY</span></label></div><p class="quiz-why" hidden>Правила, затрагивающие несколько строк или текущее время, требуют триггера или транзакции.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="3" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">03</span>Что означает зависимость X → Y?</p><div class="opts"><label class="opt"><input type="radio" name="q264_2" value="1" autocomplete="off"><span>Значение X всегда больше значения Y</span></label><label class="opt"><input type="radio" name="q264_2" value="2" autocomplete="off"><span>X и Y хранятся в одной колонке</span></label><label class="opt"><input type="radio" name="q264_2" value="3" autocomplete="off"><span>Y является внешним ключом для X</span></label><label class="opt"><input type="radio" name="q264_2" value="0" autocomplete="off" data-ok><span>При одинаковом X значения Y обязаны совпадать</span></label></div><p class="quiz-why" hidden>Функциональная зависимость связывает наборы атрибутов, а не порядок или тип значений.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="4" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">04</span>Как называется атрибут или набор атрибутов, однозначно определяющий строку таблицы?</p><input type="text" class="short-answer" data-answers="[&quot;первичный ключ&quot;, &quot;ключ&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называется атрибут или набор атрибутов, однозначно определяющий строку таблицы?"><p class="quiz-why" hidden>Первичный ключ выбран из кандидатных и не допускает NULL и дублей.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="5" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">05</span>Что описывает ER-модель предметной области?</p><div class="opts"><label class="opt"><input type="radio" name="q264_4" value="2" autocomplete="off"><span>Последовательность сообщений между объектами</span></label><label class="opt"><input type="radio" name="q264_4" value="1" autocomplete="off"><span>Индексы и физическое размещение таблиц</span></label><label class="opt"><input type="radio" name="q264_4" value="3" autocomplete="off"><span>Права доступа пользователей к экранам</span></label><label class="opt"><input type="radio" name="q264_4" value="0" autocomplete="off" data-ok><span>Сущности, их атрибуты и связи между ними</span></label></div><p class="quiz-why" hidden>ER-модель отвечает на вопрос, какие объекты хранятся и как они связаны, не выбирая СУБД и индексы.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="6" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">06</span>Какая таблица появляется при связи многие ко многим?</p><div class="opts"><label class="opt"><input type="radio" name="q264_5" value="3" autocomplete="off"><span>Отдельный индекс без таблицы</span></label><label class="opt"><input type="radio" name="q264_5" value="0" autocomplete="off" data-ok><span>Таблица-связка с двумя внешними ключами</span></label><label class="opt"><input type="radio" name="q264_5" value="2" autocomplete="off"><span>Дополнительная колонка в таблице справа</span></label><label class="opt"><input type="radio" name="q264_5" value="1" autocomplete="off"><span>Дополнительная колонка в таблице слева</span></label></div><p class="quiz-why" hidden>Связь многие ко многим нельзя выразить одной колонкой, поэтому нужна отдельная таблица.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="7" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">07</span>Какие элементы ER-модели становятся отдельными таблицами?</p><div class="opts"><label class="opt"><input type="checkbox" name="q264_6" value="1" autocomplete="off" data-ok><span>Связь многие ко многим</span></label><label class="opt"><input type="checkbox" name="q264_6" value="4" autocomplete="off"><span>Однозначная связь один к одному без атрибутов</span></label><label class="opt"><input type="checkbox" name="q264_6" value="0" autocomplete="off" data-ok><span>Многозначный атрибут</span></label><label class="opt"><input type="checkbox" name="q264_6" value="3" autocomplete="off"><span>Простой обязательный атрибут</span></label><label class="opt"><input type="checkbox" name="q264_6" value="2" autocomplete="off" data-ok><span>Слабая сущность</span></label></div><p class="quiz-why" hidden>Многозначные значения, связи многие ко многим и слабые сущности требуют собственных таблиц и ключей.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="8" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">08</span>Что устраняет вторая нормальная форма?</p><div class="opts"><label class="opt"><input type="radio" name="q264_7" value="1" autocomplete="off"><span>Транзитивные зависимости между неключевыми атрибутами</span></label><label class="opt"><input type="radio" name="q264_7" value="2" autocomplete="off"><span>Многозначные зависимости</span></label><label class="opt"><input type="radio" name="q264_7" value="0" autocomplete="off" data-ok><span>Частичные зависимости неключевых атрибутов от части ключа</span></label><label class="opt"><input type="radio" name="q264_7" value="3" autocomplete="off"><span>Ссылки на несуществующие строки</span></label></div><p class="quiz-why" hidden>2НФ важна для составных ключей: каждый неключевой атрибут должен зависеть от всего ключа.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="9" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">09</span>Какая нормальная форма требует отсутствия транзитивных зависимостей?</p><input type="text" class="short-answer" data-answers="[&quot;третья нормальная форма&quot;, &quot;3НФ&quot;, &quot;третья&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Какая нормальная форма требует отсутствия транзитивных зависимостей?"><p class="quiz-why" hidden>Третья нормальная форма продолжает 2НФ и убирает зависимости неключевых атрибутов друг от друга.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="10" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">10</span>Что проверяет первая нормальная форма?</p><div class="opts"><label class="opt"><input type="radio" name="q264_9" value="2" autocomplete="off"><span>Отсутствие транзитивных зависимостей</span></label><label class="opt"><input type="radio" name="q264_9" value="0" autocomplete="off" data-ok><span>Атомарность значений и отсутствие повторяющихся групп</span></label><label class="opt"><input type="radio" name="q264_9" value="1" autocomplete="off"><span>Отсутствие частичных зависимостей</span></label><label class="opt"><input type="radio" name="q264_9" value="3" autocomplete="off"><span>Совпадение всех внешних ключей</span></label></div><p class="quiz-why" hidden>1НФ требует, чтобы в ячейке было одно значение, с которым можно работать отдельно.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="11" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">11</span>Что такое внешний ключ?</p><div class="opts"><label class="opt"><input type="radio" name="q264_10" value="2" autocomplete="off"><span>Ключ, выбранный для идентификации строки</span></label><label class="opt"><input type="radio" name="q264_10" value="1" autocomplete="off"><span>Любой атрибут с уникальными значениями</span></label><label class="opt"><input type="radio" name="q264_10" value="0" autocomplete="off" data-ok><span>Атрибут, значения которого ссылаются на ключ другой таблицы</span></label><label class="opt"><input type="radio" name="q264_10" value="3" autocomplete="off"><span>Составной ключ из всех колонок таблицы</span></label></div><p class="quiz-why" hidden>Внешний ключ выражает ссылку и ограничение целостности между таблицами.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="12" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">12</span>Как называется таблица, которая разрешает связь многие ко многим?</p><input type="text" class="short-answer" data-answers="[&quot;таблица-связка&quot;, &quot;связующая таблица&quot;, &quot;ассоциативная таблица&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называется таблица, которая разрешает связь многие ко многим?"><p class="quiz-why" hidden>Таблица-связка хранит внешние ключи обеих сторон и атрибуты самой связи.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="13" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">13</span>Какие аномалии возникают в ненормализованной таблице?</p><div class="opts"><label class="opt"><input type="checkbox" name="q264_12" value="4" autocomplete="off"><span>Аномалия индексирования</span></label><label class="opt"><input type="checkbox" name="q264_12" value="2" autocomplete="off" data-ok><span>Аномалия удаления</span></label><label class="opt"><input type="checkbox" name="q264_12" value="3" autocomplete="off"><span>Аномалия сортировки</span></label><label class="opt"><input type="checkbox" name="q264_12" value="1" autocomplete="off" data-ok><span>Аномалия обновления</span></label><label class="opt"><input type="checkbox" name="q264_12" value="0" autocomplete="off" data-ok><span>Аномалия вставки</span></label></div><p class="quiz-why" hidden>Три классические аномалии связаны с невозможностью вставить, обновить или удалить факт без побочных потерь.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="14" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">14</span>Что означает кратность 0..* на конце связи?</p><div class="opts"><label class="opt"><input type="radio" name="q264_13" value="1" autocomplete="off"><span>Экземпляр обязан быть ровно один</span></label><label class="opt"><input type="radio" name="q264_13" value="3" autocomplete="off"><span>Связь необязательна для обеих сторон</span></label><label class="opt"><input type="radio" name="q264_13" value="0" autocomplete="off" data-ok><span>Экземпляров может быть ноль или много</span></label><label class="opt"><input type="radio" name="q264_13" value="2" autocomplete="off"><span>Экземпляров не может быть больше двух</span></label></div><p class="quiz-why" hidden>Звёздочка задаёт верхнюю границу, ноль нижнюю: объект может не участвовать в связи.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="15" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">15</span>Зачем денормализуют схему?</p><div class="opts"><label class="opt"><input type="radio" name="q264_14" value="2" autocomplete="off"><span>Чтобы отказаться от первичных ключей</span></label><label class="opt"><input type="radio" name="q264_14" value="1" autocomplete="off"><span>Чтобы удалить все внешние ключи</span></label><label class="opt"><input type="radio" name="q264_14" value="3" autocomplete="off"><span>Чтобы уменьшить размер базы любой ценой</span></label><label class="opt"><input type="radio" name="q264_14" value="0" autocomplete="off" data-ok><span>Чтобы ускорить чтение ценой синхронизации копий</span></label></div><p class="quiz-why" hidden>Денормализация добавляет избыточность ради конкретной нагрузки и требует правила согласованности.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><p class="quiz-note quiz-submit-note" data-quiz-note hidden></p><div class="quiz-result" data-quiz-result hidden aria-live="polite"><span class="label">Результат теста</span><h3>Тест завершён</h3><p class="modal-name-line">ФИО: <b data-student-name></b></p><p class="modal-result" data-modal-result></p><p class="modal-result" data-modal-wrong></p><dl class="modal-times"><div><dt>Время выполнения теста</dt><dd data-test-time>00:00</dd></div><div><dt>Время просмотра лекции</dt><dd data-view-time>00:00</dd></div></dl></div></div></div>
+</div></article><nav class="pager"><a class="" href="09-prakt-04.html"><span>← Предыдущее занятие</span>Практика 3. Сценарий работы во времени</a><a class="next" style="text-align:right;margin-left:auto" href="12-lek-07.html"><span>Следующее занятие →</span>Лекция 7. SQL: от схемы к запросам</a></nav></main>
+<div class="modal" data-modal="warn" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="warn-title">
+    <button type="button" class="modal-close" data-modal-close aria-label="Закрыть">×</button>
+    <h2 id="warn-title">Внимание</h2>
+    <p>Если обновить страницу, прогресс прохождения обнулится: отвеченные вопросы сбросятся, таймеры начнутся заново.</p>
+    <button type="button" class="modal-ok" data-modal-close>Понятно</button>
+  </div>
+</div>
+<noscript><style>.gate-step[hidden],.gate-content[hidden]{display:block!important}.gate-btn{display:none!important}</style></noscript><noscript><style>.quiz-q[hidden]{display:block!important}.quiz-actions{display:none!important}</style></noscript>
+<script>
+(function(){
+  var root = document.documentElement;
+  var media = matchMedia('(prefers-color-scheme: dark)');
+  function current(){
+    var t = root.dataset.theme;
+    if(t === 'dark' || t === 'light') return t;
+    return media.matches ? 'dark' : 'light';
+  }
+  function label(btn){
+    var t = current();
+    var ico = btn.querySelector('.theme-ico');
+    if(ico){
+      btn.setAttribute('aria-label', t === 'dark' ? 'Светлая тема' : 'Тёмная тема');
+    } else {
+      btn.textContent = t === 'dark' ? 'Светлая тема' : 'Тёмная тема';
+    }
+    btn.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
+  }
+  function refresh(){
+    document.querySelectorAll('[data-theme-toggle]').forEach(label);
+    window.dispatchEvent(new Event('themechange'));
+  }
+  function apply(t){
+    if(t === 'dark' || t === 'light'){
+      root.dataset.theme = t;
+      try{ localStorage.setItem('mdk-theme', t); }catch(e){}
+    } else {
+      delete root.dataset.theme;
+      try{ localStorage.removeItem('mdk-theme'); }catch(e){}
+    }
+    refresh();
+  }
+  document.querySelectorAll('[data-theme-toggle]').forEach(function(btn){
+    label(btn);
+    btn.addEventListener('click', function(){
+      apply(current() === 'dark' ? 'light' : 'dark');
+      var ico = btn.querySelector('.theme-ico');
+      if(!ico) return;
+      ico.classList.remove('is-spinning');
+      void ico.offsetWidth;
+      ico.classList.add('is-spinning');
+      var stop = function(){ ico.classList.remove('is-spinning'); };
+      ico.addEventListener('animationend', stop, {once: true});
+      setTimeout(stop, 700);
+    });
+  });
+  media.addEventListener('change', function(){ if(!root.dataset.theme) refresh(); });
+})();
+
+(function(){
+  document.querySelectorAll('[data-to-top]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({top: 0, behavior: reduce ? 'auto' : 'smooth'});
+    });
+  });
+})();
+
+(function(){
+  document.querySelectorAll('[data-slider]').forEach(function(slider){
+    var track = slider.querySelector('[data-slider-track]');
+    var slides = track ? Array.prototype.slice.call(track.children) : [];
+    var counter = slider.querySelector('[data-slider-counter]');
+    var prev = slider.querySelector('[data-slider-prev]');
+    var next = slider.querySelector('[data-slider-next]');
+    if(!track || slides.length < 2) return;
+    function current(){
+      var best = 0, dist = Infinity;
+      slides.forEach(function(slide, i){
+        var d = Math.abs(slide.offsetLeft - track.scrollLeft);
+        if(d < dist){ dist = d; best = i; }
+      });
+      return best;
+    }
+    function update(){
+      if(counter) counter.textContent = (current() + 1) + ' / ' + slides.length;
+    }
+    function go(delta){
+      var i = Math.max(0, Math.min(slides.length - 1, current() + delta));
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track.scrollTo({left: slides[i].offsetLeft, behavior: reduce ? 'auto' : 'smooth'});
+    }
+    if(prev) prev.addEventListener('click', function(){ go(-1); });
+    if(next) next.addEventListener('click', function(){ go(1); });
+    track.addEventListener('scroll', function(){
+      clearTimeout(track._sliderTimer);
+      track._sliderTimer = setTimeout(update, 80);
+    }, {passive: true});
+    update();
+  });
+})();
+(function(){
+  var cards = [].slice.call(document.querySelectorAll('[data-shader]'));
+  if(!cards.length) return;
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var vsrc = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  var fsrc = `precision highp float;uniform vec2 u_res;uniform float u_time;
+  uniform vec3 u_c1;uniform vec3 u_c2;uniform vec3 u_c3;uniform float u_seed;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+  float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p*=2.03;a*=.5;}return v;}
+  void main(){
+    vec2 uv=(gl_FragCoord.xy*2.-u_res)/min(u_res.x,u_res.y);
+    uv += vec2(u_seed*1.7,u_seed*1.1);
+    float t=u_time*.05+u_seed*3.0;
+    vec2 q=vec2(fbm(uv*1.15+t*.7),fbm(uv*1.15-t*.5));
+    float r=fbm(uv*1.4+q*1.9+vec2(t*.6,0.));
+    vec3 col=vec3(.031,.035,.051);
+    col=mix(col,u_c1,smoothstep(.30,.82,r)*.95);
+    col=mix(col,u_c2,smoothstep(.50,.90,fbm(uv*2.1-q*1.6+t*.4))*.45);
+    col=mix(col,u_c3,smoothstep(.60,.95,r+q.x*.3)*.5);
+    col*=.82+.50*q.y;
+    gl_FragColor=vec4(col,1.);
+  }`;
+  function hexRgb(hex){
+    hex = String(hex||'#7C5CFF').replace('#','');
+    if(hex.length === 3) hex = hex.split('').map(function(c){ return c+c; }).join('');
+    var n = parseInt(hex,16);
+    if(isNaN(n)) return [.486,.361,1];
+    return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255];
+  }
+  function rgbHsl(c){
+    var r=c[0],g=c[1],b=c[2],max=Math.max(r,g,b),min=Math.min(r,g,b),h=0,s=0,l=(max+min)/2,d=max-min;
+    if(d){ s=l>.5?d/(2-max-min):d/(max+min);
+      if(max===r) h=(g-b)/d+(g<b?6:0);
+      else if(max===g) h=(b-r)/d+2;
+      else h=(r-g)/d+4;
+      h/=6; }
+    return [h,s,l];
+  }
+  function hue(h,s,l){
+    function f(n){var k=(n+h*12)%12;return l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,Math.min(9-k,1)));}
+    return [f(0),f(8),f(4)];
+  }
+  function palette(hex, seed){
+    var hsl=rgbHsl(hexRgb(hex));
+    var h=(hsl[0]+(seed-.5)*.75+1)%1, s=Math.max(.62,hsl[1]);
+    return [hue(h,s,.55),hue((h+.34)%1,.82,.53),hue((h+.67)%1,.78,.58)];
+  }
+  function shader(gl,type,src){
+    var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s;
+  }
+  function init(card,index){
+    var cv=card.querySelector('canvas.shader-bg'); if(!cv) return;
+    var gl=null;
+    try { gl=cv.getContext('webgl',{antialias:false,alpha:false,powerPreference:'low-power'}) || cv.getContext('experimental-webgl'); } catch(e) {}
+    if(!gl){ return; }
+    var pr=gl.createProgram();
+    gl.attachShader(pr,shader(gl,gl.VERTEX_SHADER,vsrc));
+    gl.attachShader(pr,shader(gl,gl.FRAGMENT_SHADER,fsrc));
+    gl.linkProgram(pr); gl.useProgram(pr);
+    var buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,-1,1,1,-1,1]),gl.STATIC_DRAW);
+    var loc=gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    var uRes=gl.getUniformLocation(pr,'u_res'),uT=gl.getUniformLocation(pr,'u_time');
+    var uC1=gl.getUniformLocation(pr,'u_c1'),uC2=gl.getUniformLocation(pr,'u_c2'),uC3=gl.getUniformLocation(pr,'u_c3');
+    var uSeed=gl.getUniformLocation(pr,'u_seed');
+    var seed=parseFloat(card.getAttribute('data-seed'))||0;
+    var colors=palette(card.getAttribute('data-accent'),seed);
+    gl.uniform3f(uC1,colors[0][0],colors[0][1],colors[0][2]);
+    gl.uniform3f(uC2,colors[1][0],colors[1][1],colors[1][2]);
+    gl.uniform3f(uC3,colors[2][0],colors[2][1],colors[2][2]);
+    gl.uniform1f(uSeed,seed);
+    function size(){
+      var dpr=Math.min(window.devicePixelRatio||1,2);
+      var w=cv.clientWidth||card.clientWidth||640, h=cv.clientHeight||card.clientHeight||360;
+      cv.width=Math.max(1,Math.round(w*dpr)); cv.height=Math.max(1,Math.round(h*dpr));
+      gl.viewport(0,0,cv.width,cv.height);
+    }
+    function draw(now){
+      gl.uniform2f(uRes,cv.width,cv.height);
+      gl.uniform1f(uT,(now/1000)+seed*4.0);
+      gl.drawArrays(gl.TRIANGLES,0,6);
+    }
+    size();
+    if(reduced){ draw(42000); return; }
+    if(!('IntersectionObserver' in window)){ draw(42000); return; }
+    var running=false, raf=0;
+    function frame(now){ draw(now); raf=requestAnimationFrame(frame); }
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting && !running){ running=true; raf=requestAnimationFrame(frame); }
+        else if(!en.isIntersecting && running){ running=false; cancelAnimationFrame(raf); }
+      });
+    },{threshold:.02});
+    io.observe(cv);
+    window.addEventListener('resize',function(){ size(); if(!running) draw(performance.now()); });
+  }
+  cards.forEach(init);
+})();
+
+(function(){
+  var steps = [].slice.call(document.querySelectorAll('.gate-step'));
+  if(!steps.length) return;
+  function syncPager(){
+    var done = steps.every(function(step){ return !step.hidden; });
+    document.documentElement.classList.toggle('gated', !done);
+  }
+  function open(step){
+    var button = step.querySelector('.gate-btn');
+    var body = step.querySelector('.gate-content');
+    if(button){ button.hidden = true; button.setAttribute('aria-expanded', 'true'); }
+    if(body) body.hidden = false;
+    step.classList.add('open');
+    var next = steps[steps.indexOf(step) + 1];
+    if(next) next.hidden = false;
+    syncPager();
+    if(window.__readProgress) window.__readProgress();
+    window.dispatchEvent(new Event('resize'));
+    return next;
+  }
+  function openAll(){
+    steps.forEach(function(step){ step.hidden = false; open(step); });
+  }
+  steps.forEach(function(step, i){
+    step.hidden = i > 0;
+    var button = step.querySelector('.gate-btn');
+    if(button) button.addEventListener('click', function(){ open(step); });
+  });
+  syncPager();
+  window.dispatchEvent(new Event('resize'));
+  document.querySelectorAll('.toc a[href^="#"], .prose a[href^="#"]').forEach(function(a){
+    a.addEventListener('click', openAll);
+  });
+  if(location.hash) openAll();
+})();
+
+(function(){
+  var bar=document.querySelector('.read-progress'); if(!bar) return;
+  var fill=bar.querySelector('span'), ticking=false;
+  function scrollPct(){
+    var max=document.documentElement.scrollHeight-window.innerHeight;
+    return max>0?Math.min(100,Math.max(0,window.scrollY/max*100)):100;
+  }
+  var maxPct=0;
+  function update(){
+    var pct=scrollPct();
+    if(pct>maxPct) maxPct=pct;
+    fill.style.width=maxPct.toFixed(2)+'%';
+    bar.setAttribute('aria-valuenow', String(Math.round(maxPct)));
+  }
+  function onScroll(){ if(ticking) return; ticking=true;
+    requestAnimationFrame(function(){update();ticking=false;}); }
+  addEventListener('scroll',onScroll,{passive:true});
+  addEventListener('resize',onScroll);
+  window.__readProgress = update;
+  update();
+})();
+
+(function(){
+  if(!('IntersectionObserver' in window)) return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var prose = document.querySelector('article.prose');
+  if(!prose) return;
+  var vh = window.innerHeight || 800;
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  }, {threshold: .06, rootMargin: '0px 0px -4% 0px'});
+  function add(el){
+    if(!el || el.nodeType !== 1) return;
+    if(el.classList.contains('gate-step') || el.classList.contains('gate-action')) return;
+    if(el.classList.contains('quiz')) return;
+    var hidden = el.closest('[hidden]');
+    if(!hidden && el.getBoundingClientRect().top < vh * .82) return;
+    el.classList.add('reveal');
+    io.observe(el);
+  }
+  [].slice.call(prose.children).forEach(add);
+  prose.querySelectorAll('.gate-content > *').forEach(function(el){
+    var step = el.closest('.gate-step');
+    if(step && !step.hidden) return;
+    add(el);
+  });
+})();
+
+(function(){
+  document.querySelectorAll('[data-pdf]').forEach(function(button){
+    button.addEventListener('click',function(){ window.print(); });
+  });
+})();
+
+(function(){
+  document.querySelectorAll('.work-checklist input[type="checkbox"]').forEach(function(cb){
+    cb.addEventListener('change', function(){
+      if(!cb.checked) return;
+      var row = cb.closest('tr');
+      row.querySelectorAll('input[type="checkbox"]').forEach(function(other){
+        if(other !== cb) other.checked = false;
+      });
+    });
+  });
+})();
+
+(function(){
+  var FIX = "<style>html{color-scheme:__T__!important}html,body{background:transparent!important;margin:0!important}.iso-page{margin:6px auto 4px!important}<\/style><script>window.__errs=[];addEventListener('error',function(e){__errs.push(String(e.message))});<\/script>";
+  function size(f){ try{ var d=f.contentDocument; if(!d||!d.body) return;
+    f.style.height = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight) + 'px'; }catch(e){} }
+  function load(fig){
+    var t='light'; if(fig.dataset.loaded===t) return; fig.dataset.loaded=t;
+    var f=fig.querySelector('iframe'), one=fig.getAttribute('data-one');
+    var b=atob(one || fig.getAttribute('data-light')), bytes=Uint8Array.from(b, function(c){return c.charCodeAt(0)});
+    f.style.colorScheme = 'light';
+    new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(function(html){
+      if (one) html = html.split('data-theme="dark"').join('data-theme="light"');
+      html = html.replace('</head>', FIX.split('__T__').join('light') + '</head>');
+      f.srcdoc = html;
+    });
+    f.onload=function(){ size(f); setTimeout(function(){size(f)},300); setTimeout(function(){size(f)},1200);
+      try{ new ResizeObserver(function(){size(f)}).observe(f.contentDocument.body); }catch(e){} };
+  }
+  var figs=[].slice.call(document.querySelectorAll('figure.figure'));
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ load(e.target); io.unobserve(e.target);} }); }, {rootMargin:'600px'}) : null;
+  figs.forEach(function(f){ io ? io.observe(f) : load(f); });
+  addEventListener('resize', function(){ figs.forEach(function(f){ var i=f.querySelector('iframe'); if(f.dataset.loaded) size(i); }); });
+})();
+
+(function(){
+  var activeMs = 0, lastTick = performance.now(), visible = !document.hidden;
+  function tick(){ var now = performance.now(); if(visible) activeMs += now - lastTick; lastTick = now; }
+  document.addEventListener('visibilitychange', function(){ tick(); visible = !document.hidden; lastTick = performance.now(); });
+  function viewingMs(){ tick(); return activeMs; }
+  function fmt(ms){ var s = Math.max(0, Math.round(ms/1000)); var h = Math.floor(s/3600), m = Math.floor(s%3600/60), r = s%60;
+    return (h ? h + ':' : '') + String(m).padStart(2,'0') + ':' + String(r).padStart(2,'0'); }
+  function norm(s){ return String(s||'').trim().toLowerCase().replace(/\u0451/g,'\u0435').replace(/\s+/g,' '); }
+  var warnModal = document.querySelector('[data-modal="warn"]');
+
+  function openModal(modal){ if(!modal) return; modal.hidden = false; document.documentElement.classList.add('modal-open');
+    var field = modal.querySelector('input'); if(field) setTimeout(function(){ field.focus(); }, 30); }
+  function closeModal(modal){ if(!modal) return; modal.hidden = true;
+    if(!document.querySelector('.modal:not([hidden])')) document.documentElement.classList.remove('modal-open'); }
+  document.querySelectorAll('[data-modal-close]').forEach(function(b){ b.addEventListener('click', function(){ closeModal(b.closest('.modal')); }); });
+  document.querySelectorAll('.modal').forEach(function(m){ m.addEventListener('mousedown', function(e){ if(e.target === m) closeModal(m); }); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ document.querySelectorAll('.modal:not([hidden])').forEach(closeModal); } });
+  document.querySelectorAll('[data-warn]').forEach(function(b){ b.addEventListener('click', function(){ openModal(warnModal); }); });
+
+  function questionCorrect(q){
+    if(q.dataset.type === 'short'){
+      var input = q.querySelector('.short-answer'); if(!input) return false;
+      var answers = []; try { answers = JSON.parse(input.getAttribute('data-answers') || '[]'); } catch(e) {}
+      var value = norm(input.value); if(!value) return false;
+      return answers.some(function(a){ return norm(a) === value; });
+    }
+    if(q.dataset.type === 'multi'){
+      var chosen = q.querySelectorAll('input[type=checkbox]:checked');
+      var need = Number(q.dataset.correct || 0);
+      if(!need || chosen.length !== need) return false;
+      return Array.prototype.every.call(chosen, function(i){ return i.hasAttribute('data-ok'); });
+    }
+    var chosen = q.querySelector('input[type=radio]:checked');
+    return !!(chosen && chosen.hasAttribute('data-ok'));
+  }
+
+  function hasAnswer(q){
+    if(q.dataset.type === 'short'){ var input = q.querySelector('.short-answer'); return !!(input && input.value.trim()); }
+    return q.querySelectorAll('input[type=radio]:checked,input[type=checkbox]:checked').length > 0;
+  }
+  function paintPicked(q){
+    q.querySelectorAll('.opt').forEach(function(o){
+      var i = o.querySelector('input');
+      o.classList.toggle('picked', !!(i && i.checked));
+    });
+  }
+  function paintChoices(q){
+    q.querySelectorAll('.opt').forEach(function(o){
+      var i = o.querySelector('input');
+      o.classList.toggle('picked', !!(i && i.checked));
+      o.classList.toggle('correct', !!(i && i.hasAttribute('data-ok')));
+    });
+  }
+  function lock(q){
+    q.querySelectorAll('input').forEach(function(i){ i.disabled = true; });
+  }
+
+  function resetQuiz(quiz){
+    quiz.querySelectorAll('input').forEach(function(i){
+      if(i.type === 'checkbox' || i.type === 'radio') i.checked = false;
+      else i.value = '';
+      i.disabled = false;
+    });
+    quiz.querySelectorAll('.opt').forEach(function(o){ o.classList.remove('picked', 'correct'); });
+    quiz.querySelectorAll('.quiz-q').forEach(function(q){
+      q.classList.remove('ok', 'bad', 'missing');
+      delete q.dataset.answered;
+    });
+    quiz.querySelectorAll('.quiz-why').forEach(function(w){ w.hidden = true; });
+    quiz.querySelectorAll('[data-note]').forEach(function(n){ n.hidden = true; n.textContent = ''; });
+    quiz.querySelectorAll('[data-answer]').forEach(function(b){ b.hidden = false; b.disabled = false; });
+    var note = quiz.querySelector('[data-quiz-note]');
+    if(note){ note.hidden = true; note.textContent = ''; }
+    var card = quiz.querySelector('[data-quiz-result]');
+    if(card) card.hidden = true;
+    document.documentElement.classList.add('quiz-pending');
+  }
+
+  function shuffleQuestions(quiz){
+    var list = [].slice.call(quiz.querySelectorAll('.quiz-q'));
+    var anchor = quiz.querySelector('[data-quiz-note]') || null;
+    for(var i = list.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+    }
+    list.forEach(function(q, idx){
+      var no = q.querySelector('.quiz-no');
+      if(no) no.textContent = String(idx + 1).padStart(2, '0');
+      if(anchor) quiz.insertBefore(q, anchor); else quiz.appendChild(q);
+    });
+  }
+
+  addEventListener('pageshow', function(e){ if(e.persisted) location.reload(); });
+
+  function quizStoreKey(){ return 'mdk-quiz:' + location.pathname; }
+  function readAttempts(name){
+    try { var raw = localStorage.getItem(quizStoreKey() + ':' + encodeURIComponent(name)); return raw ? JSON.parse(raw) : null; }
+    catch(e){ return null; }
+  }
+  function writeAttempts(name, data){
+    try { localStorage.setItem(quizStoreKey() + ':' + encodeURIComponent(name), JSON.stringify(data)); } catch(e){}
+  }
+  function shuffleOptions(quiz){
+    quiz.querySelectorAll('.quiz-q .opts').forEach(function(box){
+      var list = [].slice.call(box.children);
+      for(var i = list.length - 1; i > 0; i--){
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+      }
+      list.forEach(function(o){ box.appendChild(o); });
+    });
+  }
+
+  document.querySelectorAll('[data-quiz]').forEach(function(quiz){
+    resetQuiz(quiz);
+    shuffleQuestions(quiz);
+    shuffleOptions(quiz);
+    var qs = [].slice.call(quiz.querySelectorAll('.quiz-q'));
+    if(!qs.length) return;
+    var last = qs.length - 1;
+    var nameInput = quiz.querySelector('[data-quiz-name]');
+    var whoNote = quiz.querySelector('[data-who-note]');
+    var attemptsLabel = quiz.querySelector('[data-quiz-attempts]');
+    var right = 0, submitted = false, blocked = false, firstAt = null, lastAt = null;
+    function mark(){ var now = performance.now(); if(firstAt === null) firstAt = now; lastAt = now; }
+    qs.forEach(function(q, i){
+      var b = q.querySelector('[data-answer]');
+      if(b) b.textContent = i === last ? 'Завершить тест' : 'Ответить';
+      q.hidden = i > 0;
+    });
+
+    function updateAttempts(){
+      if(!nameInput) return false;
+      var name = norm(nameInput.value);
+      if(!name){
+        blocked = false;
+        if(attemptsLabel){ attemptsLabel.textContent = 'две попытки на лекцию'; attemptsLabel.classList.remove('limit'); }
+        return false;
+      }
+      var data = readAttempts(name);
+      var count = data && data.count ? data.count : 0;
+      blocked = count >= 2;
+      if(attemptsLabel){
+        attemptsLabel.textContent = 'Попыток: ' + count + ' из 2' + (data && data.best != null ? ' · лучший ' + data.best + ' из ' + qs.length : '');
+        attemptsLabel.classList.toggle('limit', blocked);
+      }
+      if(whoNote){
+        whoNote.hidden = !blocked;
+        whoNote.textContent = blocked ? 'Для этого ФИО попытки закончились: 2 из 2.' : '';
+      }
+      qs.forEach(function(q){
+        var b = q.querySelector('[data-answer]');
+        if(b && !submitted) b.disabled = blocked;
+      });
+      return blocked;
+    }
+    if(nameInput){
+      nameInput.addEventListener('input', updateAttempts);
+      nameInput.addEventListener('change', updateAttempts);
+    }
+
+    qs.forEach(function(q, idx){
+      q.addEventListener('input', function(e){ if(e.target.matches('input')){ mark(); q.classList.remove('missing'); } });
+      q.addEventListener('change', function(e){ if(e.target.matches('input')){ mark(); paintPicked(q); q.classList.remove('missing'); } });
+      var short = q.querySelector('.short-answer');
+      if(short) short.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); mark(); } });
+      var answerBtn = q.querySelector('[data-answer]');
+      if(answerBtn) answerBtn.addEventListener('click', function(){ answer(q, idx); });
+    });
+
+    function answer(q, idx){
+      if(submitted) return;
+      if(nameInput && !norm(nameInput.value)){
+        if(whoNote){ whoNote.hidden = false; whoNote.textContent = 'Укажите ФИО перед началом теста.'; }
+        nameInput.focus();
+        return;
+      }
+      if(whoNote) whoNote.hidden = true;
+      if(updateAttempts()){
+        if(whoNote){ whoNote.hidden = false; whoNote.textContent = 'Для этого ФИО попытки закончились: 2 из 2.'; }
+        return;
+      }
+      var note = q.querySelector('[data-note]');
+      if(!hasAnswer(q)){
+        if(note){ note.hidden = false; note.textContent = q.dataset.type === 'short' ? 'Введите ответ.' : 'Выберите вариант.'; }
+        return;
+      }
+      if(note) note.hidden = true;
+      mark();
+      var btn = q.querySelector('[data-answer]');
+      if(btn){ btn.disabled = true; btn.hidden = true; }
+      if(idx === last){ finish(); }
+      else { qs[idx + 1].hidden = false; if(window.__readProgress) window.__readProgress(); }
+    }
+
+    function finish(){
+      if(submitted) return;
+      var note = quiz.querySelector('[data-quiz-note]');
+      var missing = qs.filter(function(q){ return !hasAnswer(q); });
+      if(missing.length){
+        qs.forEach(function(q){ q.classList.toggle('missing', !hasAnswer(q)); });
+        if(note){ note.hidden = false; note.textContent = 'Без ответа осталось вопросов: ' + missing.length + '. Ответьте на все и завершите тест снова.'; }
+        missing[0].scrollIntoView({block:'center', behavior:'smooth'});
+        return;
+      }
+      submitted = true;
+      if(note) note.hidden = true;
+      mark();
+      var wrong = [];
+      qs.forEach(function(q, i){
+        q.classList.remove('missing');
+        var ok = questionCorrect(q);
+        q.classList.add(ok ? 'ok' : 'bad');
+        paintPicked(q);
+        lock(q);
+        var btn = q.querySelector('[data-answer]'); if(btn) btn.hidden = true;
+        if(ok) right++; else wrong.push(i + 1);
+      });
+      var name = nameInput ? nameInput.value.trim() : '';
+      var nameKey = norm(name);
+      if(nameKey){
+        var data = readAttempts(nameKey) || {count: 0, best: 0};
+        data.count = (data.count || 0) + 1;
+        data.best = Math.max(data.best || 0, right);
+        writeAttempts(nameKey, data);
+      }
+      updateAttempts();
+      var card = quiz.querySelector('[data-quiz-result]');
+      if(!card) return;
+      var total = qs.length, pct = total ? Math.round(right / total * 100) : 0;
+      var testMs = (firstAt !== null && lastAt !== null) ? Math.max(0, lastAt - firstAt) : 0;
+      card.querySelector('[data-student-name]').textContent = name || 'не указано';
+      card.querySelector('[data-modal-result]').textContent = 'Правильных ответов: ' + right + ' из ' + total + ' (' + pct + '%)';
+      card.querySelector('[data-modal-wrong]').textContent = wrong.length
+        ? 'Вопросы с ошибками: ' + wrong.join(', ') + '. Повторите эти разделы лекции.'
+        : 'Ошибок нет.';
+      card.querySelector('[data-test-time]').textContent = fmt(testMs);
+      card.querySelector('[data-view-time]').textContent = fmt(viewingMs());
+      card.hidden = false;
+      document.documentElement.classList.remove('quiz-pending');
+      if(window.__readProgress) window.__readProgress();
+      window.dispatchEvent(new Event('resize'));
+    }
+  });
+
+  document.querySelectorAll('[data-quiz-guard]').forEach(function(quiz){
+    ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart'].forEach(function(type){
+      quiz.addEventListener(type, function(e){
+        if(e.target && e.target.closest && e.target.closest('input, textarea')) return;
+        e.preventDefault();
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

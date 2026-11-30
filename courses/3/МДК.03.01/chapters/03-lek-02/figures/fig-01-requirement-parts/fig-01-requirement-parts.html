@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Анатомия проверяемого требования</title>
+<style>
+  :root { --paper:#F5F7FC; --card:#FFFFFF; --ink:#1F2637; --muted:#5B6579; --rule:#C7D1E8; --accent:#3A5BBF; --soft:#DDE3F4; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:16px; }
+  .eyebrow { margin:0 0 8px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  svg { display:block; width:100%; height:auto; }
+  .part { cursor:pointer; }
+  .part rect { fill:var(--card); stroke:var(--rule); stroke-width:1.2; transition:fill .15s, stroke .15s; }
+  .part.on rect { fill:var(--soft); stroke:var(--accent); stroke-width:2.2; }
+  .part text { pointer-events:none; }
+  .status { min-height:74px; margin-top:10px; padding:10px 12px; border-radius:9px; background:var(--soft); font-size:13.5px; line-height:1.45; }
+  .status b { color:var(--accent); }
+  .note { margin:10px 2px 0; font:12px/1.5 "Segoe UI", system-ui, sans-serif; color:var(--muted); }
+  @media (max-width:560px) { .frame { padding:12px; } .status { font-size:12.5px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Л2 · анатомия требования</p>
+  <svg viewBox="0 0 680 190" role="img" aria-labelledby="rp-title rp-desc">
+    <title id="rp-title">Шесть частей проверяемого требования</title>
+    <desc id="rp-desc">Требование REQ-12 разложено на субъект, действие, объект, адресата, условие и меру. Нажатие на часть показывает, что невозможно проверить без неё.</desc>
+
+    <text x="16" y="18" font-family="Consolas, monospace" font-size="10.5" fill="#5B6579">REQ-12 · показ свободных слотов</text>
+
+    <g class="part on" data-k="who">
+      <rect x="16" y="30" width="206" height="58" rx="9"/>
+      <text x="30" y="50" font-family="Consolas, monospace" font-size="9.5" fill="#3A5BBF" letter-spacing="1">СУБЪЕКТ</text>
+      <text x="30" y="72" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#1F2637">Система</text>
+    </g>
+
+    <g class="part" data-k="action">
+      <rect x="237" y="30" width="206" height="58" rx="9"/>
+      <text x="251" y="50" font-family="Consolas, monospace" font-size="9.5" fill="#3A5BBF" letter-spacing="1">ДЕЙСТВИЕ</text>
+      <text x="251" y="72" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#1F2637">показывает</text>
+    </g>
+
+    <g class="part" data-k="object">
+      <rect x="458" y="30" width="206" height="58" rx="9"/>
+      <text x="472" y="50" font-family="Consolas, monospace" font-size="9.5" fill="#3A5BBF" letter-spacing="1">ОБЪЕКТ</text>
+      <text x="472" y="72" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#1F2637">свободные слоты</text>
+    </g>
+
+    <g class="part" data-k="to">
+      <rect x="16" y="100" width="206" height="58" rx="9"/>
+      <text x="30" y="120" font-family="Consolas, monospace" font-size="9.5" fill="#3A5BBF" letter-spacing="1">АДРЕСАТ</text>
+      <text x="30" y="142" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#1F2637">студенту</text>
+    </g>
+
+    <g class="part" data-k="when">
+      <rect x="237" y="100" width="206" height="58" rx="9"/>
+      <text x="251" y="120" font-family="Consolas, monospace" font-size="9.5" fill="#3A5BBF" letter-spacing="1">УСЛОВИЕ</text>
+      <text x="251" y="142" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#1F2637">при 50 пользователях</text>
+    </g>
+
+    <g class="part" data-k="how">
+      <rect x="458" y="100" width="206" height="58" rx="9"/>
+      <text x="472" y="120" font-family="Consolas, monospace" font-size="9.5" fill="#3A5BBF" letter-spacing="1">МЕРА</text>
+      <text x="472" y="142" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#1F2637">за 2 секунды</text>
+    </g>
+  </svg>
+
+  <div class="status" id="rp-status" aria-live="polite"></div>
+  <p class="note">Нажмите на часть требования: табло объяснит, какая проверка без неё невозможна.</p>
+</div>
+
+<script>
+(function () {
+  var data = {
+    who: '<b>Субъект.</b> Отвечает, чьё поведение проверяют. Без субъекта неясно, система показывает слоты или администратор вручную открывает журнал. Приёмка не знает, что именно наблюдать.',
+    action: '<b>Действие.</b> Должно быть наблюдаемым: показать, создать, отклонить, отправить. Слово «поддерживает» не действие, его нельзя увидеть в интерфейсе или ответе API.',
+    object: '<b>Объект.</b> Задаёт предмет и границу. «Слоты» без слова «свободные» разрешают показать и занятые, и тогда требование выполнено формально, но бесполезно для студента.',
+    to: '<b>Адресат.</b> Называет роль, которой доступен результат. Без роли нельзя проверить права: видят ли слоты только студенты группы или любой посетитель.',
+    when: '<b>Условие.</b> Фиксирует нагрузку, среду и данные замера. Без условия число не воспроизводится: на пустой базе и на пятидесяти пользователях получаются разные секунды.',
+    how: '<b>Мера.</b> Даёт число и единицу. Без меры остаётся «быстро», а спор о быстроте заканчивается решением того, кто громче.'
+  };
+  var parts = document.querySelectorAll('.part');
+  var status = document.getElementById('rp-status');
+  function apply(key) {
+    parts.forEach(function (p) { p.classList.toggle('on', p.dataset.k === key); });
+    status.innerHTML = data[key];
+  }
+  parts.forEach(function (p) {
+    p.addEventListener('click', function () { apply(p.dataset.k); });
+    p.setAttribute('tabindex', '0');
+    p.setAttribute('role', 'button');
+    p.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apply(p.dataset.k); }
+    });
+  });
+  apply('who');
+})();
+</script>
+</body>
+</html>

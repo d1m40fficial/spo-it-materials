@@ -1,0 +1,1990 @@
+<!doctype html>
+<html lang="ru" style="--course-accent:#3A5BBF;--course-tint:#DDE3F4;--course-accent-dark:#7C9BFF;--course-tint-dark:#1B2340;">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Поведение системы: последовательности и состояния</title>
+<script>(function(){try{var t=localStorage.getItem("mdk-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* course-studio: chapter, notes and course pages.
+   Course-catalog look: warm paper, heavy grotesk display type,
+   mono metadata, one accent per course. Anatomy figures sit in their own
+   frames and keep their own monochrome craft styling. */
+
+:root {
+  --paper: #F0EBE3; --card: #F9F7F2; --ink: #1A1916; --ink-2: #4A4740; --ink-3: #8A857B;
+  --rule: #DDD6CA; --rule-2: #E8E2D8; --code-bg: #F3EFE7;
+  --ok: #2E8B57; --bad: #C0392B; --warn: #B07A00;
+  --accent: var(--course-accent, #D04A28); --tint: var(--course-tint, #F4E1D8);
+  --quiz-card: #FFFFFF; --quiz-line: #EAEAEA; --quiz-ink: #1E1E1E;
+  --quiz-num-bg: #F0F0F0; --quiz-num-ink: #666666; --quiz-hover: #F7F7F7;
+  --quiz-ok: #22C55E; --quiz-ok-bg: #F4FBF7; --quiz-bad: #EF4444; --quiz-bad-bg: #FEF5F5;
+  --quiz-accent: #FF6B00;
+  --font-display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --radius: 18px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1E1E1E; --card: #2A2A2A; --ink: #E0E0E0; --ink-2: #A0A0A0; --ink-3: #7A7A7A;
+    --rule: #3A3A3A; --rule-2: #333333; --code-bg: #252525; --ok: #4CC38A; --bad: #F2685A; --warn: #E0A93A;
+    --accent: #FF6B00; --tint: #2A2A2A;
+    --quiz-card: #2A2A2A; --quiz-line: #3A3A3A; --quiz-ink: #E0E0E0;
+    --quiz-num-bg: #363636; --quiz-num-ink: #A0A0A0; --quiz-hover: #333333;
+    --quiz-ok: #22C55E; --quiz-ok-bg: #1F3528; --quiz-bad: #EF4444; --quiz-bad-bg: #3A2323;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1E1E1E; --card: #2A2A2A; --ink: #E0E0E0; --ink-2: #A0A0A0; --ink-3: #7A7A7A;
+  --rule: #3A3A3A; --rule-2: #333333; --code-bg: #252525; --ok: #4CC38A; --bad: #F2685A; --warn: #E0A93A;
+  --accent: #FF6B00; --tint: #2A2A2A;
+  --quiz-card: #2A2A2A; --quiz-line: #3A3A3A; --quiz-ink: #E0E0E0;
+  --quiz-num-bg: #363636; --quiz-num-ink: #A0A0A0; --quiz-hover: #333333;
+  --quiz-ok: #22C55E; --quiz-ok-bg: #1F3528; --quiz-bad: #EF4444; --quiz-bad-bg: #3A2323;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16.5px/1.7 var(--font-body); -webkit-font-smoothing: antialiased; }
+a { color: var(--accent); text-underline-offset: 3px; }
+
+/* ---------- scrollbars ---------- */
+/* Chrome, Safari, Edge */
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0);
+  border-radius: 999px;
+  transition: background-color .2s ease;
+}
+/* the thumb appears as soon as the pointer is anywhere on the page */
+:root:hover::-webkit-scrollbar-thumb,
+:root:hover ::-webkit-scrollbar-thumb { background-color: rgba(0, 0, 0, 0.34); }
+:root:hover::-webkit-scrollbar-thumb:hover,
+:root:hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(0, 0, 0, 0.58); }
+/* Firefox: same behaviour through scrollbar-color */
+* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+:root:hover,
+:root:hover * { scrollbar-color: rgba(0, 0, 0, 0.34) transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):hover::-webkit-scrollbar-thumb,
+  :root:not([data-theme="light"]):hover ::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.38); }
+  :root:not([data-theme="light"]):hover::-webkit-scrollbar-thumb:hover,
+  :root:not([data-theme="light"]):hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.62); }
+  :root:not([data-theme="light"]):hover,
+  :root:not([data-theme="light"]):hover * { scrollbar-color: rgba(255, 255, 255, 0.38) transparent; }
+}
+:root[data-theme="dark"]:hover::-webkit-scrollbar-thumb,
+:root[data-theme="dark"]:hover ::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.38); }
+:root[data-theme="dark"]:hover::-webkit-scrollbar-thumb:hover,
+:root[data-theme="dark"]:hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.62); }
+:root[data-theme="dark"]:hover,
+:root[data-theme="dark"]:hover * { scrollbar-color: rgba(255, 255, 255, 0.38) transparent; }
+
+/* ---------- chapter page ---------- */
+.page { max-width: 820px; margin: 0 auto; padding: 28px 16px 96px; }
+.crumbs { font: 12px var(--font-mono); color: var(--ink-3); margin-bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+.crumbs a { color: var(--ink-3); text-decoration: none; } .crumbs a:hover { color: var(--accent); }
+
+/* ---------- lesson reading aids ---------- */
+.read-progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 100; pointer-events: none; background: var(--rule-2); }
+.read-progress > span { display: block; height: 100%; width: 0; background: var(--accent); will-change: width; }
+.lesson-tools { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.lesson-tools-right { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.nav-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); text-decoration: none; }
+.nav-btn::before { content: "←"; margin-right: 6px; color: var(--accent); }
+.nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+.nav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pdf-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.pdf-btn:hover { border-color: var(--accent); color: var(--accent); }
+.pdf-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+.theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 640px) { .lesson-tools-right { width: 100%; justify-content: flex-end; } }
+
+/* ---------- left-edge navigation rail ---------- */
+.edge-rail {
+  position: fixed; left: 6px; top: 50%;
+  transform: translateY(-50%); z-index: 90;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.rail-btn {
+  position: relative; display: grid; place-items: center;
+  width: 40px; height: 40px; padding: 0; border-radius: 50%;
+  -webkit-appearance: none; appearance: none;
+  border: 1px solid var(--rule); background: color-mix(in srgb, var(--card) 84%, transparent);
+  color: var(--ink); text-decoration: none; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .12);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: transform .15s, border-color .15s, color .15s, background .15s;
+}
+.rail-btn svg { display: block; }
+.rail-btn:hover, .rail-btn:focus-visible { border-color: var(--accent); color: var(--accent); transform: scale(1.06); }
+.rail-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rail-warn { color: var(--bad); }
+.rail-warn:hover, .rail-warn:focus-visible { border-color: var(--bad); color: var(--bad); }
+.rail-grow { flex: 1 1 auto; }
+
+/* hover tooltips on the rail icons */
+[data-tip]::before {
+  content: ""; position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%);
+  border: 6px solid transparent; border-right-color: var(--ink); opacity: 0;
+  pointer-events: none; transition: opacity .15s; z-index: 121;
+}
+[data-tip]::after {
+  content: attr(data-tip); position: absolute; left: calc(100% + 16px); top: 50%;
+  transform: translateY(-50%); white-space: nowrap;
+  background: var(--ink); color: var(--paper); padding: 6px 10px; border-radius: 8px;
+  font: 600 12px/1.35 var(--font-body); letter-spacing: .01em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .18); opacity: 0; pointer-events: none;
+  transition: opacity .15s; z-index: 122;
+}
+[data-tip]:hover::before, [data-tip]:focus-visible::before,
+[data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; }
+@media (hover: none) { [data-tip]::before, [data-tip]::after { display: none; } }
+
+/* icon theme button in the rail: moon in light, sun in dark */
+.theme-ico { display: grid; place-items: center; transform-origin: center; }
+.theme-ico.is-spinning { animation: theme-spin .5s cubic-bezier(.16, 1, .3, 1); }
+@keyframes theme-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .theme-ico.is-spinning { animation: none; } }
+.theme-ico .ico-sun { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .theme-ico .ico-sun { display: block; }
+  :root:not([data-theme=light]) .theme-ico .ico-moon { display: none; }
+}
+:root[data-theme=dark] .theme-ico .ico-sun { display: block; }
+:root[data-theme=dark] .theme-ico .ico-moon { display: none; }
+@media (max-width: 920px) {
+  .page { padding-left: 56px; }
+}
+@media (max-width: 640px) {
+  .edge-rail { left: 4px; gap: 6px; }
+  .rail-btn { width: 34px; height: 34px; }
+  .page { padding-left: 48px; }
+}
+.syllabus > li.locked { opacity: .6; }
+.syllabus > li.locked h3 { color: var(--ink-3); }
+.syllabus > li.locked .mins { color: var(--bad); }
+
+
+.hero {
+  position: relative; overflow: hidden; border-radius: var(--radius); background: var(--tint);
+  border: 1px solid var(--rule); padding: 22px 24px 0; min-height: 230px; margin-bottom: 36px;
+}
+.hero .badges { display: flex; gap: 8px; flex-wrap: wrap; position: relative; z-index: 1; }
+.pill { font: 600 11px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; padding: 7px 10px; border-radius: 999px; background: var(--card); color: var(--ink); }
+.pill.dark { background: var(--ink); color: var(--paper); }
+.hero .meta { position: absolute; top: 24px; right: 24px; font: 12px var(--font-mono); color: var(--ink-2); z-index: 1; }
+.hero h1 { font: 800 clamp(30px, 5vw, 46px)/1.05 var(--font-display); letter-spacing: -.02em; margin: 26px 0 8px; max-width: 64%; position: relative; z-index: 1; }
+.hero .dek { color: var(--ink-2); max-width: 54%; margin: 0 0 28px; position: relative; z-index: 1; }
+.hero .glyph { position: absolute; right: -8px; bottom: -.2em; font: 900 clamp(110px, 17vw, 180px)/.8 var(--font-display); letter-spacing: -.06em; color: var(--accent); pointer-events: none; user-select: none; }
+.hero .glyph.code-md { font-size: clamp(80px, 12vw, 130px); }
+.hero .glyph.code-lg { font-size: clamp(48px, 7.5vw, 88px); right: 4px; bottom: 0; letter-spacing: -.04em; }
+.hero .glyph.code-xl { font-size: clamp(36px, 5.5vw, 64px); right: 6px; bottom: 2px; letter-spacing: -.03em; }
+@media (max-width: 640px) { .hero h1, .hero .dek { max-width: 100%; } .hero .glyph { opacity: .2; } .hero .meta { position: relative; top: auto; right: auto; margin-top: 10px; z-index: 1; } }
+
+/* shader hero on course and lesson pages */
+.hero[data-shader] { background: #08090D; color: #fff; border-color: rgba(255,255,255,.16); isolation: isolate; padding: 22px 24px 26px; }
+.hero[data-shader] .shader-bg { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; pointer-events: none; background: linear-gradient(135deg,#08090D,var(--accent) 58%,#08090D); }
+.hero[data-shader] .badges { position: relative; z-index: 2; }
+.hero[data-shader] .hero-panel { position: relative; z-index: 2; display: block; width: 100%; max-width: none; margin-top: 18px; padding: 18px 20px; border: 1px solid rgba(255,255,255,.2); border-radius: 18px; background: rgba(8,9,13,.46); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 20px 50px -30px rgba(0,0,0,.85); }
+.hero[data-shader] .hero-panel h1 { margin: 0 0 8px; }
+.hero[data-shader] h1 { color: #fff; max-width: 100%; text-shadow: 0 2px 18px rgba(0,0,0,.55); }
+.hero[data-shader] .dek { color: rgba(255,255,255,.8); max-width: 100%; text-shadow: 0 1px 12px rgba(0,0,0,.6); }
+.hero[data-shader] .pill { background: rgba(8,9,13,.55); color: #fff; border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(10px); }
+.hero[data-shader] .pill.dark { background: color-mix(in srgb,var(--accent) 72%,#08090D); border-color: color-mix(in srgb,var(--accent) 55%,#fff); color: #fff; }
+.hero[data-shader] .glyph { z-index: 0; color: var(--accent); opacity: .34; text-shadow: 0 2px 20px rgba(0,0,0,.7); }
+.hero.hero-course h1 { margin: 26px 0 8px; }
+.hero.hero-course .dek { margin: 0; max-width: 76%; }
+.hero.hero-course .meta { position: absolute; top: 24px; right: 24px; color: rgba(255,255,255,.86); background: none; border: 0; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.hero.hero-lesson .glyph { top: 6px; right: 16px; bottom: auto; font-size: clamp(40px, 6vw, 72px); line-height: 1; letter-spacing: -.03em; color: rgba(255,255,255,.4); opacity: 1; }
+@media (max-width: 760px) {
+  .hero.hero-course .meta { position: relative; top: auto; right: auto; display: block; margin-top: 10px; color: rgba(255,255,255,.8); }
+  .hero.hero-course .dek { max-width: 100%; }
+  .hero.hero-lesson .glyph { top: 8px; right: 12px; font-size: 40px; color: rgba(255,255,255,.34); }
+}
+
+/* apple liquid glass hero on the landing */
+.hero.hero-glass { min-height: 236px; display: grid; place-items: center; text-align: center; background: linear-gradient(135deg,rgba(255,255,255,.62),rgba(255,255,255,.2)); backdrop-filter: blur(40px) saturate(160%); -webkit-backdrop-filter: blur(40px) saturate(160%); border: 1px solid rgba(255,255,255,.7); border-radius: 28px; box-shadow: 0 26px 70px -42px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.85); }
+.hero.hero-glass::before { content: ""; position: absolute; inset: -2px; border-radius: 30px; padding: 2px; background: conic-gradient(from 210deg,#ff6b6b,#ffd93d,#4ecdc4,#6c5ce7,#ff6b6b); -webkit-mask: linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: .55; pointer-events: none; }
+.hero.hero-glass h1 { max-width: 100%; margin: 0; font-size: clamp(46px,8vw,86px); letter-spacing: -.045em; background: linear-gradient(110deg,var(--ink),var(--accent) 52%,var(--ink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .hero.hero-glass { background: linear-gradient(135deg,rgba(42,42,42,.66),rgba(42,42,42,.3)); border-color: rgba(255,255,255,.14); box-shadow: 0 26px 70px -42px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.12); }
+  :root:not([data-theme=light]) .hero.hero-glass h1 { background: linear-gradient(110deg,#E0E0E0,var(--accent) 52%,#E0E0E0); -webkit-background-clip: text; background-clip: text; }
+}
+:root[data-theme=dark] .hero.hero-glass { background: linear-gradient(135deg,rgba(42,42,42,.66),rgba(42,42,42,.3)); border-color: rgba(255,255,255,.14); box-shadow: 0 26px 70px -42px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.12); }
+:root[data-theme=dark] .hero.hero-glass h1 { background: linear-gradient(110deg,#E0E0E0,var(--accent) 52%,#E0E0E0); -webkit-background-clip: text; background-clip: text; }
+@media (max-width: 640px) { .hero.hero-glass { min-height: 170px; } }
+
+.outcomes { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 14px 18px; margin-bottom: 28px; }
+.outcomes b, .toc b { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.outcomes ul { margin: 6px 0 0; padding-left: 20px; }
+.toc { border: 1px solid var(--rule); border-radius: 14px; padding: 14px 18px; margin-bottom: 8px; }
+.toc ol { margin: 6px 0 0; padding-left: 20px; columns: 2; column-gap: 32px; font-size: 14px; }
+.toc li { break-inside: avoid; }
+@media (max-width: 640px) { .toc ol { columns: 1; } }
+
+.prose h2 { font: 800 28px/1.15 var(--font-display); letter-spacing: -.015em; margin: 56px 0 14px; scroll-margin-top: 16px; }
+.prose h2 .num { font: 600 13px var(--font-mono); color: var(--accent); margin-right: 12px; vertical-align: 4px; }
+.prose h3 { font: 700 19px/1.3 var(--font-display); margin: 32px 0 8px; }
+.prose p.lede, .prose .lede { font-size: 18.5px; color: var(--ink-2); }
+.prose a.lesson-ref { color: var(--accent); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; border-radius: 3px; padding: 0 1px; }
+.prose a.lesson-ref:hover { animation: lesson-ref-blink .8s steps(2, end) infinite; background: var(--tint); }
+.prose a.lesson-ref:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes lesson-ref-blink { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .prose a.lesson-ref:hover { animation: none; } }
+.prose p, .prose li { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.prose strong { font-weight: 650; }
+.prose hr { border: 0; border-top: 1px solid var(--rule); margin: 40px 0; }
+.prose img { max-width: 100%; border-radius: 12px; }
+.prose li { margin: 3px 0; }
+.prose :not(pre) > code { font: .87em var(--font-mono); background: var(--code-bg); border: 1px solid var(--rule-2); padding: .1em .35em; border-radius: 6px; overflow-wrap: anywhere; }
+.prose pre { font: 13.5px/1.6 var(--font-mono); background: var(--code-bg); border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px; overflow-x: auto; }
+.prose .codehilite { background: transparent; }
+.prose .codehilite[data-lang] { position: relative; }
+.prose .codehilite[data-lang]::before {
+  content: attr(data-lang); position: absolute; top: 8px; right: 10px;
+  font: 600 10px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-3); background: var(--card); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 3px 6px; pointer-events: none;
+}
+.prose .codehilite[data-lang] pre { padding-top: 34px; }
+
+/* self-check questions without answers: visible, but not copyable by selection */
+.selfcheck { border: 1px solid var(--rule); background: var(--card); border-radius: 14px; padding: 16px 20px; margin: 18px 0; }
+.selfcheck ol { margin: 0; padding-left: 22px; }
+.selfcheck li { margin: 8px 0; }
+.no-copy, .no-copy * { -webkit-user-select: none; user-select: none; }
+
+.prose table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 18px 0; display: block; overflow-x: auto; }
+.prose th { font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); text-align: left; }
+.prose th, .prose td { padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+
+/* callouts: > [!INTUITION] etc. */
+.callout { border: 1px solid var(--rule); background: var(--card); border-radius: 14px; padding: 14px 18px; margin: 22px 0; border-left: 4px solid var(--accent); }
+.callout > .label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.callout > :nth-child(2) { margin-top: 0; } .callout > :last-child { margin-bottom: 0; }
+.callout.pitfall { border-left-color: var(--bad); } .callout.pitfall > .label { color: var(--bad); }
+.callout.interview { border-left-color: var(--ink); } .callout.interview > .label { color: var(--ink); }
+.callout.intuition { border-left-color: var(--ok); } .callout.intuition > .label { color: var(--ok); }
+.callout.tradeoff { border-left-color: var(--warn); } .callout.tradeoff > .label { color: var(--warn); }
+
+/* self-checks: > [!CHECK] question */
+.check { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); margin: 10px 0; }
+.check summary { cursor: pointer; padding: 12px 16px; font-weight: 600; list-style: none; display: flex; gap: 10px; }
+.check summary::-webkit-details-marker { display: none; }
+.check summary::before { content: "Q"; font: 700 12px var(--font-mono); color: var(--accent); padding-top: 4px; }
+.check[open] summary { border-bottom: 1px solid var(--rule-2); }
+.check > div { padding: 12px 16px 14px; color: var(--ink-2); }
+.check > div > :first-child { margin-top: 0; } .check > div > :last-child { margin-bottom: 0; }
+
+/* recap: > [!RECAP] */
+.recap { background: var(--ink); color: var(--paper); border-radius: var(--radius); padding: 22px 24px; margin-top: 48px; }
+.recap > .label { font: 800 24px var(--font-display); display: block; margin-bottom: 6px; }
+.recap li, .recap p { color: var(--paper); } .recap code { background: transparent !important; border-color: var(--ink-2) !important; color: var(--paper); }
+
+/* anatomy figure slot */
+.figure { margin: 30px -8px; }
+.figure iframe { display: block; width: 100%; border: 0; background: transparent; color-scheme: normal; min-height: 200px; }
+.figure figcaption { font-size: 14px; color: var(--ink-2); padding: 8px 12px 0; }
+.figure figcaption .fig-no { font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; margin-right: 8px; }
+.figure.pending { border: 1.5px dashed var(--rule); border-radius: var(--radius); padding: 18px 20px; background: var(--card); margin: 30px 0; }
+.figure.pending .fig-no { font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+.figure.pending p { margin: 6px 0 0; color: var(--ink-2); font-size: 14.5px; }
+.video-figure { margin: 34px -8px; }
+.video-frame { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--rule); background: #000; box-shadow: 0 24px 50px rgba(20, 18, 12, .12); }
+.video-frame video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
+.video-frame iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #000; }
+.video-figure figcaption { display: flex; gap: 10px; align-items: baseline; font-size: 14px; color: var(--ink-2); padding: 10px 12px 0; }
+.video-figure figcaption .fig-no { flex: none; font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 14px; }
+.pager a { text-decoration: none; color: var(--ink); max-width: 48%; }
+.pager span { display: block; font: 11px var(--font-mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+/* while a lecture is split by gates, the visible page ends at the next-part button:
+   the lesson pager would be read as another part, so it waits until every gate is open */
+html.gated .pager { display: none; }
+/* on a lecture with a test, the pager also waits until the result card appears */
+html.quiz-pending .pager { display: none; }
+
+/* ---------- course catalog + syllabus ---------- */
+.catalog { max-width: 1240px; margin: 0 auto; padding: 32px 16px 80px; }
+/* the rail sits at the viewport edge, so keep catalog content clear of it */
+@media (max-width: 1320px) { main.catalog { padding-left: 56px; } }
+@media (max-width: 640px) { main.catalog { padding-left: 48px; } }
+.catalog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; gap: 12px; flex-wrap: wrap; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.filters button { font: 500 13px var(--font-body); padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.count { font: 12px var(--font-mono); color: var(--ink-2); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.course-card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; text-decoration: none; color: var(--ink); transition: transform .22s cubic-bezier(.16,1,.3,1), box-shadow .22s cubic-bezier(.16,1,.3,1), opacity .22s; }
+.course-card:hover { transform: translateY(-5px) scale(1.018); box-shadow: 0 26px 58px -32px rgba(0,0,0,.55); }
+.course-card .art { position: relative; height: 205px; background: var(--c-tint); overflow: hidden; }
+.course-card .art .glyph { position: absolute; right: -6px; bottom: -22px; font: 900 128px/1 var(--font-display); letter-spacing: -.06em; color: var(--c-accent); }
+.course-card .art .pill { position: absolute; top: 16px; left: 16px; }
+.course-card .art .ch { position: absolute; top: 18px; right: 16px; font: 12px var(--font-mono); color: var(--ink-2); }
+.course-card .body { padding: 18px 22px 20px; display: flex; flex-direction: column; flex: 1; }
+.course-card h3 { font: 700 22px/1.2 var(--font-display); margin: 0 0 8px; }
+.course-card p { margin: 0 0 10px; color: var(--ink-2); font-size: 15px; }
+.course-card .spec { font: 12px/1.6 var(--font-mono); color: var(--ink-2); }
+.course-card .foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: center; }
+.course-card .price { font: 700 19px var(--font-display); }
+.btn { font: 600 13px var(--font-body); padding: 9px 14px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
+.btn.primary { background: var(--c-accent, var(--accent)); color: #fff; border-color: transparent; }
+
+.syllabus { list-style: none; padding: 0; margin: 0; counter-reset: ch; }
+.syllabus > li { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; margin-bottom: 12px; padding: 0; overflow: hidden; transition: transform .2s cubic-bezier(.16,1,.3,1), box-shadow .2s cubic-bezier(.16,1,.3,1); }
+.syllabus > li:hover { transform: scale(1.012); box-shadow: 0 16px 34px -26px rgba(0,0,0,.45); z-index: 1; position: relative; }
+.syllabus > li.pinned { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.syllabus > li.pinned .n { color: var(--accent); }
+.syllabus .lesson-card { --n-w: 82px; display: grid; grid-template-columns: minmax(0, 1fr) 66px; grid-template-rows: auto auto 1fr; gap: 4px 14px; padding: 16px 20px 16px var(--n-w); color: inherit; text-decoration: none; border-radius: inherit; position: relative; }
+.syllabus .lesson-card-static { cursor: default; }
+.syllabus .lesson-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.syllabus .n { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: var(--n-w); text-align: center; font: 800 26px/1 var(--font-display); color: var(--accent); }
+.syllabus h3 { grid-column: 1; grid-row: 1; min-width: 0; margin: 0; font: 700 18px var(--font-display); overflow-wrap: anywhere; }
+.syllabus h3 a { color: var(--ink); text-decoration: none; } .syllabus h3 a:hover { color: var(--accent); }
+.syllabus .mins { grid-column: 1; grid-row: 2; font: 12px var(--font-mono); color: var(--ink-3); white-space: nowrap; }
+.syllabus p { grid-column: 1; grid-row: 3; margin: 0; color: var(--ink-2); font-size: 14.5px; }
+.syllabus .card-art { grid-column: 2; grid-row: 1 / span 3; align-self: center; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 10px; background: var(--tint); background: linear-gradient(145deg, color-mix(in srgb, var(--course-accent, var(--accent)) 13%, transparent), transparent 72%); }
+.syllabus .card-art svg { width: 100%; height: auto; max-height: 56px; display: block; }
+@media (max-width: 700px) {
+  .syllabus .lesson-card { --n-w: 58px; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px 10px; padding: 14px 14px 14px var(--n-w); }
+}
+@media (max-width: 520px) {
+  .syllabus .lesson-card { --n-w: 48px; grid-template-columns: minmax(0, 1fr) 32px; }
+  .syllabus .card-art svg { max-height: 28px; }
+}
+
+/* ---------- lecture reveal gates (::gate) ---------- */
+.gate-step { margin: 34px 0 0; }
+.gate-step[hidden] { display: none; }
+.gate-action { display: flex; justify-content: center; margin: 30px 0 0; }
+.gate-btn { display: inline-flex; align-items: center; gap: 11px; max-width: min(680px, 100%); padding: 14px 21px; border: 1px solid var(--accent); border-radius: 14px; background: var(--card); color: var(--ink); font: 600 16px/1.45 var(--font-body); text-align: left; cursor: pointer; box-shadow: 0 14px 34px -26px color-mix(in srgb, var(--accent) 70%, transparent); }
+.gate-btn[hidden] { display: none; }
+.gate-btn:hover { background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
+.gate-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.gate-q { display: grid; place-items: center; flex: none; width: 27px; height: 27px; border-radius: 50%; background: var(--accent); color: #fff; font: 800 15px/1 var(--font-mono); }
+.gate-content { margin-top: 28px; animation: gate-in .28s ease both; }
+@keyframes gate-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gate-content { animation: none; } }
+@media (max-width: 560px) { .gate-btn { width: 100%; } }
+
+/* ---------- interactive test (::quiz) ---------- */
+.quiz { margin: 24px 0; }
+.quiz[data-quiz-guard] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.quiz[data-quiz-guard] input { -webkit-user-select: text; user-select: text; }
+.quiz-q {
+  background-color: var(--quiz-card);
+  border-radius: 12px;
+  padding: 24px 32px;
+  border: 1px solid var(--quiz-line);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .02);
+  margin: 0 0 24px;
+  color: var(--quiz-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.quiz-q[hidden] { display: none; }
+.quiz-p { font-size: 18px; font-weight: 600; color: var(--quiz-ink); margin: 0 0 20px; display: flex; align-items: flex-start; gap: 12px; overflow-wrap: anywhere; }
+.quiz-no { flex: none; background-color: var(--quiz-num-bg); color: var(--quiz-num-ink); font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 10px; margin-top: 2px; font-family: var(--font-mono); }
+.quiz .opts { display: flex; flex-direction: column; gap: 8px; }
+.quiz .opt {
+  display: flex; align-items: center; padding: 12px 16px; border-radius: 8px;
+  background-color: transparent; border: 1px solid transparent; cursor: pointer;
+  transition: background-color .2s, border-color .2s; font-size: 16px; color: var(--quiz-ink);
+}
+.quiz .opt:hover { background-color: var(--quiz-hover); }
+.quiz .opt span { overflow-wrap: anywhere; min-width: 0; }
+.quiz .opt input[type="radio"], .quiz .opt input[type="checkbox"] {
+  margin-right: 12px; width: 20px; height: 20px; accent-color: var(--quiz-accent); cursor: pointer; flex: none;
+}
+.quiz .opt.correct { border-left: 4px solid var(--quiz-ok); border-radius: 4px 8px 8px 4px; padding-left: 12px; }
+.quiz-q.ok .opt.correct, .quiz-q.bad .opt.picked.correct { background-color: var(--quiz-ok-bg); }
+.quiz-q.bad .opt.correct:not(.picked) { background-color: transparent; }
+.quiz-q.bad .opt.picked:not(.correct) { background-color: var(--quiz-bad-bg); border-left: 4px solid var(--quiz-bad); border-radius: 4px 8px 8px 4px; padding-left: 12px; }
+.quiz-why { margin: 12px 0 2px; padding: 9px 13px; border-left: 3px solid var(--quiz-bad); border-radius: 0 9px 9px 0; background: var(--quiz-bad-bg); color: var(--ink-2); font-size: 13.5px; line-height: 1.5; text-align: left; }
+.quiz-why[hidden] { display: none; }
+.quiz-why::before { content: "Почему неверно: "; font-weight: 700; color: var(--quiz-bad); }
+.quiz-q.ok .quiz-why { border-left-color: var(--quiz-ok); background: var(--quiz-ok-bg); }
+.quiz-q.ok .quiz-why::before { content: "Почему верно: "; color: var(--quiz-ok); }
+.quiz-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.quiz-actions button { -webkit-appearance: none; appearance: none; font: 600 13px var(--font-body); padding: 9px 15px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); background-color: var(--paper); color: var(--ink); cursor: pointer; }
+.quiz-actions button[data-answer], .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: transparent; }
+.quiz-actions button:hover { filter: brightness(.96); }
+.quiz-actions button:disabled { opacity: .45; cursor: default; filter: none; }
+.quiz-actions button:focus-visible { outline: 2px solid var(--quiz-accent); outline-offset: 2px; }
+.quiz-note { font-size: 13px; color: var(--bad); }
+.quiz .short-answer { width: 100%; font: 16px var(--font-body); padding: 12px 16px; border: 1px solid var(--quiz-line); border-radius: 8px; background: transparent; color: var(--quiz-ink); }
+.quiz .short-answer:focus { outline: 2px solid var(--quiz-accent); outline-offset: 1px; border-color: transparent; }
+.quiz-q.ok .short-answer { border-color: var(--quiz-ok); background: var(--quiz-ok-bg); }
+.quiz-q.bad .short-answer { border-color: var(--quiz-bad); background: var(--quiz-bad-bg); }
+.quiz-who { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 16px; }
+.quiz-who-label { display: flex; align-items: center; gap: 10px; font: 600 13px var(--font-body); color: var(--ink-2); }
+.quiz-who-label input { font: 15px var(--font-body); padding: 10px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--card); color: var(--quiz-ink); min-width: 220px; max-width: 100%; }
+.quiz-who-label input:focus { outline: 2px solid var(--quiz-accent); outline-offset: 1px; border-color: transparent; }
+.quiz-attempts { font: 12px var(--font-mono); color: var(--ink-3); }
+.quiz-attempts.limit { color: var(--quiz-bad); font-weight: 600; }
+.modal-name-line { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
+.quiz-q.missing { outline: 2px solid var(--quiz-bad); outline-offset: 2px; }
+.quiz-note[hidden] { display: none; }
+.quiz-submit-note { margin: 14px 0 0; }
+.quiz-result { margin-top: 22px; padding: 20px 22px; border: 1px solid var(--quiz-line); border-radius: 12px; background: var(--quiz-card); box-shadow: 0 2px 8px rgba(0,0,0,.02); color: var(--quiz-ink); }
+.quiz-result[hidden] { display: none; }
+.quiz-result > .label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+.quiz-result h3 { margin: 0 0 14px; font: 800 24px/1.2 var(--font-display); }
+.quiz-result .modal-result { margin: 0 0 14px; }
+.quiz-result [data-modal-wrong] { margin-top: -6px; font-size: 14px; font-weight: 400; color: var(--quiz-ink); }
+.quiz-result .modal-times { margin-bottom: 0; }
+@media (max-width: 560px) {
+  .quiz-q { padding: 18px 16px; }
+  .quiz-p { font-size: 16px; gap: 10px; }
+  .quiz .opt { padding: 10px 12px; font-size: 15px; }
+  .quiz .opt.correct, .quiz-q.bad .opt.picked:not(.correct) { padding-left: 9px; }
+  .quiz-no { font-size: 11px; padding: 2px 7px; }
+  .quiz-result { padding: 16px 16px; }
+  .quiz-result h3 { font-size: 20px; }
+}
+
+/* ---------- test submission and warnings ---------- */
+.warn-btn { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--bad); color: #fff; font: 900 19px/1 var(--font-body); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.warn-btn:hover { filter: brightness(.92); }
+.warn-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+html.modal-open { overflow: hidden; }
+.modal[hidden] { display: none; }
+.modal { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(12, 11, 9, .58); }
+.modal-card { position: relative; width: min(460px, 100%); background: var(--card); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius); padding: 24px 24px 20px; box-shadow: 0 24px 80px -24px rgba(0, 0, 0, .5); }
+.modal-card h2 { font: 800 24px/1.2 var(--font-display); margin: 0 0 12px; padding-right: 30px; }
+.modal-card p { margin: 0 0 14px; color: var(--ink-2); }
+.modal-close { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); font: 700 20px/1 var(--font-body); cursor: pointer; }
+.modal-name { display: block; margin: 0 0 14px; }
+.modal-name[hidden] { display: none; }
+.modal-name span { display: block; font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+.modal-name input { width: 100%; font: 15px var(--font-body); padding: 10px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); color: var(--ink); }
+.modal-name input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.modal-student { font-weight: 600; }
+.modal-result { font: 700 18px/1.3 var(--font-display); color: var(--accent); }
+.modal-times { display: grid; gap: 8px; margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); }
+.modal-times div { display: flex; justify-content: space-between; gap: 12px; }
+.modal-times dt { font-size: 13px; color: var(--ink-2); }
+.modal-times dd { margin: 0; font: 600 13px var(--font-mono); color: var(--ink); }
+.modal-ok { width: 100%; font: 600 14px var(--font-body); padding: 11px 16px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+@media print { .modal { display: none !important; } }
+
+/* ---------- practicals: figures, screenshot slots, steps ---------- */
+.diagram { margin: 24px 0; padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); text-align: center; overflow-x: auto; }
+.diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+@media (max-width: 640px) { .diagram svg { min-width: 540px; } }
+.diagram img { max-width: 100%; height: auto; border-radius: 10px; display: block; margin: 0 auto; }
+.diagram { --paper: #F0EBE3; --card: #F9F7F2; --ink: #1A1916; --ink-2: #4A4740; --ink-3: #8A857B; --rule: #DDD6CA; --rule-2: #E8E2D8; --ok: #2E8B57; --bad: #C0392B; --warn: #B07A00; --accent: var(--course-accent, #3A5BBF); --tint: var(--course-tint, #DDE3F4); color-scheme: light; }
+.diagram figcaption { font-size: 13.5px; color: var(--ink-2); margin-top: 10px; text-align: left; }
+.shot { border: 1.5px dashed var(--accent); border-radius: 12px; padding: 16px 18px; background: color-mix(in srgb, var(--accent) 6%, var(--card)); margin: 14px 0; color: var(--ink-2); font-size: 14.5px; }
+.shot b { color: var(--accent); font-family: var(--font-mono); font-size: 12px; letter-spacing: .05em; text-transform: uppercase; display: block; margin-bottom: 4px; }
+.k-v { font: 12px var(--font-mono); color: var(--ink-2); }
+.prose h3 .lead { color: var(--accent); font: 600 12px var(--font-mono); margin-right: 8px; vertical-align: 2px; }
+
+/* ---------- downloadable materials attached to a work ---------- */
+.files { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); padding: 16px 18px 12px; margin: 20px 0; }
+.files b.label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.files a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 15px; margin: 0 8px 8px 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; }
+.files a:hover { border-color: var(--accent); color: var(--accent); }
+.files a::before { content: "\2193"; font-family: var(--font-mono); color: var(--accent); }
+.files p { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
+
+/* ---------- paper-craft buttons ---------- */
+.nav-btn, .pager a { background: #121212; color: #fff; border: 2px solid #121212; border-radius: 12px; box-shadow: 4px 4px 0 rgba(0,0,0,.18); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), background .18s; }
+.nav-btn { padding: 9px 15px; }
+.pager a { display: block; padding: 10px 14px; }
+.nav-btn:hover, .pager a:hover { color: #fff; background: #1d1d1d; border-color: #1d1d1d; transform: translate(-1px,-1px) rotate(-.35deg); box-shadow: 6px 6px 0 rgba(0,0,0,.22); }
+.nav-btn:active, .pager a:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+.nav-btn::before { color: #fff; opacity: .7; }
+.pager span { color: rgba(255,255,255,.6); }
+.pager .pager-off { display: block; max-width: 48%; padding: 10px 14px; border: 2px dashed var(--rule); border-radius: 12px; color: var(--ink-3); opacity: .58; cursor: not-allowed; font: 14px var(--font-body); text-transform: none; letter-spacing: normal; }
+.pager .pager-off > span { color: var(--ink-3); font: 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+.gate-btn { background: #121212; color: #fff; border: 2px solid #121212; box-shadow: 4px 4px 0 rgba(0,0,0,.2); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), background .18s; }
+.gate-btn:hover { background: #1d1d1d; color: #fff; border-color: #1d1d1d; transform: translate(-1px,-1px) rotate(-.3deg); box-shadow: 6px 6px 0 rgba(0,0,0,.24); }
+.gate-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+.gate-q { background: #fff; color: #121212; }
+.pdf-btn, .theme-btn, .quiz-actions button, .modal-ok, .modal-close, .filters button, .files a { background: #fdf6ee; color: #2d2d2d; border: 2px solid #e0d8cc; border-radius: 12px; box-shadow: 3px 3px 0 rgba(0,0,0,.1); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), border-color .18s, background .18s; }
+.pdf-btn:hover, .theme-btn:hover, .quiz-actions button:hover, .modal-ok:hover, .modal-close:hover, .filters button:hover, .files a:hover { color: #2d2d2d; border-color: #d3c7b6; background: #fffaf2; transform: translate(-1px,-1px) rotate(-.3deg); box-shadow: 5px 5px 0 rgba(0,0,0,.14); }
+.pdf-btn:active, .theme-btn:active, .quiz-actions button:active, .modal-ok:active, .modal-close:active, .filters button:active, .files a:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.08); }
+.quiz-actions button[data-answer], .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: 4px 4px 0 rgba(0,0,0,.18); }
+.quiz-actions button[data-answer]:hover, .quiz-actions button.quiz-answer:hover { background: #1D1D1D; background-color: #1D1D1D; color: #fff; border-color: #1D1D1D; }
+.filters button[aria-pressed="true"] { background: #121212; color: #fff; border-color: #121212; }
+.warn-btn { box-shadow: 3px 3px 0 rgba(0,0,0,.18); transition: transform .18s, box-shadow .18s; }
+.warn-btn:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 rgba(0,0,0,.22); filter: none; }
+
+/* dark theme: neutral panels instead of bright cream */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .pdf-btn, :root:not([data-theme=light]) .theme-btn,
+  :root:not([data-theme=light]) .quiz-actions button, :root:not([data-theme=light]) .modal-ok,
+  :root:not([data-theme=light]) .modal-close, :root:not([data-theme=light]) .filters button,
+  :root:not([data-theme=light]) .files a { background: #2A2A2A; color: #E0E0E0; border-color: #3A3A3A; box-shadow: 3px 3px 0 rgba(0,0,0,.3); }
+  :root:not([data-theme=light]) .pdf-btn:hover, :root:not([data-theme=light]) .theme-btn:hover,
+  :root:not([data-theme=light]) .quiz-actions button:hover, :root:not([data-theme=light]) .modal-ok:hover,
+  :root:not([data-theme=light]) .modal-close:hover, :root:not([data-theme=light]) .filters button:hover,
+  :root:not([data-theme=light]) .files a:hover { background: #333333; color: #FFFFFF; border-color: #4A4A4A; }
+  :root:not([data-theme=light]) .quiz-actions button[data-answer], :root:not([data-theme=light]) .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: none; }
+  :root:not([data-theme=light]) .quiz-actions button[data-answer]:hover, :root:not([data-theme=light]) .quiz-actions button.quiz-answer:hover { background: #262626; background-color: #262626; color: #fff; border-color: #262626; }
+  :root:not([data-theme=light]) .gate-q { background: #1E1E1E; color: #FF6B00; }
+}
+:root[data-theme=dark] .pdf-btn, :root[data-theme=dark] .theme-btn,
+:root[data-theme=dark] .quiz-actions button, :root[data-theme=dark] .modal-ok,
+:root[data-theme=dark] .modal-close, :root[data-theme=dark] .filters button,
+:root[data-theme=dark] .files a { background: #2A2A2A; color: #E0E0E0; border-color: #3A3A3A; box-shadow: 3px 3px 0 rgba(0,0,0,.3); }
+:root[data-theme=dark] .pdf-btn:hover, :root[data-theme=dark] .theme-btn:hover,
+:root[data-theme=dark] .quiz-actions button:hover, :root[data-theme=dark] .modal-ok:hover,
+:root[data-theme=dark] .modal-close:hover, :root[data-theme=dark] .filters button:hover,
+:root[data-theme=dark] .files a:hover { background: #333333; color: #FFFFFF; border-color: #4A4A4A; }
+:root[data-theme=dark] .quiz-actions button[data-answer], :root[data-theme=dark] .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: none; }
+:root[data-theme=dark] .quiz-actions button[data-answer]:hover, :root[data-theme=dark] .quiz-actions button.quiz-answer:hover { background: #262626; background-color: #262626; color: #fff; border-color: #262626; }
+:root[data-theme=dark] .gate-q { background: #1E1E1E; color: #FF6B00; }
+
+/* the whole-variant archive is the main action in a download block */
+.files a.zip { background: #121212; color: #fff; border-color: #121212; font-weight: 700; box-shadow: 4px 4px 0 rgba(0,0,0,.18); }
+.files a.zip::before { color: #fff; }
+.files a.zip:hover { background: #1D1D1D; color: #fff; border-color: #1D1D1D; box-shadow: 5px 5px 0 rgba(0,0,0,.22); }
+.files a.zip:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+
+/* ---------- practical work checklist ---------- */
+.work-checklist { width: 100%; border-collapse: collapse; margin: 14px 0 4px; }
+.work-checklist th, .work-checklist td { border: 1px solid var(--rule); padding: 9px 10px; vertical-align: top; }
+.work-checklist th { background: var(--paper); font: 600 12px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.work-checklist td:nth-child(2), .work-checklist td:nth-child(3) { width: 104px; text-align: center; }
+.work-checklist input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+@media (max-width: 560px) {
+  .work-checklist th, .work-checklist td { padding: 7px 6px; }
+  .work-checklist th { font-size: 10px; letter-spacing: 0; }
+  .work-checklist td:nth-child(2), .work-checklist td:nth-child(3) { width: 62px; }
+  .work-checklist input[type="checkbox"] { width: 16px; height: 16px; }
+}
+
+/* ---------- scroll reveal in lessons ---------- */
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s cubic-bezier(.16,1,.3,1), transform .7s cubic-bezier(.16,1,.3,1); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1 !important; transform: none !important; transition: none !important; } }
+.quiz-q { animation: quiz-in .32s cubic-bezier(.16,1,.3,1) both; }
+@keyframes quiz-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .quiz-q { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .quiz-q { animation: none; } }
+
+/* ---------- variant cards on the practice page ---------- */
+.variant { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); margin: 0 0 12px; overflow: hidden; }
+.variant > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; padding: 14px 18px; font: 700 17px/1.35 var(--font-display); }
+.variant > summary::-webkit-details-marker { display: none; }
+.variant > summary::after { content: '+'; margin-left: auto; font: 600 20px/1 var(--font-mono); color: var(--accent); }
+.variant[open] > summary::after { content: '−'; }
+.variant > summary .variant-no { font: 700 13px/1 var(--font-mono); color: var(--accent); background: var(--paper); border: 1px solid var(--rule-2); border-radius: 6px; padding: 4px 7px; }
+.variant-body { padding: 0 18px 18px; }
+.variant-body h4 { margin: 18px 0 8px; font: 700 15px/1.3 var(--font-display); }
+.variant-body table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.variant-body th, .variant-body td { border: 1px solid var(--rule-2); padding: 6px 8px; text-align: left; vertical-align: top; }
+.variant-body th { background: var(--paper); font-weight: 600; }
+.variant-body .files { margin-top: 14px; }
+.variant-body .task-list { margin: 8px 0 0; padding-left: 20px; }
+.variant-body .task-list li { margin: 0 0 8px; }
+@media (max-width: 620px) { .variant-body { overflow-x: auto; } .variant-body table { min-width: 520px; } }
+
+/* ---------- schema slider: all CREATE TABLE examples ---------- */
+.schema-slider { margin: 18px 0 24px; border: 1px solid #d8d5cc; border-radius: 14px; background: #fff; color: #1a1916; overflow: hidden; }
+.schema-slider-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; background: #f5f2ea; border-bottom: 1px solid #d8d5cc; }
+.schema-slider-bar strong { font: 700 14px/1.2 var(--font-display); color: #1a1916; }
+.schema-slider-actions { display: flex; align-items: center; gap: 8px; }
+.schema-slider-counter { min-width: 62px; text-align: center; font: 600 13px/1 var(--font-mono); color: #59544a; }
+.schema-btn { width: 34px; height: 34px; border: 1px solid #c9c4b8; border-radius: 8px; background: #fff; color: #1a1916; font: 700 18px/1 var(--font-mono); cursor: pointer; }
+.schema-btn:hover { background: #ece7dc; }
+.schema-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.schema-slide { flex: 0 0 100%; min-width: 100%; box-sizing: border-box; padding: 16px 18px 18px; scroll-snap-align: start; }
+.schema-slide h4 { margin: 0 0 10px; font: 700 16px/1.3 var(--font-display); color: #1a1916; }
+.schema-slide h4 code, .schema-slide p code { color: #1a1916; background: #f1ede4; padding: 1px 4px; border-radius: 4px; }
+.schema-slide p { margin: 0 0 10px; font-size: 14px; line-height: 1.55; color: #3a372f; }
+.schema-slide pre { margin: 0; padding: 14px 16px; overflow-x: auto; border: 1px solid #ddd8cc; border-radius: 10px; background: #fbfaf6; color: #1a1916; font: 12.5px/1.5 var(--font-mono); }
+.schema-slide code { color: inherit; background: none; padding: 0; }
+.schema-lines { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 13px; line-height: 1.45; color: #1a1916; }
+.schema-lines th, .schema-lines td { border: 1px solid #ddd8cc; padding: 6px 8px; vertical-align: top; text-align: left; }
+.schema-lines th { background: #f5f2ea; font-weight: 600; }
+.schema-lines td code { white-space: nowrap; color: #1a1916; background: #f1ede4; padding: 1px 4px; border-radius: 4px; }
+@media (max-width: 620px) { .schema-lines { font-size: 12px; } .schema-lines td code { white-space: normal; } }
+.schema-slider:focus-within { outline: 2px solid #b9a97f; outline-offset: 2px; }
+@media (max-width: 620px) { .schema-slide { padding: 12px; } .schema-slider-bar { padding: 8px 10px; } }
+
+/* ---------- print / PDF export ---------- */
+@page { margin: 16mm; }
+@media print {
+  body { background: #fff; color: #000; font-size: 11.5pt; }
+  .read-progress, .lesson-tools, .edge-rail, .crumbs, .toc, .pager, .hero .glyph, .hero .meta { display: none !important; }
+  .page { max-width: none; padding: 0; }
+  .hero { padding: 0; border: 0; background: none; }
+  .hero h1, .hero .dek { max-width: 100%; }
+  .prose p, .prose li { text-align: left; hyphens: none; }
+  a { color: #000; text-decoration: none; }
+  .callout, .check, .recap, .quiz-q, .quiz-result, .figure, .outcomes { border-color: #999; }
+  .gate-step[hidden], .gate-content[hidden], .quiz-q[hidden] { display: block !important; }
+  .gate-action, .quiz-actions, .quiz-who { display: none !important; }
+  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .recap { background: #fff; color: #000; }
+  .recap li, .recap p { color: #000; }
+  .figure { break-inside: avoid; }
+  .figure iframe { min-height: 0; }
+  .diagram { break-inside: avoid; overflow: visible; }
+  .diagram svg { min-width: 0 !important; max-width: 100% !important; }
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.codehilite .hll { background-color: #ffffcc }
+.codehilite { background: #f8f8f8; }
+.codehilite .c { color: #3D7B7B; font-style: italic } /* Comment */
+.codehilite .err { border: 1px solid #F00 } /* Error */
+.codehilite .k { color: #008000; font-weight: bold } /* Keyword */
+.codehilite .o { color: #666 } /* Operator */
+.codehilite .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.codehilite .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.codehilite .cp { color: #9C6500 } /* Comment.Preproc */
+.codehilite .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.codehilite .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.codehilite .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.codehilite .gd { color: #A00000 } /* Generic.Deleted */
+.codehilite .ge { font-style: italic } /* Generic.Emph */
+.codehilite .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.codehilite .gr { color: #E40000 } /* Generic.Error */
+.codehilite .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.codehilite .gi { color: #008400 } /* Generic.Inserted */
+.codehilite .go { color: #717171 } /* Generic.Output */
+.codehilite .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.codehilite .gs { font-weight: bold } /* Generic.Strong */
+.codehilite .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.codehilite .gt { color: #04D } /* Generic.Traceback */
+.codehilite .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.codehilite .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.codehilite .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.codehilite .kp { color: #008000 } /* Keyword.Pseudo */
+.codehilite .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.codehilite .kt { color: #B00040 } /* Keyword.Type */
+.codehilite .m { color: #666 } /* Literal.Number */
+.codehilite .s { color: #BA2121 } /* Literal.String */
+.codehilite .na { color: #687822 } /* Name.Attribute */
+.codehilite .nb { color: #008000 } /* Name.Builtin */
+.codehilite .nc { color: #00F; font-weight: bold } /* Name.Class */
+.codehilite .no { color: #800 } /* Name.Constant */
+.codehilite .nd { color: #A2F } /* Name.Decorator */
+.codehilite .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.codehilite .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.codehilite .nf { color: #00F } /* Name.Function */
+.codehilite .nl { color: #767600 } /* Name.Label */
+.codehilite .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.codehilite .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.codehilite .nv { color: #19177C } /* Name.Variable */
+.codehilite .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.codehilite .w { color: #BBB } /* Text.Whitespace */
+.codehilite .mb { color: #666 } /* Literal.Number.Bin */
+.codehilite .mf { color: #666 } /* Literal.Number.Float */
+.codehilite .mh { color: #666 } /* Literal.Number.Hex */
+.codehilite .mi { color: #666 } /* Literal.Number.Integer */
+.codehilite .mo { color: #666 } /* Literal.Number.Oct */
+.codehilite .sa { color: #BA2121 } /* Literal.String.Affix */
+.codehilite .sb { color: #BA2121 } /* Literal.String.Backtick */
+.codehilite .sc { color: #BA2121 } /* Literal.String.Char */
+.codehilite .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.codehilite .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.codehilite .s2 { color: #BA2121 } /* Literal.String.Double */
+.codehilite .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.codehilite .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.codehilite .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.codehilite .sx { color: #008000 } /* Literal.String.Other */
+.codehilite .sr { color: #A45A77 } /* Literal.String.Regex */
+.codehilite .s1 { color: #BA2121 } /* Literal.String.Single */
+.codehilite .ss { color: #19177C } /* Literal.String.Symbol */
+.codehilite .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.codehilite .fm { color: #00F } /* Name.Function.Magic */
+.codehilite .vc { color: #19177C } /* Name.Variable.Class */
+.codehilite .vg { color: #19177C } /* Name.Variable.Global */
+.codehilite .vi { color: #19177C } /* Name.Variable.Instance */
+.codehilite .vm { color: #19177C } /* Name.Variable.Magic */
+.codehilite .il { color: #666 } /* Literal.Number.Integer.Long */
+pre { line-height: 125%; }
+td.linenos .normal { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+:root[data-theme=dark] .codehilite .hll { background-color: #6e7681 }
+:root[data-theme=dark] .codehilite { background: #0d1117; color: #E6EDF3 }
+:root[data-theme=dark] .codehilite .c { color: #8B949E; font-style: italic } /* Comment */
+:root[data-theme=dark] .codehilite .err { color: #F85149 } /* Error */
+:root[data-theme=dark] .codehilite .esc { color: #E6EDF3 } /* Escape */
+:root[data-theme=dark] .codehilite .g { color: #E6EDF3 } /* Generic */
+:root[data-theme=dark] .codehilite .k { color: #FF7B72 } /* Keyword */
+:root[data-theme=dark] .codehilite .l { color: #A5D6FF } /* Literal */
+:root[data-theme=dark] .codehilite .n { color: #E6EDF3 } /* Name */
+:root[data-theme=dark] .codehilite .o { color: #FF7B72; font-weight: bold } /* Operator */
+:root[data-theme=dark] .codehilite .x { color: #E6EDF3 } /* Other */
+:root[data-theme=dark] .codehilite .p { color: #E6EDF3 } /* Punctuation */
+:root[data-theme=dark] .codehilite .ch { color: #8B949E; font-style: italic } /* Comment.Hashbang */
+:root[data-theme=dark] .codehilite .cm { color: #8B949E; font-style: italic } /* Comment.Multiline */
+:root[data-theme=dark] .codehilite .cp { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Preproc */
+:root[data-theme=dark] .codehilite .cpf { color: #8B949E; font-style: italic } /* Comment.PreprocFile */
+:root[data-theme=dark] .codehilite .c1 { color: #8B949E; font-style: italic } /* Comment.Single */
+:root[data-theme=dark] .codehilite .cs { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Special */
+:root[data-theme=dark] .codehilite .gd { color: #FFA198; background-color: #490202 } /* Generic.Deleted */
+:root[data-theme=dark] .codehilite .ge { color: #E6EDF3; font-style: italic } /* Generic.Emph */
+:root[data-theme=dark] .codehilite .ges { color: #E6EDF3; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme=dark] .codehilite .gr { color: #FFA198 } /* Generic.Error */
+:root[data-theme=dark] .codehilite .gh { color: #79C0FF; font-weight: bold } /* Generic.Heading */
+:root[data-theme=dark] .codehilite .gi { color: #56D364; background-color: #0F5323 } /* Generic.Inserted */
+:root[data-theme=dark] .codehilite .go { color: #8B949E } /* Generic.Output */
+:root[data-theme=dark] .codehilite .gp { color: #8B949E } /* Generic.Prompt */
+:root[data-theme=dark] .codehilite .gs { color: #E6EDF3; font-weight: bold } /* Generic.Strong */
+:root[data-theme=dark] .codehilite .gu { color: #79C0FF } /* Generic.Subheading */
+:root[data-theme=dark] .codehilite .gt { color: #FF7B72 } /* Generic.Traceback */
+:root[data-theme=dark] .codehilite .g-Underline { color: #E6EDF3; text-decoration: underline } /* Generic.Underline */
+:root[data-theme=dark] .codehilite .kc { color: #79C0FF } /* Keyword.Constant */
+:root[data-theme=dark] .codehilite .kd { color: #FF7B72 } /* Keyword.Declaration */
+:root[data-theme=dark] .codehilite .kn { color: #FF7B72 } /* Keyword.Namespace */
+:root[data-theme=dark] .codehilite .kp { color: #79C0FF } /* Keyword.Pseudo */
+:root[data-theme=dark] .codehilite .kr { color: #FF7B72 } /* Keyword.Reserved */
+:root[data-theme=dark] .codehilite .kt { color: #FF7B72 } /* Keyword.Type */
+:root[data-theme=dark] .codehilite .ld { color: #79C0FF } /* Literal.Date */
+:root[data-theme=dark] .codehilite .m { color: #A5D6FF } /* Literal.Number */
+:root[data-theme=dark] .codehilite .s { color: #A5D6FF } /* Literal.String */
+:root[data-theme=dark] .codehilite .na { color: #E6EDF3 } /* Name.Attribute */
+:root[data-theme=dark] .codehilite .nb { color: #E6EDF3 } /* Name.Builtin */
+:root[data-theme=dark] .codehilite .nc { color: #F0883E; font-weight: bold } /* Name.Class */
+:root[data-theme=dark] .codehilite .no { color: #79C0FF; font-weight: bold } /* Name.Constant */
+:root[data-theme=dark] .codehilite .nd { color: #D2A8FF; font-weight: bold } /* Name.Decorator */
+:root[data-theme=dark] .codehilite .ni { color: #FFA657 } /* Name.Entity */
+:root[data-theme=dark] .codehilite .ne { color: #F0883E; font-weight: bold } /* Name.Exception */
+:root[data-theme=dark] .codehilite .nf { color: #D2A8FF; font-weight: bold } /* Name.Function */
+:root[data-theme=dark] .codehilite .nl { color: #79C0FF; font-weight: bold } /* Name.Label */
+:root[data-theme=dark] .codehilite .nn { color: #FF7B72 } /* Name.Namespace */
+:root[data-theme=dark] .codehilite .nx { color: #E6EDF3 } /* Name.Other */
+:root[data-theme=dark] .codehilite .py { color: #79C0FF } /* Name.Property */
+:root[data-theme=dark] .codehilite .nt { color: #7EE787 } /* Name.Tag */
+:root[data-theme=dark] .codehilite .nv { color: #79C0FF } /* Name.Variable */
+:root[data-theme=dark] .codehilite .ow { color: #FF7B72; font-weight: bold } /* Operator.Word */
+:root[data-theme=dark] .codehilite .pm { color: #E6EDF3 } /* Punctuation.Marker */
+:root[data-theme=dark] .codehilite .w { color: #6E7681 } /* Text.Whitespace */
+:root[data-theme=dark] .codehilite .mb { color: #A5D6FF } /* Literal.Number.Bin */
+:root[data-theme=dark] .codehilite .mf { color: #A5D6FF } /* Literal.Number.Float */
+:root[data-theme=dark] .codehilite .mh { color: #A5D6FF } /* Literal.Number.Hex */
+:root[data-theme=dark] .codehilite .mi { color: #A5D6FF } /* Literal.Number.Integer */
+:root[data-theme=dark] .codehilite .mo { color: #A5D6FF } /* Literal.Number.Oct */
+:root[data-theme=dark] .codehilite .sa { color: #79C0FF } /* Literal.String.Affix */
+:root[data-theme=dark] .codehilite .sb { color: #A5D6FF } /* Literal.String.Backtick */
+:root[data-theme=dark] .codehilite .sc { color: #A5D6FF } /* Literal.String.Char */
+:root[data-theme=dark] .codehilite .dl { color: #79C0FF } /* Literal.String.Delimiter */
+:root[data-theme=dark] .codehilite .sd { color: #A5D6FF } /* Literal.String.Doc */
+:root[data-theme=dark] .codehilite .s2 { color: #A5D6FF } /* Literal.String.Double */
+:root[data-theme=dark] .codehilite .se { color: #79C0FF } /* Literal.String.Escape */
+:root[data-theme=dark] .codehilite .sh { color: #79C0FF } /* Literal.String.Heredoc */
+:root[data-theme=dark] .codehilite .si { color: #A5D6FF } /* Literal.String.Interpol */
+:root[data-theme=dark] .codehilite .sx { color: #A5D6FF } /* Literal.String.Other */
+:root[data-theme=dark] .codehilite .sr { color: #79C0FF } /* Literal.String.Regex */
+:root[data-theme=dark] .codehilite .s1 { color: #A5D6FF } /* Literal.String.Single */
+:root[data-theme=dark] .codehilite .ss { color: #A5D6FF } /* Literal.String.Symbol */
+:root[data-theme=dark] .codehilite .bp { color: #E6EDF3 } /* Name.Builtin.Pseudo */
+:root[data-theme=dark] .codehilite .fm { color: #D2A8FF; font-weight: bold } /* Name.Function.Magic */
+:root[data-theme=dark] .codehilite .vc { color: #79C0FF } /* Name.Variable.Class */
+:root[data-theme=dark] .codehilite .vg { color: #79C0FF } /* Name.Variable.Global */
+:root[data-theme=dark] .codehilite .vi { color: #79C0FF } /* Name.Variable.Instance */
+:root[data-theme=dark] .codehilite .vm { color: #79C0FF } /* Name.Variable.Magic */
+:root[data-theme=dark] .codehilite .il { color: #A5D6FF } /* Literal.Number.Integer.Long */
+@media (prefers-color-scheme: dark){
+pre { line-height: 125%; }
+td.linenos .normal { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+:root:not([data-theme=light]) .codehilite .hll { background-color: #6e7681 }
+:root:not([data-theme=light]) .codehilite { background: #0d1117; color: #E6EDF3 }
+:root:not([data-theme=light]) .codehilite .c { color: #8B949E; font-style: italic } /* Comment */
+:root:not([data-theme=light]) .codehilite .err { color: #F85149 } /* Error */
+:root:not([data-theme=light]) .codehilite .esc { color: #E6EDF3 } /* Escape */
+:root:not([data-theme=light]) .codehilite .g { color: #E6EDF3 } /* Generic */
+:root:not([data-theme=light]) .codehilite .k { color: #FF7B72 } /* Keyword */
+:root:not([data-theme=light]) .codehilite .l { color: #A5D6FF } /* Literal */
+:root:not([data-theme=light]) .codehilite .n { color: #E6EDF3 } /* Name */
+:root:not([data-theme=light]) .codehilite .o { color: #FF7B72; font-weight: bold } /* Operator */
+:root:not([data-theme=light]) .codehilite .x { color: #E6EDF3 } /* Other */
+:root:not([data-theme=light]) .codehilite .p { color: #E6EDF3 } /* Punctuation */
+:root:not([data-theme=light]) .codehilite .ch { color: #8B949E; font-style: italic } /* Comment.Hashbang */
+:root:not([data-theme=light]) .codehilite .cm { color: #8B949E; font-style: italic } /* Comment.Multiline */
+:root:not([data-theme=light]) .codehilite .cp { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Preproc */
+:root:not([data-theme=light]) .codehilite .cpf { color: #8B949E; font-style: italic } /* Comment.PreprocFile */
+:root:not([data-theme=light]) .codehilite .c1 { color: #8B949E; font-style: italic } /* Comment.Single */
+:root:not([data-theme=light]) .codehilite .cs { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Special */
+:root:not([data-theme=light]) .codehilite .gd { color: #FFA198; background-color: #490202 } /* Generic.Deleted */
+:root:not([data-theme=light]) .codehilite .ge { color: #E6EDF3; font-style: italic } /* Generic.Emph */
+:root:not([data-theme=light]) .codehilite .ges { color: #E6EDF3; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme=light]) .codehilite .gr { color: #FFA198 } /* Generic.Error */
+:root:not([data-theme=light]) .codehilite .gh { color: #79C0FF; font-weight: bold } /* Generic.Heading */
+:root:not([data-theme=light]) .codehilite .gi { color: #56D364; background-color: #0F5323 } /* Generic.Inserted */
+:root:not([data-theme=light]) .codehilite .go { color: #8B949E } /* Generic.Output */
+:root:not([data-theme=light]) .codehilite .gp { color: #8B949E } /* Generic.Prompt */
+:root:not([data-theme=light]) .codehilite .gs { color: #E6EDF3; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme=light]) .codehilite .gu { color: #79C0FF } /* Generic.Subheading */
+:root:not([data-theme=light]) .codehilite .gt { color: #FF7B72 } /* Generic.Traceback */
+:root:not([data-theme=light]) .codehilite .g-Underline { color: #E6EDF3; text-decoration: underline } /* Generic.Underline */
+:root:not([data-theme=light]) .codehilite .kc { color: #79C0FF } /* Keyword.Constant */
+:root:not([data-theme=light]) .codehilite .kd { color: #FF7B72 } /* Keyword.Declaration */
+:root:not([data-theme=light]) .codehilite .kn { color: #FF7B72 } /* Keyword.Namespace */
+:root:not([data-theme=light]) .codehilite .kp { color: #79C0FF } /* Keyword.Pseudo */
+:root:not([data-theme=light]) .codehilite .kr { color: #FF7B72 } /* Keyword.Reserved */
+:root:not([data-theme=light]) .codehilite .kt { color: #FF7B72 } /* Keyword.Type */
+:root:not([data-theme=light]) .codehilite .ld { color: #79C0FF } /* Literal.Date */
+:root:not([data-theme=light]) .codehilite .m { color: #A5D6FF } /* Literal.Number */
+:root:not([data-theme=light]) .codehilite .s { color: #A5D6FF } /* Literal.String */
+:root:not([data-theme=light]) .codehilite .na { color: #E6EDF3 } /* Name.Attribute */
+:root:not([data-theme=light]) .codehilite .nb { color: #E6EDF3 } /* Name.Builtin */
+:root:not([data-theme=light]) .codehilite .nc { color: #F0883E; font-weight: bold } /* Name.Class */
+:root:not([data-theme=light]) .codehilite .no { color: #79C0FF; font-weight: bold } /* Name.Constant */
+:root:not([data-theme=light]) .codehilite .nd { color: #D2A8FF; font-weight: bold } /* Name.Decorator */
+:root:not([data-theme=light]) .codehilite .ni { color: #FFA657 } /* Name.Entity */
+:root:not([data-theme=light]) .codehilite .ne { color: #F0883E; font-weight: bold } /* Name.Exception */
+:root:not([data-theme=light]) .codehilite .nf { color: #D2A8FF; font-weight: bold } /* Name.Function */
+:root:not([data-theme=light]) .codehilite .nl { color: #79C0FF; font-weight: bold } /* Name.Label */
+:root:not([data-theme=light]) .codehilite .nn { color: #FF7B72 } /* Name.Namespace */
+:root:not([data-theme=light]) .codehilite .nx { color: #E6EDF3 } /* Name.Other */
+:root:not([data-theme=light]) .codehilite .py { color: #79C0FF } /* Name.Property */
+:root:not([data-theme=light]) .codehilite .nt { color: #7EE787 } /* Name.Tag */
+:root:not([data-theme=light]) .codehilite .nv { color: #79C0FF } /* Name.Variable */
+:root:not([data-theme=light]) .codehilite .ow { color: #FF7B72; font-weight: bold } /* Operator.Word */
+:root:not([data-theme=light]) .codehilite .pm { color: #E6EDF3 } /* Punctuation.Marker */
+:root:not([data-theme=light]) .codehilite .w { color: #6E7681 } /* Text.Whitespace */
+:root:not([data-theme=light]) .codehilite .mb { color: #A5D6FF } /* Literal.Number.Bin */
+:root:not([data-theme=light]) .codehilite .mf { color: #A5D6FF } /* Literal.Number.Float */
+:root:not([data-theme=light]) .codehilite .mh { color: #A5D6FF } /* Literal.Number.Hex */
+:root:not([data-theme=light]) .codehilite .mi { color: #A5D6FF } /* Literal.Number.Integer */
+:root:not([data-theme=light]) .codehilite .mo { color: #A5D6FF } /* Literal.Number.Oct */
+:root:not([data-theme=light]) .codehilite .sa { color: #79C0FF } /* Literal.String.Affix */
+:root:not([data-theme=light]) .codehilite .sb { color: #A5D6FF } /* Literal.String.Backtick */
+:root:not([data-theme=light]) .codehilite .sc { color: #A5D6FF } /* Literal.String.Char */
+:root:not([data-theme=light]) .codehilite .dl { color: #79C0FF } /* Literal.String.Delimiter */
+:root:not([data-theme=light]) .codehilite .sd { color: #A5D6FF } /* Literal.String.Doc */
+:root:not([data-theme=light]) .codehilite .s2 { color: #A5D6FF } /* Literal.String.Double */
+:root:not([data-theme=light]) .codehilite .se { color: #79C0FF } /* Literal.String.Escape */
+:root:not([data-theme=light]) .codehilite .sh { color: #79C0FF } /* Literal.String.Heredoc */
+:root:not([data-theme=light]) .codehilite .si { color: #A5D6FF } /* Literal.String.Interpol */
+:root:not([data-theme=light]) .codehilite .sx { color: #A5D6FF } /* Literal.String.Other */
+:root:not([data-theme=light]) .codehilite .sr { color: #79C0FF } /* Literal.String.Regex */
+:root:not([data-theme=light]) .codehilite .s1 { color: #A5D6FF } /* Literal.String.Single */
+:root:not([data-theme=light]) .codehilite .ss { color: #A5D6FF } /* Literal.String.Symbol */
+:root:not([data-theme=light]) .codehilite .bp { color: #E6EDF3 } /* Name.Builtin.Pseudo */
+:root:not([data-theme=light]) .codehilite .fm { color: #D2A8FF; font-weight: bold } /* Name.Function.Magic */
+:root:not([data-theme=light]) .codehilite .vc { color: #79C0FF } /* Name.Variable.Class */
+:root:not([data-theme=light]) .codehilite .vg { color: #79C0FF } /* Name.Variable.Global */
+:root:not([data-theme=light]) .codehilite .vi { color: #79C0FF } /* Name.Variable.Instance */
+:root:not([data-theme=light]) .codehilite .vm { color: #79C0FF } /* Name.Variable.Magic */
+:root:not([data-theme=light]) .codehilite .il { color: #A5D6FF } /* Literal.Number.Integer.Long */
+}
+.codehilite,.codehilite pre{background:var(--code-bg)!important}
+</style>
+</head>
+<body>
+<div class="read-progress" role="progressbar" aria-label="Прогресс чтения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div><main class="page"><nav class="crumbs"><a href="index.html">Моделирование и анализ программного обеспечения</a><span>/</span><span>Поведение системы: последовательности и состояния</span></nav><nav class="edge-rail" aria-label="Навигация по странице"><a class="rail-btn" href="index.html" data-tip="Вернуться обратно" aria-label="Вернуться обратно"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></a><span class="rail-grow" aria-hidden="true"></span><button type="button" class="rail-btn" data-pdf data-tip="Экспорт в PDF" aria-label="Экспорт в PDF, откроется окно печати"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg></button><button type="button" class="rail-btn rail-warn" data-warn data-tip="Предупреждение о прогрессе" aria-label="Предупреждение о прогрессе"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v9"/><path d="M12 18.5h.01"/></svg></button><button type="button" class="rail-btn rail-top" data-to-top data-tip="К началу страницы" aria-label="К началу страницы"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button><button type="button" class="rail-btn" data-theme-toggle aria-pressed="false" data-tip="Смена темы" aria-label="Смена темы"><span class="theme-ico" aria-hidden="true"><svg class="ico-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ico-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span></button></nav><header class="hero hero-lesson" data-shader data-accent="#3A5BBF" data-seed="0.423">
+<canvas class="shader-bg" width="820" height="300" aria-hidden="true" style="background:linear-gradient(135deg,#08090D,#3A5BBF 58%,#08090D)"></canvas>
+<div class="badges"><span class="pill dark">Занятие 8</span><span class="pill">Моделирование и анализ программного обеспечения</span></div>
+<div class="hero-panel"><h1>Поведение системы: последовательности и состояния</h1><p class="dek">Сценарий раскладывается на сообщения, а объект на состояния и события. Две модели показывают поведение с разных сторон.</p></div>
+<div class="glyph" aria-hidden="true">Л5</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Строить диаграмму последовательности по сценарию</li><li>Описывать жизненный цикл объекта состояниями и событиями</li><li>Связывать поведение с прецедентами и классами</li></ul></section><nav class="toc"><b>Содержание занятия</b><ol><li><a href="#письмо-которое-не-изменило-состояние">Письмо, которое не изменило состояние</a></li><li><a href="#линия-жизни-это-участник-а-не-класс">Линия жизни это участник, а не класс</a></li><li><a href="#сообщения-вызов-сигнал-ответ">Сообщения: вызов, сигнал, ответ</a></li><li><a href="#что-показывают-условия-циклы-и-параллельные-ветви">Что показывают условия, циклы и параллельные ветви</a></li><li><a href="#чего-последовательность-не-показывает">Чего последовательность не показывает</a></li><li><a href="#состояние-это-пауза-между-событиями">Состояние это пауза между событиями</a></li><li><a href="#переход-guard-и-действия-входа">Переход, guard и действия входа</a></li><li><a href="#составные-состояния-и-цена-иерархии">Составные состояния и цена иерархии</a></li><li><a href="#две-модели-проверяют-друг-друга">Две модели проверяют друг друга</a></li><li><a href="#четыре-аварии-четыре-пропущенные-модели">Четыре аварии, четыре пропущенные модели</a></li><li><a href="#пределы-моделей-и-рабочий-чек-лист">Пределы моделей и рабочий чек-лист</a></li><li><a href="#проверьте-себя">Проверьте себя</a></li><li><a href="#итоги">Итоги</a></li><li><a href="#источники">Источники</a></li></ol></nav><article class="prose"><h2 id="письмо-которое-не-изменило-состояние"><span class="num">01</span>Письмо, которое не изменило состояние</h2>
+<p>В пятницу в 16:40 в поддержку сервиса записи на консультации приходят два обращения. Первое: «Преподаватель подтвердил запись, но в расписании она висит как неподтверждённая». Второе: «Слот освободили, а система всё равно считает его занятым».</p>
+<p>Разбор занимает десять минут. В первом случае подтверждение действительно пришло: обработчик записал событие в журнал, отправил письмо и вернул код 200. Но состояние записи осталось прежним, потому что изменение сохранили в одну таблицу, а признак состояния читали из другой. Во втором случае событие «освободить» не дошло до сервиса: клиент нажал кнопку, запрос ушёл, но очередь сообщений в тот момент была переполнена, и сообщение потерялось. Слот остался в состоянии «занят», хотя фактически был свободен.</p>
+<p>Ни диаграмма классов, ни диаграмма прецедентов этих ошибок не показывают. Классы описаны верно: у записи есть слот, клиент, статус. Цели описаны верно: записаться, отменить, подтвердить. Ошибка живёт в поведении: в порядке сообщений и в правилах перехода между состояниями. Поэтому поведение моделируют отдельно, двумя разными способами.</p>
+<p><strong>Диаграмма последовательности</strong> отвечает на вопрос, кто, кому и в каком порядке отправляет сообщения в одном сценарии. <strong>Диаграмма состояний</strong> отвечает на вопрос, в каких состояниях может находиться объект, какие события в каждом состоянии допустимы и что происходит при переходе. Первая модель показывает один путь, вторая описывает сразу все допустимые пути и запреты.</p>
+<table>
+<thead>
+<tr>
+<th>Вопрос</th>
+<th>Какая модель отвечает</th>
+<th>Что видно на примере записи</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Кто вызывает резервирование слота</td>
+<td>последовательности</td>
+<td>портал вызывает сервис, сервис вызывает слот</td>
+</tr>
+<tr>
+<td>В каком порядке идут вызовы</td>
+<td>последовательности</td>
+<td>сначала проверка, потом резерв, потом письмо</td>
+</tr>
+<tr>
+<td>Какие состояния проходит запись</td>
+<td>состояний</td>
+<td>черновик, ожидание, подтверждение, проведение</td>
+</tr>
+<tr>
+<td>Можно ли отменить после проведения</td>
+<td>состояний</td>
+<td>перехода нет, событие отбрасывается</td>
+</tr>
+<tr>
+<td>Что будет при занятом слоте</td>
+<td>обе, с разных сторон</td>
+<td>альтернатива в сценарии и запрет перехода</td>
+</tr>
+<tr>
+<td>Кто получит сообщение при сбое платежа</td>
+<td>последовательности</td>
+<td>платёжный шлюз и обработчик ошибки</td>
+</tr>
+</tbody>
+</table>
+<p>Обе модели входят в UML 2.5.1: взаимодействия описаны в пакете Interactions, состояния в пакете StateMachines <a href="https://www.omg.org/spec/UML/2.5.1/">OMG UML 2.5.1</a>. Это поведенческие диаграммы, но они не заменяют друг друга. Последовательность сильна там, где важен порядок участников. Состояния сильны там, где важен жизненный цикл одного объекта и набор разрешённых событий.</p>
+<h2 id="линия-жизни-это-участник-а-не-класс"><span class="num">02</span>Линия жизни это участник, а не класс</h2>
+<p><strong>Линия жизни</strong> (lifeline) это отдельный участник взаимодействия. На диаграмме он выглядит как прямоугольник с именем и пунктирная вертикальная линия под ним. В прямоугольнике пишут <code>имя:Тип</code>, например <code>запись17:Запись</code> или <code>портал:ПорталЗаписи</code>. Если имя не важно, оставляют только тип.</p>
+<p>Линия жизни обозначает экземпляр, а не класс. На одном сценарии могут стоять две линии жизни типа «Слот», потому что клиент сравнивает два конкретных слота. Класс «Слот» при этом один. Такое различие кажется мелочью, пока не начинаешь читать диаграмму: надпись «Слот» без экземпляра не говорит, о каком слоте идёт речь и почему у него два разных ответа.</p>
+<p>Участником может быть актор. В нашем случае клиент это актор, портал это граница системы, сервис записей это управляющий элемент, слот это сущность. Деление на граничные, управляющие и сущностные элементы пришло из анализа устойчивости и не является обязательным требованием UML. Оно полезно, потому что напоминает: интерфейс, логика и данные отвечают на разные вопросы. Но превращать его в догму не стоит, особенно если сценарий короткий.</p>
+<p><strong>Спецификация выполнения</strong> (execution specification) это широкая полоса на линии жизни. Она показывает, что участник выполняет поведение: обрабатывает вызов, ждёт ответа или работает над своей частью сценария. Вложенная полоса означает вложенный вызов, когда один метод вызывает другой, не возвращая управление. Полоса не измеряет время: её длина зависит от числа сообщений и удобства рисования, а не от секунд. Читать длинную стрелку как «долго» нельзя.</p>
+<p>У линии жизни есть начало и конец. Объект может быть создан сообщением со стереотипом <code>«create»</code> и уничтожен сообщением <code>«destroy»</code>. После уничтожения линия заканчивается крестом. В большинстве учебных сценариев объекты существуют до начала и после конца, поэтому эти сообщения не рисуют. Но при моделировании корзины, сеанса или временной брони создание и удаление становятся важной частью поведения.</p>
+<p>Сколько линий жизни ставить на диаграмму? Столько, сколько нужно для вопроса, обычно от четырёх до семи. Диаграмма с двадцатью участниками читается как схема метро в час пик: связи есть, смысла нет. Если участников больше, сценарий делят на несколько диаграмм или группируют внешние системы в одну линию с пояснением. Линия с именем «Система» скрывает ответственность и почти всегда вредит: непонятно, кто именно не ответил и кто должен был ответить.</p>
+<h2 id="сообщения-вызов-сигнал-ответ"><span class="num">03</span>Сообщения: вызов, сигнал, ответ</h2>
+<p>Сообщение это передача управления или данных от одной линии жизни другой. В UML у сообщения есть отправитель, получатель, имя, аргументы и вид. Вид задаёт, ждёт ли отправитель результата и создаётся ли новая работа у получателя.</p>
+<table>
+<thead>
+<tr>
+<th>Вид сообщения</th>
+<th>Нотация</th>
+<th>Что означает</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Синхронный вызов</td>
+<td>сплошная стрелка с закрашенным наконечником</td>
+<td>отправитель ждёт завершения операции</td>
+<td><code>создатьЗапись(слот)</code></td>
+</tr>
+<tr>
+<td>Асинхронный вызов или сигнал</td>
+<td>сплошная стрелка с открытым наконечником</td>
+<td>отправитель продолжает работу, не дожидаясь ответа</td>
+<td><code>записатьВЖурнал()</code></td>
+</tr>
+<tr>
+<td>Ответ</td>
+<td>пунктирная стрелка с открытым наконечником</td>
+<td>возврат значения или управления</td>
+<td><code>запись №17</code></td>
+</tr>
+<tr>
+<td>Создание</td>
+<td>пунктирная стрелка со стереотипом <code>«create»</code></td>
+<td>получатель появляется в сценарии</td>
+<td>создание сеанса</td>
+</tr>
+<tr>
+<td>Удаление</td>
+<td>пунктирная стрелка со стереотипом <code>«destroy»</code></td>
+<td>получатель прекращает существование</td>
+<td>закрытие сеанса</td>
+</tr>
+<tr>
+<td>Сообщение самому себе</td>
+<td>петля на той же линии жизни</td>
+<td>вызов собственной операции</td>
+<td>повторная проверка</td>
+</tr>
+</tbody>
+</table>
+<p>Синхронный вызов соответствует операции получателя. Поэтому имя сообщения должно совпадать с операцией в диаграмме классов: <code>создатьЗапись(слот: Слот): Запись</code>. Если такой операции у класса нет, есть два варианта. Либо модель классов неполна и операцию нужно добавить, либо сообщение придумано и его нужно убрать. Это первый мост между поведением и структурой: сообщение на последовательности это операция на классе получателя.</p>
+<p>Асинхронное сообщение не ждёт ответа. В коде это может быть отправка в очередь, вызов без ожидания, публикация события или запись в журнал. Асинхронность выбирают не для красоты, а по смыслу: если отправитель не может или не должен блокироваться, ставят открытый наконечник. Если блокировка допустима и результат нужен, ставят закрашенный.</p>
+<p>Ответ возвращает значение или управление. Его можно не рисовать, если он ничего не добавляет к чтению. Но у отказа от ответа есть цена: читатель перестаёт видеть, где именно заканчивается ожидание и что произойдёт при ошибке. Для удалённых вызовов, запросов к базе и внешних сервисов ответ полезен, потому что показывает точку, в которой сценарий может пойти иначе.</p>
+<p>Порядок сообщений читается сверху вниз. Горизонтальное положение задаёт участников, вертикальное задаёт время. Если два сообщения стоят на одной высоте и между ними нет связи, они могут выполняться параллельно; для явного указания параллельности используют фрагмент <code>par</code> или область <code>coregion</code>. Ответ на сообщение идёт после вызова, но не обязан быть отдельным шагом сценария: это завершение ожидания, а не новая операция.</p>
+<p>Типичная ошибка новичка состоит в том, чтобы превратить диаграмму в трассировку стека. На такой схеме тридцать сообщений, половина из них это внутренние методы, а вопроса, ради которого рисовали, не видно. Диаграмма последовательности отвечает на конкретный вопрос: где задержка, где отказ, кто за что отвечает. Всё, что не помогает ответить, в неё не попадает.</p>
+<figure class="figure" data-fig="sequence-basics" data-one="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"><iframe title="Figure 1: sequence-basics" scrolling="no"></iframe><figcaption>Семь сообщений при создании записи. Нажмите сообщение или кнопку: подсветится стрелка и появится разбор. Сравните сообщения 3, 4 и 5: вызов, ответ и асинхронная запись в журнал ведут себя по-разному.</figcaption></figure>
+
+<p>Вторая частая ошибка это стрелка без имени. Стрелка «портал вызывает сервис» не говорит, какую операцию вызывает портал и что сервис должен вернуть. Имя сообщения должно быть таким, чтобы по нему можно было написать сигнатуру операции. Если имя не помещается, его сокращают в тексте, но не заменяют многоточием.</p>
+<p>Третья ошибка это смешение уровней. На одной диаграмме оказываются пользователь, кнопка, контроллер, репозиторий, база и внешний платёжный шлюз. Технически так бывает, но читать такой сценарий трудно: непонятно, какой уровень отвечает за бизнес-правило, а какой просто передаёт данные. Лучше разделить сценарий на два: взаимодействие пользователя с системой и взаимодействие системы с внешними службами.</p>
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Почему порядок сообщений не гарантирует правильного состояния объекта?</span></button></p>
+<div class="gate-content" hidden><h2 id="что-показывают-условия-циклы-и-параллельные-ветви"><span class="num">04</span>Что показывают условия, циклы и параллельные ветви</h2>
+<p>Один линейный сценарий описывает только счастливый путь. Реальные сценарии ветвятся, повторяются и идут параллельно. Для этого в UML есть комбинированные фрагменты: рамка с ярлыком, внутри которой лежат операнды.</p>
+<table>
+<thead>
+<tr>
+<th>Фрагмент</th>
+<th>Смысл</th>
+<th>Пример в сервисе записи</th>
+<th>Типичная ошибка</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>alt</code></td>
+<td>выбор одного операнда из нескольких</td>
+<td>слот свободен или уже занят</td>
+<td>два операнда без условий</td>
+</tr>
+<tr>
+<td><code>opt</code></td>
+<td>необязательный фрагмент</td>
+<td>напомнить, если клиент подписан</td>
+<td>обязательная проверка внутри opt</td>
+</tr>
+<tr>
+<td><code>loop</code></td>
+<td>повторение тела</td>
+<td>проверить каждый слот из списка</td>
+<td>не указаны границы цикла</td>
+</tr>
+<tr>
+<td><code>par</code></td>
+<td>параллельные ветви</td>
+<td>резервирование и письмо независимы</td>
+<td>считать par очередью</td>
+</tr>
+<tr>
+<td><code>break</code></td>
+<td>выход из объемлющего фрагмента</td>
+<td>отказ при отсутствии прав</td>
+<td>break вместо обычного перехода</td>
+</tr>
+<tr>
+<td><code>critical</code></td>
+<td>атомарная область</td>
+<td>проверка и резерв без перемежения</td>
+<td>слишком широкая область</td>
+</tr>
+<tr>
+<td><code>neg</code></td>
+<td>запрещённая трасса</td>
+<td>отмена после проведения</td>
+<td>использовать как комментарий</td>
+</tr>
+<tr>
+<td><code>assert</code></td>
+<td>обязательная трасса</td>
+<td>резерв всегда предшествует письму</td>
+<td>противоречие с alt</td>
+</tr>
+</tbody>
+</table>
+<p>У каждого операнда <code>alt</code> есть guard, то есть условие в квадратных скобках. Выполняется ровно один операнд, условие которого истинно. Ветку <code>else</code> используют, когда нужно покрыть все оставшиеся случаи. Если условия не покрывают ситуацию, поведение не определено, и разные исполнители могут поступить по-разному.</p>
+<p><code>opt</code> это один необязательный операнд. Если условие ложно, содержимое пропускается целиком, и сценарий продолжается. <code>loop</code> повторяет тело от нижней границы <code>minint</code> до верхней <code>maxint</code>; по умолчанию нижняя граница равна нулю, верхняя не ограничена. Границы лучше писать явно, иначе сценарий с циклом легко превращается в описание бесконечного процесса.</p>
+<p><code>par</code> задаёт параллельные операнды. События разных ветвей могут перемежаться, порядок между ветвями не гарантирован, а внутри каждой ветви порядок сохраняется. Это не планировщик и не обещание, что ветви выполнятся одновременно. <code>critical</code> запрещает перемежение внутри области: пока она выполняется, другие события не вмешиваются. <code>break</code> выходит из объемлющего фрагмента, а <code>neg</code> и <code>assert</code> описывают запрещённые и обязательные трассы. Последние два фрагмента используют редко, но именно они позволяют записать требование вида «система никогда не отправляет письмо до резервирования».</p>
+<figure class="figure" data-fig="fragments-lab" data-one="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"><iframe title="Figure 2: fragments-lab" scrolling="no"></iframe><figcaption>Четыре фрагмента на одной диаграмме. Нажмите рамку или кнопку: появятся условие, пример и типичная ошибка. Обратите внимание, что alt выбирает ветвь, opt может пропустить шаг, loop повторяет тело, а par не задаёт порядок между ветвями.</figcaption></figure>
+
+<p>Фрагменты не заменяют модель состояний. Если на диаграмме появляется двенадцать <code>alt</code>, которые описывают, можно ли отменить запись, подтвердить её или перенести, команда фактически рисует дерево решений. Читать его тяжелее, чем диаграмму состояний, а проверять неудобно: каждая ветка существует отдельно, и никто не видит, что после проведения отмена запрещена. В такой момент последовательность пора остановить и построить состояния.</p>
+<h2 id="чего-последовательность-не-показывает"><span class="num">05</span>Чего последовательность не показывает</h2>
+<p>У диаграммы последовательности есть границы, и их полезно знать до того, как она начнёт притворяться полной моделью поведения.</p>
+<p>Она показывает один сценарий, а не все допустимые порядки. Даже с фрагментами <code>alt</code> и <code>loop</code> диаграмма перечисляет варианты, а не задаёт состояние объекта. Из неё нельзя узнать, что запись после проведения уже нельзя отменить, если этот запрет не нарисован отдельной веткой.</p>
+<p>Она не хранит текущее состояние. Полоса выполнения говорит, что участник работает, но не говорит, в каком состоянии находится запись между сообщениями. Можно, конечно, подписать сообщение «запись в состоянии ожидания», но это текст, а не проверяемое правило.</p>
+<p>Она не проверяет данные. Имя сообщения <code>создатьЗапись(слот)</code> не говорит, что слот должен быть свободен, что дата не в прошлом и что у клиента нет второй записи на это время. Ограничения можно записать в guard, но их связь с моделью данных останется на совести автора.</p>
+<p>Она не заменяет диаграмму времени. Последовательность показывает порядок, а не длительности и не дедлайны. Для периодических сигналов и жёстких сроков есть отдельный вид диаграмм, и путать его с последовательностью не стоит.</p>
+<p>Она не описывает нефункциональные требования. Повторы, таймауты, идемпотентность и обработка ошибок могут быть нарисованы фрагментами, но сама диаграмма не доказывает, что система выдержит нагрузку или восстановится после сбоя.</p>
+<p>Из этих ограничений следует простой вывод: последовательность нужна для разговора о взаимодействии, а состояния нужны для разговора о жизненном цикле. Один и тот же объект «Запись» появляется в обеих моделях, но с разных сторон.</p></div>
+</div>
+
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Что происходит с объектом между двумя сообщениями и почему одних сообщений мало?</span></button></p>
+<div class="gate-content" hidden><h2 id="состояние-это-пауза-между-событиями"><span class="num">06</span>Состояние это пауза между событиями</h2>
+<p><strong>Состояние</strong> это период, в течение которого объект удовлетворяет некоторому условию и ждёт событий. У состояния есть имя, обычно прилагательное или причастие: «черновик», «подтверждена», «отменена». Имя «подтверждение» плохо, потому что описывает действие, а не условие. Имя «статус 2» ещё хуже: оно ничего не говорит читателю.</p>
+<p>Состояние это не любой атрибут. Если у записи есть цвет метки или номер версии, это ещё не состояние: от цвета не зависит, какие события допустимы. Состояние выбирают там, где меняется набор разрешённых действий или инвариант объекта. Пока запись в черновике, её можно отправить и отменить. После подтверждения её можно провести или отменить. После проведения нельзя ничего. Именно это различие делает состояние полезным.</p>
+<p><strong>Событие</strong> это то, что произошло и может вызвать переход. В UML различают сигналы, вызовы, события времени и события изменения. Сигнал это асинхронное сообщение извне. Вызов это операция, которую кто-то выполнил. Событие времени наступает по часам, например «через 15 минут». Событие изменения срабатывает, когда условие становится истинным, например «остаток стал меньше нуля».</p>
+<p><strong>Переход</strong> соединяет два состояния и описывает реакцию на событие. У перехода есть три части: триггер, guard и эффект. Триггер отвечает, на какое событие реагируем. Guard отвечает, при каком условии переход разрешён. Эффект отвечает, что сделать при переходе. Запись выглядит так: <code>отменить [не позже чем за 2 часа] / освободить слот</code>.</p>
+<p>Guard это не то же самое, что событие. Событие происходит, guard проверяется. Если guard ложен, переход не срабатывает. Если из состояния нет ни одного перехода с подходящим событием и истинным guard, событие отбрасывается. Оно не ждёт в очереди и не применяется позже, если только состояние явно не объявило его отложенным. Это правило объясняет половину ошибок в учебных проектах: разработчик ждёт, что отмена «дождётся» удобного момента, а модель её выбрасывает.</p>
+<p>Событие и команда это разные вещи. Команда «отменить» это просьба. Событие это факт: «пришёл запрос отмены», «оплата получена», «наступил срок». На диаграмме удобнее называть события в прошедшем времени или существительным с фактом: <code>оплатаПолучена</code>, <code>срокНаступил</code>. Тогда не возникает спора, кто именно отправил команду и что считается её завершением.</p>
+<table>
+<thead>
+<tr>
+<th>Понятие</th>
+<th>Что отвечает</th>
+<th>Пример</th>
+<th>Ошибка</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Состояние</td>
+<td>какое условие выполняется</td>
+<td>подтверждена</td>
+<td>имя-действие вместо условия</td>
+</tr>
+<tr>
+<td>Событие</td>
+<td>что произошло</td>
+<td>оплата получена</td>
+<td>команда вместо факта</td>
+</tr>
+<tr>
+<td>Guard</td>
+<td>при каком условии</td>
+<td>[слот свободен]</td>
+<td>guard вместо отдельного состояния</td>
+</tr>
+<tr>
+<td>Эффект</td>
+<td>что сделать</td>
+<td>/ освободить слот</td>
+<td>эффект, который может упасть</td>
+</tr>
+<tr>
+<td>Действие входа</td>
+<td>что сделать при входе</td>
+<td>entry / зарезервировать</td>
+<td>повтор при каждом внутреннем переходе</td>
+</tr>
+<tr>
+<td>Действие выхода</td>
+<td>что сделать при выходе</td>
+<td>exit / освободить</td>
+<td>забыли освободить ресурс</td>
+</tr>
+</tbody>
+</table>
+<p>Диаграмма состояний не является блок-схемой. Блок-схема описывает процесс: шаги, решения, стрелки от действия к действию. Диаграмма состояний описывает один объект: он находится в состоянии, пока не придёт событие. В блок-схеме можно нарисовать два действия подряд без состояния. В диаграмме состояний между событиями всегда есть состояние, даже если оно называется «обработка».</p>
+<p>Не путать её и с диаграммой деятельности. Деятельность описывает поток работ и может иметь развилки, дорожки и параллельные ветви. Состояния описывают жизненный цикл объекта. Если вопрос звучит «кто следующий берёт заявку», нужна деятельность. Если вопрос звучит «можно ли отменить запись после подтверждения», нужны состояния.</p>
+<figure class="figure" data-fig="order-states" data-one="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"><iframe title="Figure 3: order-states" scrolling="no"></iframe><figcaption>Жизненный цикл записи. Нажмите событие: переход подсветит состояние или покажет отказ. Составное состояние «Активная запись» держит три внутренних состояния, а события отмены и проведения выводят из него.</figcaption></figure>
+
+<h2 id="переход-guard-и-действия-входа"><span class="num">07</span>Переход, guard и действия входа</h2>
+<p>У состояния есть необязательные действия. <strong>entry</strong> выполняется при входе в состояние, <strong>exit</strong> при выходе, <strong>do</strong> описывает деятельность, которая продолжается, пока состояние активно. Действия входа и выхода полезны для ресурсов: зарезервировать слот, открыть файл, поставить в очередь, снять блокировку.</p>
+<p>Порядок выполнения при внешнем переходе такой: сначала exit исходного состояния, затем эффект перехода, затем entry целевого состояния. Для составного состояния порядок идёт снаружи внутрь при входе и изнутри наружу при выходе. Если запись входит в составное состояние «Активная запись» и сразу в подсостояние «черновик», сначала выполняется entry составного состояния, потом entry «черновика». При выходе наоборот.</p>
+<p>Этот порядок кажется академическим, пока не появляется двойной резерв. Если резерв слота стоит в entry каждого подсостояния, то переход из «ожидает подтверждения» в «подтверждена» внутри составного состояния заново зарезервирует слот. Если резерв стоит в entry составного состояния, внутренние переходы его не трогают, а выход наружу освобождает слот один раз. Разница между двумя моделями измеряется в занятых слотах и звонках в поддержку.</p>
+<p>Внутренний переход (internal transition) выполняет эффект, но не вызывает entry и exit. Внешний переход на себя (self-transition) вызывает exit и entry заново. Это различие важно для состояний, которые держат ресурс: внутренний переход «пересчитать» не должен освобождать слот, а внешний переход «перезапустить» должен.</p>
+<p><strong>Run-to-completion</strong> означает, что одно событие обрабатывается полностью, прежде чем начинается следующее. Система не прерывает переход на середине, не перемешивает два события и не выполняет entry одного состояния одновременно с exit другого. События, пришедшие во время обработки, встают в очередь. Это упрощает рассуждение об инвариантах: пока переход не закончен, объект не обязан быть согласованным снаружи.</p>
+<p>У run-to-completion есть цена. Если обработчик события долгий, очередь растёт, а система перестаёт отвечать. Поэтому тяжёлые операции выносят в отдельные состояния или в асинхронные задачи, а состояние «обработка» делают явным. Тогда видно, что объект занят и новые команды либо ждут, либо отклоняются.</p>
+<p><strong>Отложенные события</strong> (deferred events) позволяют состоянию не терять событие, а отложить его до выхода из состояния. Это не то же самое, что игнорирование. Если событие отложено, оно будет обработано позже; если проигнорировано, оно исчезнет. Отложенные события полезны в состоянии «пауза» или «нет связи», но ими легко создать бесконечную очередь, поэтому список отложенных событий должен быть коротким и явным.</p>
+<h2 id="составные-состояния-и-цена-иерархии"><span class="num">08</span>Составные состояния и цена иерархии</h2>
+<p>Составное (композитное) состояние содержит внутри другие состояния. Переход, нарисованный на границе составного состояния, действует для всех внутренних состояний. Это сокращает число стрелок: вместо трёх переходов «отменить» из трёх состояний достаточно одного перехода из составного состояния.</p>
+<p>Иерархия пришла в UML из statecharts Дэвида Харела. В работе 1987 года он показал, как описать реактивную систему компактно: состояния вкладываются друг в друга, независимые аспекты живут в параллельных областях, а события распространяются на все активные состояния <a href="https://doi.org/10.1016/0167-6423(87)90035-9">Harel, 1987</a>. До появления statecharts плоский автомат с десятью независимыми признаками требовал двух в десятой степени состояний. Иерархия и параллельность сокращают это число, но добавляют правила чтения.</p>
+<p><strong>Параллельные области</strong> (orthogonal regions) описывают независимые аспекты одного объекта. У заказа может быть область оплаты и область доставки: оплата может быть получена, пока посылка ещё не собрана. Области работают одновременно, у каждой своё текущее подсостояние. Событие может попасть в обе области, и тогда важно, как разрешаются конфликты. В UML это описано недостаточно однозначно, поэтому команда должна договориться о правиле и записать его.</p>
+<p><strong>История</strong> (history pseudostate) возвращает объект в последнее подсостояние. Поверхностная история помнит только прямое подсостояние, глубокая помнит всю вложенную конфигурацию. История нужна в мастерах настройки и в сценариях «поставили на паузу и вернулись». Без неё приходится заново проходить весь путь, а с ней легко получить неожиданное возвращение в состояние, которое уже потеряло смысл.</p>
+<p>У иерархии есть компромиссы.</p>
+<ul>
+<li>Она сокращает число переходов, но увеличивает глубину чтения. Читатель должен понимать, какие entry и exit выполняются на каждом уровне.</li>
+<li>Она позволяет переиспользовать поведение, но создаёт зависимость: изменение entry составного состояния меняет поведение всех подсостояний.</li>
+<li>Параллельные области уменьшают число состояний, но вводят перемежение и конфликты событий.</li>
+<li>Инструменты могут расходиться в трактовке приоритетов и широковещательных событий. Диаграмма должна сопровождаться соглашением, иначе две команды прочитают её по-разному.</li>
+</ul>
+<p>Есть и обратная крайность: плоский автомат на пятьдесят состояний. Обычно это признак того, что в одном объекте смешали несколько сущностей. Запись, слот, платёж и уведомление имеют разные жизненные циклы. Их лучше разделить на разные объекты и связать сообщениями, чем рисовать одну огромную схему, в которой никто не найдёт нужный переход.</p>
+<h2 id="две-модели-проверяют-друг-друга"><span class="num">09</span>Две модели проверяют друг друга</h2>
+<p>Последовательность и состояния становятся полезными, когда связаны с требованиями и классами. Без этой связи они превращаются в две красивые картинки, которые никто не обновляет.</p>
+<p>Цепочка трассируемости выглядит так: требование, прецедент, спецификация сценария, диаграмма последовательности, операции классов, диаграмма состояний, тесты. Каждый шаг добавляет проверяемую деталь. Требование говорит, что должно быть. Сценарий говорит, как это происходит. Последовательность говорит, кто кого вызывает. Классы говорят, у кого есть операция. Состояния говорят, какие переходы допустимы. Тесты проверяют, что модель не врёт. Стандарт ISO/IEC/IEEE 29148:2018 требует, чтобы требование было проверяемым и прослеживаемым до реализации и проверки <a href="https://www.iso.org/standard/72089.html">ISO/IEC/IEEE 29148:2018</a>.</p>
+<p>Порядок работы над поведением удобно разбить на шесть шагов.</p>
+<ol>
+<li>Взять один сценарий из спецификации прецедента, а не выдумывать его заново.</li>
+<li>Для каждого шага назвать отправителя, получателя, сообщение и ожидаемый результат.</li>
+<li>Сверить каждое сообщение с операцией класса получателя. Если операции нет, добавить её или изменить сообщение.</li>
+<li>Для каждого объекта, который живёт дольше одного шага, построить состояния из статусов и правил требований.</li>
+<li>Пометить на последовательности, какое состояние меняет каждое сообщение. Каждое изменение должно быть переходом в автомате.</li>
+<li>Пройти альтернативы и исключения по обеим моделям и записать по тесту на каждый переход и на каждое сообщение.</li>
+</ol>
+<p>Согласованность проверяется простыми правилами.</p>
+<table>
+<thead>
+<tr>
+<th>Правило</th>
+<th>Что означает</th>
+<th>Как проверить</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Одно изменение состояния, один переход</td>
+<td>сообщение не меняет два состояния сразу</td>
+<td>пометить переход у каждого сообщения</td>
+</tr>
+<tr>
+<td>Каждый переход достижим</td>
+<td>состояние не висит без входа</td>
+<td>обойти граф от начального состояния</td>
+</tr>
+<tr>
+<td>Каждое состояние имеет выход</td>
+<td>кроме финального</td>
+<td>проверить, что есть событие или завершение</td>
+</tr>
+<tr>
+<td>Нет сообщения в запрещённое состояние</td>
+<td>отмена после проведения невозможна</td>
+<td>подставить трассу сценария</td>
+</tr>
+<tr>
+<td>Guard в alt совпадает с guard перехода</td>
+<td>условия не противоречат</td>
+<td>сравнить тексты условий</td>
+</tr>
+<tr>
+<td>Все участники названы</td>
+<td>нет линии «Система»</td>
+<td>проверить имена линий жизни</td>
+</tr>
+</tbody>
+</table>
+<p>Проверку можно автоматизировать. Достаточно описать автомат и трассу событий, чтобы найти первое место, где сценарий нарушает модель. Скрипт не заменяет чтение, но ловит противоречия раньше, чем их найдёт тестировщик.</p>
+<div class="codehilite" data-lang="text"><pre><span></span><code><span class="n">MACHINE</span> <span class="o">=</span> <span class="p">{</span>
+    <span class="s2">"черновик"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">(</span><span class="s2">"отправить"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"ожидает подтверждения"</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">"отменить"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"отменена"</span><span class="p">),</span>
+    <span class="p">],</span>
+    <span class="s2">"ожидает подтверждения"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">(</span><span class="s2">"подтвердить"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"подтверждена"</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">"отменить"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"отменена"</span><span class="p">),</span>
+    <span class="p">],</span>
+    <span class="s2">"подтверждена"</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">(</span><span class="s2">"провести"</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"проведена"</span><span class="p">),</span>
+        <span class="p">(</span><span class="s2">"отменить"</span><span class="p">,</span> <span class="s2">"до начала"</span><span class="p">,</span> <span class="s2">"отменена"</span><span class="p">),</span>
+    <span class="p">],</span>
+    <span class="s2">"проведена"</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="s2">"отменена"</span><span class="p">:</span> <span class="p">[],</span>
+<span class="p">}</span>
+
+<span class="n">FACTS</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"до начала"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="n">trace</span><span class="p">,</span> <span class="n">facts</span><span class="p">):</span>
+    <span class="n">state</span> <span class="o">=</span> <span class="s2">"черновик"</span>
+    <span class="k">for</span> <span class="n">step</span><span class="p">,</span> <span class="n">event</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">trace</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">ev</span><span class="p">,</span> <span class="n">guard</span><span class="p">,</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">MACHINE</span><span class="p">[</span><span class="n">state</span><span class="p">]:</span>
+            <span class="k">if</span> <span class="n">ev</span> <span class="o">==</span> <span class="n">event</span> <span class="ow">and</span> <span class="p">(</span><span class="n">guard</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">facts</span><span class="p">[</span><span class="n">guard</span><span class="p">]):</span>
+                <span class="n">state</span> <span class="o">=</span> <span class="n">target</span>
+                <span class="k">break</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="k">return</span> <span class="p">(</span><span class="n">step</span><span class="p">,</span> <span class="n">event</span><span class="p">,</span> <span class="n">state</span><span class="p">),</span> <span class="n">state</span>
+    <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="n">state</span>
+
+
+<span class="n">traces</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">[</span><span class="s2">"отправить"</span><span class="p">,</span> <span class="s2">"подтвердить"</span><span class="p">,</span> <span class="s2">"провести"</span><span class="p">,</span> <span class="s2">"отменить"</span><span class="p">],</span>
+    <span class="p">[</span><span class="s2">"отправить"</span><span class="p">,</span> <span class="s2">"отменить"</span><span class="p">],</span>
+    <span class="p">[</span><span class="s2">"отправить"</span><span class="p">,</span> <span class="s2">"подтвердить"</span><span class="p">,</span> <span class="s2">"отменить"</span><span class="p">],</span>
+<span class="p">]</span>
+
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">trace</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">traces</span><span class="p">,</span> <span class="mi">1</span><span class="p">):</span>
+    <span class="n">bad</span><span class="p">,</span> <span class="n">state</span> <span class="o">=</span> <span class="n">check</span><span class="p">(</span><span class="n">trace</span><span class="p">,</span> <span class="n">FACTS</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">bad</span><span class="p">:</span>
+        <span class="n">step</span><span class="p">,</span> <span class="n">event</span><span class="p">,</span> <span class="n">state</span> <span class="o">=</span> <span class="n">bad</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Трасса </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">: шаг </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">, событие «</span><span class="si">{</span><span class="n">event</span><span class="si">}</span><span class="s2">», состояние «</span><span class="si">{</span><span class="n">state</span><span class="si">}</span><span class="s2">»"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Трасса </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">: допускается, финальное состояние «</span><span class="si">{</span><span class="n">state</span><span class="si">}</span><span class="s2">»"</span><span class="p">)</span>
+
+<span class="n">bad</span><span class="p">,</span> <span class="n">state</span> <span class="o">=</span> <span class="n">check</span><span class="p">([</span><span class="s2">"отправить"</span><span class="p">,</span> <span class="s2">"подтвердить"</span><span class="p">,</span> <span class="s2">"отменить"</span><span class="p">],</span> <span class="p">{</span><span class="s2">"до начала"</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<span class="n">step</span><span class="p">,</span> <span class="n">event</span><span class="p">,</span> <span class="n">state</span> <span class="o">=</span> <span class="n">bad</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Трасса 4: шаг </span><span class="si">{</span><span class="n">step</span><span class="si">}</span><span class="s2">, событие «</span><span class="si">{</span><span class="n">event</span><span class="si">}</span><span class="s2">», состояние «</span><span class="si">{</span><span class="n">state</span><span class="si">}</span><span class="s2">»"</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Переходов: </span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">MACHINE</span><span class="o">.</span><span class="n">values</span><span class="p">())</span><span class="si">}</span><span class="s2">, состояний: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">MACHINE</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Скрипт выводит:</p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>Трасса 1: шаг 4, событие «отменить», состояние «проведена»
+Трасса 2: допускается, финальное состояние «отменена»
+Трасса 3: допускается, финальное состояние «отменена»
+Трасса 4: шаг 3, событие «отменить», состояние «подтверждена»
+Переходов: 6, состояний: 5
+</code></pre></div>
+
+<p>Первая трасса описывает сценарий, в котором клиент отменяет уже проведённую запись. Модель говорит, что такого перехода нет, и указывает шаг. Вторая трасса заканчивается отменой, третья тоже, но через подтверждение. Четвёртая отличается только условием: если до начала уже нельзя, guard ложен, и отмена отклоняется раньше.</p>
+<p>Такой проверки достаточно для учебного проекта. В промышленной системе автомат может быть иерархическим, с параллельными областями и отложенными событиями, и тогда нужен генератор тестов или model checking. Но принцип остаётся: трасса сценария проверяется против состояний, а не против воображения автора.</p></div>
+</div>
+
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Что общего у аварии ракеты, потерянного зонда и сбоя банка?</span></button></p>
+<div class="gate-content" hidden><h2 id="четыре-аварии-четыре-пропущенные-модели"><span class="num">10</span>Четыре аварии, четыре пропущенные модели</h2>
+<p>Реальные аварии полезны не тем, что в них была одна роковая строка кода. Они показывают, как пропущенная модель поведения превращается в потерю, которую потом разбирает комиссия. В каждом случае ниже факты взяты из отчёта, а объяснение в терминах последовательностей и состояний это разбор, а не цитата.</p>
+<h3>Ariane 5, 1996</h3>
+<p>4 июня 1996 года первый полёт Ariane 5 закончился разрушением носителя. Через 37 секунд после запуска последовательности двигателя, то есть примерно через 30 секунд после отрыва, на высоте около 3700 метров пропала информация о навигации и ориентации. Независимая комиссия установила: причина в ошибках спецификации и проектирования программного обеспечения инерциальной системы, а не в отказе железа <a href="https://www.esa.int/Newsroom/Press_Releases/Ariane_501_-_Presentation_of_Inquiry_Board_report">ESA, 1996</a>.</p>
+<p>В программе оставалась функция выставки, которая имела смысл только до старта, но продолжала работать в полёте. При преобразовании 64-битного служебного значения, связанного с горизонтальной скоростью, в 16-битное целое возникло переполнение, потому что на новой траектории значение вышло за диапазон, проверенный на Ariane 4. Обработчик исключения был отключён, резервный блок повторил ту же операцию, и оба канала выдали неверные данные.</p>
+<p>В терминах моделей произошло вот что. Состояние «полёт» унаследовало действие, которое должно было выполняться только в состоянии «подготовка». Guard «значение в допустимом диапазоне» был истинным для старой траектории и ложным для новой. Последовательность вызовов осталась прежней, потому что её проверяли на прежнем объекте. Комиссия отдельно отметила, что испытания не включали достаточный анализ всей системы управления полётом.</p>
+<p>Урок: при переиспользовании поведения проверяют не только код, но и состояния, entry и exit, диапазоны входных данных и условия переходов. Новый объект с новой динамикой требует новой модели, даже если программа осталась той же.</p>
+<h3>Mars Climate Orbiter, 1999</h3>
+<p>Mars Climate Orbiter запустили в декабре 1998 года, а 23 сентября 1999 года потеряли при входе в орбиту Марса. Корневой причиной комиссия назвала ошибку перевода английских единиц в метрические в наземном навигационном программном обеспечении: малые силы тяги передавались в фунт-сила-секундах, а модель траектории ожидала ньютон-секунды <a href="https://llis.nasa.gov/llis_lib/pdf/1009464main1_0641-mr.pdf">NASA, 1999</a>.</p>
+<p>Отчёт перечисляет восемь способствующих факторов. Среди них недостаточный учёт всей миссии как единой системы, несогласованность коммуникаций и обучения внутри проекта, отсутствие полной сквозной проверки навигационного программного обеспечения и связанных моделей. Аппарат прошёл слишком низко над планетой: расчётная высота перицентра была около 226 километров, фактическая около 57 километров.</p>
+<p>В терминах моделей это ошибка контракта сообщения, а не жизненного цикла. Две линии жизни, наземная программа и навигационная модель, обменивались числом. У числа был смысл, но не было явной единицы. Каждая сторона проверяла себя, и обе проверки проходили. Сквозная трасса от источника данных до команды не была построена, поэтому несоответствие единиц не всплыло.</p>
+<p>Урок: сообщение это контракт. У него есть имя, получатель, состав данных, единицы, допустимые значения и поведение при ошибке. Если единицы важны, их указывают на диаграмме и проверяют в тесте, а не оставляют в голове автора.</p>
+<h3>London Ambulance Service, 1992</h3>
+<p>26 октября 1992 года в Лондонской службе скорой помощи включили новую автоматизированную систему диспетчеризации. В первые же дни система начала терять данные о состоянии машин: диспетчеры видели неверные статусы, машины дублировались, назначения срывались. 27 октября и 4 ноября сбои повторились, после чего систему отключили. Комиссия под руководством Дона Пейджа, Пола Уильямса и Денниса Бойда разобрала проект и назвала причины <a href="https://www.dcs.gla.ac.uk/~johnson/teaching/safety/reports/las.pdf">Page, Williams, Boyd, 1993</a>.</p>
+<p>Среди выводов есть фраза, которая прямо относится к теме: система рассчитывала на почти идеальную информацию о местоположении и статусе машин, доступную всё время. На практике статусы приходили неполными и с опозданием, оборудование определения местоположения давало ошибки, а обучение персонала было неполным. Комиссия отметила и недостаточное тестирование перед запуском.</p>
+<p>В терминах моделей каждая машина скорой это объект с состояниями: назначена, едет, на месте, свободна. Переходы запускаются событиями статуса. Если событие потерялось, объект остаётся в старом состоянии, и диспетчер принимает решение по ложной картине. В модели не было состояния «статус неизвестен» или «данные устарели», поэтому система не умела отличить «свободна» от «мы не знаем, где она».</p>
+<p>Урок: модель состояний обязана включать неизвестность и устаревание. Если автомат описан только для счастливого пути, он будет уверенно врать в момент, когда данные нужны больше всего.</p>
+<h3>TSB, 2018</h3>
+<p>В апреле 2018 года британский банк TSB перевёл данные клиентов и корпоративных сервисов на новую платформу. Данные мигрировали успешно, но платформа сразу начала отказывать. Пострадали все отделения и значительная часть из 5,2 миллиона клиентов, а вернуться к обычной работе банк смог только в декабре 2018 года. Регуляторы оштрафовали TSB на 48,65 миллиона фунтов, из которых 29,75 миллиона назначил FCA, а 18,9 миллиона PRA, и отметили, что банк выплатил 32,7 миллиона фунтов компенсаций <a href="https://www.fca.org.uk/news/press-releases/tsb-fined-48m-operational-resilience-failings">FCA, 2022</a>.</p>
+<p>FCA указала на недостаточную организацию и контроль программы миграции и на плохое управление рисками аутсорсинга. Для темы важнее другое: у плана миграции была последовательность шагов, но не было явных состояний частичного успеха. Никто не описал, что означает «платформа работает наполовину», какие операции разрешены в этом состоянии и как выполняется откат.</p>
+<p>В терминах моделей план миграции это диаграмма последовательности с ветками <code>alt</code> и <code>opt</code> для отказов, а откат это диаграмма состояний, а не абзац в регламенте. Если состояние «частично доступно» не описано, его приходится изобретать в момент аварии, под давлением и без тестов.</p>
+<table>
+<thead>
+<tr>
+<th>Случай</th>
+<th>Что не было смоделировано</th>
+<th>Последствие</th>
+<th>Вывод</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Ariane 5</td>
+<td>состояние полёта унаследовало действие подготовки</td>
+<td>потеря носителя и полезной нагрузки</td>
+<td>переиспользование требует новой модели состояний</td>
+</tr>
+<tr>
+<td>Mars Climate Orbiter</td>
+<td>единицы в контракте сообщения</td>
+<td>потеря аппарата</td>
+<td>сообщение это контракт, а не только имя</td>
+</tr>
+<tr>
+<td>London Ambulance</td>
+<td>состояние «данные неизвестны»</td>
+<td>неверные назначения машин</td>
+<td>модель должна включать отказы и устаревание</td>
+</tr>
+<tr>
+<td>TSB</td>
+<td>состояние «частично доступно» и откат</td>
+<td>недели сбоев, штраф 48,65 млн фунтов</td>
+<td>план миграции это последовательность с ветками отказа</td>
+</tr>
+</tbody>
+</table>
+<p>Общее у четырёх случаев одно: модели были, но они заканчивались там, где начиналась неприятность. Последовательность описывала успешный путь, состояние описывало нормальный жизненный цикл, а отказ, неизвестность и частичный успех оставались за рамкой. Именно в этой рамке и происходит авария. Разбор такой аварии должен заканчиваться не поиском виноватого, а изменением модели и проверки; культура постмортемов, где ищут причину, а не человека, описана в книге Google SRE <a href="https://sre.google/sre-book/postmortem-culture/">Google SRE</a>.</p>
+<h2 id="пределы-моделей-и-рабочий-чек-лист"><span class="num">11</span>Пределы моделей и рабочий чек-лист</h2>
+<p>У UML есть важное ограничение: семантика описана текстом и не везде однозначна. Обзор 2011 года собрал различные трактовки диаграмм последовательности в UML 2 и показал, что разные инструменты и разные группы читают одни и те же фрагменты по-разному <a href="https://doi.org/10.1007/s10270-010-0167-7">Micskei, Waeselynck, 2011</a>. Это не повод отказаться от модели. Это повод не считать диаграмму доказательством. SWEBOK v4.0 относит проектирование, включая моделирование, к отдельной области знаний и подчёркивает, что модель это абстракция, а не копия системы <a href="https://www.computer.org/education/bodies-of-knowledge/software-engineering/v4">SWEBOK v4.0</a>.</p>
+<p>Модель остаётся инструментом коммуникации и проверки мышления. Для критического поведения нужны дополнительные средства: формальная спецификация, генерация тестов из автомата, model checking, анализ трасс. Для учебного проекта достаточно малого автомата и набора трасс, но и здесь полезно записывать соглашения: как понимаются параллельные области, что считается событием, какие состояния считаются финальными.</p>
+<p>Вторая проблема это расхождение модели и кода. Диаграмма, нарисованная на первом курсе, через полгода описывает систему, которой уже нет. Лечится это не героическим обновлением картинок, а размером модели: одна диаграмма на один вопрос, а не на весь проект. Если диаграмма нужна для обсуждения, её место рядом с кодом и в ревью. Если она нужна только для отчёта, она устареет в тот же день.</p>
+<p>Третья проблема это стоимость. Моделирование требует времени, а время в проекте ограничено. Поэтому моделируют там, где непонимание дорого: деньги, юридические последствия, распределённые вызовы, повторные попытки, конкурентность, миграции. Для простого CRUD с очевидным жизненным циклом достаточно таблицы статусов и тестов.</p>
+<p>Рабочий чек-лист перед защитой модели поведения выглядит так.</p>
+<ul>
+<li>На диаграмме один вопрос, а не весь проект.</li>
+<li>У каждой линии жизни есть имя и тип, нет безымянной «Системы».</li>
+<li>У каждого сообщения есть имя, получатель и операция у получателя.</li>
+<li>Синхронные, асинхронные и ответные сообщения различаются не цветом, а наконечником.</li>
+<li>У каждого <code>alt</code>, <code>opt</code> и <code>loop</code> есть guard, а у <code>loop</code> границы.</li>
+<li>В автомате есть начальное состояние, финальное состояние и все состояния отказа.</li>
+<li>У каждого перехода есть триггер; guard и эффект записаны отдельно.</li>
+<li>Entry и exit не дублируют резерв и освобождение ресурса.</li>
+<li>Каждое изменение состояния на последовательности соответствует переходу.</li>
+<li>Для каждой трассы из спецификации есть тест, а для каждого запрета есть проверка.</li>
+</ul>
+<h2 id="проверьте-себя"><span class="num">12</span>Проверьте себя</h2>
+<details class="check"><summary><span>На диаграмме последовательности сообщение 3 идёт справа налево, а сообщение 4 слева направо. Что это значит?</span></summary><div><p>Сообщение 3 это вызов от сервиса к слоту, сообщение 4 это ответ слота. Направление стрелки задаёт отправителя и получателя, а не «важность». Пунктирный наконечник и вертикальное положение показывают, что ответ завершает ожидание.</p></div></details>
+
+<details class="check"><summary><span>Почему событие «отменить» после проведения не ждёт в очереди?</span></summary><div><p>В состоянии «проведена» нет перехода по этому событию. UML отбрасывает событие, если ни один переход не сработал, кроме случая, когда состояние явно объявило его отложенным. Если нужно сохранить запрос, его принимают в отдельное состояние или в очередь, а не надеются на автомат.</p></div></details>
+
+<details class="check"><summary><span>Зачем в модели нужен guard, если событие уже названо «отменить»?</span></summary><div><p>Событие говорит, что произошло, guard говорит, при каком условии реакция разрешена. Одно и то же событие может быть допустимо в одном состоянии и запрещено в другом. Guard отделяет условие от триггера, поэтому правило можно проверить и изменить, не переименовывая событие.</p></div></details>
+
+<details class="check"><summary><span>Составное состояние «Активная запись» имеет entry «зарезервировать слот». Переход между двумя внутренними состояниями освободит слот?</span></summary><div><p>Нет. Внутренний переход не выходит из составного состояния, поэтому exit и entry составного состояния не выполняются. Слот освободится только при переходе наружу, например в «отменена» или «проведена». Если поставить резерв в entry каждого подсостояния, слот зарезервируется повторно.</p></div></details>
+
+<h2 id="итоги"><span class="num">13</span>Итоги</h2>
+<ul>
+<li>Диаграмма последовательности показывает порядок сообщений одного сценария, диаграмма состояний показывает все допустимые состояния и переходы объекта.</li>
+<li>Линия жизни это экземпляр участника, а не класс; полоса выполнения показывает работу, но не длительность.</li>
+<li>Синхронный вызов ждёт ответа, асинхронный не ждёт, ответ завершает ожидание; имя сообщения должно совпадать с операцией получателя.</li>
+<li><code>alt</code>, <code>opt</code>, <code>loop</code> и <code>par</code> описывают ветвление, необязательность, повторение и параллельность, но не заменяют автомат.</li>
+<li>Состояние это условие и пауза между событиями; переход состоит из триггера, guard и эффекта.</li>
+<li>Entry и exit управляют ресурсами, внутренний переход их не вызывает; порядок входа снаружи внутрь, выхода изнутри наружу.</li>
+<li>Составные состояния и параллельные области сокращают число состояний, но требуют соглашения о семантике.</li>
+<li>Поведение связывается с требованиями через сценарий, с классами через операции, с тестами через трассы и переходы.</li>
+<li>Ariane 5, Mars Climate Orbiter, London Ambulance и TSB показывают цену модели, которая заканчивается на счастливом пути.</li>
+</ul>
+<h2 id="источники"><span class="num">14</span>Источники</h2>
+<ol>
+<li>Object Management Group. OMG Unified Modeling Language (UML), Version 2.5.1, 2017. https://www.omg.org/spec/UML/2.5.1/</li>
+<li>Harel D. Statecharts: A Visual Formalism for Complex Systems. Science of Computer Programming, 1987. https://doi.org/10.1016/0167-6423(87)90035-9</li>
+<li>Micskei Z., Waeselynck H. The Many Meanings of UML 2 Sequence Diagrams: A Survey. Software and Systems Modeling, 2011. https://doi.org/10.1007/s10270-010-0167-7</li>
+<li>ISO/IEC/IEEE 29148:2018. Systems and software engineering. Life cycle processes. Requirements engineering. https://www.iso.org/standard/72089.html</li>
+<li>IEEE Computer Society. SWEBOK Guide v4.0. https://www.computer.org/education/bodies-of-knowledge/software-engineering/v4</li>
+<li>Beyer B., Jones C., Petoff J., Murphy N. Site Reliability Engineering. O&rsquo;Reilly, 2016. Chapter Postmortem Culture. https://sre.google/sre-book/postmortem-culture/</li>
+<li>European Space Agency. Ariane 501: Presentation of Inquiry Board report, 1996. https://www.esa.int/Newsroom/Press_Releases/Ariane_501_-_Presentation_of_Inquiry_Board_report</li>
+<li>NASA. Mars Climate Orbiter Mishap Investigation Board, Phase I Report, 1999. https://llis.nasa.gov/llis_lib/pdf/1009464main1_0641-mr.pdf</li>
+<li>Page D., Williams P., Boyd D. Report of the Inquiry into the London Ambulance Service, 1993. https://www.dcs.gla.ac.uk/~johnson/teaching/safety/reports/las.pdf</li>
+<li>Financial Conduct Authority. TSB fined 48.65m for operational resilience failings, 2022. https://www.fca.org.uk/news/press-releases/tsb-fined-48m-operational-resilience-failings</li>
+</ol>
+<div class="quiz" data-quiz data-quiz-guard><div class="quiz-who"><label class="quiz-who-label"><span>ФИО</span><input type="text" class="quiz-name" data-quiz-name maxlength="80" autocomplete="off" placeholder="Иванов Иван Иванович"></label><span class="quiz-attempts" data-quiz-attempts>две попытки на лекцию</span><span class="quiz-note" data-who-note hidden></span></div><div class="quiz-q" data-type="single" data-correct="1" data-q="1"><p class="quiz-p"><span class="quiz-no" aria-hidden="true">01</span>Что задают minint и maxint у фрагмента loop?</p><div class="opts"><label class="opt"><input type="radio" name="q217_0" value="1" autocomplete="off"><span>Начальное и конечное состояние объекта</span></label><label class="opt"><input type="radio" name="q217_0" value="0" autocomplete="off" data-ok><span>Нижнюю и верхнюю границы числа повторений</span></label><label class="opt"><input type="radio" name="q217_0" value="2" autocomplete="off"><span>Длительность сценария в минутах</span></label><label class="opt"><input type="radio" name="q217_0" value="3" autocomplete="off"><span>Число параллельных ветвей</span></label></div><p class="quiz-why" hidden>Границы цикла задают, сколько раз выполняется тело; по умолчанию нижняя граница 0, верхняя не ограничена.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="2" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">02</span>Какое несоответствие стало корневой причиной потери Mars Climate Orbiter?</p><input type="text" class="short-answer" data-answers="[&quot;единицы измерения&quot;, &quot;система единиц&quot;, &quot;единицы&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Какое несоответствие стало корневой причиной потери Mars Climate Orbiter?"><p class="quiz-why" hidden>Наземная программа передавала малые силы в фунт-сила-секундах, а навигационная модель ожидала ньютон-секунды.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="3" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">03</span>Сколько операндов фрагмента alt выполняется?</p><div class="opts"><label class="opt"><input type="radio" name="q217_2" value="3" autocomplete="off"><span>Столько, сколько указано в maxint</span></label><label class="opt"><input type="radio" name="q217_2" value="0" autocomplete="off" data-ok><span>Ровно один, у которого guard истинен</span></label><label class="opt"><input type="radio" name="q217_2" value="2" autocomplete="off"><span>Ни одного, если есть else</span></label><label class="opt"><input type="radio" name="q217_2" value="1" autocomplete="off"><span>Все операнды по порядку</span></label></div><p class="quiz-why" hidden>alt это выбор; условия должны покрывать случаи и не пересекаться.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="4" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">04</span>Какие признаки указывают на плохую модель состояний?</p><div class="opts"><label class="opt"><input type="checkbox" name="q217_3" value="4" autocomplete="off"><span>В автомате есть начальное состояние</span></label><label class="opt"><input type="checkbox" name="q217_3" value="2" autocomplete="off" data-ok><span>Entry каждого подсостояния заново резервирует ресурс</span></label><label class="opt"><input type="checkbox" name="q217_3" value="3" autocomplete="off"><span>У перехода есть триггер и guard</span></label><label class="opt"><input type="checkbox" name="q217_3" value="0" autocomplete="off" data-ok><span>Состояние названо действием, а не условием</span></label><label class="opt"><input type="checkbox" name="q217_3" value="1" autocomplete="off" data-ok><span>Отсутствует состояние отмены или отказа</span></label></div><p class="quiz-why" hidden>Имена-действия, отсутствие отказов и повторный захват ресурса делают автомат неверным.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="5" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">05</span>Что обозначает линия жизни на диаграмме последовательности?</p><div class="opts"><label class="opt"><input type="radio" name="q217_4" value="2" autocomplete="off"><span>Таблицу базы данных, участвующую в сценарии</span></label><label class="opt"><input type="radio" name="q217_4" value="0" autocomplete="off" data-ok><span>Отдельного участника взаимодействия, экземпляр, а не класс</span></label><label class="opt"><input type="radio" name="q217_4" value="1" autocomplete="off"><span>Класс модели со всеми его атрибутами</span></label><label class="opt"><input type="radio" name="q217_4" value="3" autocomplete="off"><span>Промежуток времени между двумя сообщениями</span></label></div><p class="quiz-why" hidden>Линия жизни это экземпляр участника; один класс может быть представлен несколькими линиями жизни.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="6" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">06</span>Что показывает диаграмма состояний, чего не показывает диаграмма последовательности?</p><div class="opts"><label class="opt"><input type="radio" name="q217_5" value="2" autocomplete="off"><span>Имена операций получателей</span></label><label class="opt"><input type="radio" name="q217_5" value="0" autocomplete="off" data-ok><span>Все допустимые состояния и запрещённые события объекта</span></label><label class="opt"><input type="radio" name="q217_5" value="1" autocomplete="off"><span>Порядок сообщений между участниками</span></label><label class="opt"><input type="radio" name="q217_5" value="3" autocomplete="off"><span>Состав данных в сообщении</span></label></div><p class="quiz-why" hidden>Последовательность описывает выбранную трассу, а автомат задаёт множество допустимых трасс и запретов.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="7" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">07</span>Как называется условие, при котором переход разрешён?</p><input type="text" class="short-answer" data-answers="[&quot;guard&quot;, &quot;охранное условие&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называется условие, при котором переход разрешён?"><p class="quiz-why" hidden>Guard проверяется после события и отделяет условие от триггера.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="8" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">08</span>Что происходит с событием, для которого в состоянии нет подходящего перехода?</p><div class="opts"><label class="opt"><input type="radio" name="q217_7" value="2" autocomplete="off"><span>Оно автоматически меняет состояние</span></label><label class="opt"><input type="radio" name="q217_7" value="1" autocomplete="off"><span>Оно ждёт в очереди до появления перехода</span></label><label class="opt"><input type="radio" name="q217_7" value="3" autocomplete="off"><span>Оно превращается в guard</span></label><label class="opt"><input type="radio" name="q217_7" value="0" autocomplete="off" data-ok><span>Оно отбрасывается, если не объявлено отложенным</span></label></div><p class="quiz-why" hidden>В UML событие без сработавшего перехода отбрасывается; отложенные события объявляют явно.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="9" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">09</span>Что должно быть у сообщения на диаграмме последовательности?</p><div class="opts"><label class="opt"><input type="checkbox" name="q217_8" value="4" autocomplete="off"><span>Обязательная длительность в секундах</span></label><label class="opt"><input type="checkbox" name="q217_8" value="1" autocomplete="off" data-ok><span>Вид: синхронное, асинхронное или ответ</span></label><label class="opt"><input type="checkbox" name="q217_8" value="3" autocomplete="off"><span>Цвет, совпадающий с цветом класса</span></label><label class="opt"><input type="checkbox" name="q217_8" value="2" autocomplete="off" data-ok><span>Получатель, у которого есть соответствующая операция</span></label><label class="opt"><input type="checkbox" name="q217_8" value="0" autocomplete="off" data-ok><span>Имя, по которому можно записать операцию получателя</span></label></div><p class="quiz-why" hidden>Сообщение это контракт: имя, получатель, вид и операция; цвет и секунды не являются частью модели.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="10" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">10</span>Чем ответ отличается от обычного сообщения?</p><div class="opts"><label class="opt"><input type="radio" name="q217_9" value="2" autocomplete="off"><span>Он выполняется только параллельно</span></label><label class="opt"><input type="radio" name="q217_9" value="1" autocomplete="off"><span>Он всегда создаёт новый объект</span></label><label class="opt"><input type="radio" name="q217_9" value="3" autocomplete="off"><span>Он не имеет получателя</span></label><label class="opt"><input type="radio" name="q217_9" value="0" autocomplete="off" data-ok><span>Он завершает ожидание и возвращает значение или управление</span></label></div><p class="quiz-why" hidden>Ответ рисуют пунктирной стрелкой с открытым наконечником; он не создаёт новой работы.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="11" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">11</span>Как читается фрагмент par?</p><div class="opts"><label class="opt"><input type="radio" name="q217_10" value="2" autocomplete="off"><span>Вторая ветвь начинается после первой</span></label><label class="opt"><input type="radio" name="q217_10" value="1" autocomplete="off"><span>Ветви выполняются строго одна за другой</span></label><label class="opt"><input type="radio" name="q217_10" value="3" autocomplete="off"><span>Выполняется только первая ветвь</span></label><label class="opt"><input type="radio" name="q217_10" value="0" autocomplete="off" data-ok><span>Ветви могут перемежаться, порядок между ними не задан</span></label></div><p class="quiz-why" hidden>par задаёт параллельность; порядок внутри каждой ветви сохраняется, между ветвями нет.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="12" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">12</span>Какие диаграммы относятся к поведенческим в UML?</p><div class="opts"><label class="opt"><input type="checkbox" name="q217_11" value="1" autocomplete="off" data-ok><span>Состояний</span></label><label class="opt"><input type="checkbox" name="q217_11" value="3" autocomplete="off"><span>Классов</span></label><label class="opt"><input type="checkbox" name="q217_11" value="4" autocomplete="off"><span>Развёртывания</span></label><label class="opt"><input type="checkbox" name="q217_11" value="0" autocomplete="off" data-ok><span>Последовательности</span></label><label class="opt"><input type="checkbox" name="q217_11" value="2" autocomplete="off" data-ok><span>Деятельности</span></label></div><p class="quiz-why" hidden>Поведенческие диаграммы описывают, что происходит; классы и развёртывание описывают структуру.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="13" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">13</span>Как называется вертикальная пунктирная линия под прямоугольником участника?</p><input type="text" class="short-answer" data-answers="[&quot;линия жизни&quot;, &quot;lifeline&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называется вертикальная пунктирная линия под прямоугольником участника?"><p class="quiz-why" hidden>Линия жизни обозначает экземпляр участника на диаграмме последовательности.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="14" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">14</span>В каком порядке выполняются действия при внешнем переходе?</p><div class="opts"><label class="opt"><input type="radio" name="q217_13" value="3" autocomplete="off"><span>Только эффект, без entry и exit</span></label><label class="opt"><input type="radio" name="q217_13" value="2" autocomplete="off"><span>Эффект, entry, exit</span></label><label class="opt"><input type="radio" name="q217_13" value="1" autocomplete="off"><span>Entry целевого, эффект, exit исходного</span></label><label class="opt"><input type="radio" name="q217_13" value="0" autocomplete="off" data-ok><span>Exit исходного состояния, эффект перехода, entry целевого</span></label></div><p class="quiz-why" hidden>Сначала освобождаются ресурсы старого состояния, затем выполняется эффект, затем захватываются ресурсы нового.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="15" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">15</span>Что означает сплошная стрелка с закрашенным наконечником?</p><div class="opts"><label class="opt"><input type="radio" name="q217_14" value="2" autocomplete="off"><span>Возврат значения от получателя</span></label><label class="opt"><input type="radio" name="q217_14" value="3" autocomplete="off"><span>Создание нового объекта в сценарии</span></label><label class="opt"><input type="radio" name="q217_14" value="0" autocomplete="off" data-ok><span>Синхронный вызов, после которого отправитель ждёт результат</span></label><label class="opt"><input type="radio" name="q217_14" value="1" autocomplete="off"><span>Асинхронный сигнал без ожидания ответа</span></label></div><p class="quiz-why" hidden>Закрашенный наконечник это синхронный вызов; открытый наконечник означает асинхронность.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><p class="quiz-note quiz-submit-note" data-quiz-note hidden></p><div class="quiz-result" data-quiz-result hidden aria-live="polite"><span class="label">Результат теста</span><h3>Тест завершён</h3><p class="modal-name-line">ФИО: <b data-student-name></b></p><p class="modal-result" data-modal-result></p><p class="modal-result" data-modal-wrong></p><dl class="modal-times"><div><dt>Время выполнения теста</dt><dd data-test-time>00:00</dd></div><div><dt>Время просмотра лекции</dt><dd data-view-time>00:00</dd></div></dl></div></div></div>
+</div></article><nav class="pager"><a class="" href="04-prakt-02.html"><span>← Предыдущее занятие</span>Практика 2. Сценарии использования и модель сущностей</a><a class="next" style="text-align:right;margin-left:auto" href="09-prakt-04.html"><span>Следующее занятие →</span>Практика 3. Сценарий работы во времени</a></nav></main>
+<div class="modal" data-modal="warn" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="warn-title">
+    <button type="button" class="modal-close" data-modal-close aria-label="Закрыть">×</button>
+    <h2 id="warn-title">Внимание</h2>
+    <p>Если обновить страницу, прогресс прохождения обнулится: отвеченные вопросы сбросятся, таймеры начнутся заново.</p>
+    <button type="button" class="modal-ok" data-modal-close>Понятно</button>
+  </div>
+</div>
+<noscript><style>.gate-step[hidden],.gate-content[hidden]{display:block!important}.gate-btn{display:none!important}</style></noscript><noscript><style>.quiz-q[hidden]{display:block!important}.quiz-actions{display:none!important}</style></noscript>
+<script>
+(function(){
+  var root = document.documentElement;
+  var media = matchMedia('(prefers-color-scheme: dark)');
+  function current(){
+    var t = root.dataset.theme;
+    if(t === 'dark' || t === 'light') return t;
+    return media.matches ? 'dark' : 'light';
+  }
+  function label(btn){
+    var t = current();
+    var ico = btn.querySelector('.theme-ico');
+    if(ico){
+      btn.setAttribute('aria-label', t === 'dark' ? 'Светлая тема' : 'Тёмная тема');
+    } else {
+      btn.textContent = t === 'dark' ? 'Светлая тема' : 'Тёмная тема';
+    }
+    btn.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
+  }
+  function refresh(){
+    document.querySelectorAll('[data-theme-toggle]').forEach(label);
+    window.dispatchEvent(new Event('themechange'));
+  }
+  function apply(t){
+    if(t === 'dark' || t === 'light'){
+      root.dataset.theme = t;
+      try{ localStorage.setItem('mdk-theme', t); }catch(e){}
+    } else {
+      delete root.dataset.theme;
+      try{ localStorage.removeItem('mdk-theme'); }catch(e){}
+    }
+    refresh();
+  }
+  document.querySelectorAll('[data-theme-toggle]').forEach(function(btn){
+    label(btn);
+    btn.addEventListener('click', function(){
+      apply(current() === 'dark' ? 'light' : 'dark');
+      var ico = btn.querySelector('.theme-ico');
+      if(!ico) return;
+      ico.classList.remove('is-spinning');
+      void ico.offsetWidth;
+      ico.classList.add('is-spinning');
+      var stop = function(){ ico.classList.remove('is-spinning'); };
+      ico.addEventListener('animationend', stop, {once: true});
+      setTimeout(stop, 700);
+    });
+  });
+  media.addEventListener('change', function(){ if(!root.dataset.theme) refresh(); });
+})();
+
+(function(){
+  document.querySelectorAll('[data-to-top]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({top: 0, behavior: reduce ? 'auto' : 'smooth'});
+    });
+  });
+})();
+
+(function(){
+  document.querySelectorAll('[data-slider]').forEach(function(slider){
+    var track = slider.querySelector('[data-slider-track]');
+    var slides = track ? Array.prototype.slice.call(track.children) : [];
+    var counter = slider.querySelector('[data-slider-counter]');
+    var prev = slider.querySelector('[data-slider-prev]');
+    var next = slider.querySelector('[data-slider-next]');
+    if(!track || slides.length < 2) return;
+    function current(){
+      var best = 0, dist = Infinity;
+      slides.forEach(function(slide, i){
+        var d = Math.abs(slide.offsetLeft - track.scrollLeft);
+        if(d < dist){ dist = d; best = i; }
+      });
+      return best;
+    }
+    function update(){
+      if(counter) counter.textContent = (current() + 1) + ' / ' + slides.length;
+    }
+    function go(delta){
+      var i = Math.max(0, Math.min(slides.length - 1, current() + delta));
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track.scrollTo({left: slides[i].offsetLeft, behavior: reduce ? 'auto' : 'smooth'});
+    }
+    if(prev) prev.addEventListener('click', function(){ go(-1); });
+    if(next) next.addEventListener('click', function(){ go(1); });
+    track.addEventListener('scroll', function(){
+      clearTimeout(track._sliderTimer);
+      track._sliderTimer = setTimeout(update, 80);
+    }, {passive: true});
+    update();
+  });
+})();
+(function(){
+  var cards = [].slice.call(document.querySelectorAll('[data-shader]'));
+  if(!cards.length) return;
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var vsrc = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  var fsrc = `precision highp float;uniform vec2 u_res;uniform float u_time;
+  uniform vec3 u_c1;uniform vec3 u_c2;uniform vec3 u_c3;uniform float u_seed;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+  float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p*=2.03;a*=.5;}return v;}
+  void main(){
+    vec2 uv=(gl_FragCoord.xy*2.-u_res)/min(u_res.x,u_res.y);
+    uv += vec2(u_seed*1.7,u_seed*1.1);
+    float t=u_time*.05+u_seed*3.0;
+    vec2 q=vec2(fbm(uv*1.15+t*.7),fbm(uv*1.15-t*.5));
+    float r=fbm(uv*1.4+q*1.9+vec2(t*.6,0.));
+    vec3 col=vec3(.031,.035,.051);
+    col=mix(col,u_c1,smoothstep(.30,.82,r)*.95);
+    col=mix(col,u_c2,smoothstep(.50,.90,fbm(uv*2.1-q*1.6+t*.4))*.45);
+    col=mix(col,u_c3,smoothstep(.60,.95,r+q.x*.3)*.5);
+    col*=.82+.50*q.y;
+    gl_FragColor=vec4(col,1.);
+  }`;
+  function hexRgb(hex){
+    hex = String(hex||'#7C5CFF').replace('#','');
+    if(hex.length === 3) hex = hex.split('').map(function(c){ return c+c; }).join('');
+    var n = parseInt(hex,16);
+    if(isNaN(n)) return [.486,.361,1];
+    return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255];
+  }
+  function rgbHsl(c){
+    var r=c[0],g=c[1],b=c[2],max=Math.max(r,g,b),min=Math.min(r,g,b),h=0,s=0,l=(max+min)/2,d=max-min;
+    if(d){ s=l>.5?d/(2-max-min):d/(max+min);
+      if(max===r) h=(g-b)/d+(g<b?6:0);
+      else if(max===g) h=(b-r)/d+2;
+      else h=(r-g)/d+4;
+      h/=6; }
+    return [h,s,l];
+  }
+  function hue(h,s,l){
+    function f(n){var k=(n+h*12)%12;return l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,Math.min(9-k,1)));}
+    return [f(0),f(8),f(4)];
+  }
+  function palette(hex, seed){
+    var hsl=rgbHsl(hexRgb(hex));
+    var h=(hsl[0]+(seed-.5)*.75+1)%1, s=Math.max(.62,hsl[1]);
+    return [hue(h,s,.55),hue((h+.34)%1,.82,.53),hue((h+.67)%1,.78,.58)];
+  }
+  function shader(gl,type,src){
+    var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s;
+  }
+  function init(card,index){
+    var cv=card.querySelector('canvas.shader-bg'); if(!cv) return;
+    var gl=null;
+    try { gl=cv.getContext('webgl',{antialias:false,alpha:false,powerPreference:'low-power'}) || cv.getContext('experimental-webgl'); } catch(e) {}
+    if(!gl){ return; }
+    var pr=gl.createProgram();
+    gl.attachShader(pr,shader(gl,gl.VERTEX_SHADER,vsrc));
+    gl.attachShader(pr,shader(gl,gl.FRAGMENT_SHADER,fsrc));
+    gl.linkProgram(pr); gl.useProgram(pr);
+    var buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,-1,1,1,-1,1]),gl.STATIC_DRAW);
+    var loc=gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    var uRes=gl.getUniformLocation(pr,'u_res'),uT=gl.getUniformLocation(pr,'u_time');
+    var uC1=gl.getUniformLocation(pr,'u_c1'),uC2=gl.getUniformLocation(pr,'u_c2'),uC3=gl.getUniformLocation(pr,'u_c3');
+    var uSeed=gl.getUniformLocation(pr,'u_seed');
+    var seed=parseFloat(card.getAttribute('data-seed'))||0;
+    var colors=palette(card.getAttribute('data-accent'),seed);
+    gl.uniform3f(uC1,colors[0][0],colors[0][1],colors[0][2]);
+    gl.uniform3f(uC2,colors[1][0],colors[1][1],colors[1][2]);
+    gl.uniform3f(uC3,colors[2][0],colors[2][1],colors[2][2]);
+    gl.uniform1f(uSeed,seed);
+    function size(){
+      var dpr=Math.min(window.devicePixelRatio||1,2);
+      var w=cv.clientWidth||card.clientWidth||640, h=cv.clientHeight||card.clientHeight||360;
+      cv.width=Math.max(1,Math.round(w*dpr)); cv.height=Math.max(1,Math.round(h*dpr));
+      gl.viewport(0,0,cv.width,cv.height);
+    }
+    function draw(now){
+      gl.uniform2f(uRes,cv.width,cv.height);
+      gl.uniform1f(uT,(now/1000)+seed*4.0);
+      gl.drawArrays(gl.TRIANGLES,0,6);
+    }
+    size();
+    if(reduced){ draw(42000); return; }
+    if(!('IntersectionObserver' in window)){ draw(42000); return; }
+    var running=false, raf=0;
+    function frame(now){ draw(now); raf=requestAnimationFrame(frame); }
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting && !running){ running=true; raf=requestAnimationFrame(frame); }
+        else if(!en.isIntersecting && running){ running=false; cancelAnimationFrame(raf); }
+      });
+    },{threshold:.02});
+    io.observe(cv);
+    window.addEventListener('resize',function(){ size(); if(!running) draw(performance.now()); });
+  }
+  cards.forEach(init);
+})();
+
+(function(){
+  var steps = [].slice.call(document.querySelectorAll('.gate-step'));
+  if(!steps.length) return;
+  function syncPager(){
+    var done = steps.every(function(step){ return !step.hidden; });
+    document.documentElement.classList.toggle('gated', !done);
+  }
+  function open(step){
+    var button = step.querySelector('.gate-btn');
+    var body = step.querySelector('.gate-content');
+    if(button){ button.hidden = true; button.setAttribute('aria-expanded', 'true'); }
+    if(body) body.hidden = false;
+    step.classList.add('open');
+    var next = steps[steps.indexOf(step) + 1];
+    if(next) next.hidden = false;
+    syncPager();
+    if(window.__readProgress) window.__readProgress();
+    window.dispatchEvent(new Event('resize'));
+    return next;
+  }
+  function openAll(){
+    steps.forEach(function(step){ step.hidden = false; open(step); });
+  }
+  steps.forEach(function(step, i){
+    step.hidden = i > 0;
+    var button = step.querySelector('.gate-btn');
+    if(button) button.addEventListener('click', function(){ open(step); });
+  });
+  syncPager();
+  window.dispatchEvent(new Event('resize'));
+  document.querySelectorAll('.toc a[href^="#"], .prose a[href^="#"]').forEach(function(a){
+    a.addEventListener('click', openAll);
+  });
+  if(location.hash) openAll();
+})();
+
+(function(){
+  var bar=document.querySelector('.read-progress'); if(!bar) return;
+  var fill=bar.querySelector('span'), ticking=false;
+  function scrollPct(){
+    var max=document.documentElement.scrollHeight-window.innerHeight;
+    return max>0?Math.min(100,Math.max(0,window.scrollY/max*100)):100;
+  }
+  var maxPct=0;
+  function update(){
+    var pct=scrollPct();
+    if(pct>maxPct) maxPct=pct;
+    fill.style.width=maxPct.toFixed(2)+'%';
+    bar.setAttribute('aria-valuenow', String(Math.round(maxPct)));
+  }
+  function onScroll(){ if(ticking) return; ticking=true;
+    requestAnimationFrame(function(){update();ticking=false;}); }
+  addEventListener('scroll',onScroll,{passive:true});
+  addEventListener('resize',onScroll);
+  window.__readProgress = update;
+  update();
+})();
+
+(function(){
+  if(!('IntersectionObserver' in window)) return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var prose = document.querySelector('article.prose');
+  if(!prose) return;
+  var vh = window.innerHeight || 800;
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  }, {threshold: .06, rootMargin: '0px 0px -4% 0px'});
+  function add(el){
+    if(!el || el.nodeType !== 1) return;
+    if(el.classList.contains('gate-step') || el.classList.contains('gate-action')) return;
+    if(el.classList.contains('quiz')) return;
+    var hidden = el.closest('[hidden]');
+    if(!hidden && el.getBoundingClientRect().top < vh * .82) return;
+    el.classList.add('reveal');
+    io.observe(el);
+  }
+  [].slice.call(prose.children).forEach(add);
+  prose.querySelectorAll('.gate-content > *').forEach(function(el){
+    var step = el.closest('.gate-step');
+    if(step && !step.hidden) return;
+    add(el);
+  });
+})();
+
+(function(){
+  document.querySelectorAll('[data-pdf]').forEach(function(button){
+    button.addEventListener('click',function(){ window.print(); });
+  });
+})();
+
+(function(){
+  document.querySelectorAll('.work-checklist input[type="checkbox"]').forEach(function(cb){
+    cb.addEventListener('change', function(){
+      if(!cb.checked) return;
+      var row = cb.closest('tr');
+      row.querySelectorAll('input[type="checkbox"]').forEach(function(other){
+        if(other !== cb) other.checked = false;
+      });
+    });
+  });
+})();
+
+(function(){
+  var FIX = "<style>html{color-scheme:__T__!important}html,body{background:transparent!important;margin:0!important}.iso-page{margin:6px auto 4px!important}<\/style><script>window.__errs=[];addEventListener('error',function(e){__errs.push(String(e.message))});<\/script>";
+  function size(f){ try{ var d=f.contentDocument; if(!d||!d.body) return;
+    f.style.height = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight) + 'px'; }catch(e){} }
+  function load(fig){
+    var t='light'; if(fig.dataset.loaded===t) return; fig.dataset.loaded=t;
+    var f=fig.querySelector('iframe'), one=fig.getAttribute('data-one');
+    var b=atob(one || fig.getAttribute('data-light')), bytes=Uint8Array.from(b, function(c){return c.charCodeAt(0)});
+    f.style.colorScheme = 'light';
+    new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(function(html){
+      if (one) html = html.split('data-theme="dark"').join('data-theme="light"');
+      html = html.replace('</head>', FIX.split('__T__').join('light') + '</head>');
+      f.srcdoc = html;
+    });
+    f.onload=function(){ size(f); setTimeout(function(){size(f)},300); setTimeout(function(){size(f)},1200);
+      try{ new ResizeObserver(function(){size(f)}).observe(f.contentDocument.body); }catch(e){} };
+  }
+  var figs=[].slice.call(document.querySelectorAll('figure.figure'));
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ load(e.target); io.unobserve(e.target);} }); }, {rootMargin:'600px'}) : null;
+  figs.forEach(function(f){ io ? io.observe(f) : load(f); });
+  addEventListener('resize', function(){ figs.forEach(function(f){ var i=f.querySelector('iframe'); if(f.dataset.loaded) size(i); }); });
+})();
+
+(function(){
+  var activeMs = 0, lastTick = performance.now(), visible = !document.hidden;
+  function tick(){ var now = performance.now(); if(visible) activeMs += now - lastTick; lastTick = now; }
+  document.addEventListener('visibilitychange', function(){ tick(); visible = !document.hidden; lastTick = performance.now(); });
+  function viewingMs(){ tick(); return activeMs; }
+  function fmt(ms){ var s = Math.max(0, Math.round(ms/1000)); var h = Math.floor(s/3600), m = Math.floor(s%3600/60), r = s%60;
+    return (h ? h + ':' : '') + String(m).padStart(2,'0') + ':' + String(r).padStart(2,'0'); }
+  function norm(s){ return String(s||'').trim().toLowerCase().replace(/\u0451/g,'\u0435').replace(/\s+/g,' '); }
+  var warnModal = document.querySelector('[data-modal="warn"]');
+
+  function openModal(modal){ if(!modal) return; modal.hidden = false; document.documentElement.classList.add('modal-open');
+    var field = modal.querySelector('input'); if(field) setTimeout(function(){ field.focus(); }, 30); }
+  function closeModal(modal){ if(!modal) return; modal.hidden = true;
+    if(!document.querySelector('.modal:not([hidden])')) document.documentElement.classList.remove('modal-open'); }
+  document.querySelectorAll('[data-modal-close]').forEach(function(b){ b.addEventListener('click', function(){ closeModal(b.closest('.modal')); }); });
+  document.querySelectorAll('.modal').forEach(function(m){ m.addEventListener('mousedown', function(e){ if(e.target === m) closeModal(m); }); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ document.querySelectorAll('.modal:not([hidden])').forEach(closeModal); } });
+  document.querySelectorAll('[data-warn]').forEach(function(b){ b.addEventListener('click', function(){ openModal(warnModal); }); });
+
+  function questionCorrect(q){
+    if(q.dataset.type === 'short'){
+      var input = q.querySelector('.short-answer'); if(!input) return false;
+      var answers = []; try { answers = JSON.parse(input.getAttribute('data-answers') || '[]'); } catch(e) {}
+      var value = norm(input.value); if(!value) return false;
+      return answers.some(function(a){ return norm(a) === value; });
+    }
+    if(q.dataset.type === 'multi'){
+      var chosen = q.querySelectorAll('input[type=checkbox]:checked');
+      var need = Number(q.dataset.correct || 0);
+      if(!need || chosen.length !== need) return false;
+      return Array.prototype.every.call(chosen, function(i){ return i.hasAttribute('data-ok'); });
+    }
+    var chosen = q.querySelector('input[type=radio]:checked');
+    return !!(chosen && chosen.hasAttribute('data-ok'));
+  }
+
+  function hasAnswer(q){
+    if(q.dataset.type === 'short'){ var input = q.querySelector('.short-answer'); return !!(input && input.value.trim()); }
+    return q.querySelectorAll('input[type=radio]:checked,input[type=checkbox]:checked').length > 0;
+  }
+  function paintPicked(q){
+    q.querySelectorAll('.opt').forEach(function(o){
+      var i = o.querySelector('input');
+      o.classList.toggle('picked', !!(i && i.checked));
+    });
+  }
+  function paintChoices(q){
+    q.querySelectorAll('.opt').forEach(function(o){
+      var i = o.querySelector('input');
+      o.classList.toggle('picked', !!(i && i.checked));
+      o.classList.toggle('correct', !!(i && i.hasAttribute('data-ok')));
+    });
+  }
+  function lock(q){
+    q.querySelectorAll('input').forEach(function(i){ i.disabled = true; });
+  }
+
+  function resetQuiz(quiz){
+    quiz.querySelectorAll('input').forEach(function(i){
+      if(i.type === 'checkbox' || i.type === 'radio') i.checked = false;
+      else i.value = '';
+      i.disabled = false;
+    });
+    quiz.querySelectorAll('.opt').forEach(function(o){ o.classList.remove('picked', 'correct'); });
+    quiz.querySelectorAll('.quiz-q').forEach(function(q){
+      q.classList.remove('ok', 'bad', 'missing');
+      delete q.dataset.answered;
+    });
+    quiz.querySelectorAll('.quiz-why').forEach(function(w){ w.hidden = true; });
+    quiz.querySelectorAll('[data-note]').forEach(function(n){ n.hidden = true; n.textContent = ''; });
+    quiz.querySelectorAll('[data-answer]').forEach(function(b){ b.hidden = false; b.disabled = false; });
+    var note = quiz.querySelector('[data-quiz-note]');
+    if(note){ note.hidden = true; note.textContent = ''; }
+    var card = quiz.querySelector('[data-quiz-result]');
+    if(card) card.hidden = true;
+    document.documentElement.classList.add('quiz-pending');
+  }
+
+  function shuffleQuestions(quiz){
+    var list = [].slice.call(quiz.querySelectorAll('.quiz-q'));
+    var anchor = quiz.querySelector('[data-quiz-note]') || null;
+    for(var i = list.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+    }
+    list.forEach(function(q, idx){
+      var no = q.querySelector('.quiz-no');
+      if(no) no.textContent = String(idx + 1).padStart(2, '0');
+      if(anchor) quiz.insertBefore(q, anchor); else quiz.appendChild(q);
+    });
+  }
+
+  addEventListener('pageshow', function(e){ if(e.persisted) location.reload(); });
+
+  function quizStoreKey(){ return 'mdk-quiz:' + location.pathname; }
+  function readAttempts(name){
+    try { var raw = localStorage.getItem(quizStoreKey() + ':' + encodeURIComponent(name)); return raw ? JSON.parse(raw) : null; }
+    catch(e){ return null; }
+  }
+  function writeAttempts(name, data){
+    try { localStorage.setItem(quizStoreKey() + ':' + encodeURIComponent(name), JSON.stringify(data)); } catch(e){}
+  }
+  function shuffleOptions(quiz){
+    quiz.querySelectorAll('.quiz-q .opts').forEach(function(box){
+      var list = [].slice.call(box.children);
+      for(var i = list.length - 1; i > 0; i--){
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+      }
+      list.forEach(function(o){ box.appendChild(o); });
+    });
+  }
+
+  document.querySelectorAll('[data-quiz]').forEach(function(quiz){
+    resetQuiz(quiz);
+    shuffleQuestions(quiz);
+    shuffleOptions(quiz);
+    var qs = [].slice.call(quiz.querySelectorAll('.quiz-q'));
+    if(!qs.length) return;
+    var last = qs.length - 1;
+    var nameInput = quiz.querySelector('[data-quiz-name]');
+    var whoNote = quiz.querySelector('[data-who-note]');
+    var attemptsLabel = quiz.querySelector('[data-quiz-attempts]');
+    var right = 0, submitted = false, blocked = false, firstAt = null, lastAt = null;
+    function mark(){ var now = performance.now(); if(firstAt === null) firstAt = now; lastAt = now; }
+    qs.forEach(function(q, i){
+      var b = q.querySelector('[data-answer]');
+      if(b) b.textContent = i === last ? 'Завершить тест' : 'Ответить';
+      q.hidden = i > 0;
+    });
+
+    function updateAttempts(){
+      if(!nameInput) return false;
+      var name = norm(nameInput.value);
+      if(!name){
+        blocked = false;
+        if(attemptsLabel){ attemptsLabel.textContent = 'две попытки на лекцию'; attemptsLabel.classList.remove('limit'); }
+        return false;
+      }
+      var data = readAttempts(name);
+      var count = data && data.count ? data.count : 0;
+      blocked = count >= 2;
+      if(attemptsLabel){
+        attemptsLabel.textContent = 'Попыток: ' + count + ' из 2' + (data && data.best != null ? ' · лучший ' + data.best + ' из ' + qs.length : '');
+        attemptsLabel.classList.toggle('limit', blocked);
+      }
+      if(whoNote){
+        whoNote.hidden = !blocked;
+        whoNote.textContent = blocked ? 'Для этого ФИО попытки закончились: 2 из 2.' : '';
+      }
+      qs.forEach(function(q){
+        var b = q.querySelector('[data-answer]');
+        if(b && !submitted) b.disabled = blocked;
+      });
+      return blocked;
+    }
+    if(nameInput){
+      nameInput.addEventListener('input', updateAttempts);
+      nameInput.addEventListener('change', updateAttempts);
+    }
+
+    qs.forEach(function(q, idx){
+      q.addEventListener('input', function(e){ if(e.target.matches('input')){ mark(); q.classList.remove('missing'); } });
+      q.addEventListener('change', function(e){ if(e.target.matches('input')){ mark(); paintPicked(q); q.classList.remove('missing'); } });
+      var short = q.querySelector('.short-answer');
+      if(short) short.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); mark(); } });
+      var answerBtn = q.querySelector('[data-answer]');
+      if(answerBtn) answerBtn.addEventListener('click', function(){ answer(q, idx); });
+    });
+
+    function answer(q, idx){
+      if(submitted) return;
+      if(nameInput && !norm(nameInput.value)){
+        if(whoNote){ whoNote.hidden = false; whoNote.textContent = 'Укажите ФИО перед началом теста.'; }
+        nameInput.focus();
+        return;
+      }
+      if(whoNote) whoNote.hidden = true;
+      if(updateAttempts()){
+        if(whoNote){ whoNote.hidden = false; whoNote.textContent = 'Для этого ФИО попытки закончились: 2 из 2.'; }
+        return;
+      }
+      var note = q.querySelector('[data-note]');
+      if(!hasAnswer(q)){
+        if(note){ note.hidden = false; note.textContent = q.dataset.type === 'short' ? 'Введите ответ.' : 'Выберите вариант.'; }
+        return;
+      }
+      if(note) note.hidden = true;
+      mark();
+      var btn = q.querySelector('[data-answer]');
+      if(btn){ btn.disabled = true; btn.hidden = true; }
+      if(idx === last){ finish(); }
+      else { qs[idx + 1].hidden = false; if(window.__readProgress) window.__readProgress(); }
+    }
+
+    function finish(){
+      if(submitted) return;
+      var note = quiz.querySelector('[data-quiz-note]');
+      var missing = qs.filter(function(q){ return !hasAnswer(q); });
+      if(missing.length){
+        qs.forEach(function(q){ q.classList.toggle('missing', !hasAnswer(q)); });
+        if(note){ note.hidden = false; note.textContent = 'Без ответа осталось вопросов: ' + missing.length + '. Ответьте на все и завершите тест снова.'; }
+        missing[0].scrollIntoView({block:'center', behavior:'smooth'});
+        return;
+      }
+      submitted = true;
+      if(note) note.hidden = true;
+      mark();
+      var wrong = [];
+      qs.forEach(function(q, i){
+        q.classList.remove('missing');
+        var ok = questionCorrect(q);
+        q.classList.add(ok ? 'ok' : 'bad');
+        paintPicked(q);
+        lock(q);
+        var btn = q.querySelector('[data-answer]'); if(btn) btn.hidden = true;
+        if(ok) right++; else wrong.push(i + 1);
+      });
+      var name = nameInput ? nameInput.value.trim() : '';
+      var nameKey = norm(name);
+      if(nameKey){
+        var data = readAttempts(nameKey) || {count: 0, best: 0};
+        data.count = (data.count || 0) + 1;
+        data.best = Math.max(data.best || 0, right);
+        writeAttempts(nameKey, data);
+      }
+      updateAttempts();
+      var card = quiz.querySelector('[data-quiz-result]');
+      if(!card) return;
+      var total = qs.length, pct = total ? Math.round(right / total * 100) : 0;
+      var testMs = (firstAt !== null && lastAt !== null) ? Math.max(0, lastAt - firstAt) : 0;
+      card.querySelector('[data-student-name]').textContent = name || 'не указано';
+      card.querySelector('[data-modal-result]').textContent = 'Правильных ответов: ' + right + ' из ' + total + ' (' + pct + '%)';
+      card.querySelector('[data-modal-wrong]').textContent = wrong.length
+        ? 'Вопросы с ошибками: ' + wrong.join(', ') + '. Повторите эти разделы лекции.'
+        : 'Ошибок нет.';
+      card.querySelector('[data-test-time]').textContent = fmt(testMs);
+      card.querySelector('[data-view-time]').textContent = fmt(viewingMs());
+      card.hidden = false;
+      document.documentElement.classList.remove('quiz-pending');
+      if(window.__readProgress) window.__readProgress();
+      window.dispatchEvent(new Event('resize'));
+    }
+  });
+
+  document.querySelectorAll('[data-quiz-guard]').forEach(function(quiz){
+    ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart'].forEach(function(type){
+      quiz.addEventListener(type, function(e){
+        if(e.target && e.target.closest && e.target.closest('input, textarea')) return;
+        e.preventDefault();
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
