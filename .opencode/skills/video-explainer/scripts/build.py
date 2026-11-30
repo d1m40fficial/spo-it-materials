@@ -215,9 +215,9 @@ def mix_audio(narration_wav, has_voice, music, level_db, duration, out_wav, lift
     if has_voice or music:
         m = lufs(mix)
         if m > -55:
-            mix *= 10 ** ((-14 - m) / 20)
+            mix *= 10 ** ((-13.6 - m) / 20)
 
-    ceiling = 10 ** (-1.5 / 20)
+    ceiling = 10 ** (-3.0 / 20)
     if np.max(np.abs(mix)) > ceiling:
         mix = np.tanh(mix / ceiling) * ceiling
 

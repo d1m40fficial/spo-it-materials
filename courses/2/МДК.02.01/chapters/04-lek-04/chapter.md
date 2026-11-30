@@ -530,7 +530,7 @@ MoSCoW пришёл из DSDM и описан Agile Business Consortium. Важ�
 
 Как превратить «сделайте удобно» в проверяемую историю с критериями приёмки.
 
-::video https://vkvideo.ru/video_ext.php?oid=-243783037&id=456239020&hd=1 | 4. Требования и user stories
+::video https://vkvideo.ru/video_ext.php?oid=-243783037&id=456239024&hd=1 | 4. Требования и user stories
 
 ## Тест
 
