@@ -397,6 +397,14 @@ outcomes:
 9. Prime Video Tech. Scaling up the Prime Video audio/video monitoring service and reducing costs by 90%, 2023. https://web.archive.org/web/20240717095641/https://www.primevideotech.com/video-streaming/scaling-up-the-prime-video-audio-video-monitoring-service-and-reducing-costs-by-90
 10. Foote B., Yoder J. Big Ball of Mud, 1997. https://www.laputan.org/mud/
 
+## Видеоразбор
+
+Одна кнопка показывает, как связаны слои, контракты и цена изменения.
+
+::video https://vkvideo.ru/video_ext.php?oid=-243783037&id=456239026&hd=1 | 6. Архитектура приложения
+
+## Тест
+
 ::quiz
 Q: Что задаёт архитектура?
 + Крупные части системы и правила связей

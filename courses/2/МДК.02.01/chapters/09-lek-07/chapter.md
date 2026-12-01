@@ -466,6 +466,14 @@ UML появился в середине девяностых, когда три
 8. IEEE Computer Society. SWEBOK Guide v4.0. https://www.computer.org/education/bodies-of-knowledge/software-engineering/v4
 9. Booch G., Rumbaugh J., Jacobson I. The Unified Modeling Language User Guide. Addison-Wesley.
 
+## Видеоразбор
+
+Как выбрать диаграмму под вопрос: прецеденты, классы или последовательность.
+
+::video https://vkvideo.ru/video_ext.php?oid=-243783037&id=456239027&hd=1 | 7. UML: варианты использования и классы
+
+## Тест
+
 ::quiz
 Q: Что показывает диаграмма прецедентов?
 + Кто и какие цели достигает в системе
