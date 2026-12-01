@@ -547,6 +547,14 @@ WCAG 2.2 строится на четырёх принципах: восприн
 9. Robles v. Domino's Pizza LLC, U.S. Court of Appeals for the Ninth Circuit, 2019. https://cdn.ca9.uscourts.gov/datastore/opinions/2019/01/15/17-55504.pdf
 10. Leveson N., Turner C. An Investigation of the Therac-25 Accidents. Computer, 1993. https://doi.org/10.1109/MC.1993.274940
 
+## Видеоразбор
+
+Как проектировать экран вместе с состояниями и почему прототип нужен до кода.
+
+::video https://vkvideo.ru/video_ext.php?oid=-243783037&id=456239030&hd=1 | 10. Интерфейс и прототип
+
+## Тест
+
 ::quiz
 Q: За что отвечает UX?
 + За путь пользователя к цели
