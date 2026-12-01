@@ -908,7 +908,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <li>Учебный стенд <code>os-lab</code> с VirtualBox.</li>
 <li>Гостевая система <code>ubuntu-lab</code> (Ubuntu 22.04), учётная запись <code>student</code> с правами <code>sudo</code>.</li>
 <li>Гостевая система <code>win-lab</code> (Windows 10), учётная запись <code>admin</code>.</li>
-<li>Терминал Ubuntu и PowerShell в Windows.</li>
+<li>Терминал Ubuntu в <code>ubuntu-lab</code> и PowerShell в гостевой Windows <code>win-lab</code>.</li>
 <li>Общая папка <code>share</code>, подключённая к обеим машинам.</li>
 <li>Текстовый редактор и Word или LibreOffice Writer для отчёта.</li>
 <li>Не менее 3 ГБ свободного места на хосте для архива и снимков.</li>
@@ -922,6 +922,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p>У журналов есть срок хранения и предел размера. Если журнал переполнен, старые записи удаляются, и причина сбоя может исчезнуть раньше, чем её найдут. В Linux объём журнала показывает <code>journalctl --disk-usage</code>, а старые записи удаляют командой <code>journalctl --vacuum-time=14d</code>. В Windows размер и режим перезаписи канала задаёт <code>wevtutil gl System</code>; увеличивать размер стоит до того, как инцидент произошёл. Для учебного стенда достаточно 14 дней хранения: этого хватает, чтобы разобрать событие после выходных.</p>
 <p>Ещё одно условие разбора это согласованное время. Записи из Linux и Windows сопоставляют только тогда, когда часы машин синхронизированы. В VirtualBox удобно включить синхронизацию времени гостя с хостом, а в отчёте указать часовой пояс. Если время расходится на два часа, хронология инцидента рассыпается, и виновным оказывается не тот процесс.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
+<p>Все команды выполняются в терминале гостевой виртуальной машины: команды Linux в <code>ubuntu-lab</code>, команды PowerShell в <code>win-lab</code>. Терминал хоста отключён. Снимки и настройки открываются в менеджере VirtualBox.</p>
 <h3>Шаг 1. Зафиксируйте исходное состояние стенда</h3>
 <p>До любых изменений снимите показатели, к которым будете возвращаться. В терминале <code>ubuntu-lab</code> выполните:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>hostnamectl
@@ -932,16 +933,13 @@ systemctl<span class="w"> </span>--failed
 journalctl<span class="w"> </span>--list-boots<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-3
 </code></pre></div>
 
-<p>На хосте в терминале VirtualBox посмотрите список снимков:</p>
-<div class="codehilite" data-lang="text"><pre><span></span><code>VBoxManage snapshot "ubuntu-lab" list
-</code></pre></div>
-
-<p>Заполните таблицу. Первая строка дана как образец, остальные значения получите сами. Если команда не показывает ни одной строки, так и запишите: отсутствие снимков это тоже состояние.</p>
+<p>Откройте менеджер VirtualBox, выберите машину <code>ubuntu-lab</code> и раздел «Снимки». Список снимков показан в правой части окна. Запишите его в таблицу: если снимков нет, так и отметьте, отсутствие снимков это тоже состояние.</p>
+<p>Заполните таблицу. Первая строка дана как образец, остальные значения получите сами.</p>
 <table>
 <thead>
 <tr>
 <th>Параметр</th>
-<th>Команда</th>
+<th>Команда или окно</th>
 <th>Значение</th>
 </tr>
 </thead>
@@ -973,7 +971,7 @@ journalctl<span class="w"> </span>--list-boots<span class="w"> </span><span clas
 </tr>
 <tr>
 <td>Снимки машины</td>
-<td>VBoxManage snapshot</td>
+<td>менеджер VirtualBox, «Снимки»</td>
 <td></td>
 </tr>
 </tbody>
@@ -1075,7 +1073,8 @@ zgrep<span class="w"> </span>-i<span class="w"> </span><span class="s2">"error"<
 </table>
 <p>Для поиска по времени удобно ограничить интервал: <code>journalctl --since "10:00" --until "11:00"</code> показывает только этот час. В текстовом файле ту же роль играет <code>grep -n</code>, который печатает номер строки; по номеру легче вернуться к соседним записям. Комбинируйте фильтр по времени и по слову, иначе поиск по всему журналу даст слишком много совпадений.</p>
 <h3>Шаг 4. Соберите журнал Windows</h3>
-<p>Перейдите в <code>win-lab</code> и откройте PowerShell. Сначала посмотрите последние события системного журнала:</p>
+<p>Перейдите в <code>win-lab</code> и откройте «Просмотр событий»: правой кнопкой по кнопке «Пуск», затем «Просмотр событий», «Журналы Windows», «Система». Список отсортирован по времени, двойной щелчок открывает карточку события с кодом, источником и полным текстом. Ошибки за двое суток удобно отбирать через «Фильтр текущего журнала» с уровнем «Ошибка».</p>
+<p>Те же события можно получить в PowerShell <code>win-lab</code> и сразу выгрузить в отчёт. Сначала посмотрите последние события системного журнала:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Get-WinEvent</span> <span class="n">-LogName</span> <span class="n">System</span> <span class="n">-MaxEvents</span> <span class="n">20</span> <span class="p">|</span>
   <span class="nb">Format-Table</span> <span class="n">TimeCreated</span><span class="p">,</span> <span class="n">Id</span><span class="p">,</span> <span class="n">LevelDisplayName</span><span class="p">,</span> <span class="n">ProviderName</span> <span class="n">-AutoSize</span>
 </code></pre></div>
@@ -1206,10 +1205,7 @@ journalctl<span class="w"> </span>-u<span class="w"> </span>lab-heartbeat<span c
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="s2">"keep me"</span><span class="w"> </span>&gt;<span class="w"> </span>~/lab/marker-before.txt
 </code></pre></div>
 
-<p>В менеджере VirtualBox выберите машину <code>ubuntu-lab</code>, откройте раздел снимков и создайте снимок с именем <code>before-cleanup</code>. На хосте то же действие выполняет команда:</p>
-<div class="codehilite" data-lang="text"><pre><span></span><code>VBoxManage snapshot "ubuntu-lab" take "before-cleanup" --description "Перед практикой по восстановлению"
-</code></pre></div>
-
+<p>В менеджере VirtualBox выберите машину <code>ubuntu-lab</code>, откройте раздел «Снимки» и нажмите «Создать снимок». Введите имя <code>before-cleanup</code> и описание «Перед практикой по восстановлению». Снимок работающей машины сохраняет состояние диска и не требует остановки.</p>
 <p>Убедитесь, что снимок появился в списке. Затем вернитесь в гостевую систему и внесите изменения, которые должны исчезнуть: удалите файл <code>~/lab/marker-before.txt</code>, создайте файл <code>~/lab/marker-after.txt</code> и измените имя машины:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>rm<span class="w"> </span>~/lab/marker-before.txt
 <span class="nb">echo</span><span class="w"> </span><span class="s2">"this must disappear"</span><span class="w"> </span>&gt;<span class="w"> </span>~/lab/marker-after.txt
@@ -1217,11 +1213,7 @@ sudo<span class="w"> </span>hostnamectl<span class="w"> </span>set-hostname<span
 hostname
 </code></pre></div>
 
-<p>Проверьте, что изменения применились. После этого выключите машину командой <code>sudo poweroff</code>, дождитесь полной остановки и восстановите снимок:</p>
-<div class="codehilite" data-lang="text"><pre><span></span><code>VBoxManage snapshot "ubuntu-lab" restore "before-cleanup"
-VBoxManage startvm "ubuntu-lab" --type gui
-</code></pre></div>
-
+<p>Проверьте, что изменения применились. После этого выключите машину командой <code>sudo poweroff</code> и дождитесь полной остановки. В менеджере VirtualBox выберите снимок <code>before-cleanup</code>, нажмите «Восстановить» и подтвердите действие. После восстановления нажмите «Запустить».</p>
 <p>Войдите в систему и проверьте, что вернулось: имя машины, наличие файла <code>marker-before.txt</code>, отсутствие файла <code>marker-after.txt</code>, состояние службы. Заполните таблицу.</p>
 <table>
 <thead>
@@ -1337,7 +1329,7 @@ df<span class="w"> </span>-h<span class="w"> </span>/
 <p>Отделяйте причину от совпадения. Если сбой произошёл после обновления, это не значит, что обновление виновато: рядом могли идти другие изменения. Причинность подтверждается повтором или записью, которая прямо связывает действие и результат. В выводе пишите «причина подтверждена записью такой-то», а не «вероятно, из-за обновления».</p>
 <h3>Шаг 10. Оформите отчёт</h3>
 <p>Соберите отчёт в Word или LibreOffice Writer. Структура: цель, состав стенда, исходное состояние, разбор журналов Linux, разбор журнала Windows, описание контролируемого сбоя, снимок и восстановление, восстановление из архива, хронология, выводы. Объём пять-семь страниц.</p>
-<p>В отчёт вставьте скриншоты терминала с командами и результатом, окна VirtualBox со списком снимков, а также окно PowerShell с найденными событиями. На снимке должны быть видны команда, время и результат, иначе проверка невозможна. Текстовые выписки дублируйте в таблицах, чтобы отчёт читался без увеличения картинок.</p>
+<p>В отчёт вставьте скриншоты терминала с командами и результатом, окна VirtualBox со списком снимков, а также окно PowerShell или «Просмотр событий» с найденными событиями. На снимке должны быть видны команда, время и результат, иначе проверка невозможна. Текстовые выписки дублируйте в таблицах, чтобы отчёт читался без увеличения картинок.</p>
 <p>Отчёт проверяют по вопросам, а не по объёму. Можно ли по нему повторить команды? Видно ли, какая запись журнала подтверждает вывод? Указано ли время восстановления и чем оно измерено? Если на эти вопросы отвечает только автор, отчёт ещё не готов. Сокращайте текст, который не помогает ответить, и добавляйте недостающие факты.</p>
 <p>Каждой таблице дайте номер и название, например «Таблица 3. События системного журнала Windows». Под таблицей укажите, откуда взяты данные и за какой интервал. Команды оформляйте отдельным списком или блоком с моноширинным шрифтом, чтобы их можно было повторить. Вывод, который занял несколько экранов, сокращайте до значимых строк и отмечайте пропуск тремя точками.</p>
 <h2 id="требования-к-отчёту"><span class="num">05</span>Требования к отчёту</h2>

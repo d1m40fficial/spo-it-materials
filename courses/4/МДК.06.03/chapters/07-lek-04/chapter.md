@@ -111,7 +111,7 @@ outcomes:
 Соберём признаки вместе. Удобно записывать класс системы строкой из шести координат. Посмотрите на пример для банковской АБС.
 
 <figure class="diagram">
-<svg viewBox="0 0 900 300" role="img" aria-label="Класс информационной системы как набор из шести координат">
+<svg style="min-width:0" viewBox="0 0 900 300" role="img" aria-label="Класс информационной системы как набор из шести координат">
   <defs><marker id="cv" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="var(--accent)"/></marker></defs>
   <g font-family="Inter, sans-serif">
     <rect x="20" y="80" width="200" height="140" rx="12" fill="var(--card)" stroke="var(--accent)" stroke-width="1.6"/>

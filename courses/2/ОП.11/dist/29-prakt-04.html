@@ -894,10 +894,10 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <canvas class="shader-bg" width="820" height="300" aria-hidden="true" style="background:linear-gradient(135deg,#08090D,#D04A28 58%,#08090D)"></canvas>
 <div class="badges"><span class="pill dark">Занятия 29-30</span><span class="pill">Компьютерные сети</span></div>
 <div class="hero-panel"><h1>Службы, маршруты и удалённый доступ</h1><p class="dek">Две части: поднятие сетевой службы на виртуальной машине и настройка маршрута с туннелем. Сдаётся схема сети с адресами и отчёт о проверке доступа.</p></div>
-<div class="glyph" aria-hidden="true">П4</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Поднимать веб-службу на виртуальной машине</li><li>Настраивать проброс порта</li><li>Проверять доступ с хоста</li><li>Объяснять разницу проброса и туннеля</li></ul></section><nav class="toc"><b>Содержание занятия</b><ol><li><a href="#что-требуется">Что требуется</a></li><li><a href="#что-понадобится">Что понадобится</a></li><li><a href="#ход-работы">Ход работы</a></li><li><a href="#чек-лист-выполнения">Чек-лист выполнения</a></li><li><a href="#чек-лист-выполнения-работы">Чек-лист выполнения работы</a></li><li><a href="#критерии-оценки">Критерии оценки</a></li><li><a href="#что-сдаётся">Что сдаётся</a></li></ol></nav><article class="prose"><h2 id="что-требуется"><span class="num">01</span>Что требуется</h2>
+<div class="glyph" aria-hidden="true">П4</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Поднимать веб-службу на виртуальной машине</li><li>Настраивать проброс порта</li><li>Проверять доступ через проброс порта</li><li>Объяснять разницу проброса и туннеля</li></ul></section><nav class="toc"><b>Содержание занятия</b><ol><li><a href="#что-требуется">Что требуется</a></li><li><a href="#что-понадобится">Что понадобится</a></li><li><a href="#ход-работы">Ход работы</a></li><li><a href="#чек-лист-выполнения">Чек-лист выполнения</a></li><li><a href="#чек-лист-выполнения-работы">Чек-лист выполнения работы</a></li><li><a href="#критерии-оценки">Критерии оценки</a></li><li><a href="#что-сдаётся">Что сдаётся</a></li></ol></nav><article class="prose"><h2 id="что-требуется"><span class="num">01</span>Что требуется</h2>
 <p>Работа состоит из двух частей.</p>
-<p><strong>Часть 1. Служба.</strong> Запустить веб-службу на виртуальной машине, проверить её локально и с хоста через проброс порта.</p>
-<p><strong>Часть 2. Удалённый доступ.</strong> Настроить SSH-доступ к машине и локальный туннель к той же службе.</p>
+<p><strong>Часть 1. Служба.</strong> Запустить веб-службу на виртуальной машине, проверить её локально и с рабочего компьютера через проброс порта.</p>
+<p><strong>Часть 2. Удалённый доступ.</strong> Настроить SSH-доступ к машине и локальный туннель к той же службе. Подключение выполняется внутри гостя.</p>
 <p>Результаты переносятся в <code>report_template.docx</code>.</p>
 <h2 id="что-понадобится"><span class="num">02</span>Что понадобится</h2>
 <table>
@@ -915,14 +915,19 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <td>виртуальная машина</td>
 </tr>
 <tr>
-<td>Учебная ВМ Linux</td>
+<td>Учебная ВМ Linux <code>ubuntu-lab</code></td>
 <td><code>Ubuntu</code></td>
 <td>служба и SSH</td>
 </tr>
 <tr>
-<td>Терминал хоста</td>
-<td>система</td>
-<td>проверка доступа</td>
+<td>Терминал гостевой ВМ</td>
+<td>внутри <code>ubuntu-lab</code></td>
+<td>команды службы, SSH и проверки</td>
+</tr>
+<tr>
+<td>Браузер рабочего компьютера</td>
+<td>меню программ</td>
+<td>проверка через проброс порта</td>
 </tr>
 <tr>
 <td><code>tasks.md</code></td>
@@ -943,17 +948,20 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </div>
 
 <h2 id="ход-работы"><span class="num">03</span>Ход работы</h2>
+<p>Все команды выполняются в терминале гостевой виртуальной машины <code>ubuntu-lab</code>. Терминал хоста отключён. Проверка через проброс порта идёт в браузере рабочего компьютера, без команд в терминале хоста.</p>
 <h3>Шаг 1. Запустите службу</h3>
-<p>На виртуальной машине в каталоге с файлами выполните:</p>
+<p>В терминале <code>ubuntu-lab</code> в каталоге с файлами выполните:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span><span class="m">8080</span>
 </code></pre></div>
 
-<p>Служба слушает порт 8080. Проверьте на самой машине:</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>curl<span class="w"> </span>-I<span class="w"> </span>http://localhost:8080/
+<p>Служба слушает порт 8080 на всех адресах машины. Проверьте это и ответ службы в терминале <code>ubuntu-lab</code>:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>ss<span class="w"> </span>-tlnp<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="m">8080</span>
+curl<span class="w"> </span>-I<span class="w"> </span>http://localhost:8080/
 </code></pre></div>
 
-<p>Ожидается ответ <code>200 OK</code>.</p>
+<p>Ожидается строка <code>LISTEN</code> и ответ <code>200 OK</code>.</p>
 <h3>Шаг 2. Проверьте адрес машины</h3>
+<p>В терминале <code>ubuntu-lab</code> выполните:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>ip<span class="w"> </span>addr
 </code></pre></div>
 
@@ -987,9 +995,14 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tr>
 </tbody>
 </table>
-<p>Запустите машину и откройте на хосте <code>http://127.0.0.1:8080/</code>. Должна открыться страница службы.</p>
+<p>Запустите машину и откройте в браузере рабочего компьютера <code>http://127.0.0.1:8080/</code>. Должна открыться страница службы. Это единственное действие практики вне гостя: браузер не требует терминала хоста.</p>
 <h3>Шаг 4. Проверьте SSH</h3>
-<p>Убедитесь, что на машине работает SSH-сервер. Добавьте второе правило проброса:</p>
+<p>Убедитесь, что в <code>ubuntu-lab</code> работает SSH-сервер. В терминале гостя выполните:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>systemctl<span class="w"> </span>status<span class="w"> </span>ssh
+sudo<span class="w"> </span>ss<span class="w"> </span>-tlnp<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>:22
+</code></pre></div>
+
+<p>Строка <code>LISTEN</code> на порту <code>22</code> означает, что сервер принимает подключения. Добавьте в VirtualBox второе правило проброса и внесите его в таблицу портов отчёта как вариант доступа с рабочего компьютера:</p>
 <table>
 <thead>
 <tr>
@@ -1016,18 +1029,21 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tr>
 </tbody>
 </table>
-<p>С хоста:</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>ssh<span class="w"> </span>-p<span class="w"> </span><span class="m">2222</span><span class="w"> </span>user@127.0.0.1
+<p>Само подключение с рабочего компьютера требует терминала хоста, поэтому вход проверяется внутри гостя, не выходя из его терминала:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>ssh<span class="w"> </span>user@localhost
 </code></pre></div>
 
-<p>Если вход прошёл, SSH-доступ работает.</p>
+<p>Если вход прошёл, SSH-сервер работает. Правило для порта 2222 остаётся в настройках и в отчёте, но в ходе работы не используется: туннель на шаге 5 строится внутри гостя и в этом правиле не нуждается.</p>
 <h3>Шаг 5. Постройте локальный туннель</h3>
-<p>Не закрывая SSH-сессию, выполните на хосте:</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>ssh<span class="w"> </span>-L<span class="w"> </span><span class="m">9090</span>:localhost:8080<span class="w"> </span>-p<span class="w"> </span><span class="m">2222</span><span class="w"> </span>user@127.0.0.1
+<p>В терминале <code>ubuntu-lab</code> выполните:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>ssh<span class="w"> </span>-L<span class="w"> </span><span class="m">9090</span>:localhost:8080<span class="w"> </span>user@localhost
 </code></pre></div>
 
-<p>Теперь откройте <code>http://127.0.0.1:9090/</code>. Запрос идёт на порт 9090 хоста, попадает в SSH-туннель и доходит до службы на машине.</p>
-<p>Локальный туннель не требует отдельного правила проброса для 9090.</p>
+<p>Сессия останется занятой. Откройте второе окно терминала гостя и проверьте туннель:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>curl<span class="w"> </span>-I<span class="w"> </span>http://localhost:9090/
+</code></pre></div>
+
+<p>Запрос идёт на порт 9090 гостя, попадает в SSH-туннель и доходит до службы на порту 8080. Локальный туннель не требует отдельного правила проброса для 9090.</p>
 <h3>Шаг 6. Сравните способы</h3>
 <table>
 <thead>
@@ -1052,7 +1068,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </table>
 <p>Проброс удобен для постоянного доступа. Туннель удобен, когда нужен защищённый канал и доступ без изменения настроек гипервизора.</p>
 <h3>Шаг 7. Проверьте маршрут</h3>
-<p>С хоста выполните <code>traceroute</code> до адреса машины. В режиме NAT первый переход будет адресом гипервизора.</p>
+<p>В терминале <code>ubuntu-lab</code> выполните <code>tracepath 10.0.2.2</code>. В режиме NAT первый переход будет адресом шлюза гипервизора.</p>
 <p>Объясните в отчёте, почему машина в NAT не видна соседям по физической сети.</p>
 <h3>Шаг 8. Соберите отчёт</h3>
 <p>Заполните разделы: цель, схема, таблица портов, результаты <code>curl</code> и <code>ssh</code>, сравнение способов, вывод.</p>
@@ -1082,12 +1098,12 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <td></td>
 </tr>
 <tr>
-<td>Доступ с хоста работает</td>
+<td>Доступ через проброс работает</td>
 <td></td>
 <td></td>
 </tr>
 <tr>
-<td>SSH через 2222 работает</td>
+<td>SSH внутри гостя работает</td>
 <td></td>
 <td></td>
 </tr>

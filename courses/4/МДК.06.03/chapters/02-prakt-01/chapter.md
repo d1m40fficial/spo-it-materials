@@ -44,7 +44,7 @@ outcomes:
 **По архитектуре** (как распределены части системы по машинам): файл-серверные, клиент-серверные, распределённые и облачные. Этот признак мы разбираем подробнее на отдельном занятии, здесь он нужен для полноты описания.
 
 <figure class="diagram">
-<svg viewBox="0 0 900 330" role="img" aria-label="Четыре независимых признака классификации информационных систем">
+<svg style="min-width:0" viewBox="0 0 900 330" role="img" aria-label="Четыре независимых признака классификации информационных систем">
   <g font-family="Inter, sans-serif" font-size="14">
     <rect x="20" y="20" width="200" height="290" rx="14" fill="var(--card)" stroke="var(--rule)" stroke-width="1.4"/>
     <text x="120" y="50" text-anchor="middle" fill="var(--accent)" font-weight="600">Сфера применения</text>

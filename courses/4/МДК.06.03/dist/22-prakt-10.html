@@ -906,12 +906,13 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </ul>
 <h2 id="оборудование-и-программное-обеспечение"><span class="num">02</span>Оборудование и программное обеспечение</h2>
 <ul>
-<li>Windows 10 или 11 и PowerShell.</li>
-<li>Python 3.9 или новее, VS Code.</li>
-<li>Postman, установленный как обычное приложение.</li>
-<li>Браузер для чтения материалов.</li>
+<li>Гостевая Windows 10 <code>win-lab</code> в VirtualBox, Python 3.9 или новее и VS Code внутри гостя.</li>
+<li>Postman, установленный в гостевой Windows как обычное приложение.</li>
+<li>Браузер внутри гостя для чтения материалов и скачивания файлов.</li>
+<li>Word для отчёта на учебном компьютере.</li>
+<li>Общая папка VirtualBox для обмена файлами с учебным компьютером.</li>
 </ul>
-<p>Права администратора, интернет, Docker и сервер базы данных не требуются: сервис хранит данные в памяти процесса.</p>
+<p>Права администратора, Docker и сервер базы данных не требуются: сервис хранит данные в памяти процесса. Настройки учебного компьютера не меняем: работа идёт внутри гостевой Windows, а файлы между гостем и учебным компьютером передаются через общую папку и Проводник.</p>
 <div class="files"><b class="label">Материалы к работе</b>
 <a href="reports/UIFIS_practice-10_report-template.docx" download>Шаблон отчёта в DOCX</a>
 <a href="reports/UIFIS_practice-10_mock_api.py" download>Учебный сервис mock_api.py</a>
@@ -923,28 +924,32 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <h2 id="краткие-теоретические-сведения"><span class="num">03</span>Краткие теоретические сведения</h2>
 <p>Деканату нужен список студентов группы для рассылки. Портал отдаёт JSON, код ответа <code>200</code>, тело не пустое. Через неделю выясняется, что половина списка потерялась, один студент попал в файл дважды, а письмо ушло на адрес, которого нет в базе. База здесь ни при чём: ответ читали глазами, а не проверяли.</p>
 <p>Работа идёт на трёх уровнях. Сначала фиксируется контракт: какие пути, коды, поля и ограничения у сервиса. Потом запросы проверяются в Postman, где видно статус, заголовки, тело и время. Затем те же операции выполняет клиент на Python: он читает страницы по ссылке <code>next</code>, повторяет временно неудачный запрос, разбирает JSON и сохраняет результат в файл. Совпадение двух результатов и есть доказательство, что данные прочитаны правильно.</p>
-<p>Результат работы: учебный сервис на <code>http://127.0.0.1:8090</code>, Postman-коллекция с девятью запросами и тестами, клиент <code>api_client.py</code>, файл <code>students.json</code>, таблица сверки, разбор отказов и отчёт.</p>
+<p>Результат работы: учебный сервис внутри гостевой Windows на <code>http://127.0.0.1:8090</code>, Postman-коллекция с девятью запросами и тестами, клиент <code>api_client.py</code>, файл <code>students.json</code>, таблица сверки, разбор отказов и отчёт.</p>
 <div class="callout note"><span class="label">Что считается готовым результатом</span><p>Сервис отвечает на все endpoint контракта, коллекция проходит в Postman без красных тестов, клиент сохраняет 12 студентов и переживает один отказ, таблица сверки совпадает по числу записей и ключам, в отчёте есть скриншоты и объяснение причин отказов.</p></div>
 
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
+<p>Все команды выполняются в терминале гостевой виртуальной машины <code>win-lab</code>. Терминал хоста отключён: на учебном компьютере доступны только Менеджер VirtualBox и Проводник.</p>
 <h3>Шаг 1. Подготовка рабочего места</h3>
-<p>Проверьте Python в PowerShell:</p>
+<p>Проверьте Python в PowerShell гостевой Windows:</p>
+<p>Гостевая Windows <code>win-lab</code>, PowerShell:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">python</span> <span class="p">-</span><span class="n">-version</span>
 </code></pre></div>
 
 <p>Если команда открывает Microsoft Store или отвечает ошибкой, используйте загрузчик <code>py</code>:</p>
+<p>Гостевая Windows <code>win-lab</code>, PowerShell:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">py</span> <span class="p">-</span><span class="n">3</span> <span class="p">-</span><span class="n">-version</span>
 </code></pre></div>
 
 <p>Дальше в командах вместо <code>python</code> пишите <code>py -3</code>.</p>
-<p>Создайте рабочую папку текущей практики, например <code>/Студент/Название предмета/ФИО студента/номер практической работы</code>.</p>
-<p>Проверьте, что порт <code>8090</code> свободен:</p>
+<p>Создайте рабочую папку текущей практики внутри гостевой Windows, например <code>/Студент/Название предмета/ФИО студента/номер практической работы</code>.</p>
+<p>Проверьте, что порт <code>8090</code> свободен. Команда выполняется в PowerShell гостевой Windows:</p>
+<p>Гостевая Windows <code>win-lab</code>, PowerShell:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Get-NetTCPConnection</span> <span class="n">-LocalPort</span> <span class="n">8090</span> <span class="n">-State</span> <span class="n">Listen</span> <span class="n">-ErrorAction</span> <span class="n">SilentlyContinue</span>
 </code></pre></div>
 
-<p>Пустой вывод означает, что порт никто не слушает. Сохраните <code>UIFIS_practice-10_mock_api.py</code> из материалов в эту папку и переименуйте в <code>mock_api.py</code>. Включите в Проводнике показ расширений: браузер иногда сохраняет файл как <code>mock_api.py.txt</code>, и Python такой файл не запустит.</p>
-<p>Postman установите как обычное приложение. Если при первом запуске предлагают вход, можно работать локально: коллекция и окружение хранятся на компьютере и не требуют облачной синхронизации.</p>
-<div class="callout pitfall"><span class="label">Ошибка 10048: порт уже занят</span><p>Если при запуске появилось <code>OSError: [WinError 10048]</code>, порт <code>8090</code> держит другая копия сервиса или посторонняя программа. Найдите владельца порта командой <code>Get-NetTCPConnection -LocalPort 8090 -State Listen | Select-Object OwningProcess</code>, затем закройте свою прошлую копию. Если порт занят чужим приложением, запустите сервис с ключом <code>--port 8091</code> и поменяйте <code>baseUrl</code> во всех запросах, иначе проверки будут обращаться не туда.</p></div>
+<p>Пустой вывод означает, что порт никто не слушает. Сохраните <code>UIFIS_practice-10_mock_api.py</code> из материалов в эту папку и переименуйте в <code>mock_api.py</code>: страницу откройте в браузере гостя, а файл из общей папки скопируйте в рабочую папку через Проводник. Включите в Проводнике показ расширений: браузер иногда сохраняет файл как <code>mock_api.py.txt</code>, и Python такой файл не запустит.</p>
+<p>Postman установите в гостевой Windows как обычное приложение. Если при первом запуске предлагают вход, можно работать локально: коллекция и окружение хранятся на компьютере и не требуют облачной синхронизации.</p>
+<div class="callout pitfall"><span class="label">Ошибка 10048: порт уже занят</span><p>Если при запуске появилось <code>OSError: [WinError 10048]</code>, порт <code>8090</code> держит другая копия сервиса или посторонняя программа. Найдите владельца порта в PowerShell гостевой Windows командой <code>Get-NetTCPConnection -LocalPort 8090 -State Listen | Select-Object OwningProcess</code>, затем закройте свою прошлую копию. Если порт занят чужим приложением, запустите сервис с ключом <code>--port 8091</code> и поменяйте <code>baseUrl</code> во всех запросах, иначе проверки будут обращаться не туда.</p></div>
 
 <h3>Шаг 2. Контракт API</h3>
 <p>Контракт это таблица, по которой одновременно пишут сервер, тесты и клиент. Пока таблицы нет, каждый понимает поля по-своему, и первый же разбор инцидента превращается в спор о том, что считалось правильным ответом.</p>
@@ -1248,11 +1253,13 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
     <span class="n">main</span><span class="p">()</span>
 </code></pre></div>
 
-<p>Запустите сервис в первом окне PowerShell:</p>
+<p>Запустите сервис в первом окне PowerShell гостевой Windows:</p>
+<p>Гостевая Windows <code>win-lab</code>, PowerShell:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">python</span> <span class="n">mock_api</span><span class="p">.</span><span class="n">py</span>
 </code></pre></div>
 
-<p>В строке запуска появятся адрес и порт. Окно не закрывайте: это и есть сервер. Во втором окне проверьте здоровье, фильтр и отсутствующего студента:</p>
+<p>В строке запуска появятся адрес и порт. Окно не закрывайте: это и есть сервер. Сервис и все проверки идут внутри <code>win-lab</code>, поэтому адрес <code>127.0.0.1</code> означает саму гостевую машину, а не учебный компьютер. Во втором окне PowerShell гостевой Windows проверьте здоровье, фильтр и отсутствующего студента:</p>
+<p>Гостевая Windows <code>win-lab</code>, PowerShell:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-s</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8090</span><span class="p">/</span><span class="n">health</span><span class="p">.</span><span class="n">json</span>
 <span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-s</span> <span class="n">-G</span> <span class="p">-</span><span class="n">-data-urlencode</span> <span class="s2">"group=ИС-42"</span> <span class="p">-</span><span class="n">-data-urlencode</span> <span class="s2">"limit=2"</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8090</span><span class="p">/</span><span class="n">api</span><span class="p">/</span><span class="n">students</span>
 <span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-s</span> <span class="n">-o</span> <span class="n">NUL</span> <span class="n">-w</span> <span class="s2">"%{http_code}"</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8090</span><span class="p">/</span><span class="n">api</span><span class="p">/</span><span class="n">students</span><span class="p">/</span><span class="n">999</span>
@@ -1268,11 +1275,12 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </code></pre></div>
 
 <p>Отправьте его:</p>
+<p>Гостевая Windows <code>win-lab</code>, PowerShell:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-s</span> <span class="n">-i</span> <span class="n">-X</span> <span class="n">POST</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8090</span><span class="p">/</span><span class="n">api</span><span class="p">/</span><span class="n">students</span> <span class="n">-H</span> <span class="s2">"Content-Type: application/json"</span> <span class="p">-</span><span class="n">-data-binary</span> <span class="s2">"@new_student.json"</span>
 </code></pre></div>
 
 <p>Ответ начинается с <code>HTTP/1.1 201 Created</code>, содержит <code>Location: /api/students/13</code> и запись с <code>"status": "active"</code>. Повторите ту же команду: теперь сервер отвечает <code>400</code>, <code>"error": "validation_error"</code> и <code>"field": "email"</code>, потому что адрес уже занят.</p>
-<div class="callout pitfall"><span class="label">`invalid_json` при правильном теле</span><p>Если сервер отвечает <code>invalid_json</code>, а JSON в файле выглядит корректно, проверьте кодировку. Windows PowerShell 5.1 в команде <code>Out-File -Encoding utf8</code> добавляет в начало байты BOM, и строгий разбор JSON их не принимает. В VS Code выберите кодировку UTF-8 без BOM и сохраните файл заново. Вторая причина той же ошибки: лишняя запятая перед закрывающей скобкой.</p></div>
+<div class="callout pitfall"><span class="label">`invalid_json` при правильном теле</span><p>Если сервер отвечает <code>invalid_json</code>, а JSON в файле выглядит корректно, проверьте кодировку. PowerShell 5.1 в гостевой Windows в команде <code>Out-File -Encoding utf8</code> добавляет в начало байты BOM, и строгий разбор JSON их не принимает. В VS Code выберите кодировку UTF-8 без BOM и сохраните файл заново. Вторая причина той же ошибки: лишняя запятая перед закрывающей скобкой.</p></div>
 
 <div class="callout note"><span class="label">Почему здесь нет CORS</span><p>Postman и <code>urllib</code> не являются браузером, поэтому им не нужен заголовок <code>Access-Control-Allow-Origin</code>. CORS включается, когда JavaScript на странице с другим источником пытается прочитать ответ: тогда сервер добавляет заголовок и отвечает на предварительный запрос <code>OPTIONS</code>. Для этой работы такой сценарий не нужен, но при встраивании API в веб-страницу без него браузер скроет тело ответа.</p></div>
 
@@ -1282,7 +1290,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 
 <h3>Шаг 4. Проверка в Postman</h3>
 <p>Сначала перезапустите сервис: на шаге 3 вы создали <code>sokolov@example.ru</code>, а коллекция создаёт того же студента. После перезапуска снова 12 записей, и запрос создания вернёт <code>201</code>, а не <code>400</code>.</p>
-<p>Импортируйте коллекцию: <strong>File → Import → Files</strong>, выберите <code>UIFIS_practice-10_postman-collection.json</code>. Затем создайте окружение: <strong>Environments → +</strong>, имя <code>UIFIS practice 10</code>, переменная <code>baseUrl</code> со значением <code>http://127.0.0.1:8090</code>. Сохраните окружение и выберите его в правом верхнем углу. В коллекции уже есть переменная <code>baseUrl</code> со значением по умолчанию, но окружение перекрывает её и позволяет менять порт в одном месте. Если окружение не выбрано, строка <code>{{baseUrl}}/api/students</code> уйдёт как есть и Postman покажет ошибку отправки.</p>
+<p>Импортируйте коллекцию в Postman гостевой Windows: <strong>File → Import → Files</strong>, выберите <code>UIFIS_practice-10_postman-collection.json</code>. Затем создайте окружение: <strong>Environments → +</strong>, имя <code>UIFIS practice 10</code>, переменная <code>baseUrl</code> со значением <code>http://127.0.0.1:8090</code>. Сохраните окружение и выберите его в правом верхнем углу. В коллекции уже есть переменная <code>baseUrl</code> со значением по умолчанию, но окружение перекрывает её и позволяет менять порт в одном месте. Если окружение не выбрано, строка <code>{{baseUrl}}/api/students</code> уйдёт как есть и Postman покажет ошибку отправки.</p>
 <p>В коллекции девять запросов. Порядок важен: список проверяется до создания, иначе <code>count</code> изменится.</p>
 <table>
 <thead>
@@ -1643,17 +1651,20 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </code></pre></div>
 
 <p>Перед проверкой перезапустите сервис, чтобы вернуть 12 студентов после создания в Postman. Затем проверьте службу и страницу:</p>
+<p>Гостевая Windows <code>win-lab</code>, PowerShell:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">python</span> <span class="n">api_client</span><span class="p">.</span><span class="n">py</span> <span class="n">health</span>
 <span class="n">python</span> <span class="n">api_client</span><span class="p">.</span><span class="n">py</span> <span class="n">list</span> <span class="p">-</span><span class="n">-group</span> <span class="n">ИС</span><span class="p">-</span><span class="n">41</span> <span class="p">-</span><span class="n">-limit</span> <span class="n">2</span>
 </code></pre></div>
 
 <p>Ожидаемый вывод: строка <code>200 {"service": "uifis-students", "status": "ok", "students": 12}</code>, затем две записи с id 1 и 3 и строка <code>Всего: 6, next: /api/students?group=ИС-41&amp;limit=2&amp;offset=2</code>.</p>
 <p>Соберите все страницы группы и сохраните файл:</p>
+<p>Гостевая Windows <code>win-lab</code>, PowerShell:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">python</span> <span class="n">api_client</span><span class="p">.</span><span class="n">py</span> <span class="n">all</span> <span class="p">-</span><span class="n">-group</span> <span class="n">ИС</span><span class="p">-</span><span class="n">41</span> <span class="p">-</span><span class="n">-limit</span> <span class="n">2</span> <span class="p">-</span><span class="n">-out</span> <span class="n">students</span><span class="p">.</span><span class="n">json</span>
 </code></pre></div>
 
 <p>Клиент делает три запроса и получает шесть записей, затем печатает <code>Получено 6 записей, файл ...\students.json</code>. Откройте файл: это массив из шести объектов с теми же полями, что в контракте.</p>
 <p>Создайте студента и проверьте отказ:</p>
+<p>Гостевая Windows <code>win-lab</code>, PowerShell:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">python</span> <span class="n">api_client</span><span class="p">.</span><span class="n">py</span> <span class="n">add</span> <span class="p">-</span><span class="n">-name</span> <span class="s2">"Соколов Пётр Ильич"</span> <span class="p">-</span><span class="n">-email</span> <span class="s2">"sokolov@example.ru"</span> <span class="p">-</span><span class="n">-group</span> <span class="n">ИС</span><span class="p">-</span><span class="n">42</span>
 <span class="n">python</span> <span class="n">api_client</span><span class="p">.</span><span class="n">py</span> <span class="n">add</span> <span class="p">-</span><span class="n">-name</span> <span class="s2">"Соколов Пётр Ильич"</span> <span class="p">-</span><span class="n">-email</span> <span class="s2">"sokolov@example.ru"</span> <span class="p">-</span><span class="n">-group</span> <span class="n">ИС</span><span class="p">-</span><span class="n">42</span>
 <span class="n">python</span> <span class="n">api_client</span><span class="p">.</span><span class="n">py</span> <span class="n">error</span>
@@ -1711,6 +1722,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </table>
 <p>Сравнивайте <code>count</code>, а не длину одной страницы. В запросе 03 коллекция не задаёт <code>limit</code>, поэтому сервер отдаёт 5 записей при <code>count</code> 6. Клиент с <code>--limit 2</code> отдаёт 2 записи при том же <code>count</code> 6. Оба ответа верны, потому что число страниц и число записей под фильтр это разные величины.</p>
 <p>Проверить сохранённый файл можно отдельной командой:</p>
+<p>Гостевая Windows <code>win-lab</code>, PowerShell:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">python</span> <span class="n">-c</span> <span class="s2">"import json; data=json.load(open('students.json',encoding='utf-8')); print(len(data), [item['id'] for item in data])"</span>
 </code></pre></div>
 
@@ -1768,6 +1780,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <div class="callout note"><span class="label">Повтор не лечит ошибку клиента</span><p>Если сервер отвечает <code>400</code> или <code>404</code>, повтор вернёт тот же код и тот же текст. Повторяют только временные отказы: <code>500</code>, <code>503</code>, обрыв соединения, таймаут. Различать эти случаи обязательно, иначе клиент будет тратить время на запросы, которые не могут стать успешными.</p></div>
 
 <h3>Шаг 7. Отчёт</h3>
+<p>Отчёт заполняйте в Word на учебном компьютере. Скриншоты, файлы проекта и шаблон переносите между гостем и учебным компьютером через общую папку VirtualBox и Проводник.</p>
 <p>В отчёт приложите:</p>
 <ol>
 <li>Таблицу контракта из шага 2 с фактическими кодами и форматами.</li>

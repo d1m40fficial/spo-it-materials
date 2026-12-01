@@ -908,7 +908,8 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <h2 id="оборудование-и-программное-обеспечение"><span class="num">02</span>Оборудование и программное обеспечение</h2>
 <ul>
 <li>Виртуальная машина <code>uifis-srv01</code> из <a href="13-prakt-06.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практики 6</a> с Ubuntu Server, пользователем <code>student</code>, SSH на порту <code>2222</code> и пробросом порта в VirtualBox.</li>
-<li>Рабочий компьютер с PowerShell и командой <code>ssh</code>.</li>
+<li>Терминал гостевой <code>uifis-srv01</code>.</li>
+<li>Рабочий компьютер с браузером для проверки службы через проброс порта.</li>
 <li>Шаблон отчёта и чек-лист службы, скачанные в начале занятия.</li>
 <li>VirtualBox с доступом к настройкам проброса портов.</li>
 </ul>
@@ -920,13 +921,14 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p><strong>Firewall</strong> проверяет входящие пакеты по правилам. Сначала разрешают SSH, затем порт службы, и только после этого включают firewall. Порт открывают для конкретной сети, а не для всего интернета.</p>
 <p><strong>Проброс порта в VirtualBox</strong> связывает порт хоста с портом гостя. Хост обращается к <code>127.0.0.1:8080</code>, гипервизор передаёт соединение в гостя. Поэтому проверка с хоста проверяет сразу службу, адрес прослушивания, firewall и правило проброса.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
-<p>Работа идёт в виртуальной машине <code>uifis-srv01</code>. Сначала подготовьте стенд и код, затем оформите службу через systemd, настройте firewall и проброс, после чего разберите отказы.</p>
+<p>Все команды выполняются в терминале гостевой виртуальной машины <code>uifis-srv01</code>. Терминал хоста отключён. Сначала подготовьте стенд и код, затем оформите службу через systemd, настройте firewall и проброс, после чего разберите отказы. Службу с рабочего компьютера проверяют в браузере через проброс порта, без <code>ssh</code> и <code>curl</code> на хосте.</p>
 <h3>Шаг 1. Подготовьте стенд</h3>
-<p>Проверьте подключение с рабочего компьютера в PowerShell:</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">ssh</span> <span class="n">-p</span> <span class="n">2222</span> <span class="n">student</span><span class="nv">@127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span>
+<p>Войдите в <code>uifis-srv01</code> через консоль VirtualBox и проверьте, что попали на нужный узел:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>hostname
+whoami
 </code></pre></div>
 
-<p>Внутри машины проверьте Python, systemd и состояние firewall:</p>
+<p>Затем проверьте Python, systemd и состояние firewall:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>python3<span class="w"> </span>--version
 systemctl<span class="w"> </span>--version
 sudo<span class="w"> </span>ufw<span class="w"> </span>status
@@ -1229,13 +1231,13 @@ sudo<span class="w"> </span>ufw<span class="w"> </span>status<span class="w"> </
 </code></pre></div>
 
 <p>Если firewall уже активен, добавьте только правило для <code>8080</code>. Не открывайте порт всему миру: в учебном стенде достаточно сети <code>10.0.2.0/24</code>, из которой приходит проброс VirtualBox.</p>
-<p>Проверьте, что SSH не потерян. Не закрывая текущую сессию, откройте второе окно и подключитесь снова:</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">ssh</span> <span class="n">-p</span> <span class="n">2222</span> <span class="n">student</span><span class="nv">@127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span>
+<p>Проверьте, что SSH не потерян. Не закрывая текущую сессию, откройте второе окно консоли <code>uifis-srv01</code> и подключитесь к локальной службе SSH:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>ssh<span class="w"> </span>student@localhost
 </code></pre></div>
 
 <p>Только после успешного входа продолжайте. Если SSH не открывается, вернитесь в текущую сессию и проверьте <code>sudo ufw status verbose</code>.</p>
 <h3>Шаг 7. Настройте проброс порта в VirtualBox</h3>
-<p>Выключите виртуальную машину. В VirtualBox откройте <strong>Настройки → Сеть → Адаптер 1 → Дополнительно → Проброс портов</strong> и добавьте правило:</p>
+<p>Выключите виртуальную машину. В менеджере VirtualBox откройте <strong>Настройки → Сеть → Адаптер 1 → Дополнительно → Проброс портов</strong> и добавьте правило:</p>
 <table>
 <thead>
 <tr>
@@ -1258,32 +1260,28 @@ sudo<span class="w"> </span>ufw<span class="w"> </span>status<span class="w"> </
 </tr>
 </tbody>
 </table>
-<p>Правило SSH на порт <code>2222</code> должно остаться. Запустите машину и проверьте службу с рабочего компьютера в PowerShell:</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-i</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">health</span><span class="p">.</span><span class="n">json</span>
-<span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-i</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">api</span><span class="p">/</span><span class="n">services</span>
-<span class="nb">Invoke-RestMethod</span> <span class="n">http</span><span class="p">://</span><span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span><span class="p">:</span><span class="n">8080</span><span class="p">/</span><span class="n">health</span><span class="p">.</span><span class="n">json</span>
+<p>Правило SSH на порт <code>2222</code> должно остаться. Запустите машину и проверьте службу в терминале <code>uifis-srv01</code>:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>curl<span class="w"> </span>-i<span class="w"> </span>http://127.0.0.1:8080/health.json
+curl<span class="w"> </span>-i<span class="w"> </span>http://127.0.0.1:8080/api/services
 </code></pre></div>
 
-<p>Ожидаемый результат: JSON с <code>"status": "ok"</code> и каталог из четырёх служб. Если подключение не открывается, проверьте по порядку:</p>
+<p>Ожидаемый результат: JSON с <code>"status": "ok"</code> и каталог из четырёх служб. Затем откройте на рабочем компьютере браузер и перейдите по адресу <code>http://127.0.0.1:8080/health.json</code>, а после него по адресу <code>http://127.0.0.1:8080/api/services</code>. Браузер идёт через проброс порта, <code>ssh</code> и <code>curl</code> на хосте не нужны.</p>
+<p>Если подключение не открывается, проверьте по порядку:</p>
 <ol>
 <li>Служба запущена и активна.</li>
 <li><code>ss</code> показывает <code>0.0.0.0:8080</code>, а не <code>127.0.0.1:8080</code>.</li>
 <li>UFW разрешает <code>8080/tcp</code> из <code>10.0.2.0/24</code>.</li>
 <li>Проброс ведёт с порта хоста <code>8080</code> на порт гостя <code>8080</code>.</li>
-<li>Порт <code>8080</code> на хосте не занят другим приложением.</li>
+<li>Порт <code>8080</code> на хосте не занят другим приложением: закройте лишние программы и повторите проверку.</li>
 </ol>
-<p>Проверить занятость порта на хосте можно так:</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Get-NetTCPConnection</span> <span class="n">-LocalPort</span> <span class="n">8080</span> <span class="n">-ErrorAction</span> <span class="n">SilentlyContinue</span>
-</code></pre></div>
-
-<p>Приложите скриншот ответа <code>curl.exe</code> с рабочего компьютера и правила проброса портов в VirtualBox.</p>
+<p>Приложите скриншот ответа в браузере на рабочем компьютере и правила проброса портов в VirtualBox.</p>
 <h3>Шаг 8. Разберите отказы и восстановление</h3>
 <p>Проверьте не только успешный запуск, но и то, как служба выглядит при поломке. Для каждого отказа фиксируйте симптом, проверку, причину и восстановление.</p>
 <h4>Отказ 1. Служба остановлена</h4>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>systemctl<span class="w"> </span>stop<span class="w"> </span>uifis-web
 </code></pre></div>
 
-<p>С хоста запросите <code>/health.json</code>. Зафиксируйте результат: отказ соединения или тайм-аут. Затем запустите службу:</p>
+<p>В браузере на рабочем компьютере откройте <code>http://127.0.0.1:8080/health.json</code>. Зафиксируйте результат: отказ соединения или тайм-аут. Затем запустите службу в терминале <code>uifis-srv01</code>:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>systemctl<span class="w"> </span>start<span class="w"> </span>uifis-web
 curl<span class="w"> </span>-i<span class="w"> </span>http://127.0.0.1:8080/health.json
 journalctl<span class="w"> </span>-u<span class="w"> </span>uifis-web<span class="w"> </span>-n<span class="w"> </span><span class="m">20</span><span class="w"> </span>--no-pager
@@ -1309,7 +1307,7 @@ sudo<span class="w"> </span>ss<span class="w"> </span>-tulpn<span class="w"> </s
 curl<span class="w"> </span>-i<span class="w"> </span>http://127.0.0.1:8080/health.json
 </code></pre></div>
 
-<p>Локально служба отвечает, а с хоста соединение не открывается. Верните <code>0.0.0.0</code>, перезапустите службу и проверьте с хоста снова.</p>
+<p>Локально служба отвечает, а в браузере на рабочем компьютере соединение не открывается. Верните <code>0.0.0.0</code>, перезапустите службу и проверьте в браузере снова.</p>
 <h4>Отказ 3. Порт закрыт firewall</h4>
 <p>Посмотрите правила:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>ufw<span class="w"> </span>status<span class="w"> </span>numbered
@@ -1319,13 +1317,13 @@ curl<span class="w"> </span>-i<span class="w"> </span>http://127.0.0.1:8080/heal
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>ufw<span class="w"> </span>delete<span class="w"> </span><span class="m">3</span>
 </code></pre></div>
 
-<p>Локальная проверка продолжает работать, а с хоста соединение зависает или отклоняется. Верните правило:</p>
+<p>Локальная проверка продолжает работать, а в браузере на рабочем компьютере соединение зависает или отклоняется. Верните правило:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>ufw<span class="w"> </span>allow<span class="w"> </span>from<span class="w"> </span><span class="m">10</span>.0.2.0/24<span class="w"> </span>to<span class="w"> </span>any<span class="w"> </span>port<span class="w"> </span><span class="m">8080</span><span class="w"> </span>proto<span class="w"> </span>tcp
 sudo<span class="w"> </span>ufw<span class="w"> </span>status<span class="w"> </span>verbose
 </code></pre></div>
 
 <h4>Отказ 4. Проброс ведёт на другой порт</h4>
-<p>Выключите машину и измените порт гостя в правиле проброса с <code>8080</code> на <code>8081</code>. Запустите машину и проверьте <code>http://127.0.0.1:8080/health.json</code>. Хост получает отказ, хотя внутри гостя служба работает. Верните порт <code>8080</code> и проверьте снова.</p>
+<p>Выключите машину и измените в VirtualBox порт гостя в правиле проброса с <code>8080</code> на <code>8081</code>. Запустите машину и откройте в браузере на рабочем компьютере <code>http://127.0.0.1:8080/health.json</code>. Хост получает отказ, хотя внутри гостя служба работает. Верните порт <code>8080</code> и проверьте снова.</p>
 <h4>Отказ 5. Файл службы недоступен</h4>
 <p>Временно переименуйте файл:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>mv<span class="w"> </span>/srv/uifis-web/app.py<span class="w"> </span>/srv/uifis-web/app.py.bak
@@ -1432,7 +1430,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 </tr>
 <tr>
 <td>С хоста</td>
-<td><code>curl.exe -i http://127.0.0.1:8080/health.json</code></td>
+<td>браузер на рабочем компьютере, <code>http://127.0.0.1:8080/health.json</code></td>
 <td>JSON получен</td>
 <td></td>
 </tr>
@@ -1456,23 +1454,23 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>restart<span class=
 <li>Схему стенда: виртуальная машина, NAT, проброс порта, служба.</li>
 <li>Контракт службы из шага 2.</li>
 <li>Файл <code>uifis-web.service</code> или его содержимое.</li>
-<li>Скриншоты: статус службы, вывод <code>ss</code>, ответы <code>curl</code>, ответ с хоста.</li>
+<li>Скриншоты: статус службы, вывод <code>ss</code>, ответы <code>curl</code> в госте, ответ в браузере на рабочем компьютере.</li>
 <li>Таблицу отказов: симптом, проверка, причина, восстановление.</li>
 <li>Вывод: какая зависимость оказалась критичной для доступа к службе.</li>
 </ol>
-<p>Приложите скриншот ответов <code>/</code>, <code>/health.json</code> и <code>/api/services</code> из гостя и с хоста. Скриншот контракта или текста unit не нужен: они переносятся в отчёт текстом. Скриншот самого документа тоже не нужен: отчёт сдаётся файлом DOCX.</p>
+<p>Приложите скриншот ответов <code>/</code>, <code>/health.json</code> и <code>/api/services</code> из гостя и в браузере на рабочем компьютере. Скриншот контракта или текста unit не нужен: они переносятся в отчёт текстом. Скриншот самого документа тоже не нужен: отчёт сдаётся файлом DOCX.</p>
 <h3>Шаг 11. Сохраните и сдайте работу</h3>
 <p>Проверьте, что служба активна и включена в автозапуск, а после перезапуска отвечает на все endpoint. Сохраните отчёт в DOCX.</p>
 <h2 id="что-сдать"><span class="num">05</span>Что сдать</h2>
 <ul>
 <li>файл отчёта в DOCX со схемой стенда, контрактом, чек-листом и таблицей отказов;</li>
 <li>заполненный чек-лист службы в CSV или в таблице отчёта;</li>
-<li>скриншоты статуса службы, порта, ответов <code>curl</code> и ответа с хоста;</li>
+<li>скриншоты статуса службы, порта, ответов <code>curl</code> и ответа в браузере на рабочем компьютере;</li>
 <li>краткий устный ответ на один контрольный вопрос по выбору преподавателя.</li>
 </ul>
 <h2 id="чек-лист-выполнения-работы"><span class="num">06</span>Чек-лист выполнения работы</h2>
 <p>Отметьте, что уже сделано, а что осталось. Незакрытые пункты показывают, что ещё нужно выполнить.</p>
-<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Файл отчёта в DOCX со схемой стенда, контрактом, чек-листом и таблицей отказов</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Заполненный чек-лист службы в CSV или в таблице отчёта</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Скриншоты статуса службы, порта, ответов <code>curl</code> и ответа с хоста</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Краткий устный ответ на один контрольный вопрос по выбору преподавателя</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr></tbody></table>
+<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Файл отчёта в DOCX со схемой стенда, контрактом, чек-листом и таблицей отказов</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Заполненный чек-лист службы в CSV или в таблице отчёта</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Скриншоты статуса службы, порта, ответов <code>curl</code> и ответа в браузере на рабочем компьютере</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Краткий устный ответ на один контрольный вопрос по выбору преподавателя</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr></tbody></table>
 <h2 id="критерии-оценки"><span class="num">07</span>Критерии оценки</h2>
 <p>Оценка выставляется по шкале от 1 до 5.
 - <strong>5</strong>: служба работает через systemd, включена в автозапуск, все endpoint отвечают, проверены локальный доступ и доступ с хоста, разобраны минимум три отказа, отчёт и чек-лист заполнены.

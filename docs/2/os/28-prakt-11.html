@@ -908,7 +908,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <li>Учебный стенд <code>os-lab</code> с VirtualBox.</li>
 <li>Гостевая система <code>ubuntu-lab</code> (Ubuntu 22.04), учётная запись <code>student</code> с правами <code>sudo</code>.</li>
 <li>Гостевая система <code>win-lab</code> (Windows 10), учётная запись <code>admin</code>.</li>
-<li>Терминал Ubuntu и PowerShell с правами администратора в Windows.</li>
+<li>Терминал Ubuntu в <code>ubuntu-lab</code> и PowerShell с правами администратора в <code>win-lab</code>.</li>
 <li>Общая папка <code>share</code> для отчёта и выписок журналов.</li>
 <li>Word или LibreOffice Writer для отчёта.</li>
 </ul>
@@ -922,6 +922,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p>Разбор инцидента заканчивается не наказанием, а изменением правил. Если событие стало возможным из-за общего пароля, слабой политики или отсутствия аудита, то после устранения последствий меняют именно эти условия. Иначе тот же сценарий повторится через месяц.</p>
 <p>У политики есть цена удобства. Слишком короткий срок действия заставляет менять пароль часто и провоцирует простые схемы. Слишком длинный снижает пользу от смены. Блокировка на пять попыток защищает от перебора, но легко срабатывает от забытого пароля. Разумные значения подбирают под характер работы: для учебной учётной записи достаточно 90 дней и пяти попыток, для административной полезнее второй фактор, чем более сложный пароль.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
+<p>Все команды выполняются в терминале гостевой виртуальной машины: команды Linux в <code>ubuntu-lab</code>, команды PowerShell в <code>win-lab</code>. Терминал хоста отключён.</p>
 <h3>Шаг 1. Проведите инвентаризацию учётных записей и прав</h3>
 <p>В <code>ubuntu-lab</code> посмотрите учётные записи и группы:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>getent<span class="w"> </span>passwd
@@ -931,7 +932,7 @@ sudo<span class="w"> </span>-l
 </code></pre></div>
 
 <p>Команда <code>getent passwd</code> показывает и системные, и человеческие учётные записи. Люди обычно имеют идентификатор от 1000 и выше. Команда <code>id student</code> показывает группы, а <code>sudo -l</code> перечисляет разрешённые команды. Запишите, какие права есть у <code>student</code> и чем они обоснованы.</p>
-<p>В <code>win-lab</code> откройте PowerShell от администратора:</p>
+<p>В <code>win-lab</code> откройте PowerShell от администратора. Список учётных записей и групп Windows смотрят только внутри гостевой системы, на хосте эти команды не выполняются:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Get-LocalUser</span>
 <span class="nb">Get-LocalGroup</span> <span class="p">|</span> <span class="nb">Where-Object</span> <span class="p">{</span><span class="nv">$_</span><span class="p">.</span><span class="n">SID</span> <span class="o">-like</span> <span class="s1">'S-1-5-32-544'</span><span class="p">}</span> <span class="p">|</span> <span class="nb">Get-LocalGroupMember</span>
 <span class="n">whoami</span> <span class="p">/</span><span class="n">groups</span>
@@ -1013,7 +1014,7 @@ sudo<span class="w"> </span>chage<span class="w"> </span>-l<span class="w"> </sp
 <p>Параметры из <code>/etc/login.defs</code> применяются к новым учётным записям, а у существующих сроки хранятся отдельно. Чтобы применить новые значения к <code>student</code>, выполните <code>sudo chage -M 90 -m 1 -W 7 student</code> и проверьте результат командой <code>sudo chage -l student</code>. Без этого шага политика выглядит настроенной, но действует только на новых пользователей.</p>
 <p>Проверьте блокировку на той же тестовой учётной записи. Выполните <code>su - labuser</code> и трижды введите неверный пароль, затем посмотрите <code>sudo faillock --user labuser</code>. В выводе будут время, источник и число неудач. Сбросьте счётчик командой <code>sudo faillock --user labuser --reset</code>, иначе следующие попытки начнутся не с нуля. Не проводите эту проверку на <code>student</code>: блокировка учебной учётной записи остановит работу на 15 минут.</p>
 <h3>Шаг 3. Настройте политику паролей в Windows</h3>
-<p>В PowerShell от администратора посмотрите текущие значения и сохраните их в отчёт:</p>
+<p>В <code>win-lab</code> откройте PowerShell от администратора и посмотрите текущие значения, сохраните их в отчёт:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">net</span> <span class="n">accounts</span>
 </code></pre></div>
 
@@ -1054,7 +1055,7 @@ sudo<span class="w"> </span>auditctl<span class="w"> </span>-l
 
 <p>Проверьте, что правила загрузились и что файл <code>/var/log/audit/audit.log</code> существует. Если <code>auditctl -l</code> пуст, посмотрите <code>journalctl -u auditd</code> и найдите причину: чаще всего мешает синтаксис правила или служба не перезапустилась.</p>
 <h3>Шаг 5. Включите аудит в Windows</h3>
-<p>Посмотрите доступные категории и текущие настройки:</p>
+<p>В <code>win-lab</code> посмотрите доступные категории и текущие настройки:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">auditpol</span> <span class="p">/</span><span class="n">get</span> <span class="p">/</span><span class="n">category</span><span class="p">:*</span>
 </code></pre></div>
 
@@ -1090,7 +1091,7 @@ sudo<span class="w"> </span>ausearch<span class="w"> </span>-k<span class="w"> <
 sudo<span class="w"> </span>aureport<span class="w"> </span>-au
 </code></pre></div>
 
-<p>В Windows создайте неудачные входы командой <code>runas /user:labuser cmd</code> и трижды введите неверный пароль. Затем создайте учётную запись и добавьте её в администраторы:</p>
+<p>В <code>win-lab</code> создайте неудачные входы командой <code>runas /user:labuser cmd</code> и трижды введите неверный пароль. Затем создайте учётную запись и добавьте её в администраторы:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">net</span> <span class="n">user</span> <span class="n">labaudit</span> <span class="n">Lab</span><span class="p">-</span><span class="n">2026-Student</span> <span class="p">/</span><span class="n">add</span>
 <span class="nb">Add-LocalGroupMember</span> <span class="n">-Group</span> <span class="p">(</span><span class="nb">Get-LocalGroup</span> <span class="n">-SID</span> <span class="n">S</span><span class="p">-</span><span class="n">1</span><span class="p">-</span><span class="n">5</span><span class="p">-</span><span class="n">32</span><span class="p">-</span><span class="n">544</span><span class="p">)</span> <span class="n">-Member</span> <span class="n">labaudit</span>
 </code></pre></div>
@@ -1296,14 +1297,14 @@ sudo<span class="w"> </span>augenrules<span class="w"> </span>--load
 sudo<span class="w"> </span>auditctl<span class="w"> </span>-l
 </code></pre></div>
 
-<p>В Windows:</p>
+<p>В <code>win-lab</code> удалите следы эксперимента:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Remove-LocalGroupMember</span> <span class="n">-Group</span> <span class="p">(</span><span class="nb">Get-LocalGroup</span> <span class="n">-SID</span> <span class="n">S</span><span class="p">-</span><span class="n">1</span><span class="p">-</span><span class="n">5</span><span class="p">-</span><span class="n">32</span><span class="p">-</span><span class="n">544</span><span class="p">)</span> <span class="n">-Member</span> <span class="n">labaudit</span>
 <span class="n">net</span> <span class="n">user</span> <span class="n">labaudit</span> <span class="p">/</span><span class="n">delete</span>
 <span class="n">net</span> <span class="n">user</span> <span class="n">labuser</span> <span class="p">/</span><span class="n">delete</span>
 <span class="nb">Get-LocalUser</span>
 </code></pre></div>
 
-<p>Верните политику паролей к значениям, записанным в шагах 2 и 3. Для Linux восстановите файлы из резервных копий и верните срокам <code>student</code> исходные значения, которые записали в шаге 2. Для Windows выполните <code>Set-Location ~</code> и <code>auditpol /restore /file:audit-policy.csv</code>, затем <code>net accounts</code> с исходными числами.</p>
+<p>Верните политику паролей к значениям, записанным в шагах 2 и 3. Для Linux восстановите файлы из резервных копий и верните срокам <code>student</code> исходные значения, которые записали в шаге 2. В <code>win-lab</code> выполните <code>Set-Location ~</code> и <code>auditpol /restore /file:audit-policy.csv</code>, затем <code>net accounts</code> с исходными числами.</p>
 <p>Заполните таблицу возврата настроек. Если настройку решили оставить включённой, объясните почему и укажите это в отчёте.</p>
 <p>Перед удалением тестовых учётных записей выгрузите журналы, в которых они упоминаются, в общую папку. После удаления события останутся, но проверить связь с вашими действиями будет сложнее. Сохраните также исходные значения политики: они понадобятся, если преподаватель попросит повторить настройку с нуля.</p>
 <table>

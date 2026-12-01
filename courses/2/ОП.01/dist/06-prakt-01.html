@@ -908,7 +908,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <li>Стенд <code>os-lab</code> с VirtualBox.</li>
 <li>Гостевая <code>ubuntu-lab</code>, Ubuntu 22.04, пользователь <code>student</code>, 2 виртуальных процессора и около 4 ГБ памяти.</li>
 <li>Гостевая <code>win-lab</code>, Windows 10, учётная запись <code>admin</code> с правами администратора.</li>
-<li>Терминал Ubuntu и PowerShell в Windows 10.</li>
+<li>Терминал гостевой <code>ubuntu-lab</code> и PowerShell в гостевой <code>win-lab</code>.</li>
 <li>Диспетчер задач Windows, вкладка «Подробности».</li>
 <li>Папка для сохранения отчёта и снимков экрана в гостевой системе.</li>
 </ul>
@@ -918,6 +918,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p>Основные ресурсы, за которые конкурируют процессы, это процессор, память, диск и файловые дескрипторы. Процессор показывает колонка <code>%CPU</code>, память колонки <code>%MEM</code> и <code>RSS</code>, диск косвенно виден по состоянию <code>D</code> и по времени ожидания. Число открытых файлов и сокетов показывает каталог <code>/proc/PID/fd</code>.</p>
 <p>Завершение бывает штатным и принудительным. Сигнал <code>TERM</code> просит программу завершиться, и она может сохранить данные. Сигнал <code>KILL</code> завершает немедленно и не может быть перехвачен. В Windows <code>Stop-Process</code> завершает процесс, а ключ <code>-Force</code> действует жёстче. Принудительное завершение оправдано, когда программа не отвечает и данные уже не сохранить, но оно может оставить файлы в несогласованном состоянии.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
+<p>Все команды выполняются в терминале гостевой виртуальной машины. Терминал хоста отключён. Перед каждым блоком команд указана машина: <code>ubuntu-lab</code> или <code>win-lab</code>, и оба терминала открываются внутри своих гостевых систем.</p>
 <h3>Шаг 1. Зафиксируйте параметры стенда</h3>
 <p>Откройте терминал в <code>ubuntu-lab</code> и выполните команды:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>uname<span class="w"> </span>-a
@@ -958,7 +959,7 @@ uptime
 </tr>
 </tbody>
 </table>
-<p>Повторите те же измерения в <code>win-lab</code> средствами PowerShell: <code>Get-ComputerInfo | Select-Object OsName, OsVersion, CsNumberOfLogicalProcessors, CsTotalPhysicalMemory</code> и <code>Get-CimInstance Win32_OperatingSystem | Select-Object FreePhysicalMemory, TotalVisibleMemorySize</code>.</p>
+<p>Повторите те же измерения в PowerShell гостевой <code>win-lab</code>: <code>Get-ComputerInfo | Select-Object OsName, OsVersion, CsNumberOfLogicalProcessors, CsTotalPhysicalMemory</code> и <code>Get-CimInstance Win32_OperatingSystem | Select-Object FreePhysicalMemory, TotalVisibleMemorySize</code>.</p>
 <h3>Шаг 2. Прочитайте дерево процессов</h3>
 <p>В <code>ubuntu-lab</code> выполните:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>ps<span class="w"> </span>-ef<span class="w"> </span>--forest
@@ -1041,7 +1042,7 @@ ps<span class="w"> </span>-eo<span class="w"> </span>pid,ppid,stat,pcpu,pmem,eti
 </table>
 <p>Запишите, у каких процессов родитель равен 1. Объясните одной строкой, почему они потеряли исходного родителя.</p>
 <h3>Шаг 3. Найдите процесс по имени и определите родителя</h3>
-<p>Запустите долгую команду в фоне и запомните её идентификатор:</p>
+<p>В терминале <code>ubuntu-lab</code> запустите долгую команду в фоне и запомните её идентификатор:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sleep<span class="w"> </span><span class="m">600</span><span class="w"> </span><span class="p">&amp;</span>
 <span class="nb">echo</span><span class="w"> </span><span class="nv">$!</span>
 </code></pre></div>
@@ -1081,7 +1082,7 @@ ps<span class="w"> </span>-eo<span class="w"> </span>pid,ppid,stat,pcpu,pmem,eti
 </table>
 <p>Остановите процесс командой <code>kill PID</code> и проверьте, что он исчез из списка. Если процесс не найден, команда <code>kill</code> вернёт ошибку, и это нормальный результат проверки.</p>
 <h3>Шаг 4. Измерьте ресурсы процесса</h3>
-<p>Запустите процесс, который займёт процессор:</p>
+<p>В терминале <code>ubuntu-lab</code> запустите процесс, который займёт процессор:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>python3<span class="w"> </span>-c<span class="w"> </span><span class="s2">"while True: pass"</span><span class="w"> </span><span class="p">&amp;</span>
 </code></pre></div>
 
@@ -1125,7 +1126,7 @@ ls<span class="w"> </span>/proc/PID/fd<span class="w"> </span><span class="p">|<
 </table>
 <p>Завершите процесс командой <code>kill PID</code>. Убедитесь, что загрузка вернулась к прежнему уровню. Если процесс не завершился, проверьте состояние и только потом применяйте <code>kill -9</code>.</p>
 <h3>Шаг 5. Понаблюдайте состояния процесса</h3>
-<p>Запустите <code>sleep 300 &amp;</code> и выполните <code>ps -o pid,stat,wchan:24,comm -p PID</code>. Процесс будет в состоянии <code>S</code>, потому что ждёт таймер. Затем отправьте <code>kill -STOP PID</code> и снова посмотрите состояние: появится <code>T</code>. Верните работу командой <code>kill -CONT PID</code> и завершите процесс.</p>
+<p>В терминале <code>ubuntu-lab</code> запустите <code>sleep 300 &amp;</code> и выполните <code>ps -o pid,stat,wchan:24,comm -p PID</code>. Процесс будет в состоянии <code>S</code>, потому что ждёт таймер. Затем отправьте <code>kill -STOP PID</code> и снова посмотрите состояние: появится <code>T</code>. Верните работу командой <code>kill -CONT PID</code> и завершите процесс.</p>
 <p>Отдельно понаблюдайте зомби. Создайте файл <code>zombie.py</code> с текстом:</p>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">os</span><span class="o">,</span><span class="w"> </span><span class="nn">time</span>
 
@@ -1178,7 +1179,7 @@ ls<span class="w"> </span>/proc/PID/fd<span class="w"> </span><span class="p">|<
 </table>
 <p>Через минуту родитель завершится, и зомби исчезнет. Если нужно убрать его раньше, завершите родителя.</p>
 <h3>Шаг 6. Повторите наблюдение в Windows 10</h3>
-<p>Перейдите в <code>win-lab</code>. Откройте диспетчер задач, вкладку «Подробности», и добавьте столбцы «PID», «Состояние», «Потоки», «Память». Запустите Блокнот и найдите его в списке. Затем выполните в PowerShell:</p>
+<p>Перейдите в гостевую <code>win-lab</code>. Откройте диспетчер задач, вкладку «Подробности», и добавьте столбцы «PID», «Состояние», «Потоки», «Память». Запустите Блокнот и найдите его в списке. Затем выполните в PowerShell гостевой <code>win-lab</code>:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Get-Process</span> <span class="p">|</span> <span class="nb">Sort-Object</span> <span class="n">CPU</span> <span class="n">-Descending</span> <span class="p">|</span> <span class="nb">Select-Object</span> <span class="n">-First</span> <span class="n">8</span> <span class="n">Name</span><span class="p">,</span> <span class="n">Id</span><span class="p">,</span> <span class="n">CPU</span><span class="p">,</span> <span class="n">WorkingSet</span>
 <span class="nb">Get-Process</span> <span class="n">-Name</span> <span class="n">notepad</span> <span class="p">|</span> <span class="nb">Select-Object</span> <span class="n">Name</span><span class="p">,</span> <span class="n">Id</span><span class="p">,</span> <span class="n">Responding</span><span class="p">,</span> <span class="p">@{</span><span class="n">Name</span><span class="p">=</span><span class="s1">'Threads'</span><span class="p">;</span> <span class="n">Expression</span><span class="p">={</span><span class="nv">$_</span><span class="p">.</span><span class="n">Threads</span><span class="p">.</span><span class="n">Count</span><span class="p">}}</span>
 <span class="nb">Stop-Process</span> <span class="n">-Name</span> <span class="n">notepad</span>

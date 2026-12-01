@@ -915,13 +915,13 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <td>виртуальная машина</td>
 </tr>
 <tr>
-<td>Учебная ВМ Linux или Windows 10</td>
+<td>Учебная ВМ Linux <code>ubuntu-lab</code> или Windows 10 <code>win-lab</code></td>
 <td><code>Ubuntu</code> или <code>Windows 10</code></td>
 <td>опыты с сетью</td>
 </tr>
 <tr>
-<td>Терминал машины</td>
-<td>система</td>
+<td>Терминал гостевой ВМ</td>
+<td>внутри <code>ubuntu-lab</code> или <code>win-lab</code></td>
 <td>команды проверки</td>
 </tr>
 <tr>
@@ -943,8 +943,9 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </div>
 
 <h2 id="ход-работы"><span class="num">03</span>Ход работы</h2>
+<p>Все команды выполняются в терминале гостевой виртуальной машины. Терминал хоста отключён. Команды Linux выполняются в <code>ubuntu-lab</code>, команды <code>ipconfig</code> только в гостевой Windows 10 <code>win-lab</code> и никогда на учебном компьютере.</p>
 <h3>Шаг 1. Снимите исходное состояние</h3>
-<p>Включите адаптер в режиме NAT и запишите вывод команд:</p>
+<p>Включите адаптер в режиме NAT. В терминале <code>ubuntu-lab</code> запишите вывод команд:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>ip<span class="w"> </span>addr
 ip<span class="w"> </span>route
 cat<span class="w"> </span>/etc/resolv.conf
@@ -952,10 +953,10 @@ ping<span class="w"> </span>-c<span class="w"> </span><span class="m">2</span><s
 nslookup<span class="w"> </span>example.com
 </code></pre></div>
 
-<p>В Windows те же сведения даёт <code>ipconfig /all</code>, проверка шлюза идёт через <code>ping 10.0.2.2</code>, а имя проверяется через <code>nslookup example.com</code>.</p>
+<p>В гостевой Windows <code>win-lab</code> те же сведения даёт <code>ipconfig /all</code>, проверка шлюза идёт через <code>ping 10.0.2.2</code>, а имя проверяется через <code>nslookup example.com</code>. Эти команды относятся только к <code>win-lab</code>: на учебном компьютере они не выполняются.</p>
 <p>Заполните строку «Исходное» в таблице проверок. Адрес шлюза в NAT обычно <code>10.0.2.2</code>, адрес машины <code>10.0.2.15</code>.</p>
 <h3>Шаг 2. Неверная маска</h3>
-<p>Поставьте маске значение <code>/30</code>. Имя интерфейса возьмите из вывода <code>ip addr</code>:</p>
+<p>В терминале <code>ubuntu-lab</code> поставьте маске значение <code>/30</code>. Имя интерфейса возьмите из вывода <code>ip addr</code>:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>ip<span class="w"> </span>addr<span class="w"> </span>change<span class="w"> </span><span class="m">10</span>.0.2.15/30<span class="w"> </span>dev<span class="w"> </span>enp0s3
 </code></pre></div>
 
@@ -967,7 +968,7 @@ ping<span class="w"> </span>-c<span class="w"> </span><span class="m">2</span><s
 <p>Запишите результат. Адрес у машины есть, но шлюз оказался вне её подсети. Объясните в отчёте, почему <code>ping</code> до шлюза не проходит.</p>
 <p>Верните маску <code>/24</code> той же командой.</p>
 <h3>Шаг 3. Неверный шлюз</h3>
-<p>Замените маршрут по умолчанию:</p>
+<p>В терминале <code>ubuntu-lab</code> замените маршрут по умолчанию:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>ip<span class="w"> </span>route<span class="w"> </span>replace<span class="w"> </span>default<span class="w"> </span>via<span class="w"> </span><span class="m">10</span>.0.2.99
 </code></pre></div>
 
@@ -979,7 +980,7 @@ nslookup<span class="w"> </span>example.com
 
 <p>Запишите, какие проверки прошли и какие нет. Верните шлюз <code>10.0.2.2</code>.</p>
 <h3>Шаг 4. Неверный DNS</h3>
-<p>Временно укажите несуществующий сервер имён:</p>
+<p>В терминале <code>ubuntu-lab</code> временно укажите несуществующий сервер имён:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="s2">"nameserver 192.0.2.53"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>sudo<span class="w"> </span>tee<span class="w"> </span>/etc/resolv.conf
 </code></pre></div>
 
@@ -990,31 +991,32 @@ ping<span class="w"> </span>-c<span class="w"> </span><span class="m">2</span><s
 
 <p>Сравните два результата. Верните исходный файл: перезапустите службу сети или переподключите адаптер.</p>
 <h3>Шаг 5. Остановленная служба</h3>
-<p>Запустите простую службу в каталоге с файлами:</p>
+<p>В терминале <code>ubuntu-lab</code> запустите простую службу в каталоге с файлами:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span><span class="m">8080</span>
 </code></pre></div>
 
-<p>В другом окне терминала проверьте её и остановите:</p>
+<p>В другом окне терминала <code>ubuntu-lab</code> проверьте её и остановите:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>curl<span class="w"> </span>-I<span class="w"> </span>http://localhost:8080/
 </code></pre></div>
 
 <p>Остановите службу сочетанием <code>Ctrl+C</code> и повторите запрос. Запишите текст ошибки. Объясните, чем «порт закрыт» отличается от «узел не отвечает».</p>
 <h3>Шаг 6. Разберите аренду адреса</h3>
 <p>Переключите адаптер в NAT и переподключите его. Затем посмотрите параметры аренды.</p>
-<p>В Linux:</p>
+<p>В терминале <code>ubuntu-lab</code>:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>ip<span class="w"> </span>addr<span class="w"> </span>show
 ip<span class="w"> </span>route
 nmcli<span class="w"> </span>device<span class="w"> </span>show<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-i<span class="w"> </span>dhcp
 </code></pre></div>
 
 <p>Если <code>nmcli</code> недоступен, подойдёт <code>journalctl -u NetworkManager | grep -i dhcp</code> или <code>networkctl status</code>.</p>
-<p>В Windows:</p>
+<p>В гостевой Windows <code>win-lab</code>:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">ipconfig</span> <span class="p">/</span><span class="n">all</span>
 </code></pre></div>
 
+<p>Команда <code>ipconfig /all</code> выполняется только в <code>win-lab</code>, а не на учебном компьютере.</p>
 <p>Заполните таблицу аренды: сервер DHCP, выданный адрес, маска, шлюз, DNS, срок аренды.</p>
 <h3>Шаг 7. Освободите и получите адрес заново</h3>
-<p>В Linux:</p>
+<p>В терминале <code>ubuntu-lab</code>:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>dhclient<span class="w"> </span>-r
 sudo<span class="w"> </span>dhclient<span class="w"> </span>-v
 </code></pre></div>
@@ -1024,14 +1026,15 @@ sudo<span class="w"> </span>dhclient<span class="w"> </span>-v
 sudo<span class="w"> </span>nmcli<span class="w"> </span>networking<span class="w"> </span>on
 </code></pre></div>
 
-<p>В Windows:</p>
+<p>В гостевой Windows <code>win-lab</code>:</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">ipconfig</span> <span class="p">/</span><span class="n">release</span>
 <span class="n">ipconfig</span> <span class="p">/</span><span class="n">renew</span>
 </code></pre></div>
 
+<p>Эти две команды выполняются только в <code>win-lab</code>. На учебном компьютере они не запускаются: освобождение адреса отключило бы его от сети.</p>
 <p>Запишите, изменился ли адрес и почему. Обратите внимание на четыре шага обмена: поиск сервера, предложение, запрос, подтверждение.</p>
 <h3>Шаг 8. Смените режим адаптера</h3>
-<p>Переключите адаптер на мост, переподключите и снова получите адрес. Заполните вторую строку таблицы аренды.</p>
+<p>В <code>ubuntu-lab</code> переключите адаптер на мост, переподключите и снова получите адрес. Заполните вторую строку таблицы аренды.</p>
 <p>Сравните подсети и шлюзы двух режимов. Объясните, почему в NAT адрес всегда из одного диапазона, а в мосту зависит от сети организации.</p>
 <h3>Шаг 9. Соберите отчёт</h3>
 <p>Заполните разделы: цель, таблица неисправностей, таблица аренды, вывод по каждой части.</p>

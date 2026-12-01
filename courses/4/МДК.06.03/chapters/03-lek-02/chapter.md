@@ -53,7 +53,7 @@ outcomes:
 Обеспечивающая подсистема создаёт условия, при которых функциональные подсистемы работают. В учебной классификации выделяют пять основных видов обеспечения.
 
 <figure class="diagram">
-<svg viewBox="0 0 940 250" role="img" aria-label="Пять видов обеспечения информационной системы">
+<svg style="min-width:0" viewBox="0 0 940 250" role="img" aria-label="Пять видов обеспечения информационной системы">
   <g font-family="Inter, sans-serif">
     <rect x="15" y="20" width="170" height="210" rx="14" fill="var(--card)" stroke="var(--rule)" stroke-width="1.4"/>
     <text x="100" y="52" text-anchor="middle" font-size="14" font-weight="600" fill="var(--accent)">Техническое</text>
@@ -104,7 +104,7 @@ outcomes:
 Главная мысль этой лекции: функциональная подсистема работает только тогда, когда под неё собрано нужное обеспечение. Посмотрите на схему.
 
 <figure class="diagram">
-<svg viewBox="0 0 900 330" role="img" aria-label="Функциональная подсистема опирается на обеспечивающие">
+<svg style="min-width:0" viewBox="0 0 900 330" role="img" aria-label="Функциональная подсистема опирается на обеспечивающие">
   <defs><marker id="dep" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="var(--accent)"/></marker></defs>
   <g font-family="Inter, sans-serif">
     <rect x="290" y="20" width="320" height="60" rx="12" fill="var(--tint)" stroke="var(--accent)" stroke-width="1.6"/>

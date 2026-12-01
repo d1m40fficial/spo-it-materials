@@ -85,7 +85,7 @@ outcomes:
 Чтобы описать движение данных, используют **диаграмму потоков данных** (data flow diagram, DFD). На ней всего четыре вида элементов.
 
 <figure class="diagram">
-<svg viewBox="0 0 900 270" role="img" aria-label="Четыре элемента диаграммы потоков данных">
+<svg style="min-width:0" viewBox="0 0 900 270" role="img" aria-label="Четыре элемента диаграммы потоков данных">
   <defs><marker id="dfd" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="var(--accent)"/></marker></defs>
   <g font-family="Inter, sans-serif" text-anchor="middle">
     <rect x="30" y="60" width="180" height="70" fill="var(--card)" stroke="var(--accent)" stroke-width="1.6"/>
@@ -126,7 +126,7 @@ outcomes:
 Построим небольшую диаграмму для поликлиники. Диспетчер ведёт расписание, пациент записывается на приём.
 
 <figure class="diagram">
-<svg viewBox="0 0 900 430" role="img" aria-label="Пример диаграммы потоков данных для записи к врачу">
+<svg style="min-width:0" viewBox="0 0 900 430" role="img" aria-label="Пример диаграммы потоков данных для записи к врачу">
   <defs><marker id="df2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="var(--accent)"/></marker></defs>
   <g font-family="Inter, sans-serif" text-anchor="middle">
     <rect x="30" y="50" width="160" height="64" fill="var(--card)" stroke="var(--accent)" stroke-width="1.6"/>

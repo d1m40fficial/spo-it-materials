@@ -921,7 +921,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tr>
 <tr>
 <td>Две учебные ВМ</td>
-<td><code>Ubuntu</code> и <code>Windows 10</code></td>
+<td><code>ubuntu-lab</code> с Ubuntu и <code>win-lab</code> с Windows 10</td>
 <td>клиенты</td>
 </tr>
 <tr>
@@ -943,8 +943,12 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </div>
 
 <h2 id="ход-работы"><span class="num">03</span>Ход работы</h2>
+<blockquote>
+<p>Все команды выполняются в терминале гостевой виртуальной машины. Терминал хоста отключён.</p>
+<p><code>ubuntu-lab</code> это гостевая Ubuntu, <code>win-lab</code> это гостевая Windows 10. Linux-команды выполняются в терминале <code>ubuntu-lab</code>, проверки Windows в PowerShell или командной строке <code>win-lab</code>. Режим адаптера меняется в окне VirtualBox.</p>
+</blockquote>
 <h3>Шаг 1. Проверьте машины</h3>
-<p>Убедитесь, что обе машины запускаются и входят в систему. Запишите их имена и версии ОС.</p>
+<p>Убедитесь, что обе машины запускаются и входят в систему. В <code>ubuntu-lab</code> посмотрите версию командой <code>lsb_release -a</code> или в «Параметры», «О системе». В <code>win-lab</code> выполните <code>winver</code> или откройте «Параметры», «Система», «О системе». Запишите имена машин и версии ОС.</p>
 <h3>Шаг 2. Включите внутреннюю сеть</h3>
 <p>В настройках каждой машины выберите адаптер 1:</p>
 <ul>
@@ -953,29 +957,30 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </ul>
 <p>Имя должно совпадать у обеих машин.</p>
 <h3>Шаг 3. Назначьте адреса</h3>
-<p>На первой машине задайте <code>192.168.10.1/24</code>, на второй <code>192.168.10.2/24</code>. Шлюз не нужен: сети изолированы.</p>
-<p>В Linux:</p>
+<p>В <code>ubuntu-lab</code> задайте <code>192.168.10.1/24</code>, в <code>win-lab</code> задайте <code>192.168.10.2/24</code>. Шлюз не нужен: сети изолированы.</p>
+<p>В терминале <code>ubuntu-lab</code> (имя интерфейса уточните командой <code>ip addr</code>):</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>ip<span class="w"> </span>addr<span class="w"> </span>add<span class="w"> </span><span class="m">192</span>.168.10.1/24<span class="w"> </span>dev<span class="w"> </span>enp0s3
 sudo<span class="w"> </span>ip<span class="w"> </span>link<span class="w"> </span><span class="nb">set</span><span class="w"> </span>enp0s3<span class="w"> </span>up
 </code></pre></div>
 
-<p>В Windows адрес задаётся в свойствах адаптера.</p>
+<p>В <code>win-lab</code> адрес задаётся в свойствах адаптера: «Параметры», «Сеть и Интернет», свойства подключения, IP версии 4. После сохранения проверьте адрес командой <code>ipconfig</code> в терминале гостя. В <code>ubuntu-lab</code> проверьте настройку командой <code>ip addr</code>.</p>
 <h3>Шаг 4. Проверьте связь</h3>
-<p>С первой машины:</p>
+<p>В терминале <code>ubuntu-lab</code>:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>ping<span class="w"> </span>-c<span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="m">192</span>.168.10.2
 </code></pre></div>
 
-<p>Со второй:</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>ping<span class="w"> </span>-c<span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="m">192</span>.168.10.1
+<p>В терминале <code>win-lab</code>:</p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>ping -n 3 192.168.10.1
 </code></pre></div>
 
 <p>Оба теста должны пройти. Если нет, проверьте имя внутренней сети и маску.</p>
 <h3>Шаг 5. Смените режим</h3>
-<p>По очереди переключите адаптер первой машины на NAT и на мост. После каждого переключения записывайте:</p>
+<p>По очереди переключите адаптер <code>ubuntu-lab</code> на NAT и на мост. Машину выключите, в VirtualBox откройте «Настройки», «Сеть», адаптер 1, смените тип подключения и запустите машину снова.</p>
+<p>После каждого переключения проверяйте в терминале гостя:</p>
 <ul>
-<li>какой адрес выдаётся;</li>
-<li>видит ли машина интернет;</li>
-<li>видит ли её вторая машина.</li>
+<li>адрес командой <code>ip addr</code> в <code>ubuntu-lab</code> или <code>ipconfig</code> в <code>win-lab</code>;</li>
+<li>доступ в интернет командой <code>ping -c 3 8.8.8.8</code> в <code>ubuntu-lab</code> и <code>ping -n 3 8.8.8.8</code> в <code>win-lab</code>;</li>
+<li>видимость второй машины командой <code>ping</code> с одной гостевой системы на другую.</li>
 </ul>
 <p>Во внутренней сети вторая машина видна, в NAT нет, в режиме моста может быть видна в зависимости от физической сети.</p>
 <h3>Шаг 6. Соберите схему</h3>

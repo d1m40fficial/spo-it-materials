@@ -53,7 +53,7 @@ outcomes:
 Посмотрите на учебный пример для библиотеки. Читатель запрашивает книгу, процесс выдачи обращается к каталогу и записывает результат в журнал. Возврат книги фиксируется отдельным процессом.
 
 <figure class="diagram">
-<svg viewBox="0 0 820 410" role="img" aria-label="Пример диаграммы потоков данных для библиотеки">
+<svg style="min-width:0" viewBox="0 0 820 410" role="img" aria-label="Пример диаграммы потоков данных для библиотеки">
   <defs><marker id="p3" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="var(--accent)"/></marker></defs>
   <g font-family="Inter, sans-serif" text-anchor="middle">
     <rect x="30" y="50" width="150" height="64" fill="var(--card)" stroke="var(--accent)" stroke-width="1.6"/>

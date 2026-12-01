@@ -919,14 +919,14 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <td>виртуальная машина</td>
 </tr>
 <tr>
-<td>Учебная ВМ Linux</td>
+<td>Учебная ВМ Linux <code>ubuntu-lab</code></td>
 <td><code>Ubuntu</code></td>
 <td>наблюдаемый узел</td>
 </tr>
 <tr>
-<td>Терминал хоста</td>
-<td>система</td>
-<td>подключение к машине</td>
+<td>Терминал гостевой ВМ</td>
+<td>внутри <code>ubuntu-lab</code></td>
+<td>команды наблюдения и вход</td>
 </tr>
 <tr>
 <td><code>tasks.md</code></td>
@@ -947,8 +947,14 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </div>
 
 <h2 id="ход-работы"><span class="num">03</span>Ход работы</h2>
+<p>Все команды выполняются в терминале гостевой виртуальной машины <code>ubuntu-lab</code>. Терминал хоста отключён. Вход по SSH и наблюдение ведутся внутри гостя, без подключения с учебного компьютера.</p>
 <h3>Шаг 1. Подготовьте доступ</h3>
-<p>Включите машину в режиме NAT и убедитесь, что SSH-сервер работает. В настройках адаптера добавьте проброс порта:</p>
+<p>Включите машину в режиме NAT и убедитесь, что SSH-сервер работает. В терминале <code>ubuntu-lab</code> выполните:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>systemctl<span class="w"> </span>status<span class="w"> </span>ssh
+sudo<span class="w"> </span>ss<span class="w"> </span>-tlnp<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>:22
+</code></pre></div>
+
+<p>Строка <code>LISTEN</code> на порту <code>22</code> означает, что сервер принимает подключения. Добавьте в VirtualBox правило проброса и внесите его в таблицу отчёта как вариант доступа с рабочего компьютера:</p>
 <table>
 <thead>
 <tr>
@@ -967,35 +973,42 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tr>
 </tbody>
 </table>
-<p>Проверьте вход с хоста:</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>ssh<span class="w"> </span>-p<span class="w"> </span><span class="m">2222</span><span class="w"> </span>user@127.0.0.1
+<p>Проверьте вход внутри гостя:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>ssh<span class="w"> </span>user@localhost
 </code></pre></div>
 
+<p>Подключение с рабочего компьютера через порт 2222 требует терминала хоста, поэтому в этой практике оно не выполняется: правило остаётся в настройках и в отчёте, а все проверки идут внутри <code>ubuntu-lab</code>.</p>
 <h3>Шаг 2. Снимите список портов</h3>
-<p>На машине выполните:</p>
+<p>В терминале <code>ubuntu-lab</code> выполните:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>ss<span class="w"> </span>-tulpn
 </code></pre></div>
 
 <p>Команда показывает протокол, адрес и порт, а также процесс. Заполните таблицу: порт, протокол, служба, нужна ли она.</p>
-<p>Для сравнения посмотрите состояние до запуска службы и после:</p>
+<p>Для сравнения посмотрите состояние до запуска службы и после. В одном окне терминала <code>ubuntu-lab</code> запустите службу, во втором проверьте порт:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span><span class="m">8080</span>
-sudo<span class="w"> </span>ss<span class="w"> </span>-tulpn<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="m">8080</span>
+</code></pre></div>
+
+<div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>ss<span class="w"> </span>-tulpn<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="m">8080</span>
 </code></pre></div>
 
 <h3>Шаг 3. Посмотрите активные соединения</h3>
-<p>Откройте второе окно и подключитесь по SSH. На машине выполните:</p>
+<p>Откройте второе окно терминала <code>ubuntu-lab</code> и подключитесь по SSH к той же машине:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>ssh<span class="w"> </span>user@localhost
+</code></pre></div>
+
+<p>В первом окне выполните:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>ss<span class="w"> </span>-tan<span class="w"> </span>state<span class="w"> </span>established
 </code></pre></div>
 
-<p>Запишите, какие адреса и порты видны. Объясните, почему соединение SSH имеет две разные пары портов на двух концах.</p>
+<p>Запишите, какие адреса и порты видны. При подключении внутри гостя оба адреса будут <code>127.0.0.1</code>, а порты разными. Объясните, почему соединение SSH имеет две разные пары портов на двух концах.</p>
 <h3>Шаг 4. Создайте события входа</h3>
-<p>С хоста выполните три попытки с неверным паролем:</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>ssh<span class="w"> </span>-p<span class="w"> </span><span class="m">2222</span><span class="w"> </span>wrong@127.0.0.1
+<p>В терминале <code>ubuntu-lab</code> выполните три попытки с неверным паролем:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>ssh<span class="w"> </span>wrong@localhost
 </code></pre></div>
 
 <p>Повторите три раза, каждый раз вводя неверный пароль. Затем войдите с правильным.</p>
 <h3>Шаг 5. Найдите события в журнале</h3>
-<p>На машине:</p>
+<p>В терминале <code>ubuntu-lab</code> выполните:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>journalctl<span class="w"> </span>-u<span class="w"> </span>ssh<span class="w"> </span>--since<span class="w"> </span><span class="s2">"15 min ago"</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="s2">"Failed password"</span>
 </code></pre></div>
 
@@ -1003,7 +1016,7 @@ sudo<span class="w"> </span>ss<span class="w"> </span>-tulpn<span class="w"> </s
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>grep<span class="w"> </span><span class="s2">"Failed password"</span><span class="w"> </span>/var/log/auth.log<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">10</span>
 </code></pre></div>
 
-<p>Запишите: время, имя пользователя, адрес источника, число попыток. Обратите внимание, что адрес источника это адрес хоста, а не машины.</p>
+<p>Запишите: время, имя пользователя, адрес источника, число попыток. Адрес источника это адрес, с которого пришло подключение. При проверке внутри гостя это <code>127.0.0.1</code>, поэтому событие описывает локальный вход, а не вторжение из сети. Такой же вид записи появится при попытках с другого адреса, и тогда адрес источника укажет на внешний узел.</p>
 <h3>Шаг 6. Уберите лишнюю службу</h3>
 <p>Остановите <code>http.server</code>, если он ещё работает. Проверьте, что порт исчез:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>ss<span class="w"> </span>-tulpn<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="m">8080</span>
@@ -1011,7 +1024,7 @@ sudo<span class="w"> </span>ss<span class="w"> </span>-tulpn<span class="w"> </s
 
 <p>Запишите, что изменилось в списке портов.</p>
 <h3>Шаг 7. Прочитайте правила фильтрации</h3>
-<p>Посмотрите, какие правила действуют на машине:</p>
+<p>В терминале <code>ubuntu-lab</code> посмотрите, какие правила действуют на машине:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>ufw<span class="w"> </span>status<span class="w"> </span>verbose
 </code></pre></div>
 
@@ -1034,7 +1047,7 @@ sudo<span class="w"> </span>ss<span class="w"> </span>-tulpn<span class="w"> </s
 </thead>
 <tbody>
 <tr>
-<td>SSH-доступ через 2222 работает</td>
+<td>SSH-вход внутри гостя работает</td>
 <td></td>
 <td></td>
 </tr>

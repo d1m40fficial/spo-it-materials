@@ -908,10 +908,11 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <h2 id="оборудование-и-программное-обеспечение"><span class="num">02</span>Оборудование и программное обеспечение</h2>
 <ul>
 <li>VirtualBox 7.x на учебном компьютере; настройки хоста не меняем, все действия идут внутри виртуальной машины.</li>
+<li>Гостевая виртуальная машина <code>uifis-srv01</code> с Ubuntu Server 24.04 LTS.</li>
 <li>ISO Ubuntu Server 24.04 LTS amd64: файл <code>ubuntu-24.04-live-server-amd64.iso</code>, страница загрузки https://releases.ubuntu.com/24.04/.</li>
 <li>4096 МБ оперативной памяти, 2 процессорных ядра и 25 ГБ диска для виртуальной машины.</li>
 <li>Сеть VirtualBox: адаптер 1 в режиме NAT.</li>
-<li>PowerShell с командой <code>ssh</code> на рабочем компьютере.</li>
+<li>Терминал гостевой <code>uifis-srv01</code> и доступ к настройкам VirtualBox.</li>
 <li>Шаблон отчёта и чек-лист проверок, скачанные в начале занятия.</li>
 </ul>
 <p>Если ISO уже лежит на учебном компьютере, скачивать его не нужно.</p>
@@ -923,11 +924,11 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p><strong>Сеть в режиме NAT</strong> выдаёт адрес по DHCP и даёт выход в интернет через хост. Маршрут по умолчанию ведёт через шлюз NAT, а доступ с рабочего компьютера к гостю настраивают пробросом порта: хост слушает свой порт и передаёт соединение на порт гостя.</p>
 <p><strong>Обновления</strong> закрывают уязвимости и исправляют ошибки. Их ставят до настройки служб, чтобы не проверять firewall и SSH на устаревшей системе. После обновления ядра нужна перезагрузка, а <code>systemctl --failed</code> показывает, не осталось ли сбойных юнитов.</p>
 <p><strong>Синхронизация времени</strong> нужна для журналов, сертификатов и протоколов. Служба <code>systemd-timesyncd</code> получает время по NTP, а <code>timedatectl</code> показывает часовой пояс и признак синхронизации.</p>
-<p><strong>SSH</strong> даёт удалённый вход. Вход по ключу безопаснее пароля: закрытый ключ остаётся на рабочем компьютере, а на сервере лежит только открытый. Пароль отключают только после успешной проверки входа по ключу, иначе можно потерять доступ.</p>
+<p><strong>SSH</strong> даёт удалённый вход. Вход по ключу безопаснее пароля: закрытый ключ остаётся у клиента, а на сервере лежит только открытый. Пароль отключают только после успешной проверки входа по ключу, иначе можно потерять доступ.</p>
 <p><strong>Firewall</strong> по умолчанию закрывает входящие соединения. Сначала разрешают SSH, затем порт службы и только после этого включают firewall, иначе текущая сессия закроется и новая не откроется.</p>
 <p><strong>Служебный пользователь</strong> запускает приложение без прав администратора. Каталог с правами <code>0750</code> доступен владельцу и группе, а остальные пользователи в него не попадают. <strong>Снимок</strong> виртуальной машины возвращает стенд в учебное состояние, но не заменяет резервную копию данных.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
-<p>Работа идёт в VirtualBox. Сначала создайте машину и установите систему, затем настройте узел и проверьте его по чек-листу. Все действия выполняются внутри виртуальной машины.</p>
+<p>Все команды выполняются в терминале гостевой виртуальной машины <code>uifis-srv01</code>. Терминал хоста отключён. Работа идёт в VirtualBox: сначала создайте машину и установите систему, затем настройте узел и проверьте его по чек-листу. Сеть и проброс портов настраиваются в графическом менеджере VirtualBox.</p>
 <h3>Шаг 1. Создайте виртуальную машину</h3>
 <p>Создайте виртуальную машину со следующими параметрами:</p>
 <table>
@@ -970,7 +971,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <h3>Шаг 3. Выберите язык и раскладку</h3>
 <p>Выберите английский язык установки и русскую раскладку клавиатуры. Английский интерфейс удобнее для команд и сообщений об ошибках, а русская раскладка нужна для ввода текста.</p>
 <h3>Шаг 4. Настройте сеть</h3>
-<p>Установщик предложит настроить основной интерфейс. Оставьте DHCP: NAT выдаст адрес, а SSH с хоста будет подключаться через проброс порта 2222. Адрес внутри виртуальной машины записывать не нужно. Если DHCP не выдаёт адрес, проверьте, что виртуальный адаптер подключён и что в гипервизоре выбран режим NAT.</p>
+<p>Установщик предложит настроить основной интерфейс. Оставьте DHCP: NAT выдаст адрес, а SSH будет проверяться внутри гостя, проброс порта 2222 понадобится для доступа извне. Адрес внутри виртуальной машины записывать не нужно. Если DHCP не выдаёт адрес, проверьте, что виртуальный адаптер подключён и что в гипервизоре выбран режим NAT.</p>
 <p>Не меняйте режим NAT на этом шаге. Сначала получите рабочую сеть и доступ к обновлениям, затем настройте проброс порта.</p>
 <h3>Шаг 5. Разметьте диск</h3>
 <p>Выберите автоматическую разметку всего диска. Для учебного узла не нужны отдельные разделы под <code>/home</code> и <code>/var</code>, но запомните схему:</p>
@@ -1073,10 +1074,10 @@ timedatectl
 </code></pre></div>
 
 <p>Приложите скриншот вывода <code>timedatectl</code>.</p>
-<div class="callout note"><span class="label">Расширенная часть</span><p>Проброс порта обязателен для SSH. Шаги 13-15 нужны для полного отчёта, но не блокируют сдачу установленного и обновлённого узла.</p></div>
+<div class="callout note"><span class="label">Расширенная часть</span><p>Проброс порта нужен для доступа к SSH извне гостя. Шаги 12-15 нужны для полного отчёта, но не блокируют сдачу установленного и обновлённого узла.</p></div>
 
 <h3>Шаг 12. Настройте проброс SSH-порта в VirtualBox</h3>
-<p>Выключите виртуальную машину. В VirtualBox откройте <strong>Настройки → Сеть → Адаптер 1 → Дополнительно → Проброс портов</strong> и добавьте правило:</p>
+<p>Выключите виртуальную машину. В менеджере VirtualBox откройте <strong>Настройки → Сеть → Адаптер 1 → Дополнительно → Проброс портов</strong> и добавьте правило:</p>
 <table>
 <thead>
 <tr>
@@ -1099,31 +1100,31 @@ timedatectl
 </tr>
 </tbody>
 </table>
-<p>Включите машину и проверьте подключение с рабочего компьютера в PowerShell:</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">ssh</span> <span class="n">-p</span> <span class="n">2222</span> <span class="n">student</span><span class="nv">@127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span>
+<p>Включите машину и войдите в неё через консоль. Проверьте в терминале <code>uifis-srv01</code>, что служба слушает порт 22:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>ss<span class="w"> </span>-tlnp<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>:22
 </code></pre></div>
 
-<p>Первый вход спросит подтверждение ключа хоста и пароль <code>UifisLab2026!</code>. Если подключение не открывается, проверьте, что виртуальная машина запущена, служба SSH включена, а правило проброса сохранено.</p>
-<p>Приложите скриншот правила проброса в VirtualBox и окна PowerShell с успешным входом: после входа выполните <code>hostname</code> и <code>whoami</code>, чтобы на снимке было видно, куда вы попали.</p>
+<p>Проброс выполняет гипервизор, поэтому терминал рабочего компьютера для проверки не нужен. Правило видно в настройках VirtualBox, а <code>ss</code> подтверждает, что в госте есть служба, на которую это правило ведёт.</p>
+<p>Приложите скриншот правила проброса в VirtualBox и вывода <code>ss -tlnp | grep :22</code>. Вход по SSH проверяется на следующем шаге внутри гостя.</p>
 <h3>Шаг 13. Настройте SSH и ключи</h3>
-<p>Проверьте, что служба SSH работает:</p>
+<p>Проверьте, что служба SSH работает. Команды выполняются в терминале <code>uifis-srv01</code>:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>systemctl<span class="w"> </span>status<span class="w"> </span>ssh
 sudo<span class="w"> </span>systemctl<span class="w"> </span><span class="nb">enable</span><span class="w"> </span>--now<span class="w"> </span>ssh
 </code></pre></div>
 
-<p>На рабочем компьютере создайте ключ, если его ещё нет:</p>
+<p>Ключ создают на рабочей машине. В учебном стенде роль рабочей машины выполняет сам гость, потому что терминал хоста отключён. Создайте ключ для пользователя <code>student</code>:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>ssh-keygen<span class="w"> </span>-t<span class="w"> </span>ed25519<span class="w"> </span>-C<span class="w"> </span><span class="s2">"uifis-student"</span>
 </code></pre></div>
 
-<p>Скопируйте открытый ключ на сервер. В PowerShell выполните одну команду; пароль <code>UifisLab2026!</code> она спросит один раз:</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">type </span><span class="nv">$env:USERPROFILE</span><span class="p">\.</span><span class="n">ssh</span><span class="p">\</span><span class="n">id_ed25519</span><span class="p">.</span><span class="n">pub</span> <span class="p">|</span> <span class="n">ssh</span> <span class="n">-p</span> <span class="n">2222</span> <span class="n">student</span><span class="nv">@127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span> <span class="s2">"mkdir -p ~/.ssh &amp;&amp; chmod 700 ~/.ssh &amp;&amp; cat &gt;&gt; ~/.ssh/authorized_keys &amp;&amp; chmod 600 ~/.ssh/authorized_keys"</span>
+<p>Скопируйте открытый ключ в список разрешённых. Пароль <code>UifisLab2026!</code> команда спросит один раз:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>ssh-copy-id<span class="w"> </span>student@localhost
 </code></pre></div>
 
-<p>Проверьте вход по ключу в новом окне терминала:</p>
-<div class="codehilite" data-lang="bash"><pre><span></span><code>ssh<span class="w"> </span>-p<span class="w"> </span><span class="m">2222</span><span class="w"> </span>student@127.0.0.1
+<p>Проверьте вход по ключу в новом окне терминала гостя:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>ssh<span class="w"> </span>student@localhost
 </code></pre></div>
 
-<p>Только после успешного входа отключайте пароль. Создайте отдельный файл настроек:</p>
+<p>Вход должен пройти без запроса пароля. Только после успешной проверки отключайте пароль. Создайте отдельный файл настроек:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>nano<span class="w"> </span>/etc/ssh/sshd_config.d/99-uifis.conf
 </code></pre></div>
 
@@ -1229,7 +1230,7 @@ journalctl<span class="w"> </span>-p<span class="w"> </span><span class="m">3</s
 </tr>
 <tr>
 <td>Вход по ключу</td>
-<td><code>ssh -p 2222 student@127.0.0.1</code></td>
+<td><code>ssh student@localhost</code></td>
 <td>вход без пароля</td>
 <td></td>
 </tr>
@@ -1277,7 +1278,7 @@ journalctl<span class="w"> </span>-p<span class="w"> </span><span class="m">3</s
 <li>Параметры виртуальной машины: имя, память, процессоры, диск, сеть.</li>
 <li>Схема разделов из вывода <code>lsblk -f</code> или <code>df -h</code>.</li>
 <li>Заполненный чек-лист с фактическими результатами.</li>
-<li>Скриншоты: <code>hostnamectl</code> и <code>ip -br a</code>, <code>uname -r</code> и <code>systemctl --failed</code>, <code>timedatectl</code>, правило проброса и вход по SSH, вход по ключу, <code>sudo ufw status verbose</code>, <code>ls -ld /srv/uifis</code>, <code>df -h</code>, <code>free -h</code>, <code>journalctl -p 3 -b</code>.</li>
+<li>Скриншоты: <code>hostnamectl</code> и <code>ip -br a</code>, <code>uname -r</code> и <code>systemctl --failed</code>, <code>timedatectl</code>, правило проброса, вход по SSH внутри гостя, вход по ключу, <code>sudo ufw status verbose</code>, <code>ls -ld /srv/uifis</code>, <code>df -h</code>, <code>free -h</code>, <code>journalctl -p 3 -b</code>.</li>
 <li>Один абзац о том, какая настройка вызвала трудности и как вы её проверили.</li>
 <li>Ответы на контрольные вопросы.</li>
 </ol>

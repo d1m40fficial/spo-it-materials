@@ -27,7 +27,7 @@ outcomes:
 - **Слой данных.** Хранение и выборка: таблицы, файлы, индексы, транзакции.
 
 <figure class="diagram">
-<svg viewBox="0 0 900 300" role="img" aria-label="Три слоя информационной системы: представление, логика, данные">
+<svg style="min-width:0" viewBox="0 0 900 300" role="img" aria-label="Три слоя информационной системы: представление, логика, данные">
   <defs><marker id="lay" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="var(--accent)"/></marker></defs>
   <g font-family="Inter, sans-serif">
     <text x="40" y="66" font-size="12" fill="var(--ink-3)">человек</text>

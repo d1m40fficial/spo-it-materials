@@ -920,6 +920,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p>Права на общую папку задаёт хост. Если каталог доступен только владельцу, гость получит доступ от имени пользователя хоста, который запустил VirtualBox. В учебной машине это удобно, но в рабочей среде так открывают доступ к личным документам. Поэтому для обмена выделяют отдельный каталог, а не всю папку профиля.</p>
 <p>Обмен проверяется не только открытием файла. Надёжная проверка сравнивает хеш файла до и после копирования: если контрольные суммы совпали, содержимое не изменилось. Для этого в PowerShell есть команда <code>Get-FileHash</code>.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
+<p>Все команды выполняются в терминале гостевой виртуальной машины <code>win-lab</code>. Терминал хоста отключён, поэтому файлы на хосте создаются и проверяются в Проводнике, а настройки машины меняются в окне VirtualBox.</p>
 <h3>Шаг 1. Создайте машину win-lab</h3>
 <p>В VirtualBox нажмите «Создать» и укажите:</p>
 <ul>
@@ -1054,7 +1055,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p>Первая команда должна показать состояние <code>Running</code>, вторая процесс <code>VBoxTray</code>. Служба отвечает за общие папки и синхронизацию времени, процесс в области уведомлений за буфер обмена и размер окна. Если службы нет, установщик не завершился: запустите его повторно от имени администратора и перезагрузите машину.</p>
 <p>Проверьте общий буфер обмена: скопируйте строку в блокноте хоста и вставьте в блокнот гостя. Если вставка не работает, в настройках машины на вкладке «Общие», «Дополнительно» выберите режим «Двунаправленный» и перезапустите гостя.</p>
 <h3>Шаг 5. Подключите общую папку</h3>
-<p>На хосте создайте папку <code>.../exchange</code> в профиле пользователя. В неё положите текстовый файл <code>from-host.txt</code> с двумя строками: дата и фамилия. Этот файл понадобится для проверки обмена.</p>
+<p>На хосте откройте Проводник, войдите в профиль пользователя и создайте папку <code>exchange</code>. Внутри неё создайте правой кнопкой мыши текстовый документ <code>from-host.txt</code> и запишите в него две строки: дату и фамилию. Этот файл понадобится для проверки обмена.</p>
 <p>Выключите <code>win-lab</code> и в VirtualBox откройте «Настройки» машины, «Общие папки». Нажмите «Добавить» и заполните:</p>
 <table>
 <thead>
@@ -1089,7 +1090,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p>Запустите <code>win-lab</code> и войдите в систему. Откройте проводник и в адресной строке введите <code>\\VBOXSVR\exchange</code>. Должен открыться каталог с файлом <code>from-host.txt</code>. Если адрес не открывается, проверьте, что Guest Additions установлены и служба <code>VBoxService</code> работает. Иногда папка появляется только после повторного входа в систему.</p>
 <p>Разберите адрес. <code>VBOXSVR</code> это имя виртуального сервера, который предоставляет VirtualBox, <code>exchange</code> это имя общей папки из настроек. Оно не обязано совпадать с именем каталога на хосте. Если задать другое имя, адрес изменится, а содержимое останется прежним.</p>
 <h3>Шаг 6. Проверьте обмен в обе стороны</h3>
-<p>Сначала прочитайте файл хоста в госте и убедитесь, что содержимое совпадает.</p>
+<p>Сначала прочитайте файл хоста в госте. Откройте Проводник, введите в адресной строке <code>\\VBOXSVR\exchange</code> и дважды щёлкните по <code>from-host.txt</code>. Содержимое должно совпасть с тем, что записано в файле на хосте. Затем прочитайте тот же файл командой, чтобы перенести текст в отчёт.</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Get-Content</span> <span class="p">\\</span><span class="n">VBOXSVR</span><span class="p">\</span><span class="n">exchange</span><span class="p">\</span><span class="n">from-host</span><span class="p">.</span><span class="n">txt</span>
 </code></pre></div>
 
@@ -1098,16 +1099,12 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <span class="nb">Set-Content</span> <span class="n">-Path</span> <span class="p">.\</span><span class="n">from-guest</span><span class="p">.</span><span class="n">txt</span> <span class="n">-Value</span> <span class="s2">"win-lab, обмен проверен"</span>
 <span class="nb">Copy-Item</span> <span class="p">.\</span><span class="n">from-guest</span><span class="p">.</span><span class="n">txt</span> <span class="p">\\</span><span class="n">VBOXSVR</span><span class="p">\</span><span class="n">exchange</span><span class="p">\</span>
 <span class="nb">Get-FileHash</span> <span class="p">.\</span><span class="n">from-guest</span><span class="p">.</span><span class="n">txt</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span>
+<span class="nb">Get-FileHash</span> <span class="p">\\</span><span class="n">VBOXSVR</span><span class="p">\</span><span class="n">exchange</span><span class="p">\</span><span class="n">from-guest</span><span class="p">.</span><span class="n">txt</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span>
 </code></pre></div>
 
-<p><code>Set-Location</code> переходит в папку документов пользователя. <code>Set-Content</code> создаёт файл с указанной строкой. <code>Copy-Item</code> копирует файл в общую папку. <code>Get-FileHash</code> считает контрольную сумму SHA256.</p>
-<p>Теперь на хосте проверьте, что файл появился, и сравните хеш.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Get-ChildItem</span> <span class="p">.../</span><span class="n">exchange</span>
-<span class="nb">Get-Content</span> <span class="p">.../</span><span class="n">exchange</span><span class="p">/</span><span class="n">from-guest</span><span class="p">.</span><span class="n">txt</span>
-<span class="nb">Get-FileHash</span> <span class="p">.../</span><span class="n">exchange</span><span class="p">/</span><span class="n">from-guest</span><span class="p">.</span><span class="n">txt</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span>
-</code></pre></div>
-
-<p>Хеш на хосте должен совпасть с хешем в госте. Совпадение означает, что файл прошёл через общую папку без изменений. Запишите оба значения в таблицу.</p>
+<p><code>Set-Location</code> переходит в папку документов пользователя. <code>Set-Content</code> создаёт файл с указанной строкой. <code>Copy-Item</code> копирует файл в общую папку. Две команды <code>Get-FileHash</code> считают контрольные суммы SHA256: первую для исходного файла в профиле гостя, вторую для копии в общей папке.</p>
+<p>Теперь проверьте копию со стороны хоста, не открывая терминал. В Проводнике хоста откройте папку <code>exchange</code> в профиле пользователя. В ней должен появиться файл <code>from-guest.txt</code>: сравните дату изменения и размер, откройте его двойным щелчком и убедитесь, что строка читается. Хеш копии гость считал через общую папку, то есть уже для того файла, который видит хост.</p>
+<p>Оба значения должны совпасть. Совпадение означает, что файл прошёл через общую папку без изменений. Запишите оба значения в таблицу.</p>
 <table>
 <thead>
 <tr>
@@ -1119,7 +1116,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <tbody>
 <tr>
 <td>Чтение файла хоста</td>
-<td>гость</td>
+<td>гость, Проводник и терминал</td>
 <td></td>
 </tr>
 <tr>
@@ -1129,17 +1126,17 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tr>
 <tr>
 <td>Появление файла на хосте</td>
-<td>хост</td>
+<td>хост, Проводник</td>
 <td></td>
 </tr>
 <tr>
-<td>Хеш SHA256 в госте</td>
+<td>Хеш SHA256 исходного файла</td>
 <td>гость</td>
 <td></td>
 </tr>
 <tr>
-<td>Хеш SHA256 на хосте</td>
-<td>хост</td>
+<td>Хеш SHA256 копии в общей папке</td>
+<td>гость</td>
 <td></td>
 </tr>
 <tr>
@@ -1150,7 +1147,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tbody>
 </table>
 <p>Проверьте ограничение доступа. В меню машины откройте «Устройства», «Общие папки», выберите <code>exchange</code>, нажмите «Изменить» и включите «Только чтение». Перезапустите гостя и попробуйте скопировать файл в папку ещё раз. Операция должна завершиться ошибкой. Верните запись и убедитесь, что копирование снова работает. Это показывает, что общая папка наследует права, заданные в VirtualBox, а не отменяет их.</p>
-<p>Если общая папка не появилась, проверьте три вещи по порядку. Служба <code>VBoxService</code> должна быть запущена. Имя папки в настройках должно совпадать с именем в адресе. Автоподключение должно быть включено до входа в систему. После изменения настроек общую папку иногда нужно подключить вручную: в PowerShell выполните <code>net use \\VBOXSVR\exchange</code> и посмотрите на сообщение. Ошибка <code>Система не может найти указанный путь</code> чаще всего означает, что служба дополнений не запущена.</p>
+<p>Если общая папка не появилась, проверьте три вещи по порядку. Служба <code>VBoxService</code> должна быть запущена. Имя папки в настройках должно совпадать с именем в адресе. Автоподключение должно быть включено до входа в систему. После изменения настроек общую папку иногда нужно открыть заново: в Проводнике выберите «Этот компьютер», введите адрес <code>\\VBOXSVR\exchange</code> в адресной строке и нажмите Enter. Если Проводник предложит подключить сетевой диск, согласитесь и выберите свободную букву. Сообщение <code>Система не может найти указанный путь</code> чаще всего означает, что служба дополнений не запущена.</p>
 <h3>Шаг 7. Снимите снимок и заполните паспорт</h3>
 <p>Выключите Windows штатно: «Пуск», «Завершение работы». Снимок выключенной машины занимает меньше места и быстрее восстанавливается. В VirtualBox откройте «Снимки», создайте снимок с именем <code>win-clean</code> и описанием <code>Windows 10, Guest Additions, общая папка exchange</code>.</p>
 <p>Проверьте возврат так же, как для Linux: создайте в госте файл, сделайте второй снимок, удалите файл, вернитесь к <code>win-clean</code> и убедитесь, что файл исчез, а общая папка осталась подключённой. Второй снимок после проверки можно удалить, чтобы не занимать место.</p>

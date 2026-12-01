@@ -27,12 +27,13 @@ outcomes:
 
 ## Оборудование и программное обеспечение
 
-- Windows 10 или 11 и PowerShell с клиентом `ssh`.
-- VirtualBox с учебной машиной `uifis-srv01`: Ubuntu Server 24.04, пользователь `student` с `sudo`, SSH на порту `2222`, сеть NAT.
+- Учебный компьютер с VirtualBox и учебной машиной `uifis-srv01`.
+- Гостевая Ubuntu Server 24.04: пользователь `student` с `sudo`, сеть NAT, вход через консоль машины.
 - Пакеты `sqlite3` и `cron` внутри виртуальной машины.
 - Word для отчёта и Excel для плана копирования.
+- Общая папка VirtualBox для переноса снимков экрана и файлов отчёта.
 
-Настройки рабочего компьютера и права администратора Windows не нужны.
+Настройки учебного компьютера и права администратора Windows не нужны. Все команды выполняются в терминале гостевой виртуальной машины, терминал хоста отключён.
 
 <div class="files"><b class="label">Материалы к работе</b>
 <a href="reports/UIFIS_practice-13_report-template.docx" download>Шаблон отчёта в DOCX</a>
@@ -55,17 +56,17 @@ outcomes:
 
 ## Ход работы
 
+Все команды выполняются в терминале гостевой виртуальной машины `uifis-srv01`. Терминал хоста отключён: на учебном компьютере доступны только Менеджер VirtualBox и Проводник.
+
 ### Шаг 1. Подготовка учебного стенда
 
-Работайте в виртуальной машине `uifis-srv01` из практики 6: Ubuntu Server 24.04, пользователь `student` с `sudo`, SSH на порту `2222`, сеть NAT. Если машины нет, создайте её по <a href="13-prakt-06.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практике 6</a> и не меняйте сетевые настройки хоста.
+Работайте в виртуальной машине `uifis-srv01` из практики 6: Ubuntu Server 24.04, пользователь `student` с `sudo`, сеть NAT. Если машины нет, создайте её по <a href="13-prakt-06.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практике 6</a> и не меняйте сетевые настройки хоста.
 
-Подключитесь к машине:
-
-```powershell
-ssh -p 2222 student@127.0.0.1
-```
+Запустите `uifis-srv01` в Менеджере VirtualBox и откройте окно машины. Войдите пользователем `student` с паролем из практики 6. Это консоль гостя: приглашение `student@uifis-srv01:~$` подтверждает, что команды выполняются внутри машины, а не на учебном компьютере.
 
 Установите клиент SQLite и службу cron, затем проверьте SQLite:
+
+Терминал `uifis-srv01`:
 
 ```bash
 sudo apt update
@@ -75,11 +76,15 @@ sqlite3 --version
 
 Служебный пользователь `uifis` уже создан в <a href="13-prakt-06.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практике 6</a>. Проверьте его и при необходимости создайте заново:
 
+Терминал `uifis-srv01`:
+
 ```bash
 id uifis || sudo adduser --system --group --home /srv/uifis --shell /usr/sbin/nologin uifis
 ```
 
 Создайте каталоги стенда. Пока они принадлежат `student`: права ролей вы настроите позже, когда появятся группы.
+
+Терминал `uifis-srv01`:
 
 ```bash
 sudo install -d -m 0750 -o student -g student /srv/uifis-app
@@ -88,6 +93,8 @@ ls -ld /srv/uifis-app /srv/uifis-app/*
 ```
 
 Создайте базу с двумя таблицами и заполните её данными:
+
+Терминал `uifis-srv01`:
 
 ```bash
 sqlite3 /srv/uifis-app/data/uifis.db <<'SQL'
@@ -146,11 +153,15 @@ SQL
 
 Закройте базу от остальных пользователей узла:
 
+Терминал `uifis-srv01`:
+
 ```bash
 chmod 0640 /srv/uifis-app/data/uifis.db
 ```
 
 Проверьте данные:
+
+Терминал `uifis-srv01`:
 
 ```bash
 sqlite3 /srv/uifis-app/data/uifis.db "SELECT COUNT(*) FROM students; SELECT COUNT(*) FROM requests;"
@@ -159,6 +170,8 @@ sqlite3 /srv/uifis-app/data/uifis.db "SELECT COUNT(*) FROM students; SELECT COUN
 Ожидаемый результат: `12` и `20`. Если число другое, база заполнилась не полностью: удалите файл и повторите блок целиком.
 
 Создайте конфигурацию, учебный секрет и пустые журналы:
+
+Терминал `uifis-srv01`:
 
 ```bash
 cat > /srv/uifis-app/config/app.env <<'ENV'
@@ -212,6 +225,8 @@ chmod 0640 /srv/uifis-app/logs/audit.log /srv/uifis-app/logs/backup.log
 
 Создайте скрипт копирования:
 
+Терминал `uifis-srv01`:
+
 ```bash
 sudo tee /srv/uifis-app/bin/backup_db.sh >/dev/null <<'SH'
 #!/usr/bin/env bash
@@ -262,6 +277,8 @@ sudo chmod 0750 /srv/uifis-app/bin/backup_db.sh
 
 Запустите скрипт и посмотрите результат:
 
+Терминал `uifis-srv01`:
+
 ```bash
 sudo /srv/uifis-app/bin/backup_db.sh
 sudo ls -l /srv/uifis-app/backup
@@ -269,6 +286,8 @@ sudo cat /srv/uifis-app/logs/backup.log
 ```
 
 В каталоге появятся три файла: копия базы, её контрольная сумма и архив конфигурации. В журнале будет две строки с временем, именем файла и размером, а у строки базы ещё и контрольная сумма. Проверьте сумму отдельно:
+
+Терминал `uifis-srv01`:
 
 ```bash
 sudo sha256sum -c /srv/uifis-app/backup/uifis-*.sqlite.sha256
@@ -278,6 +297,8 @@ sudo sha256sum -c /srv/uifis-app/backup/uifis-*.sqlite.sha256
 
 Проверьте, что в архиве нет секрета:
 
+Терминал `uifis-srv01`:
+
 ```bash
 sudo tar -tzf /srv/uifis-app/backup/config-*.tar.gz
 ```
@@ -285,6 +306,8 @@ sudo tar -tzf /srv/uifis-app/backup/config-*.tar.gz
 В списке должен быть только `config/app.env`. Если появился `config/secrets.env`, вы архивировали каталог целиком, а не отдельный файл.
 
 Поставьте копирование в расписание через cron:
+
+Терминал `uifis-srv01`:
 
 ```bash
 echo '0 2 * * * root /srv/uifis-app/bin/backup_db.sh' | sudo tee /etc/cron.d/uifis-backup >/dev/null
@@ -307,6 +330,8 @@ systemctl is-active cron
 
 Создайте каталог восстановления и скопируйте туда последнюю копию:
 
+Терминал `uifis-srv01`:
+
 ```bash
 sudo -v
 sudo install -d -m 0750 -o student -g student /srv/uifis-app/restore/check-01
@@ -321,6 +346,8 @@ sudo chmod 0640 /srv/uifis-app/restore/check-01/uifis.sqlite
 
 Сравните копию и восстановленный файл побайтно и по сумме:
 
+Терминал `uifis-srv01`:
+
 ```bash
 sudo sha256sum "$COPY" /srv/uifis-app/restore/check-01/uifis.sqlite
 sudo cmp "$COPY" /srv/uifis-app/restore/check-01/uifis.sqlite
@@ -329,6 +356,8 @@ sudo cmp "$COPY" /srv/uifis-app/restore/check-01/uifis.sqlite
 `cmp` не выводит ничего, если файлы совпадают. Любая строка вывода означает различие, и тогда восстановление нельзя считать успешным.
 
 Откройте восстановленную базу и проверьте её отдельно от рабочей:
+
+Терминал `uifis-srv01`:
 
 ```bash
 sqlite3 -readonly /srv/uifis-app/restore/check-01/uifis.sqlite \
@@ -339,6 +368,8 @@ sqlite3 -readonly /srv/uifis-app/restore/check-01/uifis.sqlite \
 
 Теперь докажите, что исходная база не изменилась. Снимите сумму до восстановления и проверьте её после:
 
+Терминал `uifis-srv01`:
+
 ```bash
 sudo sha256sum /srv/uifis-app/data/uifis.db | sudo tee /srv/uifis-app/logs/source.sha256
 sudo sha256sum -c /srv/uifis-app/logs/source.sha256
@@ -347,6 +378,8 @@ sudo sha256sum -c /srv/uifis-app/logs/source.sha256
 Вторая команда должна ответить `OK`. Восстановление только читало исходный файл, поэтому его сумма осталась прежней. Если сумма изменилась, значит, какая-то команда писала в рабочую базу, и проверку нужно повторить на чистом стенде.
 
 Сравните число строк в обеих базах ещё раз, уже одной командой:
+
+Терминал `uifis-srv01`:
 
 ```bash
 sqlite3 -readonly /srv/uifis-app/data/uifis.db "SELECT COUNT(*) FROM requests;"
@@ -362,6 +395,8 @@ sqlite3 -readonly /srv/uifis-app/restore/check-01/uifis.sqlite "SELECT COUNT(*) 
 
 Роли удобно описывать группами, а не отдельными записями в `sudoers`. Создайте четыре группы:
 
+Терминал `uifis-srv01`:
+
 ```bash
 sudo groupadd uifis_read
 sudo groupadd uifis_write
@@ -370,6 +405,8 @@ sudo groupadd uifis_guest
 ```
 
 Создайте по одному пользователю на роль. Пароли не задавайте: учётные записи заблокированы для входа, а проверки идут через `sudo -u`, то есть от имени нужного пользователя.
+
+Терминал `uifis-srv01`:
 
 ```bash
 sudo useradd -m -s /bin/bash -G uifis_read analyst
@@ -383,6 +420,8 @@ id guest
 ```
 
 Наблюдатель читает данные, оператор читает и пишет через разрешённую команду, администратор читает всё и запускает копирование. Гость видит только отчёт. Права на файлы:
+
+Терминал `uifis-srv01`:
 
 ```bash
 sudo chown uifis:uifis_read /srv/uifis-app
@@ -422,6 +461,8 @@ sudo chmod 0750 /srv/uifis-app/bin/backup_db.sh
 
 Создайте команду добавления заявки:
 
+Терминал `uifis-srv01`:
+
 ```bash
 sudo tee /srv/uifis-app/bin/request-add >/dev/null <<'SH'
 #!/usr/bin/env bash
@@ -445,6 +486,8 @@ sudo chmod 0755 /srv/uifis-app/bin/request-add
 
 Добавьте правило `sudo`: оператор запускает только эту команду и только от `uifis`, администратор запускает только скрипт копирования.
 
+Терминал `uifis-srv01`:
+
 ```bash
 sudo tee /etc/sudoers.d/uifis-roles >/dev/null <<'SUDO'
 %uifis_write ALL=(uifis) NOPASSWD: /srv/uifis-app/bin/request-add
@@ -458,6 +501,8 @@ sudo visudo -c
 
 Проверьте чтение и запись по ролям. Наблюдатель читает базу, но не может её изменить:
 
+Терминал `uifis-srv01`:
+
 ```bash
 sudo -u analyst sqlite3 -readonly /srv/uifis-app/data/uifis.db "SELECT COUNT(*) FROM requests;"
 sudo -u analyst sqlite3 -readonly /srv/uifis-app/data/uifis.db \
@@ -468,6 +513,8 @@ sudo -u analyst sqlite3 -readonly /srv/uifis-app/data/uifis.db \
 
 Оператор добавляет заявку через разрешённую команду:
 
+Терминал `uifis-srv01`:
+
 ```bash
 sudo -u operator sudo -n -u uifis /srv/uifis-app/bin/request-add
 sudo -u analyst sqlite3 -readonly /srv/uifis-app/data/uifis.db "SELECT COUNT(*) FROM requests;"
@@ -476,6 +523,8 @@ sudo -u analyst sqlite3 -readonly /srv/uifis-app/data/uifis.db "SELECT COUNT(*) 
 Ожидаемый результат: сообщение `добавлена заявка 21`, затем `21`. Оператор не писал в файл сам: он запустил команду от `uifis`, и только она открыла базу на запись.
 
 Администратор читает копии и запускает копирование:
+
+Терминал `uifis-srv01`:
 
 ```bash
 sudo -u sysadmin ls -l /srv/uifis-app/backup
@@ -486,6 +535,8 @@ sudo -u sysadmin ls -l /srv/uifis-app/backup
 После запуска появится новая копия с владельцем `root` и группой `uifis_admin`. Каталог `backup` имеет режим `2750`: бит setgid заставляет новые файлы наследовать группу каталога, поэтому администратор читает копии без дополнительных команд.
 
 Гость не должен видеть ни базу, ни конфигурацию. Единственное, что ему разрешено, это учебный отчёт:
+
+Терминал `uifis-srv01`:
 
 ```bash
 sudo install -d -m 0755 -o root -g root /srv/uifis-report
@@ -498,6 +549,8 @@ sudo -u guest cat /srv/uifis-app/data/uifis.db
 Первая команда `cat` печатает строку отчёта, вторая завершается `Permission denied`. Отчёт лежит вне `/srv/uifis-app`, поэтому гость не получает доступа к каталогу системы.
 
 Проверьте `umask`. Служебный процесс создаёт файлы с `027`, а не с `022`:
+
+Терминал `uifis-srv01`:
 
 ```bash
 sudo -u uifis bash -c 'umask 027; umask; touch /srv/uifis-app/logs/umask-test; ls -l /srv/uifis-app/logs/umask-test'
@@ -533,14 +586,18 @@ sudo -u uifis rm /srv/uifis-app/logs/umask-test
 
 Посмотрите входы:
 
+Терминал `uifis-srv01`:
+
 ```bash
 last -n 5
 sudo journalctl -u ssh -n 10 --no-pager
 ```
 
-`last` читает журнал входов и показывает пользователя, терминал и время. `journalctl` по службе `ssh` показывает подключения и отказы аутентификации. Эти записи создаёт система, приложение их не пишет.
+`last` читает журнал входов и показывает пользователя, терминал и время. Вход через консоль виртуальной машины виден как `tty1`. `journalctl` по службе `ssh` показывает сетевые подключения и отказы аутентификации; если к машине подключались только через консоль, этот вывод может быть пустым, и это нормально. Основные записи о входе даёт `last`: их создаёт система, приложение их не пишет.
 
 Посмотрите журнал действий приложения:
+
+Терминал `uifis-srv01`:
 
 ```bash
 sudo -u sysadmin tail -n 5 /srv/uifis-app/logs/audit.log
@@ -550,11 +607,15 @@ sudo -u sysadmin tail -n 5 /srv/uifis-app/logs/audit.log
 
 Проверьте, что журнал копий отвечает на вопрос «когда была последняя копия»:
 
+Терминал `uifis-srv01`:
+
 ```bash
 sudo -u sysadmin tail -n 5 /srv/uifis-app/logs/backup.log
 ```
 
 Теперь создайте отказ и найдите его в системном журнале. Гость пытается выполнить команду, которой у него нет права:
+
+Терминал `uifis-srv01`:
 
 ```bash
 sudo -u guest sudo -n -u uifis /srv/uifis-app/bin/request-add
@@ -563,11 +624,15 @@ sudo journalctl -t sudo -n 20 --no-pager
 
 Гость получит сообщение, что его нет в файле `sudoers`. Запись об этом появится в журнале с меткой `sudo`. Если `journalctl -t sudo` ничего не находит, посмотрите файл аутентификации:
 
+Терминал `uifis-srv01`:
+
 ```bash
 sudo grep 'NOT in sudoers' /var/log/auth.log | tail -n 3
 ```
 
 Убедитесь, что журнал нельзя подделать из-под оператора:
+
+Терминал `uifis-srv01`:
 
 ```bash
 sudo -u operator bash -c 'echo fake >> /srv/uifis-app/logs/audit.log'
@@ -577,6 +642,8 @@ sudo -u operator bash -c 'echo fake >> /srv/uifis-app/logs/audit.log'
 
 Проверьте, что в журналах нет секретов:
 
+Терминал `uifis-srv01`:
+
 ```bash
 sudo -u sysadmin grep -R -n -i -E 'password|token|secret' /srv/uifis-app/logs
 ```
@@ -584,6 +651,8 @@ sudo -u sysadmin grep -R -n -i -E 'password|token|secret' /srv/uifis-app/logs
 Команда не должна ничего найти. Если токен нашёлся, вы пишете в журнал значения из конфигурации, и это дефект, а не мелочь: журнал читают шире, чем файл секретов.
 
 Отдельно проверьте архив конфигурации:
+
+Терминал `uifis-srv01`:
 
 ```bash
 CFG="$(sudo ls -1t /srv/uifis-app/backup/config-*.tar.gz | head -n1)"
@@ -601,6 +670,8 @@ sudo -u sysadmin tar -tzf "$CFG"
 ### Шаг 7. Отчёт и защита
 
 Соберите отчёт в шаблоне. В нём уже есть таблицы плана, ролей и проверок, добавьте свои строки, если проверок больше.
+
+Снимки экрана из гостя сохраняйте в общую папку VirtualBox, а в отчёт на учебном компьютере вставляйте через Проводник.
 
 Приложите скриншоты:
 

@@ -936,7 +936,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p>Также нужны:</p>
 <ul>
 <li>шаблон отчёта, таблица диагностики и шаблон netplan, скачанные в начале занятия;</li>
-<li>терминал на каждой машине и доступ к настройкам VirtualBox.</li>
+<li>терминал в каждой гостевой машине и доступ к настройкам VirtualBox.</li>
 </ul>
 <p>Если машина <code>uifis-srv01</code> уже создана на <a href="13-prakt-06.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практике 6</a>, используйте её. Вторую машину можно создать с нуля или клонировать первую, затем сменить имя и MAC-адреса адаптеров.</p>
 <h2 id="краткие-теоретические-сведения"><span class="num">03</span>Краткие теоретические сведения</h2>
@@ -947,7 +947,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p><strong>TCP и прикладной ответ.</strong> <code>curl -I</code> проверяет, что служба отвечает по HTTP. Отказ <code>connection refused</code> означает, что порт закрыт или служба не слушает адрес. Тайм-аут чаще указывает на firewall или потерю маршрута.</p>
 <p><strong>Диагностика по слоям.</strong> Сначала проверяют адрес и маршрут (<code>ip -br a</code>, <code>ip route</code>), затем доступность узла (<code>ping</code>), разрешение MAC (<code>ip neigh</code>), затем порт (<code>ss</code>), приложение (<code>curl</code>), firewall (<code>ufw</code>) и имя (<code>resolvectl</code>, <code>getent</code>). Так ошибка находится на своём слое, а не угадывается.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
-<p>Работа идёт на двух виртуальных машинах. Настройте адаптеры, задайте адреса, проверьте связность и службу, затем разберите пять неисправностей и верните стенд в рабочее состояние.</p>
+<p>Все команды выполняются в терминалах гостевых машин <code>uifis-srv01</code> и <code>uifis-cli01</code>. Терминал хоста отключён. Настройте адаптеры в менеджере VirtualBox, задайте адреса, проверьте связность и службу, затем разберите пять неисправностей и верните стенд в рабочее состояние.</p>
 <h3>Шаг 1. Подготовьте две машины</h3>
 <p>На каждой машине должно быть два адаптера:</p>
 <table>
@@ -975,7 +975,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p>Не включайте host-only сеть и не меняйте настройки Windows на хосте. Всё, что нужно, находится внутри виртуальных машин.</p>
 <p>Приложите скриншот настроек двух адаптеров на сервере и клиенте: на нём видно режим NAT, режим Internal Network и имя <code>uifis-net</code>.</p>
 <h3>Шаг 2. Определите имена интерфейсов</h3>
-<p>Запустите обе машины и войдите под пользователем <code>student</code>. Посмотрите интерфейсы. Первую команду начните с вывода фамилии и группы, чтобы на скриншоте было видно авторство:</p>
+<p>Запустите обе машины и войдите под пользователем <code>student</code>: на <code>uifis-srv01</code> и на <code>uifis-cli01</code>. Посмотрите интерфейсы в терминале каждой машины. На <code>uifis-srv01</code> первую команду начните с вывода фамилии и группы, чтобы на скриншоте было видно авторство:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code><span class="nb">echo</span><span class="w"> </span><span class="s2">"Фамилия И.О., группа"</span>
 ip<span class="w"> </span>-br<span class="w"> </span>a
 </code></pre></div>
@@ -987,7 +987,7 @@ ip<span class="w"> </span>-br<span class="w"> </span>a
 
 <p>Через NAT должен быть маршрут <code>default via 10.0.2.2</code>. Внутренний интерфейс пока без адреса, поэтому маршрута <code>10.10.0.0/24</code> ещё нет.</p>
 <h3>Шаг 3. Настройте сервер</h3>
-<p>Создайте файл netplan:</p>
+<p>На <code>uifis-srv01</code> создайте файл netplan:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>nano<span class="w"> </span>/etc/netplan/60-uifis-net.yaml
 </code></pre></div>
 
@@ -1040,7 +1040,7 @@ sudo<span class="w"> </span>netplan<span class="w"> </span>apply
 
 <p>Проверьте адрес и маршрут. Теперь у сервера <code>10.10.0.10</code>, у клиента <code>10.10.0.20</code>, маска <code>/24</code>.</p>
 <h3>Шаг 5. Проверьте связность</h3>
-<p>С клиента выполните:</p>
+<p>В терминале <code>uifis-cli01</code> выполните:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>ping<span class="w"> </span>-c<span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="m">10</span>.10.0.10
 </code></pre></div>
 
@@ -1056,14 +1056,14 @@ sudo<span class="w"> </span>netplan<span class="w"> </span>apply
 <li>На внутренних интерфейсах нет лишнего шлюза.</li>
 <li>Внутренний интерфейс поднят и имеет состояние <code>UP</code>.</li>
 </ol>
-<p>Проверьте обратное направление:</p>
+<p>Проверьте обратное направление на <code>uifis-srv01</code>:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>ping<span class="w"> </span>-c<span class="w"> </span><span class="m">3</span><span class="w"> </span><span class="m">10</span>.10.0.20
 </code></pre></div>
 
 <p>Связь должна работать в обе стороны. Если ping идёт только в одну сторону, ищите асимметричную настройку или firewall.</p>
 <p>Приложите скриншот вывода <code>ip -br a</code> на сервере и клиенте, где видны оба адреса, и вывод <code>ping</code> с нулевыми потерями.</p>
 <h3>Шаг 6. Поднимите HTTP-службу</h3>
-<p>На сервере создайте простую страницу и запустите HTTP-сервер:</p>
+<p>В терминале <code>uifis-srv01</code> создайте простую страницу и запустите HTTP-сервер:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>/srv/uifis-http
 <span class="nb">cd</span><span class="w"> </span>/srv/uifis-http
 <span class="nb">echo</span><span class="w"> </span><span class="s2">"uifis network ok"</span><span class="w"> </span>&gt;<span class="w"> </span>index.html
@@ -1075,7 +1075,7 @@ nohup<span class="w"> </span>python3<span class="w"> </span>-m<span class="w"> <
 <div class="codehilite" data-lang="bash"><pre><span></span><code>ss<span class="w"> </span>-tlnp<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span><span class="m">8080</span>
 </code></pre></div>
 
-<p>В выводе должен быть адрес <code>10.10.0.10:8080</code>. Теперь с клиента:</p>
+<p>В выводе должен быть адрес <code>10.10.0.10:8080</code>. Теперь в терминале <code>uifis-cli01</code>:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>curl<span class="w"> </span>-I<span class="w"> </span>http://10.10.0.10:8080/
 </code></pre></div>
 
@@ -1087,25 +1087,25 @@ sudo<span class="w"> </span>ufw<span class="w"> </span>allow<span class="w"> </s
 </code></pre></div>
 
 <p>Не открывайте порт всему интернету. NAT-интерфейс не должен принимать HTTP-запросы снаружи.</p>
-<p>Проверьте SSH с клиента:</p>
+<p>Проверьте SSH из <code>uifis-cli01</code>:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>ssh<span class="w"> </span>student@10.10.0.10
 </code></pre></div>
 
 <p>Первый вход попросит подтвердить отпечаток ключа. После входа выполните <code>hostname</code> и убедитесь, что попали на сервер. Выход командой <code>exit</code>.</p>
-<p>Приложите скриншот успешного <code>curl -I</code> с клиента и вывода <code>ss -tlnp</code> на сервере.</p>
+<p>Приложите скриншот успешного <code>curl -I</code> из <code>uifis-cli01</code> и вывода <code>ss -tlnp</code> на <code>uifis-srv01</code>.</p>
 <h3>Шаг 7. Разберите пять неисправностей</h3>
 <p>Неисправности выполняйте по одной. После каждой возвращайте рабочее состояние, иначе следующая проверка будет непонятной.</p>
 <h4>Неисправность 1. Неверная подсеть</h4>
-<p>На клиенте временно поставьте адрес <code>10.20.0.20/24</code> и примените netplan. Проверьте <code>ping -c 3 10.10.0.10</code>: связь пропадёт, потому что адреса в разных сетях, а маршрута между ними нет.</p>
+<p>На <code>uifis-cli01</code> временно поставьте адрес <code>10.20.0.20/24</code> и примените netplan. Проверьте <code>ping -c 3 10.10.0.10</code>: связь пропадёт, потому что адреса в разных сетях, а маршрута между ними нет.</p>
 <p><strong>Проверка:</strong> <code>ip -br a</code>, <code>ip route</code>.
 <strong>Исправление:</strong> вернуть <code>10.10.0.20/24</code> и выполнить <code>sudo netplan apply</code>.</p>
 <h4>Неисправность 2. Служба на localhost</h4>
-<p>Остановите HTTP-сервер и запустите его с привязкой к <code>127.0.0.1</code>:</p>
+<p>Остановите HTTP-сервер на <code>uifis-srv01</code> и запустите его с привязкой к <code>127.0.0.1</code>:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>pkill<span class="w"> </span>-f<span class="w"> </span><span class="s2">"http.server 8080"</span>
 python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class="w"> </span><span class="m">8080</span><span class="w"> </span>--bind<span class="w"> </span><span class="m">127</span>.0.0.1
 </code></pre></div>
 
-<p>С клиента <code>curl</code> получит <code>connection refused</code>, хотя ping до сервера работает.</p>
+<p>В терминале <code>uifis-cli01</code> <code>curl</code> получит <code>connection refused</code>, хотя ping до сервера работает.</p>
 <p><strong>Проверка:</strong> <code>ss -tlnp | grep 8080</code> покажет <code>127.0.0.1:8080</code>.
 <strong>Исправление:</strong> перезапустить службу с <code>--bind 10.10.0.10</code> или <code>0.0.0.0</code>.</p>
 <h4>Неисправность 3. Закрытый порт</h4>
@@ -1113,7 +1113,7 @@ python3<span class="w"> </span>-m<span class="w"> </span>http.server<span class=
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>ufw<span class="w"> </span>insert<span class="w"> </span><span class="m">1</span><span class="w"> </span>deny<span class="w"> </span><span class="m">8080</span>/tcp
 </code></pre></div>
 
-<p>С клиента <code>curl</code> будет ждать и завершится по тайм-ауту. Это отличается от <code>connection refused</code>: служба работает, но пакеты не доходят. Если запрет добавить в конец, разрешающее правило может сработать раньше.</p>
+<p>В терминале <code>uifis-cli01</code> <code>curl</code> будет ждать и завершится по тайм-ауту. Это отличается от <code>connection refused</code>: служба работает, но пакеты не доходят. Если запрет добавить в конец, разрешающее правило может сработать раньше.</p>
 <p><strong>Проверка:</strong> <code>sudo ufw status verbose</code>.
 <strong>Исправление:</strong> удалить запрет и разрешить порт только из <code>10.10.0.0/24</code>:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>ufw<span class="w"> </span>delete<span class="w"> </span>deny<span class="w"> </span><span class="m">8080</span>/tcp
@@ -1121,7 +1121,7 @@ sudo<span class="w"> </span>ufw<span class="w"> </span>allow<span class="w"> </s
 </code></pre></div>
 
 <h4>Неисправность 4. Пропал default route</h4>
-<p>На клиенте удалите маршрут по умолчанию:</p>
+<p>На <code>uifis-cli01</code> удалите маршрут по умолчанию:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>ip<span class="w"> </span>route<span class="w"> </span>del<span class="w"> </span>default
 </code></pre></div>
 
@@ -1129,7 +1129,7 @@ sudo<span class="w"> </span>ufw<span class="w"> </span>allow<span class="w"> </s
 <p><strong>Проверка:</strong> <code>ip route</code>, <code>ping -c 3 10.10.0.10</code>, <code>curl -I https://example.com</code>.
 <strong>Исправление:</strong> <code>sudo netplan apply</code> вернёт маршрут через NAT.</p>
 <h4>Неисправность 5. Неверный DNS</h4>
-<p>На клиенте временно подмените DNS:</p>
+<p>На <code>uifis-cli01</code> временно подмените DNS:</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>resolvectl<span class="w"> </span>dns<span class="w"> </span>enp0s3<span class="w"> </span><span class="m">192</span>.0.2.1
 sudo<span class="w"> </span>resolvectl<span class="w"> </span>flush-caches
 </code></pre></div>

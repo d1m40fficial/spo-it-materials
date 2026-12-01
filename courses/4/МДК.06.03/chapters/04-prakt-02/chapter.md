@@ -48,7 +48,7 @@ outcomes:
 Посмотрите на учебный пример для системы «Электронный журнал». Сверху расположены функциональные подсистемы, снизу обеспечивающие, а связка между ними показывает, что функции опираются на обеспечение.
 
 <figure class="diagram">
-<svg viewBox="0 0 900 400" role="img" aria-label="Пример схемы состава информационной системы Электронный журнал">
+<svg style="min-width:0" viewBox="0 0 900 400" role="img" aria-label="Пример схемы состава информационной системы Электронный журнал">
   <defs><marker id="sc" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="var(--accent)"/></marker></defs>
   <g font-family="Inter, sans-serif" text-anchor="middle">
     <rect x="20" y="16" width="860" height="104" rx="14" fill="var(--tint)" stroke="var(--accent)" stroke-width="1.4"/>

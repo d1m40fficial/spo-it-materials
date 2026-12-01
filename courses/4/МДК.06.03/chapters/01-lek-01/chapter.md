@@ -57,7 +57,7 @@ outcomes:
 Полезно держать в голове короткую цепочку, по которой данные превращаются в информацию. Она короче полного цикла и помогает объяснить суть обработки:
 
 <figure class="diagram">
-<svg viewBox="0 0 900 220" role="img" aria-label="Преобразование данных в информацию">
+<svg style="min-width:0" viewBox="0 0 900 220" role="img" aria-label="Преобразование данных в информацию">
   <defs><marker id="ar2" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6 Z" fill="var(--accent)"/></marker></defs>
   <g font-family="Inter, sans-serif" text-anchor="middle">
     <rect x="40" y="70" width="200" height="76" rx="12" fill="var(--card)" stroke="var(--accent)" stroke-width="1.6"/>
@@ -99,7 +99,7 @@ outcomes:
 Эти шесть процессов образуют замкнутое кольцо: последний шаг влияет на первый. Посмотрите на схему:
 
 <figure class="diagram">
-<svg viewBox="0 0 660 580" role="img" aria-label="Замкнутый цикл обработки информации из шести процессов">
+<svg style="min-width:0" viewBox="0 0 660 580" role="img" aria-label="Замкнутый цикл обработки информации из шести процессов">
   <defs><marker id="cyc" markerWidth="11" markerHeight="11" refX="7" refY="3.5" orient="auto"><path d="M0,0 L8,3.5 L0,7 Z" fill="var(--accent)"/></marker></defs>
   <g font-family="Inter, sans-serif">
     <path d="M419.2,64.3 A238,238 0 0 1 476.5,97.5" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#cyc)"/>
@@ -180,7 +180,7 @@ outcomes:
 Если разрезать машину на рисунке, видны два разных вида частей. Одни делают работу по существу задачи: узкий узел обработки с шестернями. Другие создают условия, чтобы эта работа вообще шла: станина, рельс, картотеки, маховик, тяга. В теории эти два вида называют **функциональные подсистемы** (что система делает) и **обеспечивающие подсистемы** (чем и как это делается).
 
 <figure class="diagram">
-<svg viewBox="0 0 900 320" role="img" aria-label="Два уровня устройства информационной системы">
+<svg style="min-width:0" viewBox="0 0 900 320" role="img" aria-label="Два уровня устройства информационной системы">
   <g font-family="Inter, sans-serif">
     <rect x="60" y="40" width="780" height="96" rx="14" fill="var(--card)" stroke="var(--accent)" stroke-width="1.6"/>
     <text x="80" y="72" font-size="15" font-weight="600" fill="var(--ink)">Функциональные подсистемы</text>
@@ -208,7 +208,7 @@ outcomes:
 Эти три типа удобно расположить на одной шкале, где слева работу делает машина, а справа человек:
 
 <figure class="diagram">
-<svg viewBox="0 0 900 240" role="img" aria-label="Спектр информационных систем по степени участия человека">
+<svg style="min-width:0" viewBox="0 0 900 240" role="img" aria-label="Спектр информационных систем по степени участия человека">
   <defs>
     <linearGradient id="spec" x1="0" x2="1">
       <stop offset="0" stop-color="var(--accent)" stop-opacity="0.9"/>

@@ -906,19 +906,20 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <h2 id="оборудование-и-программное-обеспечение"><span class="num">02</span>Оборудование и программное обеспечение</h2>
 <ul>
 <li>Виртуальная машина <code>ubuntu-lab</code> с Ubuntu 22.04 и включённым SSH.</li>
-<li>Хост с Windows 10 и VirtualBox, машина запущена.</li>
+<li>Хост с Windows 10 и менеджером VirtualBox, машина запущена.</li>
 <li>Права пользователя <code>student</code> и пароль <code>1111</code> для <code>sudo</code>.</li>
 <li>Доступ к репозиториям Ubuntu для установки утилит диагностики.</li>
 <li>Текстовый редактор для отчёта.</li>
 </ul>
 <h2 id="краткие-теоретические-сведения"><span class="num">03</span>Краткие теоретические сведения</h2>
 <p>Сетевой стек проверяется снизу вверх. Интерфейс должен быть включён и иметь адрес. Адрес должен попадать в локальную сеть с правильной маской. Маршрут по умолчанию должен указывать на доступный шлюз. DNS должен разрешать имя в адрес. Порт должен слушать службу, а служба должна отвечать. Каждый слой проверяется отдельной командой, и результат записывается.</p>
-<p><code>ip -br a</code> показывает интерфейсы и адреса, <code>ip route</code> таблицу маршрутов, <code>ip route get</code> выбранный путь. <code>ping</code> проверяет ICMP-доступность узла. <code>traceroute</code> показывает путь до узла. <code>getent</code>, <code>resolvectl</code> и <code>dig</code> проверяют имена. <code>ss</code> показывает сокеты и состояния, <code>Test-NetConnection</code> проверяет TCP-соединение из Windows.</p>
+<p><code>ip -br a</code> показывает интерфейсы и адреса, <code>ip route</code> таблицу маршрутов, <code>ip route get</code> выбранный путь. <code>ping</code> проверяет ICMP-доступность узла. <code>traceroute</code> показывает путь до узла. <code>getent</code>, <code>resolvectl</code> и <code>dig</code> проверяют имена. <code>ss</code> показывает сокеты и состояния, <code>nc</code> проверяет TCP-соединение с указанным портом.</p>
 <p>Порт это число от 0 до 65535. Вместе с адресом и протоколом он образует сокет. Состояние <code>LISTEN</code> означает, что служба ждёт соединения, <code>ESTAB</code> означает установленное соединение, <code>TIME-WAIT</code> остаётся после закрытия. Если порт не слушается, соединение получает отказ. Если порт фильтруется, соединение зависает до тайм-аута.</p>
-<p>В режиме NAT гость находится в сети <code>10.0.2.0/24</code>. Его адрес <code>10.0.2.15</code>, шлюз <code>10.0.2.2</code>, DNS <code>10.0.2.3</code>. Хост не может подключиться к гостю по этому адресу. Для SSH настроен проброс: хост слушает <code>127.0.0.1:2222</code> и передаёт соединение на <code>10.0.2.15:22</code>. Проверка порта на хосте и проверка службы в госте это две разные операции.</p>
-<p>Проверка порта не говорит, почему служба не отвечает. <code>Test-NetConnection</code> устанавливает TCP-соединение и сразу закрывает его. Если соединение установилось, значит, порт слушается и сеть работает. Дальше проверяют приложение: принимает ли оно запрос, не зависло ли, не требует ли аутентификации. Отсутствие соединения делится на отказ и тайм-аут, и это деление задаёт направление поиска.</p>
+<p>В режиме NAT гость находится в сети <code>10.0.2.0/24</code>. Его адрес <code>10.0.2.15</code>, шлюз <code>10.0.2.2</code>, DNS <code>10.0.2.3</code>. Хост не может подключиться к гостю по этому адресу. Для SSH настроен проброс: хост слушает <code>127.0.0.1:2222</code> и передаёт соединение на <code>10.0.2.15:22</code>. Правило проброса проверяют в настройках машины, а службу и порт в госте: это две разные операции.</p>
+<p>Проверка порта не говорит, почему служба не отвечает. <code>nc</code> устанавливает TCP-соединение и сразу закрывает его. Если соединение установилось, значит, порт слушается и сеть работает. Дальше проверяют приложение: принимает ли оно запрос, не зависло ли, не требует ли аутентификации. Отсутствие соединения делится на отказ и тайм-аут, и это деление задаёт направление поиска.</p>
 <p>Разрешение имён тоже имеет порядок. Система сначала смотрит <code>/etc/hosts</code>, затем обращается к DNS, а результат кеширует. Кеш ускоряет работу, но скрывает изменения: имя может указывать на старый адрес ещё несколько минут. При диагностике полезно проверить <code>getent</code>, затем <code>resolvectl</code>, затем <code>dig</code>: если все три дают один ответ, проблема не в имени.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
+<p>Все команды выполняются в терминале гостевой виртуальной машины <code>ubuntu-lab</code>. Терминал хоста отключён, настройки VirtualBox открываются в менеджере виртуальных машин.</p>
 <h3>Шаг 1. Зафиксируйте адрес и маршрут</h3>
 <p>Работайте в окне виртуальной машины, а не через SSH: на шаге 5 служба SSH будет остановлена, и удалённое соединение оборвётся.</p>
 <p>В госте выполните команды.</p>
@@ -976,13 +977,9 @@ cat<span class="w"> </span>/proc/sys/net/ipv4/ip_local_port_range
 </tr>
 </tbody>
 </table>
-<p>На хосте откройте PowerShell и выполните свои команды.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">ipconfig</span> <span class="p">/</span><span class="n">all</span>
-<span class="n">route</span> <span class="n">print</span>
-<span class="nb">Get-NetIPConfiguration</span>
-</code></pre></div>
-
+<p>На хосте откройте «Пуск», «Параметры», «Сеть и Интернет», «Свойства подключения». В окне видны адрес IPv4, маска, шлюз и DNS-серверы. Терминал для этого не нужен.</p>
 <p>Сравните адрес хоста и адрес гостя. Они находятся в разных сетях, и это нормально: NAT скрывает гостя за адресом хоста. Запишите адрес хоста, его шлюз и адрес гостя в отдельную таблицу. Объясните одним предложением, почему хост не может обратиться к гостю по адресу <code>10.0.2.15</code>.</p>
+<p>Таблицу маршрутов хоста не снимают: для вывода о разных сетях достаточно адреса и шлюза из окна «Свойства подключения».</p>
 <p>Обратите внимание на маску. Если у гостя <code>/24</code>, то адреса <code>10.0.2.1</code> и <code>10.0.2.254</code> находятся с ним в одной сети, а <code>10.0.3.15</code> уже в другой и пойдёт через шлюз. Неверная маска ломает связь с соседями, хотя адрес выглядит правильным. Поэтому в таблицу записывают не только адрес, но и длину маски.</p>
 <h3>Шаг 2. Проверьте шлюз и внешний узел</h3>
 <p>Установите утилиты диагностики, если их нет.</p>
@@ -1071,7 +1068,11 @@ dig<span class="w"> </span>+short<span class="w"> </span>ubuntu.com
 </tr>
 </tbody>
 </table>
-<p>На хосте выполните <code>Resolve-DnsName ubuntu.com</code> и сравните адреса. Они могут отличаться: крупные сайты возвращают разные адреса в зависимости от региона и балансировки. Совпадение не обязательно, важна способность получить ответ.</p>
+<p>Сравните ответ локального resolver с ответом внешнего DNS-сервера:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>dig<span class="w"> </span>@8.8.8.8<span class="w"> </span>ubuntu.com
+</code></pre></div>
+
+<p>Адреса могут отличаться: крупные сайты возвращают разные адреса в зависимости от региона и балансировки. Совпадение не обязательно, важна способность получить ответ.</p>
 <p>Если <code>getent</code> возвращает адрес, а <code>dig</code> нет, проблема в локальном resolver или в его кеше, а не в отсутствии сети. Если оба не возвращают адрес, проверьте <code>resolvectl status</code> и доступность DNS-сервера. Если адрес возвращается, но браузер сайт не открывает, ищите прокси, сертификат или сам сайт, а не DNS.</p>
 <p>Проверьте, что имя разрешается и без DNS, если добавить его в <code>/etc/hosts</code>. Не меняйте файл постоянно: достаточно понять порядок источников. Запишите, какой источник система проверяет первым.</p>
 <h3>Шаг 4. Проверьте порт SSH</h3>
@@ -1081,43 +1082,49 @@ sudo<span class="w"> </span>ss<span class="w"> </span>-tlnp<span class="w"> </sp
 </code></pre></div>
 
 <p>Найдите строку с портом 22. Запишите адрес привязки, состояние и имя процесса. Если адрес <code>0.0.0.0</code> или <code>[::]</code>, служба принимает соединения на всех интерфейсах. Если <code>127.0.0.1</code>, снаружи порт недоступен.</p>
-<p>На хосте проверьте проброс.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Test-NetConnection</span> <span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span> <span class="n">-Port</span> <span class="n">2222</span>
-<span class="nb">Test-NetConnection</span> <span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span> <span class="n">-Port</span> <span class="n">2223</span>
+<p>Проверьте, что служба отвечает на петлевом адресе.</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>nc<span class="w"> </span>-zv<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span><span class="m">22</span>
 </code></pre></div>
 
-<p>Первая команда должна показать <code>TcpTestSucceeded : True</code>, вторая <code>False</code>. Порт 2223 не проброшен, поэтому соединение получает отказ. Запишите оба результата и объясните разницу.</p>
+<p>Команда должна сообщить, что соединение с портом 22 установлено. Если порт не слушается, <code>nc</code> сразу получает отказ.</p>
+<p>Теперь откройте менеджер VirtualBox, выберите <code>ubuntu-lab</code>, «Настройки», «Сеть», «Дополнительно», «Проброс портов». Найдите правило с портом хоста 2222 и посмотрите его поля: имя, протокол, адрес хоста, порт хоста и порт гостя. Правило с портом 2223 в списке отсутствует, поэтому соединение на этот порт хост получает отказ. Запишите оба наблюдения и объясните разницу.</p>
 <table>
 <thead>
 <tr>
 <th>Проверка</th>
 <th>Где</th>
-<th>Команда</th>
+<th>Команда или окно</th>
 <th>Результат</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Слушает ли SSH</td>
-<td>гость</td>
+<td>ubuntu-lab</td>
 <td><code>sudo ss -tlnp</code></td>
 <td></td>
 </tr>
 <tr>
-<td>Порт 2222</td>
-<td>хост</td>
-<td><code>Test-NetConnection</code></td>
+<td>Ответ на петлевом адресе</td>
+<td>ubuntu-lab</td>
+<td><code>nc -zv 127.0.0.1 22</code></td>
 <td></td>
 </tr>
 <tr>
-<td>Порт 2223</td>
-<td>хост</td>
-<td><code>Test-NetConnection</code></td>
+<td>Правило 2222</td>
+<td>VirtualBox</td>
+<td>«Проброс портов»</td>
+<td></td>
+</tr>
+<tr>
+<td>Правило 2223</td>
+<td>VirtualBox</td>
+<td>«Проброс портов»</td>
 <td></td>
 </tr>
 </tbody>
 </table>
-<p>Если порт 2222 не отвечает, проверьте три вещи: правило проброса в настройках машины, состояние службы <code>ssh</code> и адрес привязки. Не начинайте с переустановки SSH: причина чаще в одной из этих трёх настроек.</p>
+<p>Если порт в госте не отвечает, проверьте три вещи: правило проброса в настройках машины, состояние службы <code>ssh</code> и адрес привязки. Не начинайте с переустановки SSH: причина чаще в одной из этих трёх настроек.</p>
 <h3>Шаг 5. Смоделируйте отказ службы</h3>
 <p>Остановите SSH в госте и проверьте, что изменилось.</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>systemctl<span class="w"> </span>stop<span class="w"> </span>ssh
@@ -1125,23 +1132,23 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>status<span class="
 sudo<span class="w"> </span>ss<span class="w"> </span>-tlnp<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>:22
 </code></pre></div>
 
-<p>Служба должна быть неактивна, а порт 22 не должен слушаться. На хосте повторите проверку порта 2222 и попробуйте подключиться.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Test-NetConnection</span> <span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span> <span class="n">-Port</span> <span class="n">2222</span>
-<span class="n">ssh</span> <span class="n">-p</span> <span class="n">2222</span> <span class="n">student</span><span class="nv">@127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span>
+<p>Служба должна быть неактивна, а порт 22 не должен слушаться. Повторите проверку в госте и попробуйте подключиться к нему по петлевому адресу.</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>nc<span class="w"> </span>-zv<span class="w"> </span><span class="m">127</span>.0.0.1<span class="w"> </span><span class="m">22</span>
+ssh<span class="w"> </span>student@localhost
 </code></pre></div>
 
-<p><code>Test-NetConnection</code> покажет <code>False</code>, а <code>ssh</code> сообщит <code>Connection refused</code>. Запишите сообщение и объясните, почему отказ отличается от тайм-аута. Затем верните службу.</p>
+<p><code>nc</code> сообщит <code>Connection refused</code>, а <code>ssh</code> напишет, что соединение отклонено. Запишите сообщение и объясните, почему отказ отличается от тайм-аута. Затем верните службу.</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>systemctl<span class="w"> </span>start<span class="w"> </span>ssh
 sudo<span class="w"> </span>systemctl<span class="w"> </span>status<span class="w"> </span>ssh<span class="w"> </span>--no-pager
 </code></pre></div>
 
-<p>Снова проверьте порт с хоста. Он должен вернуться в состояние <code>True</code>. Заполните таблицу наблюдений.</p>
+<p>Снова проверьте порт в госте командой <code>nc -zv 127.0.0.1 22</code>. Он должен снова отвечать. Заполните таблицу наблюдений.</p>
 <table>
 <thead>
 <tr>
 <th>Состояние службы</th>
 <th>Порт в госте</th>
-<th>Результат на хосте</th>
+<th>Результат проверки в госте</th>
 <th>Сообщение</th>
 </tr>
 </thead>
@@ -1167,19 +1174,21 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>status<span class="
 </tbody>
 </table>
 <h3>Шаг 6. Проверьте проброс на другом порту</h3>
-<p>Не выключая машину, откройте «Устройства», «Сеть», «Настройки сети», «Проброс портов». Измените порт хоста с 2222 на 2223, сохраните правило и проверьте оба порта с хоста.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Test-NetConnection</span> <span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span> <span class="n">-Port</span> <span class="n">2223</span>
-<span class="nb">Test-NetConnection</span> <span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span> <span class="n">-Port</span> <span class="n">2222</span>
+<p>Не выключая машину, откройте менеджер VirtualBox, выберите <code>ubuntu-lab</code>, «Настройки», «Сеть», «Дополнительно», «Проброс портов». Измените порт хоста с 2222 на 2223 и сохраните правило. В госте убедитесь, что служба продолжает слушать порт 22:</p>
+<div class="codehilite" data-lang="bash"><pre><span></span><code>sudo<span class="w"> </span>ss<span class="w"> </span>-tlnp<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>:22
+ssh<span class="w"> </span>student@localhost
+who
+<span class="nb">exit</span>
 </code></pre></div>
 
-<p>Новый порт должен работать, старый перестать. Подключитесь по SSH через 2223, выполните <code>who</code> и выйдите. Затем верните правило 2222 и проверьте, что доступ восстановился.</p>
+<p>Новое правило должно появиться в списке, а старое исчезнуть. Служба в госте при этом не меняется: по-прежнему работает порт 22. Затем верните правило 2222 и проверьте, что оно снова есть в списке.</p>
 <table>
 <thead>
 <tr>
 <th>Правило</th>
-<th>Порт 2222</th>
-<th>Порт 2223</th>
-<th>Вход по SSH</th>
+<th>Порт 2222 в списке</th>
+<th>Порт 2223 в списке</th>
+<th>Вход по SSH в госте</th>
 </tr>
 </thead>
 <tbody>
@@ -1253,10 +1262,10 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>status<span class="
 <td></td>
 </tr>
 <tr>
-<td>Порт на хосте</td>
-<td><code>Test-NetConnection</code></td>
-<td>True</td>
-<td>False</td>
+<td>Проброс порта</td>
+<td>окно «Проброс портов»</td>
+<td>правило 2222 на 22</td>
+<td>правила нет</td>
 <td></td>
 </tr>
 <tr>
@@ -1269,7 +1278,7 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>status<span class="
 </tbody>
 </table>
 <p>Разберите два случая в двух-трёх предложениях каждый. Первый: гость открывает сайты, хост не подключается к порту 2222. Второй: гость пингует <code>8.8.8.8</code>, но не разрешает имена. Для каждого случая укажите проверяемый слой и следующую команду.</p>
-<p>Добавьте третий случай: порт 2222 отвечает <code>True</code>, SSH показывает приглашение, но вход с паролем <code>student</code> не происходит. Сеть и порт здесь исправны, поэтому проверяют аутентификацию: имя пользователя, пароль, права и журнал <code>journalctl -u ssh</code>. Этот случай показывает границу диагностики: команды сети доводят до службы, а дальше начинается её собственная конфигурация.</p>
+<p>Добавьте третий случай: правило 2222 настроено, <code>nc</code> в госте получает ответ, SSH показывает приглашение, но вход с паролем <code>student</code> не происходит. Сеть, правило и порт здесь исправны, поэтому проверяют аутентификацию: имя пользователя, пароль, права и журнал <code>journalctl -u ssh</code>. Этот случай показывает границу диагностики: команды сети доводят до службы, а дальше начинается её собственная конфигурация.</p>
 <h2 id="требования-к-отчёту"><span class="num">05</span>Требования к отчёту</h2>
 <p>Отчёт содержит:</p>
 <ul>
@@ -1278,27 +1287,27 @@ sudo<span class="w"> </span>systemctl<span class="w"> </span>status<span class="
 <li>результаты <code>ping</code> для шлюза и внешнего узла с потерями и временем;</li>
 <li>результат <code>traceroute</code> с числом прыжков;</li>
 <li>сравнение трёх способов разрешения имени;</li>
-<li>состояние порта 22 в госте и результаты проверки портов 2222 и 2223 на хосте;</li>
+<li>состояние порта 22 в госте, ответ на петлевом адресе и записи о правилах 2222 и 2223 в VirtualBox;</li>
 <li>таблицу наблюдений при остановке и возврате службы;</li>
 <li>результаты смены порта проброса;</li>
 <li>заполненную карту диагностики и разбор двух случаев.</li>
 </ul>
-<p>Снимки экрана приводятся для <code>ip route</code>, <code>ss -tlnp</code>, <code>Test-NetConnection</code> и <code>systemctl status ssh</code>. На снимке должны быть видны команда и результат.</p>
+<p>Снимки экрана приводятся для <code>ip route</code>, <code>ss -tlnp</code>, <code>nc -zv 127.0.0.1 22</code>, окна «Проброс портов» и <code>systemctl status ssh</code>. На снимке должны быть видны команда или настройка и результат.</p>
 <h2 id="что-сдать"><span class="num">06</span>Что сдать</h2>
 <ul>
 <li>отчёт с таблицами адресов, маршрутов и портов;</li>
 <li>заполненную карту диагностики;</li>
 <li>вывод <code>ss -tlnp</code> с портом 22;</li>
-<li>результат проверки порта 2222 до и после остановки службы;</li>
+<li>результат проверки <code>nc -zv 127.0.0.1 22</code> до и после остановки службы;</li>
 <li>разбор двух случаев на пять-семь предложений.</li>
 </ul>
 <h2 id="чек-лист-выполнения-работы"><span class="num">07</span>Чек-лист выполнения работы</h2>
 <p>Отметьте, что уже сделано, а что осталось. Незакрытые пункты показывают, что ещё нужно выполнить.</p>
-<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Отчёт с таблицами адресов, маршрутов и портов</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Заполненную карту диагностики</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Вывод <code>ss -tlnp</code> с портом 22</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Результат проверки порта 2222 до и после остановки службы</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr><tr><td>Разбор двух случаев на пять-семь предложений</td><td><input type="checkbox" class="check-done" aria-label="Пункт 5 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 5 остался"></td></tr></tbody></table>
+<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Отчёт с таблицами адресов, маршрутов и портов</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Заполненную карту диагностики</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Вывод <code>ss -tlnp</code> с портом 22</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Результат проверки <code>nc -zv 127.0.0.1 22</code> до и после остановки службы</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr><tr><td>Разбор двух случаев на пять-семь предложений</td><td><input type="checkbox" class="check-done" aria-label="Пункт 5 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 5 остался"></td></tr></tbody></table>
 <h2 id="критерии-оценки"><span class="num">08</span>Критерии оценки</h2>
 <p>Оценка выставляется по шкале от 1 до 5.</p>
 <ul>
-<li><strong>5</strong>: адрес и маршрут зафиксированы, шлюз и внешний узел проверены, имена разрешены тремя способами, порт найден в госте и проверен с хоста, отказ службы смоделирован и объяснён, проброс изменён и возвращён, карта диагностики заполнена, оба случая разобраны.</li>
+<li><strong>5</strong>: адрес и маршрут зафиксированы, шлюз и внешний узел проверены, имена разрешены тремя способами, порт найден в госте, служба проверена на петлевом адресе, отказ службы смоделирован и объяснён, правила проброса просмотрены и изменены, карта диагностики заполнена, оба случая разобраны.</li>
 <li><strong>4</strong>: работа выполнена, но одна-две проверки не записаны, различие отказа и тайм-аута объяснено кратко или карта заполнена частично.</li>
 <li><strong>3</strong>: адрес и порт проверены, но моделирование отказа не выполнено, смена проброса не проверена, разбор случаев отсутствует.</li>
 <li><strong>2</strong>: работа не выполнена или проверки не отражают состояние стенда.</li>

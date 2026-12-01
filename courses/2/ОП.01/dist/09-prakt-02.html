@@ -909,7 +909,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <li>Гостевая Ubuntu 22.04 <code>ubuntu-lab</code>, пользователь <code>student</code>.</li>
 <li>Гостевая Windows 10 <code>win-lab</code>, пользователь <code>student</code>, администратор <code>admin</code>.</li>
 <li>Сеть VirtualBox NAT, проброс порта хоста <code>2222</code> на гостевой <code>22</code>.</li>
-<li>Терминал Ubuntu и PowerShell в Windows.</li>
+<li>Терминал гостевой <code>ubuntu-lab</code> и PowerShell в гостевой <code>win-lab</code>.</li>
 <li>Текстовый редактор для отчёта, например LibreOffice Writer или MS Word.</li>
 </ul>
 <h2 id="краткие-теоретические-сведения"><span class="num">03</span>Краткие теоретические сведения</h2>
@@ -918,8 +918,9 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p>Диск учитывается двумя разными способами. <code>df</code> спрашивает файловую систему и показывает занятость разделов. <code>du</code> обходит файлы и суммирует их блоки. Расхождение возможно из-за удалённых открытых файлов, скрытых точек монтирования и резервных блоков ext4. Отдельно учитываются inode: таблица метаданных может закончиться раньше, чем свободные блоки, и тогда новый файл не создастся при видимом запасе места.</p>
 <p>Каталог это файл, в котором хранятся пары «имя, номер inode». Дерево каталогов показывает вложенность, но не показывает размеры. Для размеров нужны <code>du</code>, <code>find</code> и сортировка. В Windows ту же роль играют <code>Get-ChildItem</code>, <code>Measure-Object</code> и <code>Get-Volume</code>.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
+<p>Все команды выполняются в терминале гостевой виртуальной машины. Терминал хоста отключён. Перед каждым блоком команд указана машина: <code>ubuntu-lab</code> или <code>win-lab</code>, и оба терминала открываются внутри своих гостевых систем.</p>
 <h3>Шаг 1. Зафиксируйте исходное состояние стенда</h3>
-<p>Откройте терминал в гостевой Ubuntu. Проверьте, где вы находитесь и от чьего имени работаете.</p>
+<p>Откройте терминал в гостевой <code>ubuntu-lab</code>. Проверьте, где вы находитесь и от чьего имени работаете.</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>hostname
 whoami
 uname<span class="w"> </span>-r
@@ -978,7 +979,7 @@ student
 </tbody>
 </table>
 <h3>Шаг 2. Разберите вывод free и снимите профиль памяти</h3>
-<p>Выполните <code>free -h</code> и сохраните вывод в файл, чтобы вернуться к нему после нагрузки.</p>
+<p>В терминале <code>ubuntu-lab</code> выполните <code>free -h</code> и сохраните вывод в файл, чтобы вернуться к нему после нагрузки.</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>free<span class="w"> </span>-h<span class="w"> </span><span class="p">|</span><span class="w"> </span>tee<span class="w"> </span>memory-before.txt
 </code></pre></div>
 
@@ -1055,7 +1056,7 @@ Swap:          2.0Gi          0B       2.0Gi
 
 <p>Обратите внимание на столбцы <code>si</code> и <code>so</code>. Это обмен со свопом в килобайтах в секунду. Если оба равны нулю, активной подкачки нет. Столбец <code>wa</code> показывает долю времени ожидания ввода-вывода. Запишите значения <code>free</code>, <code>buff</code>, <code>cache</code>, <code>si</code>, <code>so</code> и <code>wa</code> для трёх срезов.</p>
 <h3>Шаг 3. Проверьте реакцию памяти на нагрузку</h3>
-<p>Запустите программу, которая выделяет 300 МиБ и удерживает их несколько секунд. Разберите команду по частям: <code>python3 -c</code> выполняет одну строку кода, <code>&amp;</code> отправляет процесс в фон, <code>$!</code> содержит идентификатор последнего фонового процесса, <code>wait</code> ждёт его завершения.</p>
+<p>В терминале <code>ubuntu-lab</code> запустите программу, которая выделяет 300 МиБ и удерживает их несколько секунд. Разберите команду по частям: <code>python3 -c</code> выполняет одну строку кода, <code>&amp;</code> отправляет процесс в фон, <code>$!</code> содержит идентификатор последнего фонового процесса, <code>wait</code> ждёт его завершения.</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>python3<span class="w"> </span>-c<span class="w"> </span><span class="s2">"block = b'x' * (300 * 1024 * 1024); import time; time.sleep(20)"</span><span class="w"> </span><span class="p">&amp;</span>
 <span class="nv">PID</span><span class="o">=</span><span class="nv">$!</span>
 sleep<span class="w"> </span><span class="m">2</span>
@@ -1103,7 +1104,7 @@ free<span class="w"> </span>-m
 </table>
 <p>Сравните RSS процесса с 300 МиБ. Небольшое расхождение нормально: интерпретатор Python и его библиотеки тоже занимают память, а выделение идёт страницами по 4 КиБ.</p>
 <h3>Шаг 4. Снимите занятость диска и inode</h3>
-<p>Посмотрите разделы и точки монтирования.</p>
+<p>В терминале <code>ubuntu-lab</code> посмотрите разделы и точки монтирования.</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>df<span class="w"> </span>-h
 df<span class="w"> </span>-T
 df<span class="w"> </span>-i
@@ -1170,7 +1171,7 @@ findmnt
 <p>Обратите внимание на разницу между размером раздела и доступным местом. ext4 по умолчанию резервирует около 5 процентов блоков для суперпользователя, поэтому обычный пользователь видит меньше свободного места, чем показывает общий объём минус занятое. Команда <code>df -h</code> округляет значения, а <code>df -k</code> печатает килобайты и удобна для точного расчёта. Если свободного места меньше одного процента, система может работать нестабильно: службы не смогут писать журналы и временные файлы.</p>
 <p>Сравните <code>df -h ~/os-lab</code> и <code>du -sh ~/os-lab</code>. Первая команда показывает весь раздел, вторая только ваш каталог. Объясните в отчёте, почему числа разные и что именно считает каждая команда.</p>
 <h3>Шаг 5. Постройте дерево каталогов и найдите крупные файлы</h3>
-<p>Создайте учебную структуру и несколько файлов разного размера. <code>mkdir -p</code> создаёт все недостающие каталоги, <code>fallocate -l</code> выделяет файл заданного размера без записи случайных данных.</p>
+<p>В терминале <code>ubuntu-lab</code> создайте учебную структуру и несколько файлов разного размера. <code>mkdir -p</code> создаёт все недостающие каталоги, <code>fallocate -l</code> выделяет файл заданного размера без записи случайных данных.</p>
 <div class="codehilite" data-lang="bash"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>~/os-lab/prakt-02/<span class="o">{</span>docs,logs,data/2026<span class="o">}</span>
 fallocate<span class="w"> </span>-l<span class="w"> </span>2M<span class="w"> </span>~/os-lab/prakt-02/data/big.bin
 <span class="k">for</span><span class="w"> </span>i<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">1</span><span class="w"> </span><span class="m">2</span><span class="w"> </span><span class="m">3</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span><span class="nb">echo</span><span class="w"> </span><span class="s2">"line </span><span class="nv">$i</span><span class="s2">"</span><span class="w"> </span>&gt;<span class="w"> </span>~/os-lab/prakt-02/logs/app-<span class="nv">$i</span>.log<span class="p">;</span><span class="w"> </span><span class="k">done</span>
@@ -1238,7 +1239,7 @@ df<span class="w"> </span>-i<span class="w"> </span>~/os-lab/prakt-02<span class
 
 <p>Запишите разницу в <code>IUsed</code>. Объясните, почему занятое место почти не изменилось, а inode израсходовались.</p>
 <h3>Шаг 6. Сравните Linux и Windows</h3>
-<p>Переключитесь на гостевую Windows и откройте PowerShell. Посмотрите тома, память и дерево домашнего каталога.</p>
+<p>Переключитесь на гостевую <code>win-lab</code> и откройте PowerShell. Посмотрите тома, память и дерево домашнего каталога.</p>
 <div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Get-Volume</span>
 <span class="nb">Get-PSDrive</span> <span class="n">-PSProvider</span> <span class="n">FileSystem</span>
 <span class="nb">Get-CimInstance</span> <span class="n">Win32_OperatingSystem</span> <span class="p">|</span>
