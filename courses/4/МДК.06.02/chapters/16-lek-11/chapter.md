@@ -22,7 +22,7 @@ outcomes:
 Вопрос лекции простой: на каком участке пакет перестал доходить до сервера. Ответ даёт порядок проверок, а не набор случайных команд.
 
 <figure class="diagram">
-<svg viewBox="0 0 700 200" role="img" aria-label="Пять участков пути пакета от рабочего места до сервера приложений">
+<svg style="min-width:0" viewBox="0 0 700 200" role="img" aria-label="Пять участков пути пакета от рабочего места до сервера приложений">
   <defs><marker id="l11p" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="var(--accent)"/></marker></defs>
   <g font-family="Inter, sans-serif">
     <rect x="10" y="52" width="112" height="62" rx="10" fill="var(--card)" stroke="var(--rule)" stroke-width="1.4"/>

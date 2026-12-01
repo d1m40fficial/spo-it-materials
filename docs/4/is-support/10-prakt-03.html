@@ -900,8 +900,8 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <h2 id="оборудование-и-программное-обеспечение"><span class="num">02</span>Оборудование и программное обеспечение</h2>
 <ul>
 <li>Персональный компьютер с VS Code и Python, табличным и текстовым редактором.</li>
-<li>Локальный учебный стенд: страница или служба, доступная по адресу <code>http://localhost:8080/</code>.</li>
-<li>Терминал для запуска простого веб-сервера и скрипта проверки.</li>
+<li>Локальный учебный стенд: папка <code>.../sklad/stand</code> со страницей <code>index.html</code>, открытая по адресу <code>http://localhost:8080/</code>.</li>
+<li>Файл <code>server.py</code>, который запускает простой веб-сервер из VS Code по F5.</li>
 <li>XAMPP с MySQL и phpMyAdmin, если в вашем варианте нужно проверить доступность базы.</li>
 <li>Регламент поддержки, SLA и каталог услуг из <a href="04-prakt-01.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практик 1</a> и 2.</li>
 </ul>
@@ -1202,15 +1202,24 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 
 <p><code>urlopen</code> отправляет GET-запрос и возвращает объект ответа, <code>response.status</code> даёт код. <code>perf_counter</code> снимает время до и после запроса, разница это время ответа в секундах. Исключение означает, что служба не отвечает: код 0, состояние <code>down</code>. Порог сравнивается с измеренным временем, а не с кодом ответа.</p>
 <p>Доработайте скрипт: добавьте запись каждой проверки в <code>availability.csv</code> (время, код, время ответа, состояние), второй адрес для отдельного файла в той же папке и строку <code>ALERT</code> при выходе за порог. Первую строку журнала заполните вручную как образец, остальные должен писать скрипт.</p>
-<p>Запустите учебную службу в отдельном терминале.</p>
-<div class="codehilite" data-lang="text"><pre><span></span><code>python -m http.server 8080
+<p>Подготовьте учебную службу. В папке <code>.../sklad/stand</code> положите страницу <code>index.html</code> и рядом файл <code>server.py</code>.</p>
+<div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">functools</span><span class="w"> </span><span class="kn">import</span> <span class="n">partial</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">http.server</span><span class="w"> </span><span class="kn">import</span> <span class="n">SimpleHTTPRequestHandler</span><span class="p">,</span> <span class="n">ThreadingHTTPServer</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="n">ROOT</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="vm">__file__</span><span class="p">)</span><span class="o">.</span><span class="n">parent</span>
+<span class="n">PORT</span> <span class="o">=</span> <span class="mi">8080</span>
+
+<span class="n">handler</span> <span class="o">=</span> <span class="n">partial</span><span class="p">(</span><span class="n">SimpleHTTPRequestHandler</span><span class="p">,</span> <span class="n">directory</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">ROOT</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"сервер запущен: http://localhost:</span><span class="si">{</span><span class="n">PORT</span><span class="si">}</span><span class="s2">/"</span><span class="p">)</span>
+<span class="n">ThreadingHTTPServer</span><span class="p">((</span><span class="s2">"127.0.0.1"</span><span class="p">,</span> <span class="n">PORT</span><span class="p">),</span> <span class="n">handler</span><span class="p">)</span><span class="o">.</span><span class="n">serve_forever</span><span class="p">()</span>
 </code></pre></div>
 
-<p>Команда поднимает простой веб-сервер в текущей папке: он отдаёт файлы по адресу <code>http://localhost:8080/</code> и печатает в терминал каждый запрос. Такой сервер удобен тем, что его можно остановить и запустить, не меняя настройки Windows.</p>
-<p>Проверьте, что страница открывается в браузере. Затем запустите скрипт и убедитесь, что в <code>availability.csv</code> появилась строка с состоянием <code>ok</code>, кодом 200 и временем ответа меньше порога.</p>
+<p>Откройте <code>server.py</code> в VS Code и нажмите F5. Сервер отдаёт файлы из своей папки по адресу <code>http://localhost:8080/</code> и печатает в панель отладки каждый запрос. Такой сервер удобен тем, что его можно остановить и запустить, не меняя настройки Windows. Остановка выполняется кнопкой Stop на панели запуска VS Code или сочетанием Shift+F5.</p>
+<p>Проверьте, что страница открывается в браузере. Затем откройте <code>check_availability.py</code> в VS Code и нажмите F5. Убедитесь, что в <code>availability.csv</code> появилась строка с состоянием <code>ok</code>, кодом 200 и временем ответа меньше порога.</p>
 <h3>Шаг 6. Смоделируйте отказ и восстановление</h3>
-<p>Не останавливая скрипт, остановите учебную службу сочетанием Ctrl+C в её терминале. Выполните проверку ещё раз. Скрипт должен записать состояние <code>down</code> и вывести строку с пометкой <code>ALERT</code>.</p>
-<p>Запустите службу снова и повторите проверку. Заполните журнал наблюдений.</p>
+<p>Не закрывая VS Code, остановите учебную службу кнопкой Stop на панели запуска или сочетанием Shift+F5. Выполните проверку ещё раз. Скрипт должен записать состояние <code>down</code> и вывести строку с пометкой <code>ALERT</code>.</p>
+<p>Запустите службу снова тем же способом и повторите проверку. Заполните журнал наблюдений.</p>
 <p><strong>Таблица 4. Журнал проверок</strong></p>
 <table>
 <thead>

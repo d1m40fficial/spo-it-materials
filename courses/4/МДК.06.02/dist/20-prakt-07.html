@@ -896,10 +896,10 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <div class="hero-panel"><h1>Практика 7. Копия базы и проверка восстановления</h1><p class="dek">Проверка состояния учебной СУБД, полная и разностная копия базы, проверка целостности и восстановление на тестовый экземпляр. Результат: скрипты и протокол.</p></div>
 <div class="glyph" aria-hidden="true">П7</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Проверять состояние экземпляра СУБД и журнала транзакций</li><li>Создавать полную и разностную копию базы</li><li>Восстанавливать копию на тестовый экземпляр и сверять данные</li></ul></section><nav class="toc"><b>Содержание занятия</b><ol><li><a href="#цель-работы">Цель работы</a></li><li><a href="#оборудование-и-программное-обеспечение">Оборудование и программное обеспечение</a></li><li><a href="#краткие-теоретические-сведения">Краткие теоретические сведения</a></li><li><a href="#ход-работы">Ход работы</a></li><li><a href="#что-сдать">Что сдать</a></li><li><a href="#чек-лист-выполнения-работы">Чек-лист выполнения работы</a></li><li><a href="#критерии-оценки">Критерии оценки</a></li><li><a href="#контрольные-вопросы">Контрольные вопросы</a></li></ol></nav><article class="prose"><h2 id="цель-работы"><span class="num">01</span>Цель работы</h2>
 <p>Научиться проверять состояние учебной СУБД и проходить полный цикл копирования: снять полную копию, зафиксировать изменения, снять разностную копию, восстановить обе на тестовый экземпляр и сверить данные.</p>
-<p>Результат работы это протокол с четырьмя таблицами: состояние экземпляра, список копий с контрольными суммами, сверка данных и отклонения с мерами. Протокол заканчивается выводом о том, пригодна ли копия для восстановления.</p>
+<p>Результат работы это протокол с четырьмя таблицами: состояние экземпляра, список копий с размерами и временем, сверка данных и отклонения с мерами. Протокол заканчивается выводом о том, пригодна ли копия для восстановления.</p>
 <h2 id="оборудование-и-программное-обеспечение"><span class="num">02</span>Оборудование и программное обеспечение</h2>
 <ul>
-<li>Компьютер с Windows 10 или 11, PowerShell и браузером.</li>
+<li>Компьютер с Windows 10 или 11, браузером и Проводником.</li>
 <li>XAMPP 8.5.12 с MySQL или MariaDB и phpMyAdmin, панель управления XAMPP запущена.</li>
 <li>Учебная база sklad с таблицами orders, order_lines, stock и тестовыми данными.</li>
 <li>Учебная учётная запись MySQL с правами на создание баз и чтение данных.</li>
@@ -907,25 +907,22 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <li>Word для протокола, калькулятор или Excel для сверки сумм.</li>
 </ul>
 <h2 id="краткие-теоретические-сведения"><span class="num">03</span>Краткие теоретические сведения</h2>
-<p>Состояние экземпляра проверяют до копирования. Если экземпляр перегружен, копия растянется на всё окно и создаст лишнюю нагрузку. Если на диске мало места, копия оборвётся на середине, а скрипт вернёт ошибку, которую легко пропустить.</p>
-<p>Полная копия содержит все таблицы базы. Логическая копия создаётся программой mysqldump: она читает данные и записывает набор SQL-команд, который создаёт таблицы и заполняет их. Параметр single-transaction снимает согласованный снимок, не блокируя запись на всё время работы.</p>
-<p>Разностная копия содержит изменения после полной. В рабочей схеме её роль выполняет двоичный журнал: он записывает каждую операцию, и поверх полной копии применяются события до нужного момента. В учебном стенде двоичный журнал может быть отключён, поэтому разностная копия снимается как дамп строк, изменившихся после полной копии. Смысл тот же: восстанавливается она поверх полной, а не сама по себе.</p>
-<p>Контрольная сумма защищает от незамеченного повреждения файла. Сумма считается по готовому файлу копии и записывается в протокол. Если через месяц файл изменился, сумма не совпадёт, и это видно до восстановления.</p>
+<p>Состояние экземпляра проверяют до копирования. Если экземпляр перегружен, копия растянется на всё окно и создаст лишнюю нагрузку. Если на диске мало места, копия оборвётся на середине, а экспорт вернёт ошибку, которую легко пропустить.</p>
+<p>Полная копия содержит все таблицы базы. Логическая копия создаётся экспортом phpMyAdmin: сервер читает данные и записывает набор SQL-команд, который создаёт таблицы и заполняет их. Экспорт читает таблицы последовательно и запись не блокирует, но согласованность между таблицами не гарантирует, поэтому копию снимают в окно работ или при остановленной записи.</p>
+<p>Разностная копия содержит изменения после полной. В рабочей схеме её роль выполняет двоичный журнал: он записывает каждую операцию, и поверх полной копии применяются события до нужного момента. В учебном стенде двоичный журнал может быть отключён, поэтому разностная копия снимается как выборка строк, изменившихся после полной копии. Смысл тот же: восстанавливается она поверх полной, а не сама по себе.</p>
+<p>Целостность копии подтверждают три проверки. Размер файла сравнивают с ожидаемым и записывают в протокол. Начало файла просматривают в VS Code: в полной копии видны команды создания таблиц и вставки строк. Главное подтверждение даёт пробный импорт на отдельную базу: если файл обрезан, импорт остановится с ошибкой. Если через месяц размер файла изменился, это видно до восстановления.</p>
 <p>Сверка данных обязательна. Сравнивают число строк в ключевых таблицах и суммы по количественным столбцам. Совпадение числа строк при разных суммах означает, что часть строк заменилась, а часть потерялась.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
 <h3>Шаг 1. Подготовьте протокол и папку</h3>
 <p>Создайте в Word документ «Протокол копирования и восстановления базы sklad». В шапке укажите дату, фамилию, стенд, версию MySQL из phpMyAdmin и имя базы.</p>
-<p>Создайте папку для копий и таблицу для записей о файлах.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">New-Item</span> <span class="n">-ItemType</span> <span class="n">Directory</span> <span class="n">-Path</span> <span class="p">.../</span><span class="n">backup</span> <span class="n">-Force</span>
-</code></pre></div>
-
+<p>Создайте папку для копий: откройте будущую родительскую папку в Проводнике, выберите «Создать → Папку» и назовите её backup. Затем добавьте в протокол таблицу для записей о файлах.</p>
 <table>
 <thead>
 <tr>
 <th>Тип копии</th>
 <th>Файл</th>
 <th>Размер</th>
-<th>SHA256</th>
+<th>Импорт проверен</th>
 <th>Время создания</th>
 </tr>
 </thead>
@@ -938,8 +935,15 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <td></td>
 </tr>
 <tr>
-<td>разностная</td>
-<td>sklad_diff.sql</td>
+<td>разностная по заказам</td>
+<td>sklad_diff_orders.sql</td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>разностная по остаткам</td>
+<td>sklad_diff_stock.sql</td>
 <td></td>
 <td></td>
 <td></td>
@@ -947,7 +951,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tbody>
 </table>
 <h3>Шаг 2. Проверьте состояние экземпляра</h3>
-<p>Откройте phpMyAdmin или командную строку MySQL и выполните запросы.</p>
+<p>Откройте phpMyAdmin, выберите базу sklad и на вкладке SQL выполните запросы.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SHOW</span><span class="w"> </span><span class="n">STATUS</span><span class="w"> </span><span class="k">LIKE</span><span class="w"> </span><span class="s1">'Threads_connected'</span><span class="p">;</span>
 <span class="k">SHOW</span><span class="w"> </span><span class="n">VARIABLES</span><span class="w"> </span><span class="k">LIKE</span><span class="w"> </span><span class="s1">'max_connections'</span><span class="p">;</span>
 <span class="k">SHOW</span><span class="w"> </span><span class="n">STATUS</span><span class="w"> </span><span class="k">LIKE</span><span class="w"> </span><span class="s1">'Uptime'</span><span class="p">;</span>
@@ -989,7 +993,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tr>
 <tr>
 <td>свободное место</td>
-<td>проводник, свойства диска</td>
+<td>Проводник, свойства диска</td>
 <td>не ниже 15 процентов</td>
 <td></td>
 </tr>
@@ -1003,17 +1007,9 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </table>
 <p>Откройте журнал ошибок в каталоге &hellip;/xampp/mysql/data и найдите последние записи. Запишите в протокол, что было при последнем запуске и есть ли ошибки за сутки.</p>
 <h3>Шаг 3. Снимите полную копию</h3>
-<p>Выполните дамп базы в файл.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="n">mysqldump</span> <span class="n">-u</span> <span class="n">root</span> <span class="n">sklad</span> <span class="p">`</span>
-  <span class="p">-</span><span class="n">-single-transaction</span> <span class="p">-</span><span class="n">-routines</span> <span class="p">-</span><span class="n">-triggers</span> <span class="p">`</span>
-  <span class="p">-</span><span class="n">-result</span><span class="o">-file</span><span class="p">=.../</span><span class="n">backup</span><span class="p">/</span><span class="n">sklad_full</span><span class="p">.</span><span class="n">sql</span>
-
-<span class="nb">Get-Item</span> <span class="p">.../</span><span class="n">backup</span><span class="p">/</span><span class="n">sklad_full</span><span class="p">.</span><span class="n">sql</span> <span class="p">|</span> <span class="nb">Select-Object</span> <span class="n">Length</span><span class="p">,</span> <span class="n">LastWriteTime</span>
-<span class="nb">Get-FileHash</span> <span class="p">.../</span><span class="n">backup</span><span class="p">/</span><span class="n">sklad_full</span><span class="p">.</span><span class="n">sql</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span>
-</code></pre></div>
-
-<p>Запишите размер, время и хеш в таблицу копий. Откройте начало файла в VS Code и убедитесь, что там есть команды CREATE TABLE и INSERT: пустой или обрезанный файл видно сразу.</p>
-<p>Если mysqldump выдал ошибку доступа, проверьте имя пользователя и права. Сообщение «Access denied» означает проблему с учётной записью, а не с базой.</p>
+<p>Снимите копию базы через phpMyAdmin: выберите базу sklad, откройте вкладку «Экспорт», выберите быстрый способ, формат SQL и нажмите «Экспорт». В диалоге сохранения укажите папку &hellip;/backup и имя файла sklad_full.sql.</p>
+<p>Сразу проверьте файл в Проводнике: щёлкните по нему правой кнопкой, откройте «Свойства» и запишите размер и время изменения в таблицу копий. Откройте начало файла в VS Code и убедитесь, что там есть команды CREATE TABLE и INSERT: пустой или обрезанный файл видно сразу.</p>
+<p>Если экспорт не создал файл, проверьте имя пользователя и права. Сообщение «Access denied» означает проблему с учётной записью, а не с базой.</p>
 <h3>Шаг 4. Внесите контрольные изменения</h3>
 <p>Изменения нужны, чтобы разностная копия отличалась от полной. Внесите их через phpMyAdmin и запишите, что именно сделали.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="p">(</span><span class="n">client_id</span><span class="p">,</span><span class="w"> </span><span class="n">created_at</span><span class="p">,</span><span class="w"> </span><span class="n">updated_at</span><span class="p">,</span><span class="w"> </span><span class="n">status</span><span class="p">,</span><span class="w"> </span><span class="n">total</span><span class="p">)</span>
@@ -1028,35 +1024,27 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 
 <p>Запишите в протокол три факта: номер нового заказа, остаток по товару 12 на складе 2 до и после, старый и новый статус заказа 1043. Эти значения понадобятся при сверке.</p>
 <h3>Шаг 5. Снимите разностную копию</h3>
-<p>Ключ where отбирает строки по условию. Сначала короткий пример: проба по одной таблице stock за 4 ноября.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="n">mysqldump</span> <span class="n">-u</span> <span class="n">root</span> <span class="n">sklad</span> <span class="p">`</span>
-  <span class="p">-</span><span class="n">-no-create-info</span> <span class="p">-</span><span class="o">-replace</span> <span class="p">-</span><span class="n">-skip-triggers</span> <span class="p">`</span>
-  <span class="p">-</span><span class="n">-where</span><span class="p">=</span><span class="s2">"updated_at &gt;= '2026-11-04 00:00:00'"</span> <span class="p">`</span>
-  <span class="n">stock</span> <span class="p">-</span><span class="n">-result</span><span class="o">-file</span><span class="p">=</span><span class="n">probe_stock</span><span class="p">.</span><span class="n">sql</span>
+<p>Отбор строк выполняет условие WHERE. Сначала короткий пример: проба по одной таблице stock за 4 ноября. Выполните запрос на вкладке SQL.</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">updated_at</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="s1">'2026-11-04 00:00:00'</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Откройте probe_stock.sql в VS Code. В нём нет команд CREATE TABLE, а INSERT заменён на REPLACE: такой файл применяется поверх полной копии и не создаёт таблицы заново. Если файл пуст, после указанного времени строки не менялись, и условие стоит пересмотреть.</p>
-<p>Теперь снимите рабочую разностную копию. Время возьмите из шага 3, это момент снятия полной копии, а не дата из примера.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="n">mysqldump</span> <span class="n">-u</span> <span class="n">root</span> <span class="n">sklad</span> <span class="p">`</span>
-  <span class="p">-</span><span class="n">-no-create-info</span> <span class="p">-</span><span class="o">-replace</span> <span class="p">-</span><span class="n">-skip-triggers</span> <span class="p">`</span>
-  <span class="p">-</span><span class="n">-where</span><span class="p">=</span><span class="s2">"updated_at &gt;= '&lt;время из шага 3&gt;'"</span> <span class="p">`</span>
-  <span class="n">orders</span> <span class="n">stock</span> <span class="p">`</span>
-  <span class="p">-</span><span class="n">-result</span><span class="o">-file</span><span class="p">=.../</span><span class="n">backup</span><span class="p">/</span><span class="n">sklad_diff</span><span class="p">.</span><span class="n">sql</span>
-
-<span class="nb">Get-FileHash</span> <span class="p">.../</span><span class="n">backup</span><span class="p">/</span><span class="n">sklad_diff</span><span class="p">.</span><span class="n">sql</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span>
+<p>Под таблицей результата откройте «Экспорт», выберите формат SQL и замену существующих строк (REPLACE), сохраните файл probe_stock.sql.</p>
+<p>Откройте probe_stock.sql в VS Code. В нём нет команд CREATE TABLE, а вставка строк идёт через REPLACE: такой файл применяется поверх полной копии и не создаёт таблицы заново. Если файл пуст, после указанного времени строки не менялись, и условие стоит пересмотреть.</p>
+<p>Теперь снимите рабочую разностную копию. Время возьмите из шага 3, это момент снятия полной копии, а не дата из примера. Сначала отберите изменённые заказы.</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">updated_at</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="s1">'&lt;время из шага 3&gt;'</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Сверьте число строк REPLACE в файле с числом изменённых записей из шага 4: новый заказ, строка stock и заказ 1043. Если строк меньше, условие отсекло часть изменений.</p>
+<p>Сохраните результат в файл &hellip;/backup/sklad_diff_orders.sql с заменой существующих строк. Затем тем же способом отберите и сохраните остатки в файл &hellip;/backup/sklad_diff_stock.sql.</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">stock</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">updated_at</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="s1">'&lt;время из шага 3&gt;'</span><span class="p">;</span>
+</code></pre></div>
+
+<p>Сверьте число строк REPLACE в файлах с числом изменённых записей из шага 4: новый заказ, строка stock и заказ 1043. Если строк меньше, условие отсекло часть изменений.</p>
 <p>Если двоичный журнал включён, дополнительно выполните SHOW MASTER STATUS и запишите имя файла и позицию. Это точка, с которой в рабочей схеме применялись бы события журнала.</p>
 <h3>Шаг 6. Восстановите на тестовый экземпляр</h3>
-<p>Создайте отдельную базу и загрузите в неё полную копию, затем разностную.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="n">mysql</span> <span class="n">-u</span> <span class="n">root</span> <span class="n">-e</span> <span class="s2">"CREATE DATABASE sklad_restore;"</span>
-<span class="n">cmd</span> <span class="p">/</span><span class="n">c</span> <span class="s2">"mysql -u root sklad_restore &lt; .../backup/sklad_full.sql"</span>
-<span class="n">cmd</span> <span class="p">/</span><span class="n">c</span> <span class="s2">"mysql -u root sklad_restore &lt; .../backup/sklad_diff.sql"</span>
-</code></pre></div>
-
-<p>Замерьте время каждого шага. Сумма времени и есть практическая оценка RTO для этой базы: именно столько займёт восстановление, если считать без поиска копии и проверки приложения.</p>
-<p>Если загрузка остановилась на ошибке, прочитайте строку с номером: чаще всего это отсутствующая таблица или несовпадение кодировки. Исправлять копию вручную нельзя, нужно понять причину и переснять дамп.</p>
+<p>Создайте отдельную базу: на главной странице phpMyAdmin откройте «Базы данных», введите имя sklad_restore, выберите кодировку utf8mb4 и нажмите «Создать».</p>
+<p>Загрузите в неё полную копию: выберите базу sklad_restore, откройте вкладку «Импорт», укажите файл &hellip;/backup/sklad_full.sql и нажмите «Импорт». Затем тем же способом импортируйте sklad_diff_orders.sql и sklad_diff_stock.sql.</p>
+<p>Замерьте время каждого шага по часам: запишите время начала импорта и время, когда phpMyAdmin показал сообщение об успешном завершении. Сумма времени и есть практическая оценка RTO для этой базы: именно столько займёт восстановление, если считать без поиска копии и проверки приложения.</p>
+<p>Если загрузка остановилась на ошибке, прочитайте строку с номером: чаще всего это отсутствующая таблица или несовпадение кодировки. Исправлять копию вручную нельзя, нужно понять причину и повторить экспорт.</p>
 <h3>Шаг 7. Сверьте данные и оформите вывод</h3>
 <p>Сравните источник и восстановленную базу по трём таблицам.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'orders'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">tbl</span><span class="p">,</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">rows_cnt</span><span class="p">,</span><span class="w"> </span><span class="k">SUM</span><span class="p">(</span><span class="n">total</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">total_sum</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">sklad</span><span class="p">.</span><span class="n">orders</span>
@@ -1115,7 +1103,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tbody>
 </table>
 <p>Проверьте три контрольных значения из шага 4: новый заказ есть в копии, остаток товара 12 совпадает, статус заказа 1043 равен paid. Если все три совпали и суммы сошлись, копия пригодна.</p>
-<p>Заполните таблицу отклонений. Даже при успешном восстановлении отклонения бывают: копия дольше окна, размер вырос, хеш не совпал при повторной проверке.</p>
+<p>Заполните таблицу отклонений. Даже при успешном восстановлении отклонения бывают: копия дольше окна, размер вырос, размер файла изменился при повторной проверке.</p>
 <table>
 <thead>
 <tr>
@@ -1134,19 +1122,19 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tr>
 </tbody>
 </table>
-<p>Вывод соберите из четырёх чисел: размер полной копии, размер разностной, время восстановления и результат сверки. Пример формы на другой базе: «Полная копия 240 МБ и разностная 12 МБ восстановлены за 3 минуты 10 секунд, число строк совпало по двум таблицам, сумма по stock разошлась на 6 единиц, копия не пригодна до повторного дампа». Фраза «копия создана успешно» выводом не является: она не подтверждает, что из неё можно восстановиться.</p>
+<p>Вывод соберите из четырёх чисел: размер полной копии, размер разностной, время восстановления и результат сверки. Пример формы на другой базе: «Полная копия 240 МБ и разностная 12 МБ восстановлены за 3 минуты 10 секунд, число строк совпало по двум таблицам, сумма по stock разошлась на 6 единиц, копия не пригодна до повторного экспорта». Фраза «копия создана успешно» выводом не является: она не подтверждает, что из неё можно восстановиться.</p>
 <h2 id="что-сдать"><span class="num">05</span>Что сдать</h2>
 <ul>
 <li>Протокол в Word с шапкой, датой и исполнителем.</li>
 <li>Таблицу состояния экземпляра с фактами и нормами.</li>
-<li>Таблицу копий с размерами, временем и контрольными суммами SHA256.</li>
-<li>Файлы sklad_full.sql и sklad_diff.sql, сохранённые в папке &hellip;/backup.</li>
+<li>Таблицу копий с размерами, временем создания и отметкой о пробном импорте.</li>
+<li>Файлы sklad_full.sql, sklad_diff_orders.sql и sklad_diff_stock.sql, сохранённые в папке &hellip;/backup.</li>
 <li>Таблицу сверки по трём таблицам с суммами и расхождениями.</li>
 <li>Таблицу отклонений и вывод о пригодности копии с числами.</li>
 </ul>
 <h2 id="чек-лист-выполнения-работы"><span class="num">06</span>Чек-лист выполнения работы</h2>
 <p>Отметьте, что уже сделано, а что осталось. Незакрытые пункты показывают, что ещё нужно выполнить.</p>
-<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Протокол в Word с шапкой, датой и исполнителем</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Таблицу состояния экземпляра с фактами и нормами</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Таблицу копий с размерами, временем и контрольными суммами SHA256</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Файлы sklad_full.sql и sklad_diff.sql, сохранённые в папке &hellip;/backup</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr><tr><td>Таблицу сверки по трём таблицам с суммами и расхождениями</td><td><input type="checkbox" class="check-done" aria-label="Пункт 5 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 5 остался"></td></tr><tr><td>Таблицу отклонений и вывод о пригодности копии с числами</td><td><input type="checkbox" class="check-done" aria-label="Пункт 6 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 6 остался"></td></tr></tbody></table>
+<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Протокол в Word с шапкой, датой и исполнителем</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Таблицу состояния экземпляра с фактами и нормами</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Таблицу копий с размерами, временем создания и отметкой о пробном импорте</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Файлы sklad_full.sql, sklad_diff_orders.sql и sklad_diff_stock.sql, сохранённые в папке &hellip;/backup</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr><tr><td>Таблицу сверки по трём таблицам с суммами и расхождениями</td><td><input type="checkbox" class="check-done" aria-label="Пункт 5 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 5 остался"></td></tr><tr><td>Таблицу отклонений и вывод о пригодности копии с числами</td><td><input type="checkbox" class="check-done" aria-label="Пункт 6 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 6 остался"></td></tr></tbody></table>
 <h2 id="критерии-оценки"><span class="num">07</span>Критерии оценки</h2>
 <p>Оценка выставляется по шкале от 1 до 5.</p>
 <table>
@@ -1181,7 +1169,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </table>
 <p>Что проверяется:
 - Состояние экземпляра проверено по пяти показателям.
-- Полная копия снята с single-transaction, хеш посчитан.
+- Полная копия снята экспортом без блокировки записи, размер записан.
 - Разностная копия содержит только изменения и применяется поверх полной.
 - Восстановление выполнено на отдельную базу, время замерено.
 - Сверка проведена по числу строк и суммам, расхождения объяснены.

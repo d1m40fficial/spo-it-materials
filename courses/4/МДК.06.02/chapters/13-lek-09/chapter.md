@@ -28,7 +28,7 @@ outcomes:
 | пропал доступ к файлу | права, файловая служба, диск |
 
 <figure class="diagram">
-<svg viewBox="0 0 680 200" role="img" aria-label="Порядок проверок от рабочего места до приложения">
+<svg style="min-width:0" viewBox="0 0 680 200" role="img" aria-label="Порядок проверок от рабочего места до приложения">
   <defs>
     <marker id="l9ar" markerWidth="8" markerHeight="8" refX="6" refY="2.5" orient="auto"><path d="M0,0 L6,2.5 L0,5 Z" fill="var(--accent)"/></marker>
   </defs>

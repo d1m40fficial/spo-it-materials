@@ -117,7 +117,7 @@ outcomes:
 Каналы тоже выбирают по уровню. Почта хороша для отчётов и предупреждений, но плохо подходит для ночной аварии. Мессенджер удобен для дежурной смены. Телефонный звонок остаётся для случаев, когда нельзя ждать.
 
 <figure class="diagram">
-<svg viewBox="0 0 680 200" role="img" aria-label="Путь сигнала мониторинга: датчик, метрика, порог, оповещение, дежурный, инцидент">
+<svg style="min-width:0" viewBox="0 0 680 200" role="img" aria-label="Путь сигнала мониторинга: датчик, метрика, порог, оповещение, дежурный, инцидент">
   <defs><marker id="m7" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="var(--accent)"/></marker></defs>
   <g font-family="Inter, sans-serif">
     <text x="16" y="24" font-size="12" fill="var(--ink-3)">От измерения до реакции</text>

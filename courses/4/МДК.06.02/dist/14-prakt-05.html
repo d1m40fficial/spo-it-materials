@@ -896,31 +896,31 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <div class="hero-panel"><h1>Практика 5. Дерево проверок недоступного сервиса</h1><p class="dek">Диагностика сбоя учебного сервера по шагам: доступность, сеть, диск, службы и приложение. Результат: карта диагностики с найденной причиной.</p></div>
 <div class="glyph" aria-hidden="true">П5</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Проверять доступность сервера и сетевых служб по порядку</li><li>Определять узкое место по показаниям датчиков и журналов</li><li>Оформлять карту диагностики с найденной причиной</li></ul></section><nav class="toc"><b>Содержание занятия</b><ol><li><a href="#цель-работы">Цель работы</a></li><li><a href="#оборудование-и-программное-обеспечение">Оборудование и программное обеспечение</a></li><li><a href="#краткие-теоретические-сведения">Краткие теоретические сведения</a></li><li><a href="#ход-работы">Ход работы</a></li><li><a href="#что-сдать">Что сдать</a></li><li><a href="#чек-лист-выполнения-работы">Чек-лист выполнения работы</a></li><li><a href="#критерии-оценки">Критерии оценки</a></li><li><a href="#контрольные-вопросы">Контрольные вопросы</a></li></ol></nav><article class="prose"><h2 id="цель-работы"><span class="num">01</span>Цель работы</h2>
 <p>В среду 28 октября в 09:07 в поддержку «Сервис-ИТ» поступило три обращения из тульского склада «Северного склада». «Склад+» открывается, но при входе появляется «Ошибка 500». К 09:12 такие же сообщения пришли из Москвы, значит проблема не в одном рабочем месте. Система не работала до 09:46.</p>
-<p>Цель работы: пройти путь от симптома до причины по слоям, проверить доступность сервера, портов и служб, найти узкое место по журналам и оформить карту диагностики. Результат работы это дерево проверок, протокол команд с результатами и карточка причины.</p>
+<p>Цель работы: пройти путь от симптома до причины по слоям, проверить доступность сервера, портов и служб, найти узкое место по журналам и оформить карту диагностики. Результат работы это дерево проверок, протокол проверок с результатами и карточка причины.</p>
 <h2 id="оборудование-и-программное-обеспечение"><span class="num">02</span>Оборудование и программное обеспечение</h2>
 <ul>
 <li>Персональный компьютер с Windows 10 и XAMPP 8.5.12.</li>
 <li>Запущенные модули Apache и MySQL в XAMPP Control Panel.</li>
-<li>Браузер и PowerShell.</li>
+<li>Браузер, Postman, Resource Monitor и окно «Параметры» Windows.</li>
 <li>Python 3 из комплекта VS Code для создания файлов стенда.</li>
 <li>VS Code для страницы проверки и заметок.</li>
 <li>Word или draw.io для карты диагностики.</li>
 <li>Рабочая папка <code>.../sklad/incident</code>.</li>
 </ul>
 <h2 id="краткие-теоретические-сведения"><span class="num">03</span>Краткие теоретические сведения</h2>
-<p><strong>Диагностика</strong> это последовательное исключение версий. Симптом описывает, что видит пользователь, причина объясняет, что сломалось. Между ними слои: рабочее место, сеть, имя, порт, служба, ресурсы сервера, приложение, данные. Проверка идёт по пути запроса, а не по списку удобных команд.</p>
-<p><strong>Дерево проверок</strong> это план до выполнения команд. В нём для каждого слоя указано, что проверяется, каким инструментом, какой результат считается нормой и что означает отклонение. Дерево не даёт перескакивать через слои и возвращаться к уже исключённым версиям.</p>
-<p><strong>Проверка доступности</strong> начинается с адреса рабочего места. Адрес <code>169.254.x.x</code> означает, что DHCP не ответил. Затем проверяют достижимость узла командой <code>ping</code> и маршрут командой <code>tracert</code>. Успешный ping доказывает только то, что узел отвечает, и ничего не говорит о службе.</p>
-<p><strong>Проверка порта</strong> идёт дальше. <code>Test-NetConnection</code> устанавливает TCP-соединение с конкретным портом и показывает <code>TcpTestSucceeded</code>. Открытый порт означает, что процесс слушает и принимает соединения, но не гарантирует правильный ответ приложения.</p>
-<p><strong>Проверка приложения</strong> использует <code>curl</code>. Команда показывает код ответа, заголовки и тело. Код 500 означает ошибку внутри приложения, 502 и 503 означают проблему со службой за веб-сервером, 504 означает, что служба не ответила вовремя.</p>
-<p><strong>Проверка службы</strong> отвечает на вопрос, запущен ли процесс и слушает ли он порт. В XAMPP MySQL часто работает как процесс <code>mysqld.exe</code>, а не как служба Windows. Поэтому смотрят и панель XAMPP, и список процессов, и порт.</p>
+<p><strong>Диагностика</strong> это последовательное исключение версий. Симптом описывает, что видит пользователь, причина объясняет, что сломалось. Между ними слои: рабочее место, сеть, имя, порт, служба, ресурсы сервера, приложение, данные. Проверка идёт по пути запроса, а не по списку удобных действий.</p>
+<p><strong>Дерево проверок</strong> это план до начала работы. В нём для каждого слоя указано, что проверяется, каким инструментом, какой результат считается нормой и что означает отклонение. Дерево не даёт перескакивать через слои и возвращаться к уже исключённым версиям.</p>
+<p><strong>Проверка доступности</strong> начинается с адреса рабочего места: «Параметры» → «Сеть и Интернет» → «Ethernet» → «Свойства» показывают адрес, маску, шлюз и DNS. Адрес <code>169.254.x.x</code> означает, что DHCP не ответил. Достижимость узла проверяют открытием страницы по адресу и вкладкой «Сеть» в Resource Monitor: там видно, установлено ли соединение с сервером. Открытая страница доказывает, что узел отвечает и служба принимает запросы, но ничего не говорит о состоянии базы.</p>
+<p><strong>Проверка порта</strong> идёт дальше. Resource Monitor в разделе «Сеть» → «Прослушивающие порты» показывает, какие процессы слушают какие порты. Кнопка Netstat в XAMPP Control Panel даёт тот же снимок. Строка <code>0.0.0.0:80</code> означает, что веб-сервер принимает соединения, а отсутствие строки <code>3306</code> означает, что СУБД порт не держит. Открытый порт не гарантирует правильный ответ приложения.</p>
+<p><strong>Проверка приложения</strong> выполняется в браузере и Postman. Postman показывает код ответа, заголовки и тело в одном окне: вкладки Status, Headers, Body. Код 500 означает ошибку внутри приложения, 502 и 503 означают проблему со службой за веб-сервером, 504 означает, что служба не ответила вовремя.</p>
+<p><strong>Проверка службы</strong> отвечает на вопрос, запущен ли процесс и слушает ли он порт. В XAMPP MySQL часто работает как процесс <code>mysqld.exe</code>, а не как служба Windows. Поэтому смотрят панель XAMPP, список процессов Диспетчера задач и порт в Resource Monitor.</p>
 <p>Состояние службы и состояние порта проверяют вместе. Процесс может быть запущен, но слушать другой адрес или другой порт, и тогда снаружи он недоступен. Обратная картина тоже бывает: порт открыт, а приложение внутри возвращает ошибку. Поэтому вывод делают по двум проверкам, а не по одной.</p>
-<p><strong>Карточка причины</strong> это короткий документ: симптом, слой, доказательства, причина, решение, меры. Она отличается от протокола тем, что содержит вывод, а не перечень команд.</p>
-<p><strong>Снимок состояния</strong> это набор результатов проверок, снятых в момент сбоя. Снимок нужен, потому что после восстановления часть признаков исчезает: порт снова открыт, процесс запущен, ошибка в журнале осталась единственным следом. Поэтому результаты команд записывают сразу, а не восстанавливают по памяти.</p>
-<p><strong>Время обнаружения</strong> это промежуток от первого сообщения до момента, когда причина названа. Оно зависит не от сложности команд, а от порядка проверок. Дерево, построенное заранее, сокращает это время сильнее, чем знание редких утилит.</p>
+<p><strong>Карточка причины</strong> это короткий документ: симптом, слой, доказательства, причина, решение, меры. Она отличается от протокола тем, что содержит вывод, а не перечень проверок.</p>
+<p><strong>Снимок состояния</strong> это набор результатов проверок, снятых в момент сбоя. Снимок нужен, потому что после восстановления часть признаков исчезает: порт снова открыт, процесс запущен, ошибка в журнале осталась единственным следом. Поэтому результаты проверок записывают сразу, а не восстанавливают по памяти.</p>
+<p><strong>Время обнаружения</strong> это промежуток от первого сообщения до момента, когда причина названа. Оно зависит не от сложности инструментов, а от порядка проверок. Дерево, построенное заранее, сокращает это время сильнее, чем знание редких средств диагностики.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
 <h3>Шаг 1. Разберите обращение</h3>
-<p>Создайте папку <code>.../sklad/incident</code> и файл <code>make_incident.py</code>. Скрипт запишет обращение, журнал СУБД, снимок проверок, сценарий резервного копирования и историю задачи.</p>
+<p>Создайте папку <code>.../sklad/incident</code> и файл <code>make_incident.py</code>. Откройте файл в VS Code и нажмите F5: скрипт запишет обращение, журнал СУБД, снимок проверок, сценарий резервного копирования и историю задачи.</p>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 
 <span class="n">base</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="sa">r</span><span class="s2">".../sklad/incident"</span><span class="p">)</span>
@@ -942,11 +942,13 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <span class="s2">2026-10-28T09:05:11.008640+03:00 0 [ERROR] Aborting</span>
 <span class="s2">"""</span><span class="p">,</span>
 <span class="s2">"checks_0907.txt"</span><span class="p">:</span> <span class="s2">"""</span>
-<span class="s2">ping 10.10.4.10: отправлено 4, получено 4, потерь 0</span>
-<span class="s2">Test-NetConnection 10.10.4.10 -Port 80: TcpTestSucceeded True</span>
-<span class="s2">Test-NetConnection 10.10.4.10 -Port 3306: TcpTestSucceeded False</span>
-<span class="s2">curl -i http://sklad.local/login: HTTP/1.1 500 Internal Server Error</span>
-<span class="s2">Get-Process mysqld: процесс не найден</span>
+<span class="s2">28.10.2026 09:07  браузер, http://sklad.local/login     страница входа открылась</span>
+<span class="s2">28.10.2026 09:08  Postman, GET /login                   500 Internal Server Error</span>
+<span class="s2">28.10.2026 09:09  XAMPP Control Panel, Apache          Running</span>
+<span class="s2">28.10.2026 09:09  XAMPP Control Panel, MySQL           остановлен</span>
+<span class="s2">28.10.2026 09:10  Resource Monitor, порт 80             прослушивается</span>
+<span class="s2">28.10.2026 09:10  Resource Monitor, порт 3306           не прослушивается</span>
+<span class="s2">28.10.2026 09:11  Диспетчер задач, mysqld.exe           процесса нет</span>
 <span class="s2">"""</span><span class="p">,</span>
 <span class="s2">"backup.bat"</span><span class="p">:</span> <span class="s2">"""</span>
 <span class="s2">@echo off</span>
@@ -967,9 +969,10 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 
 <p>Прочитайте <code>ticket.txt</code> и выпишите границы: что работает, что нет, кто затронут, когда началось. Главная страница открывается, значит веб-сервер отвечает, и версия «сервер выключен» маловероятна.</p>
 <h3>Шаг 2. Постройте дерево проверок</h3>
-<p>Дерево строят до выполнения команд. Ниже слои, которые нужно пройти, и набор инструментов, которыми располагает служба. Сопоставьте их сами: какой инструмент отвечает на вопрос каждого слоя.</p>
+<p>Дерево строят до начала работы. Ниже слои, которые нужно пройти, и набор инструментов, которыми располагает служба. Сопоставьте их сами: какой инструмент отвечает на вопрос каждого слоя.</p>
 <div class="codehilite" data-lang="text"><pre><span></span><code>Слои: рабочее место, сеть, порт веб-сервера, приложение, порт СУБД, служба СУБД, журнал.
-Инструменты: ipconfig, ping, Test-NetConnection, curl.exe -i, Get-Process mysqld, файл mysql_error.log.
+Инструменты: «Параметры» → «Сеть и Интернет» → «Свойства», Resource Monitor,
+браузер, Postman, XAMPP Control Panel, Диспетчер задач, файл mysql_error.log.
 </code></pre></div>
 
 <p>Заполните таблицу. В колонке «Признак сбоя» укажите, какой результат направит дальше по дереву. Первая строка дана как образец.</p>
@@ -987,7 +990,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <tr>
 <td>Рабочее место</td>
 <td>адрес, шлюз, браузер</td>
-<td><code>ipconfig</code></td>
+<td>«Параметры» → «Сеть и Интернет» → «Свойства»</td>
 <td>адрес из сети офиса</td>
 <td>адрес <code>169.254.x.x</code></td>
 </tr>
@@ -1037,7 +1040,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </table>
 <p>Порядок в таблице обязателен: сверху вниз. Если проверка слоя дала норму, переходят к следующему. Если дала сбой, дальше не идут, пока не объяснят результат.</p>
 <h3>Шаг 3. Подготовьте страницу проверки</h3>
-<p>Создайте <code>.../xampp/htdocs\sklad\check_db.php</code>. Страница пытается подключиться к MySQL и возвращает 500, если соединения нет.</p>
+<p>Создайте <code>.../xampp/htdocs/sklad/check_db.php</code>. Страница пытается подключиться к MySQL и возвращает 500, если соединения нет.</p>
 <div class="codehilite" data-lang="php"><pre><span></span><code><span class="cp">&lt;?php</span>
 <span class="nv">$db</span> <span class="o">=</span> <span class="o">@</span><span class="k">new</span> <span class="nx">mysqli</span><span class="p">(</span><span class="s1">'127.0.0.1'</span><span class="p">,</span> <span class="s1">'root'</span><span class="p">,</span> <span class="s1">''</span><span class="p">);</span>
 <span class="k">if</span> <span class="p">(</span><span class="nv">$db</span><span class="o">-&gt;</span><span class="na">connect_errno</span><span class="p">)</span> <span class="p">{</span>
@@ -1048,46 +1051,50 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <span class="k">echo</span> <span class="s1">'OK'</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Откройте <code>http://localhost:4433/sklad/check_db.php</code> в браузере. При работающей MySQL страница показывает <code>OK</code>. Затем проверьте ответ командой.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-i</span> <span class="n">-m</span> <span class="n">5</span> <span class="n">http</span><span class="p">://</span><span class="n">localhost</span><span class="p">:</span><span class="n">4433</span><span class="p">/</span><span class="n">sklad</span><span class="p">/</span><span class="n">check_db</span><span class="p">.</span><span class="n">php</span>
+<p>Откройте <code>http://localhost/sklad/check_db.php</code> в браузере. При работающей MySQL страница показывает <code>OK</code>. Затем повторите запрос в Postman: метод GET, адрес <code>http://localhost/sklad/check_db.php</code>, кнопка Send.</p>
+<p>В Postman видны код ответа, заголовки и тело. Ответ выглядит так.</p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>Status: 200 OK
+Headers: Content-Type: text/html; charset=UTF-8
+Body: OK
 </code></pre></div>
 
-<p>Вывод команды выглядит так.</p>
-<div class="codehilite" data-lang="text"><pre><span></span><code>HTTP/1.1 200 OK
-Date: Wed, 28 Oct 2026 06:12:03 GMT
-Content-Length: 2
-
-OK
-</code></pre></div>
-
-<p>Первая строка содержит код ответа, дальше идут заголовки, после пустой строки начинается тело. Ключ <code>-i</code> показывает и заголовки, и тело, ключ <code>-m 5</code> ограничивает ожидание пятью секундами. Запишите код ответа: он понадобится для сравнения со снимком стенда.</p>
+<p>Код ответа стоит справа от строки адреса, заголовки открываются на вкладке Headers, тело на вкладке Body, время ответа на вкладке Timeline. Запишите код ответа: он понадобится для сравнения со снимком стенда.</p>
 <h3>Шаг 4. Проверьте рабочее место, сеть и порты</h3>
-<p>Выполните команды на своём компьютере и запишите результат. Эти проверки нужны, чтобы освоить порядок, а не чтобы воспроизвести сбой стенда.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">ipconfig</span>
-<span class="n">ping</span> <span class="n">127</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">0</span><span class="p">.</span><span class="n">1</span>
-<span class="nb">Test-NetConnection</span> <span class="n">localhost</span> <span class="n">-Port</span> <span class="n">80</span>
-<span class="nb">Test-NetConnection</span> <span class="n">localhost</span> <span class="n">-Port</span> <span class="n">3306</span>
-</code></pre></div>
-
-<p>Команда <code>Test-NetConnection</code> печатает несколько строк, решение принимают по одной.</p>
-<div class="codehilite" data-lang="text"><pre><span></span><code>ComputerName     : localhost
-RemotePort       : 80
-TcpTestSucceeded : True
-</code></pre></div>
-
-<p><code>True</code> означает, что процесс принимает соединения на этом порту, <code>False</code> означает, что соединение не установилось. Остальные строки показывают, куда именно шло подключение.</p>
-<p>Сравните свои результаты с <code>checks_0907.txt</code>. На стенде ping проходил, порт 80 был открыт, порт 3306 закрыт, а страница входа отдавала 500. Такую картину нужно объяснить словами: какие версии она исключает и какая остаётся.</p>
+<p>Выполните проверки на своём компьютере и запишите результат. Они нужны, чтобы освоить порядок, а не чтобы воспроизвести сбой стенда.</p>
+<p>Откройте «Параметры» → «Сеть и Интернет» → «Ethernet» → «Свойства». Запишите адрес, маску, шлюз и DNS. Строка состояния на странице «Сеть и Интернет» показывает, видит ли компьютер сеть.</p>
+<p>Откройте Resource Monitor, раздел «Сеть», и разверните «Прослушивающие порты». Найдите строки с портами 80 и 3306. Таблица выглядит так.</p>
+<table>
+<thead>
+<tr>
+<th>Процесс</th>
+<th>Адрес</th>
+<th>Порт</th>
+<th>Протокол</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>httpd.exe</td>
+<td>0.0.0.0</td>
+<td>80</td>
+<td>TCP</td>
+</tr>
+<tr>
+<td>mysqld.exe</td>
+<td>127.0.0.1</td>
+<td>3306</td>
+<td>TCP</td>
+</tr>
+</tbody>
+</table>
+<p>Наличие строки означает, что процесс слушает порт и принимает соединения. Отсутствие строки означает, что порт закрыт: смотрите состояние модуля в XAMPP Control Panel и список процессов в Диспетчере задач.</p>
+<p>Сравните свои результаты с <code>checks_0907.txt</code>. На стенде страница входа открывалась, порт 80 был открыт, порт 3306 закрыт, а вход отдавал 500. Такую картину нужно объяснить словами: какие версии она исключает и какая остаётся.</p>
 <h3>Шаг 5. Воспроизведите симптом</h3>
-<p>Остановите MySQL в XAMPP Control Panel кнопкой Stop. Подождите несколько секунд и повторите проверки.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-i</span> <span class="n">-m</span> <span class="n">5</span> <span class="n">http</span><span class="p">://</span><span class="n">localhost</span><span class="p">:</span><span class="n">4433</span><span class="p">/</span><span class="n">sklad</span><span class="p">/</span><span class="n">check_db</span><span class="p">.</span><span class="n">php</span>
-<span class="nb">Test-NetConnection</span> <span class="n">localhost</span> <span class="n">-Port</span> <span class="n">3306</span>
-<span class="nb">Get-Process</span> <span class="n">mysqld</span> <span class="n">-ErrorAction</span> <span class="n">SilentlyContinue</span>
-</code></pre></div>
-
-<p>Запишите три результата в протокол. Сравните их со снимком стенда: набор признаков должен совпасть. Затем запустите MySQL снова и убедитесь, что страница вернула 200.</p>
+<p>Остановите MySQL в XAMPP Control Panel кнопкой Stop. Подождите несколько секунд и повторите проверки тем же способом: обновите страницу в браузере, нажмите Send в Postman, посмотрите порт 3306 в Resource Monitor и процесс <code>mysqld.exe</code> в Диспетчере задач.</p>
+<p>Запишите три результата в протокол. Сравните их со снимком стенда: набор признаков должен совпасть. Затем запустите MySQL снова кнопкой Start и убедитесь, что страница вернула 200.</p>
 <p>Симптом воспроизведён, но причина ещё не найдена. Остановка вручную объясняет текущее состояние учебного ПК, а не события на стенде. Причину дают журналы.</p>
 <h3>Шаг 6. Прочитайте журналы и найдите причину</h3>
-<p>Откройте <code>mysql_error.log</code> и найдите первую ошибку. Обратите внимание на время: остановка началась в 09:04:58, а попытка запуска в 09:05:11 завершилась ошибкой 32.</p>
+<p>Откройте <code>.../sklad/incident/mysql_error.log</code> в VS Code и найдите первую ошибку. Обратите внимание на время: остановка началась в 09:04:58, а попытка запуска в 09:05:11 завершилась ошибкой 32.</p>
 <p>Заполните таблицу по журналу: не меньше трёх событий, время, код и смысл каждой записи.</p>
 <table>
 <thead>
@@ -1149,11 +1156,8 @@ TcpTestSucceeded : True
 <p>Сформулируйте причину одним предложением и подкрепите её двумя фактами: строкой журнала и строкой сценария. Формулировка «MySQL не запустилась» причиной не является, она повторяет симптом.</p>
 <h3>Шаг 7. Восстановите работу и проверьте</h3>
 <p>На стенде администратор остановил копирование, дождался освобождения файлов и запустил MySQL через панель XAMPP. Время восстановления составило 41 минуту, из них 39 минут ушло на обнаружение причины.</p>
-<p>На учебном ПК выполните те же действия: запустите MySQL, дождитесь состояния Running, проверьте порт и страницу.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Test-NetConnection</span> <span class="n">localhost</span> <span class="n">-Port</span> <span class="n">3306</span>
-<span class="n">curl</span><span class="p">.</span><span class="n">exe</span> <span class="n">-i</span> <span class="n">-m</span> <span class="n">5</span> <span class="n">http</span><span class="p">://</span><span class="n">localhost</span><span class="p">:</span><span class="n">4433</span><span class="p">/</span><span class="n">sklad</span><span class="p">/</span><span class="n">check_db</span><span class="p">.</span><span class="n">php</span>
-</code></pre></div>
-
+<p>На учебном ПК выполните те же действия: запустите MySQL кнопкой Start, дождитесь состояния Running, проверьте порт и страницу.</p>
+<p>В Resource Monitor убедитесь, что появилась строка с портом 3306. Обновите страницу <code>http://localhost/sklad/check_db.php</code> в браузере и повторите запрос в Postman: код должен стать 200.</p>
 <p>Проверка считается законченной, когда порт открыт, страница возвращает 200 и вход в систему проходит под тестовой учётной записью. Одного запуска службы недостаточно: процесс может подняться и снова упасть.</p>
 <p>Запишите время каждого действия: когда остановили MySQL, когда заметили отказ, когда нашли причину, когда восстановили работу. Эти четыре отметки показывают, где теряется время: на стенде почти всё время ушло на поиск причины, а не на ремонт.</p>
 <h3>Шаг 8. Заполните протокол и карточку причины</h3>
@@ -1162,7 +1166,7 @@ TcpTestSucceeded : True
 <thead>
 <tr>
 <th>Шаг</th>
-<th>Команда</th>
+<th>Проверка</th>
 <th>Результат</th>
 <th>Вывод</th>
 </tr>
@@ -1170,43 +1174,43 @@ TcpTestSucceeded : True
 <tbody>
 <tr>
 <td>1</td>
-<td><code>ipconfig</code></td>
+<td>«Параметры» → «Сеть и Интернет» → «Свойства»</td>
 <td></td>
 <td></td>
 </tr>
 <tr>
 <td>2</td>
-<td><code>ping 10.10.4.10</code></td>
+<td>Resource Monitor, соединение с сервером</td>
 <td></td>
 <td></td>
 </tr>
 <tr>
 <td>3</td>
-<td><code>Test-NetConnection -Port 80</code></td>
+<td>Resource Monitor, порт 80</td>
 <td></td>
 <td></td>
 </tr>
 <tr>
 <td>4</td>
-<td><code>curl -i /login</code></td>
+<td>Postman, GET страницы входа</td>
 <td></td>
 <td></td>
 </tr>
 <tr>
 <td>5</td>
-<td><code>Test-NetConnection -Port 3306</code></td>
+<td>Resource Monitor, порт 3306</td>
 <td></td>
 <td></td>
 </tr>
 <tr>
 <td>6</td>
-<td><code>Get-Process mysqld</code></td>
+<td>XAMPP Control Panel и Диспетчер задач, <code>mysqld.exe</code></td>
 <td></td>
 <td></td>
 </tr>
 <tr>
 <td>7</td>
-<td><code>mysql_error.log</code></td>
+<td>Журнал <code>mysql_error.log</code> в VS Code</td>
 <td></td>
 <td></td>
 </tr>
@@ -1263,14 +1267,14 @@ TcpTestSucceeded : True
 <h2 id="что-сдать"><span class="num">05</span>Что сдать</h2>
 <ul>
 <li>Дерево проверок на семь слоёв с признаками нормы и сбоя.</li>
-<li>Протокол из семи шагов с результатами команд и выводами.</li>
+<li>Протокол из семи шагов с результатами проверок и выводами.</li>
 <li>Карточку причины с доказательствами и тремя мерами.</li>
 <li>Подтверждение восстановления: код 200, открытый порт 3306, успешный вход.</li>
 <li>Краткий вывод о том, какие версии были исключены и на каком шаге.</li>
 </ul>
 <h2 id="чек-лист-выполнения-работы"><span class="num">06</span>Чек-лист выполнения работы</h2>
 <p>Отметьте, что уже сделано, а что осталось. Незакрытые пункты показывают, что ещё нужно выполнить.</p>
-<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Дерево проверок на семь слоёв с признаками нормы и сбоя</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Протокол из семи шагов с результатами команд и выводами</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Карточку причины с доказательствами и тремя мерами</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Подтверждение восстановления: код 200, открытый порт 3306, успешный вход</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr><tr><td>Краткий вывод о том, какие версии были исключены и на каком шаге</td><td><input type="checkbox" class="check-done" aria-label="Пункт 5 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 5 остался"></td></tr></tbody></table>
+<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Дерево проверок на семь слоёв с признаками нормы и сбоя</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Протокол из семи шагов с результатами проверок и выводами</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Карточку причины с доказательствами и тремя мерами</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Подтверждение восстановления: код 200, открытый порт 3306, успешный вход</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr><tr><td>Краткий вывод о том, какие версии были исключены и на каком шаге</td><td><input type="checkbox" class="check-done" aria-label="Пункт 5 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 5 остался"></td></tr></tbody></table>
 <h2 id="критерии-оценки"><span class="num">07</span>Критерии оценки</h2>
 <p>Оценка выставляется по шкале от 1 до 5.</p>
 <table>
@@ -1305,7 +1309,7 @@ TcpTestSucceeded : True
 </table>
 <p>Что проверяется:
 - <strong>Дерево проверок.</strong> Слои идут по порядку, признаки сформулированы
-- <strong>Проверки сети и портов.</strong> Команды выполнены, результаты записаны
+- <strong>Проверки сети и портов.</strong> Проверки выполнены, результаты записаны
 - <strong>Воспроизведение симптома.</strong> Код 500 и закрытый порт подтверждены
 - <strong>Разбор журналов.</strong> Найдены время, код 32 и причина в сценарии
 - <strong>Карточка причины.</strong> Причина доказана, меры конкретны
@@ -1314,7 +1318,7 @@ TcpTestSucceeded : True
 <div class="selfcheck no-copy">
 <ol>
 <li>Почему открытая главная страница исключает версию «сервер выключен»?</li>
-<li>Что доказывает успешный ping и чего он не доказывает?</li>
+<li>Что доказывает открытая страница входа и чего она не доказывает?</li>
 <li>Почему порт 3306 проверяют отдельно от порта 80?</li>
 <li>Что означает ошибка 32 при запуске MySQL?</li>
 <li>Почему задача резервного копирования сообщила код 0 при неработающей СУБД?</li>

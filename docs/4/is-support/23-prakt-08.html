@@ -899,7 +899,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p>Результат работы это два протокола и план отката. В протоколе восстановления есть хронология, точка восстановления, сверка и оценка потерь, в протоколе обновления чек-лист приёмки с фактами. Работа считается выполненной, когда оба протокола подтверждены числами.</p>
 <h2 id="оборудование-и-программное-обеспечение"><span class="num">02</span>Оборудование и программное обеспечение</h2>
 <ul>
-<li>Компьютер с Windows 10 или 11, PowerShell, браузер, Word и Excel.</li>
+<li>Компьютер с Windows 10 или 11, браузером и Проводником.</li>
 <li>XAMPP 8.5.12 с MySQL или MariaDB и phpMyAdmin, панель управления запущена.</li>
 <li>Учебная база sklad с таблицами orders, order_lines, stock, clients и products.</li>
 <li>Учебный комплект обновления «Склад+ 1.4»: архив с файлами приложения и скрипт migration_1.4.sql, выданный преподавателем.</li>
@@ -915,11 +915,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
 <h3>Шаг 1. Подготовьте протоколы и папки</h3>
 <p>Создайте в Word два документа: «Протокол восстановления базы sklad» и «Протокол обновления стенда». В шапке каждого укажите дату, фамилию, имя стенда и версию MySQL.</p>
-<p>Создайте папки для копий и для обновления.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">New-Item</span> <span class="n">-ItemType</span> <span class="n">Directory</span> <span class="n">-Path</span> <span class="p">.../</span><span class="n">backup</span> <span class="n">-Force</span>
-<span class="nb">New-Item</span> <span class="n">-ItemType</span> <span class="n">Directory</span> <span class="n">-Path</span> <span class="p">.../</span><span class="n">update</span> <span class="n">-Force</span>
-</code></pre></div>
-
+<p>Создайте папки для копий и для обновления: в Проводнике откройте рабочую папку, выберите «Создать → Папку» и создайте backup, затем таким же образом создайте update.</p>
 <h3>Шаг 2. Зафиксируйте эталонное состояние</h3>
 <p>До любых изменений снимите контрольные значения: они станут эталоном для сверки.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'orders'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">tbl</span><span class="p">,</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">cnt</span><span class="p">,</span><span class="w"> </span><span class="k">SUM</span><span class="p">(</span><span class="n">total</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">total_sum</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span>
@@ -966,13 +962,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tbody>
 </table>
 <h3>Шаг 3. Снимите копию и смоделируйте сбой</h3>
-<p>Снимите полную копию базы и посчитайте её хеш.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="n">mysqldump</span> <span class="n">-u</span> <span class="n">root</span> <span class="n">sklad</span> <span class="p">`</span>
-  <span class="p">-</span><span class="n">-single-transaction</span> <span class="p">-</span><span class="n">-routines</span> <span class="p">-</span><span class="n">-triggers</span> <span class="p">`</span>
-  <span class="p">-</span><span class="n">-result</span><span class="o">-file</span><span class="p">=.../</span><span class="n">backup</span><span class="p">/</span><span class="n">sklad_before_fault</span><span class="p">.</span><span class="n">sql</span>
-<span class="nb">Get-FileHash</span> <span class="p">.../</span><span class="n">backup</span><span class="p">/</span><span class="n">sklad_before_fault</span><span class="p">.</span><span class="n">sql</span> <span class="n">-Algorithm</span> <span class="n">SHA256</span>
-</code></pre></div>
-
+<p>Снимите полную копию базы: выберите базу sklad, откройте вкладку «Экспорт», выберите формат SQL и сохраните файл &hellip;/backup/sklad_before_fault.sql. Сразу откройте «Свойства» файла в Проводнике и запишите размер и время создания: эти числа понадобятся в протоколе.</p>
 <p>Теперь смоделируйте логическую ошибку: удалите заказы за прошлый год, как будто скрипт очистки сработал с неверным условием.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">DELETE</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="s1">'2026-01-01'</span><span class="p">;</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="p">;</span>
@@ -981,7 +971,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p>Запишите время запроса и число оставшихся строк: разница с эталоном это объём порчи.</p>
 <h3>Шаг 4. Остановите потери и зафиксируйте факты</h3>
 <p>Повторно ничего не удаляйте. Соберите хронологию по выпискам, которые остались после работы: журнал копирования, журнал запросов, сообщения пользователей.</p>
-<div class="codehilite" data-lang="text"><pre><span></span><code>09:02  mysqldump sklad -&gt; sklad_before_fault.sql, 42 МБ
+<div class="codehilite" data-lang="text"><pre><span></span><code>09:02  экспорт sklad в sklad_before_fault.sql, 42 МБ
 09:15  DELETE FROM orders WHERE created_at &lt; '2026-01-01', 312 rows
 09:15  приложение: список заказов открылся, за март пусто
 09:31  бухгалтер: пропали заказы за прошлый год
@@ -1022,11 +1012,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </table>
 <p>Точку восстановления определите сами по двум границам: последняя корректная операция и первая испорченная. Запишите её с обоснованием в одну фразу и проверьте, что она раньше первой испорченной операции.</p>
 <h3>Шаг 5. Восстановите базу из копии</h3>
-<p>Создайте отдельную базу и загрузите в неё копию. Замерьте время загрузки.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="n">mysql</span> <span class="n">-u</span> <span class="n">root</span> <span class="n">-e</span> <span class="s2">"DROP DATABASE IF EXISTS sklad_restore; CREATE DATABASE sklad_restore;"</span>
-<span class="nb">Measure-Command</span> <span class="p">{</span> <span class="n">cmd</span> <span class="p">/</span><span class="n">c</span> <span class="s2">"mysql -u root sklad_restore &lt; .../backup/sklad_before_fault.sql"</span> <span class="p">}</span>
-</code></pre></div>
-
+<p>Создайте отдельную базу в phpMyAdmin: на главной странице откройте «Базы данных», введите имя sklad_restore, выберите кодировку utf8mb4 и нажмите «Создать». Если база с таким именем уже есть, удалите её на вкладке «Операции» кнопкой «Удалить базу» и создайте заново. Затем откройте вкладку «Импорт», укажите файл &hellip;/backup/sklad_before_fault.sql и нажмите «Импорт». Замерьте время загрузки по часам: запишите момент нажатия кнопки и момент, когда phpMyAdmin показал сообщение об успехе.</p>
 <p>Запишите время в таблицу этапов. Если загрузка остановилась с ошибкой, прочитайте номер строки: обычно это отсутствующая таблица или несовпадение кодировки.</p>
 <table>
 <thead>
@@ -1059,10 +1045,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tbody>
 </table>
 <h3>Шаг 6. Проверьте целостность и сверьте данные</h3>
-<p>Проверьте таблицы и связи, затем сравните восстановленную базу с эталоном.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="n">mysqlcheck</span> <span class="n">-u</span> <span class="n">root</span> <span class="p">-</span><span class="n">-check</span> <span class="n">sklad_restore</span>
-</code></pre></div>
-
+<p>Проверьте таблицы и связи, затем сравните восстановленную базу с эталоном. Проверка таблиц: выберите базу sklad_restore, откройте вкладку «Операции» и нажмите «Проверить таблицы». Результат сохраните в протокол.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">orphan_lines</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">order_lines</span><span class="w"> </span><span class="n">ol</span>
 <span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="n">o</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ol</span><span class="p">.</span><span class="n">order_id</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span><span class="p">;</span>
 
@@ -1146,10 +1129,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </table>
 <p>Вывод соберите из своих чисел: размер копии, время восстановления, результат сверки, период и число потерянных заказов. Пример формы на другом сбое: «Копия 310 МБ восстановлена за 2 минуты, строки совпали, потеряны заказы за 40 минут, их 6, повторный ввод займёт около часа».</p>
 <h3>Шаг 8. Подготовьте тестовый стенд к обновлению</h3>
-<p>Стенд это база sklad_restore и отдельная папка приложения. Скопируйте папку версии 1.3: без неё откат невозможен.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Copy-Item</span> <span class="p">.../</span><span class="n">sklad_app_test</span> <span class="n">-Destination</span> <span class="p">.../</span><span class="n">backup</span><span class="p">/</span><span class="n">sklad_app_1</span><span class="p">.</span><span class="n">3</span> <span class="n">-Recurse</span>
-</code></pre></div>
-
+<p>Стенд это база sklad_restore и отдельная папка приложения. Скопируйте папку версии 1.3: без неё откат невозможен. В Проводнике щёлкните по папке &hellip;/sklad_app_test правой кнопкой, выберите «Копировать», затем откройте &hellip;/backup, выберите «Создать → Папку» с именем sklad_app_1.3 и вставьте содержимое внутрь.</p>
 <p>Заполните таблицу готовности стенда.</p>
 <table>
 <thead>
@@ -1177,7 +1157,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tr>
 <tr>
 <td>копия базы</td>
-<td>есть, хеш совпадает</td>
+<td>есть, размер совпадает</td>
 <td></td>
 </tr>
 <tr>
@@ -1188,11 +1168,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tbody>
 </table>
 <h3>Шаг 9. Установите обновление и проверьте сценарии</h3>
-<p>Распакуйте архив обновления и примените миграцию базы.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Expand-Archive</span> <span class="p">.../</span><span class="n">update</span><span class="p">/</span><span class="n">sklad_app_1</span><span class="p">.</span><span class="n">4</span><span class="p">.</span><span class="n">zip</span> <span class="n">-DestinationPath</span> <span class="p">.../</span><span class="n">sklad_app_test</span> <span class="n">-Force</span>
-<span class="n">cmd</span> <span class="p">/</span><span class="n">c</span> <span class="s2">"mysql -u root sklad_restore &lt; .../update/migration_1.4.sql"</span>
-</code></pre></div>
-
+<p>Распакуйте архив обновления: в Проводнике щёлкните по &hellip;/update/sklad_app_1.4.zip правой кнопкой, выберите «Извлечь все», укажите папку &hellip;/sklad_app_test и подтвердите замену файлов. Затем примените миграцию базы: выберите sklad_restore, откройте вкладку «Импорт», укажите файл &hellip;/update/migration_1.4.sql и нажмите «Импорт».</p>
 <p>Пройдите чек-лист приёмки. Каждый пункт отмечайте фактом, а не галочкой.</p>
 <table>
 <thead>
@@ -1365,7 +1341,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tbody>
 </table>
 <p>Что проверяется:
-- Копия снята до сбоя, хеш посчитан и записан.
+- Копия снята до сбоя, размер и время создания записаны.
 - Точка восстановления обоснована временем.
 - Восстановление выполнено на отдельную базу, время замерено.
 - Целостность проверена, сверка по числу строк и суммам выполнена.
