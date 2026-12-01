@@ -285,11 +285,13 @@ plan) -> chapter/lesson pages. The 09.02.07 row opens years 2, 3 and 4; 09.02.12
 - Practical criteria use a 1-5 scale: 1 for work done with AI or copied without a chance
   to fix it, 2 for work not completed, 3-5 for the quality of the completed work.
 - Practical instructions use relative paths such as `.../folder/file`, never
-  drive-letter paths and never terminal commands. Student PCs have cmd and PowerShell
-  disabled: folders and files are created in Explorer, code runs with F5 or the IDE run
-  button, Git uses VS Code Source Control, tests use the Testing panel, API requests use
-  Postman, and SQLite opens at sqliteonline.com. Do not require `mkdir`, `cd`,
-  `python -m`, `pip`, `git`, `dotnet`, `curl` or `sqlite3` commands.
+  drive-letter paths. Student host PCs have cmd and PowerShell disabled, so practicals
+  outside the learning VM avoid the terminal: folders and files are created in Explorer,
+  code runs with F5 or the IDE run button, Git uses VS Code Source Control, tests use the
+  Testing panel, API requests use Postman, and SQLite opens at sqliteonline.com. Do not
+  require `mkdir`, `cd`, `python -m`, `pip`, `git`, `dotnet`, `curl` or `sqlite3` there.
+  In the learning VM, terminal commands are allowed for ОП.01, ОП.11 and МДК.06.03; Git
+  may be absent in that VM, so do not require git commands.
 - Put a work checklist before the assessment criteria: a table with item, done and
   remaining columns. Do not add per-step collapsing checkboxes.
 - A practical must not hand over a filled table as the answer. Give raw data, an empty
