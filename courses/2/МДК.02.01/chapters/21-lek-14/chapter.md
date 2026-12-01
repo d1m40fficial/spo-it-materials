@@ -412,6 +412,14 @@ coverage html
 9. NIST. National Vulnerability Database, CVE-2014-0160. https://nvd.nist.gov/vuln/detail/CVE-2014-0160
 10. U.S. GAO. Healthcare.gov: Ineffective Planning and Oversight Practices Underscore the Need for Improved Contract Management, GAO-14-694, 2014. https://www.gao.gov/products/gao-14-694
 
+## Видеоразбор
+
+Почему зелёные тесты не доказывают качество и как строить тест-кейсы по рискам и границам.
+
+::video https://vkvideo.ru/video_ext.php?oid=-243783037&id=456239034&hd=1 | 14. Тестирование: уровни и тест-дизайн
+
+## Тест
+
 ::quiz
 Q: Что сравнивает тест?
 + Ожидаемое поведение с фактическим

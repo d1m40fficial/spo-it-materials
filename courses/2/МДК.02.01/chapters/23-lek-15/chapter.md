@@ -498,6 +498,14 @@ DORA связывает скорость восстановления и дол�
 9. Keep a Changelog 1.1.0. https://keepachangelog.com/en/1.1.0/
 10. DORA. The four keys to software delivery performance. https://dora.dev/guides/dora-metrics-four-keys/
 
+## Видеоразбор
+
+Как воспроизвести дефект, сузить причину фактами и оформить его так, чтобы исправление можно было проверить.
+
+::video https://vkvideo.ru/video_ext.php?oid=-243783037&id=456239035&hd=1 | 15. Отладка и дефекты
+
+## Тест
+
 ::quiz
 Q: Что такое дефект?
 + Недостаток в артефакте, который может вызвать отказ

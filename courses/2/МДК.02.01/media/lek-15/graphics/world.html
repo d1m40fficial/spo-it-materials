@@ -1,0 +1,174 @@
+﻿<template id="world-tpl">
+  <div data-composition-id="world-comp" data-width="1920" data-height="1080" data-duration="120.00">
+    <div class="st-stage paper">
+      <canvas id="backdrop" class="st-backdrop" data-layout-allow-overflow></canvas>
+      <div id="cam-shake" class="st-cam-shake"><div id="cam-pivot" class="st-cam-pivot"><div id="cam" class="st-cam">
+
+        <div class="bg-word" data-layout-ignore style="left:0;top:-360px">отладка</div>
+        <div class="bg-word" data-layout-ignore style="left:1800px;top:-380px">дефект</div>
+
+        <!-- s01: cannot reproduce -->
+        <div class="art" id="repro">
+          <div class="bug-report">
+            <div class="br-title">Дефект #17</div>
+            <div class="br-row bad">не воспроизводится</div>
+            <div class="br-row">шаги: нет</div>
+            <div class="br-row">данные: нет</div>
+            <div class="br-row">версия: нет</div>
+          </div>
+          <div class="chip bad" style="left:-460px;top:-220px">нужны шаги</div>
+          <div class="chip bad" style="left:460px;top:0px">данные и окружение</div>
+          <div class="stamp" data-layout-allow-occlusion id="reproStamp" style="left:0;top:320px">УГАДЫВАНИЕ</div>
+        </div>
+
+        <!-- s02: error defect failure -->
+        <div class="art" id="terms">
+          <div class="term t1"><b>ошибка</b><span>неверное действие</span></div>
+          <div class="term t2"><b>дефект</b><span>причина в коде</span></div>
+          <div class="term t3"><b>отказ</b><span>видимое поведение</span></div>
+          <div class="chip" style="left:0;top:300px">пользователь описывает отказ, не причину</div>
+        </div>
+
+        <!-- s03: minimization -->
+        <div class="art" id="funnel">
+          <div class="funnel f1">все шаги</div>
+          <div class="funnel f2">лишние данные убраны</div>
+          <div class="funnel f3">минимальный пример</div>
+          <div class="chip good" style="left:0;top:300px">дефект в приложении или в окружении</div>
+        </div>
+
+        <!-- s04: logs and bisection -->
+        <div class="art" id="bisect">
+          <div class="log-card">
+            <div class="log-title">журнал</div>
+            <div class="log-line">12:04:01 request id=42</div>
+            <div class="log-line">12:04:02 access denied</div>
+            <div class="log-line">12:04:02 status 500</div>
+          </div>
+          <div class="range"><div class="range-fill"></div><span>коммиты 120..180</span></div>
+          <div class="range2"><div class="range-fill2"></div><span>150..165</span></div>
+          <div class="chip good" style="left:0;top:300px">бисекция делит диапазон пополам</div>
+        </div>
+
+        <!-- s05: fix and report -->
+        <div class="art" id="fix">
+          <div class="fix-card"><b>исправление</b><span>тест падал до, проходит после</span></div>
+          <div class="report-card">
+            <div class="rc-title">в дефекте</div>
+            <div class="rc-row">ожидание</div>
+            <div class="rc-row">факт</div>
+            <div class="rc-row">шаги</div>
+            <div class="rc-row">окружение</div>
+          </div>
+        </div>
+
+        <!-- s06 takeaway -->
+        <div class="final" id="final" style="left:-620px;top:-430px">сужай<br>неизвестность</div>
+        <div class="ok-stamp" id="okStamp" style="left:620px;top:-340px">DEBUG</div>
+
+      </div></div></div>
+    </div>
+
+    <script>
+      const stage = ExplainerStage.create("world-comp");
+      const S = (id) => stage.scene(id).start;
+      const D = (id) => stage.scene(id).end - stage.scene(id).start;
+      const F = (id, f) => S(id) + D(id) * f;
+
+      stage.camInit({ x: 0, y: 10, scale: 0.86 })
+        .setDrift({ x: 16, y: 11, scale: 0.03, rot: 0.3, speed: 0.85 })
+        .mountBackdrop("#backdrop", { preset: "paper", onDraw: (ctx, t, cam) => {
+          ctx.save(); ctx.globalAlpha = 0.45; ctx.strokeStyle = "#DFD8CB"; ctx.lineWidth = 1;
+          const step = 64, ox = ((cam.x * 0.05) % step + step) % step;
+          for (let x = -step; x < 1920 + step; x += step) { ctx.beginPath(); ctx.moveTo(x + ox, 0); ctx.lineTo(x + ox, 1080); ctx.stroke(); }
+          for (let y = 0; y < 1080 + step; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1920, y); ctx.stroke(); }
+          ctx.restore();
+        }});
+
+      stage.popIn("#repro", 0.1, { y: 20 });
+      stage.camTo(0.2, { x: -100, y: 0, scale: 1.0, dur: Math.max(2, D("s01") - 1.0), ease: "none" });
+
+      stage.fadeOut("#repro", S("s02"), 0.35);
+      stage.camTo(S("s02"), { x: -900, y: -20, scale: 0.9, dur: 1.2 });
+      stage.camTo(S("s02") + 1.4, { x: -960, y: -24, scale: 1.08, dur: Math.max(2, D("s02") - 1.8), ease: "none" });
+      stage.popIn("#terms", S("s02") + 0.1, { fromScale: 0.97, y: 0 });
+
+      stage.fadeOut("#terms", S("s03"), 0.35);
+      stage.camTo(S("s03"), { x: 0, y: -20, scale: 0.9, dur: 1.2 });
+      stage.camTo(S("s03") + 1.4, { x: -80, y: -24, scale: 1.08, dur: Math.max(2, D("s03") - 1.8), ease: "none" });
+      stage.popIn("#funnel", S("s03") + 0.1, { fromScale: 0.97, y: 0 });
+
+      stage.fadeOut("#funnel", S("s04"), 0.35);
+      stage.camTo(S("s04"), { x: 900, y: -20, scale: 0.9, dur: 1.2 });
+      stage.camTo(S("s04") + 1.4, { x: 960, y: -24, scale: 1.08, dur: Math.max(2, D("s04") - 1.8), ease: "none" });
+      stage.popIn("#bisect", S("s04") + 0.1, { fromScale: 0.97, y: 0 });
+
+      stage.fadeOut("#bisect", S("s05"), 0.35);
+      stage.camTo(S("s05"), { x: 1800, y: -20, scale: 0.9, dur: 1.2 });
+      stage.camTo(S("s05") + 1.4, { x: 1860, y: -24, scale: 1.08, dur: Math.max(2, D("s05") - 1.8), ease: "none" });
+      stage.popIn("#fix", S("s05") + 0.1, { fromScale: 0.97, y: 0 });
+
+      stage.fadeOut("#fix", S("s06"), 0.35);
+      stage.camTo(S("s06"), { x: 0, y: -20, scale: 0.9, dur: 1.2 });
+      stage.camTo(S("s06") + 1.4, { x: 0, y: -24, scale: 1.08, dur: Math.max(2, D("s06") - 1.6), ease: "none" });
+      stage.popIn("#final", F("s06", 0.22), { y: 24 });
+      stage.stampSlam("#okStamp", F("s06", 0.52), { rot: 6 });
+      stage.finalize();
+    </script>
+
+    <style>
+      .st-cam { font-family: Inter, "Segoe UI", Arial, sans-serif; }
+      .art { position: absolute; opacity: 0; }
+      #terms { left: -900px; }
+      #bisect { left: 900px; }
+      #fix { left: 1800px; }
+      .bg-word { position: absolute; transform: translate(-50%, -50%); white-space: nowrap;
+        font: 800 240px/0.86 Inter, sans-serif; color: #1D9E75; opacity: .05; letter-spacing: -.05em; }
+      .bug-report { position: absolute; left: -360px; top: -260px; width: 720px; padding: 26px; border-radius: 14px;
+        background: #FFFDF7; border: 3px solid #DCD3C3; box-shadow: 0 26px 50px #1A19161A; }
+      .br-title { font: 800 32px/1 Inter, sans-serif; color: #145A44; margin-bottom: 12px; }
+      .br-row { padding: 10px 0; border-bottom: 1px solid #E9E3D6; font: 500 20px/1.3 ui-monospace, Consolas, monospace; color: #4A463B; }
+      .br-row.bad { color: #8E2A20; font-weight: 700; }
+      .chip { position: absolute; transform: translate(-50%, -50%); padding: 12px 20px; border-radius: 12px;
+        background: #fff; border: 2px solid #E2DACB; font: 600 22px/1 Inter, sans-serif; color: #2B2921;
+        white-space: nowrap; box-shadow: 0 12px 26px #1A191614; }
+      .chip.bad { border-color: #C0392B; color: #8E2A20; background: #FBE9E5; }
+      .chip.good { border-color: #1D9E75; color: #0F5A43; background: #E4F5EF; }
+      .stamp { position: absolute; transform: translate(-50%, -50%) rotate(-7deg); padding: 10px 24px;
+        border: 5px solid #C0392B; border-radius: 10px; color: #C0392B; background: #FFFDF7;
+        font: 800 34px/1 Inter, sans-serif; letter-spacing: .04em; }
+      .term { position: absolute; width: 360px; padding: 26px; border-radius: 14px; background: #FFFDF7;
+        border: 3px solid #DCD3C3; transform: translate(-50%, 0); text-align: center; }
+      .term b { display: block; font: 800 30px/1.2 Inter, sans-serif; color: #145A44; margin-bottom: 8px; }
+      .term span { font: 500 18px/1.4 Inter, sans-serif; color: #6B6558; }
+      .t1 { left: -420px; top: -180px; } .t2 { left: 0; top: -180px; } .t3 { left: 420px; top: -180px; }
+      .funnel { position: absolute; left: 50%; transform: translateX(-50%); padding: 20px; border-radius: 10px;
+        background: #FFFDF7; border: 3px solid #DCD3C3; text-align: center; font: 700 22px/1.2 Inter, sans-serif; color: #2B2921; }
+      .f1 { top: -200px; width: 800px; } .f2 { top: -80px; width: 560px; } .f3 { top: 40px; width: 320px; background: #E4F5EF; border-color: #1D9E75; color: #145A44; }
+      .log-card { position: absolute; left: -400px; top: -260px; width: 640px; padding: 22px; border-radius: 12px;
+        background: #1E1E1E; }
+      .log-title { font: 700 22px/1 ui-monospace, Consolas, monospace; color: #9CDCFE; margin-bottom: 10px; }
+      .log-line { font: 500 17px/1.5 ui-monospace, Consolas, monospace; color: #D4D4D4; }
+      .range { position: absolute; left: 260px; top: -200px; width: 560px; height: 34px; background: #E9E3D6; border-radius: 6px; }
+      .range-fill { width: 100%; height: 100%; background: #FBE9E5; border: 2px solid #C0392B; border-radius: 6px; }
+      .range span { position: absolute; left: 0; top: -28px; font: 600 17px/1 Inter, sans-serif; color: #8E2A20; }
+      .range2 { position: absolute; left: 260px; top: -40px; width: 280px; height: 34px; background: #E9E3D6; border-radius: 6px; }
+      .range-fill2 { width: 100%; height: 100%; background: #E4F5EF; border: 2px solid #1D9E75; border-radius: 6px; }
+      .range2 span { position: absolute; left: 0; top: -28px; font: 600 17px/1 Inter, sans-serif; color: #145A44; }
+      .fix-card { position: absolute; left: -400px; top: -180px; width: 440px; padding: 26px; border-radius: 14px;
+        background: #E4F5EF; border: 3px solid #1D9E75; }
+      .fix-card b { display: block; font: 800 30px/1.2 Inter, sans-serif; color: #145A44; margin-bottom: 8px; }
+      .fix-card span { font: 500 18px/1.4 Inter, sans-serif; color: #145A44; }
+      .report-card { position: absolute; left: 120px; top: -180px; width: 500px; padding: 24px; border-radius: 14px;
+        background: #FFFDF7; border: 3px solid #DCD3C3; }
+      .rc-title { font: 800 26px/1 Inter, sans-serif; color: #145A44; margin-bottom: 10px; }
+      .rc-row { padding: 8px 0; border-bottom: 1px solid #E9E3D6; font: 500 19px/1.3 Inter, sans-serif; color: #2B2921; }
+      .final { position: absolute; font: 800 100px/1.02 Inter, sans-serif; color: #145A44; letter-spacing: -.03em; opacity: 0; white-space: nowrap; }
+      .ok-stamp { position: absolute; transform: translate(-50%, -50%) rotate(6deg); padding: 14px 34px;
+        border: 6px solid #1D9E75; border-radius: 12px; color: #157A5B; background: #FFFDF6;
+        font: 800 48px/1 Inter, sans-serif; letter-spacing: .04em; opacity: 0; }
+    </style>
+  </div>
+</template>
+
+
