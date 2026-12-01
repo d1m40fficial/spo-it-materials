@@ -364,6 +364,14 @@ outcomes:
 9. Linux kernel. Submitting patches. https://docs.kernel.org/process/submitting-patches.html
 10. ISO/IEC/IEEE 29119-1:2022. Software and systems engineering. Software testing. Part 1: General concepts. https://www.iso.org/standard/81291.html
 
+## Видеоразбор
+
+Как подготовить пул-реквест, что смотреть в diff и как писать замечания, которые помогают.
+
+::video https://vkvideo.ru/video_ext.php?oid=-243783037&id=456239033&hd=1 | 13. Ревью кода и пул-реквесты
+
+## Тест
+
 ::quiz
 Q: Что проверяет ревью?
 + Изменение до слияния

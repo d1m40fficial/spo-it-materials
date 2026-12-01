@@ -359,6 +359,14 @@ Node.js поддерживает несколько линий релиза од
 8. DORA. Trunk-based development. https://dora.dev/devops-capabilities/technical/trunk-based-development/
 9. GitHub Docs. About protected branches. https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches
 
+## Видеоразбор
+
+Как устроены ветки, чем merge отличается от rebase и как разрешать конфликт без потери правок.
+
+::video https://vkvideo.ru/video_ext.php?oid=-243783037&id=456239032&hd=1 | 12. Ветки, слияния и конфликты
+
+## Тест
+
 ::quiz
 Q: Что такое ветка в Git?
 + Указатель на коммит
