@@ -496,6 +496,14 @@ Microsoft оценила долю пострадавших установок к
 9. Microsoft. Updated version of Windows 10 October 2018 Update released to Windows Insiders, 2018. https://blogs.windows.com/windowsexperience/2018/10/09/updated-version-of-windows-10-october-2018-update-released-to-windows-insiders/
 10. npm. kik, left-pad, and npm, 2016. https://blog.npmjs.org/post/141577284765/kik-left-pad-and-npm
 
+## Видеоразбор
+
+Почему «у меня собирается» не свойство проекта, как сделать сборку воспроизводимой и выбрать номер версии.
+
+::video https://vkvideo.ru/video_ext.php?oid=-243783037&id=456239037&hd=1 | 17. Сборка, версии и релиз
+
+## Тест
+
 ::quiz
 Q: Что делает сборку воспроизводимой?
 + Чистый репозиторий, фиксированные зависимости и записанная команда

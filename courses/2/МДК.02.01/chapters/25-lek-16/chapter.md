@@ -514,6 +514,14 @@ ADR не переписывают задним числом. Если решен
 9. CISA. Mitigating Log4Shell and Other Log4j-Related Vulnerabilities, AA21-356A, 2021. https://www.cisa.gov/news-events/cybersecurity-advisories/aa21-356a
 10. npm. kik, left-pad, and npm, 2016. https://blog.npmjs.org/post/141577284765/kik-left-pad-and-npm
 
+## Видеоразбор
+
+Как выбрать вид документа под читателя, проверить README на чистой машине и объяснить решение в ADR.
+
+::video https://vkvideo.ru/video_ext.php?oid=-243783037&id=456239036&hd=1 | 16. Документирование
+
+## Тест
+
 ::quiz
 Q: Зачем нужна документация?
 + Отвечать на вопрос конкретного читателя
