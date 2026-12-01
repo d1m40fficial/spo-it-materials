@@ -470,6 +470,14 @@ outcomes:
 7. National Audit Office. The National Programme for IT in the NHS: an update on the delivery of detailed care records systems, 2011. https://www.nao.org.uk/reports/the-national-programme-for-it-in-the-nhs/
 8. U.S. Government Accountability Office. Healthcare.gov: Ineffective Planning and Oversight Practices, GAO-14-694, 2014. https://www.gao.gov/products/gao-14-694
 
+## Видеоразбор
+
+Почему модель начинается с сущностей и правил, а граница отделяет продукт от внешнего мира.
+
+::video https://vkvideo.ru/video_ext.php?oid=-243783037&id=456239028&hd=1 | 8. Предметная область и границы системы
+
+## Тест
+
 ::quiz
 Q: Что описывает предметная область?
 + Часть реального мира с объектами и правилами

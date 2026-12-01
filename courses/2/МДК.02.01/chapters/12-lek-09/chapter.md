@@ -543,6 +543,14 @@ CREATE TABLE assignment (
 7. Bates and others v Post Office Ltd [2019] EWHC 3408 (QB), judgment. https://www.judiciary.uk/wp-content/uploads/2019/12/bates-v-post-office-judgment.pdf
 8. Office of the Auditor General of Canada. Report 1, Phoenix Pay Problems, 2017. https://publications.gc.ca/site/eng/9.845567/publication.html
 
+## Видеоразбор
+
+Как убрать дубли, собрать таблицы в третью нормальную форму и выбрать ключи без потери целостности.
+
+::video https://vkvideo.ru/video_ext.php?oid=-243783037&id=456239029&hd=1 | 9. Проектирование данных
+
+## Тест
+
 ::quiz
 Q: Какие аномалии бывают без нормализации?
 + Вставки

@@ -1,0 +1,194 @@
+﻿<template id="world-tpl">
+  <div data-composition-id="world-comp" data-width="1920" data-height="1080" data-duration="120.00">
+    <div class="st-stage paper">
+      <canvas id="backdrop" class="st-backdrop" data-layout-allow-overflow></canvas>
+      <div id="cam-shake" class="st-cam-shake"><div id="cam-pivot" class="st-cam-pivot"><div id="cam" class="st-cam">
+
+        <div class="bg-word" data-layout-ignore style="left:0;top:-360px">данные</div>
+        <div class="bg-word" data-layout-ignore style="left:1800px;top:-380px">схема</div>
+
+        <!-- s01: repeated phone -->
+        <div class="art" id="fat">
+          <div class="fat-table">
+            <div class="ft-head"><span>id</span><span>тема</span><span>телефон</span><span>кабинет</span></div>
+            <div class="ft-row"><span>1</span><span>доступ</span><span class="dup">+7 900 111</span><span>204</span></div>
+            <div class="ft-row"><span>2</span><span>сеть</span><span class="dup">+7 900 111</span><span>310</span></div>
+            <div class="ft-row"><span>3</span><span>печать</span><span class="dup">+7 900 111</span><span>204</span></div>
+            <div class="ft-row"><span>4</span><span>почта</span><span class="bad">+7 900 222</span><span>105</span></div>
+          </div>
+          <div class="chip bad" style="left:0;top:300px">номер изменился не везде</div>
+          <div class="stamp" id="fatStamp" style="left:500px;top:-300px">ДУБЛИ</div>
+        </div>
+
+        <!-- s02: three levels -->
+        <div class="art" id="levels">
+          <div class="level lvl3"><b>концептуальный</b><span>сущности и связи</span></div>
+          <div class="level lvl2"><b>логический</b><span>атрибуты и ключи</span></div>
+          <div class="level lvl1"><b>физический</b><span>типы, индексы, ограничения</span></div>
+          <div class="chip good" id="lvlChip" style="left:0;top:-340px">от смысла к конкретной СУБД</div>
+        </div>
+
+        <!-- s03: normalization -->
+        <div class="art" id="norm">
+          <div class="wide">
+            <div class="wide-title">Заявки</div>
+            <div class="wide-line">id · тема · телефон · кабинет</div>
+          </div>
+          <div class="split-arrow">→</div>
+          <div class="small s1"><b>Заявки</b><span>id · тема · сотрудник_id · кабинет_id</span></div>
+          <div class="small s2"><b>Сотрудники</b><span>id · имя · телефон</span></div>
+          <div class="small s3"><b>Кабинеты</b><span>id · номер · корпус</span></div>
+          <div class="chip good" style="left:0;top:320px">третья нормальная форма</div>
+        </div>
+
+        <!-- s04: keys and constraint -->
+        <div class="art" id="keys">
+          <div class="key-table kt1"><b>Заявка</b><span class="pk">PK id</span><span class="fk">FK сотрудник_id</span><span class="fk">FK кабинет_id</span></div>
+          <div class="key-table kt2"><b>Кабинет</b><span class="pk">PK id</span><span>номер</span></div>
+          <div class="gate" id="fkGate">FK</div>
+          <div class="reject" id="reject">кабинет 999</div>
+          <div class="chip good" id="keyChip" style="left:0;top:300px">целостность держит база</div>
+        </div>
+
+        <!-- s05: index and denormalization -->
+        <div class="art" id="index">
+          <div class="catalog">
+            <div class="cat-title">индекс</div>
+            <div class="cat-card">204</div>
+            <div class="cat-card">310</div>
+            <div class="cat-card">105</div>
+          </div>
+          <div class="scale">
+            <div class="scale-row"><b>чтение</b><span class="good-text">быстрее</span></div>
+            <div class="scale-row"><b>запись</b><span class="bad-text">медленнее</span></div>
+            <div class="scale-row"><b>место</b><span class="bad-text">больше</span></div>
+          </div>
+          <div class="chip" style="left:0;top:300px">денормализация это осознанный компромисс</div>
+        </div>
+
+        <!-- s06 takeaway -->
+        <div class="final" id="final" style="left:-620px;top:-430px">сначала 3НФ<br>потом скорость</div>
+        <div class="ok-stamp" id="okStamp" style="left:620px;top:-340px">СХЕМА</div>
+
+      </div></div></div>
+    </div>
+
+    <script>
+      const stage = ExplainerStage.create("world-comp");
+      const S = (id) => stage.scene(id).start;
+      const D = (id) => stage.scene(id).end - stage.scene(id).start;
+      const F = (id, f) => S(id) + D(id) * f;
+
+      stage.camInit({ x: 0, y: 10, scale: 0.86 })
+        .setDrift({ x: 16, y: 11, scale: 0.03, rot: 0.3, speed: 0.85 })
+        .mountBackdrop("#backdrop", { preset: "paper", onDraw: (ctx, t, cam) => {
+          ctx.save(); ctx.globalAlpha = 0.45; ctx.strokeStyle = "#DFD8CB"; ctx.lineWidth = 1;
+          const step = 64, ox = ((cam.x * 0.05) % step + step) % step;
+          for (let x = -step; x < 1920 + step; x += step) { ctx.beginPath(); ctx.moveTo(x + ox, 0); ctx.lineTo(x + ox, 1080); ctx.stroke(); }
+          for (let y = 0; y < 1080 + step; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1920, y); ctx.stroke(); }
+          ctx.restore();
+        }});
+
+      stage.popIn("#fat", 0.1, { y: 20 });
+      stage.stampSlam("#fatStamp", F("s01", 0.72), { rot: -7 });
+      stage.camTo(0.2, { x: -160, y: -10, scale: 1.02, dur: Math.max(2, D("s01") - 1.0), ease: "none" });
+
+      stage.fadeOut("#fat", S("s02"), 0.35);
+      stage.camTo(S("s02"), { x: -900, y: -20, scale: 0.9, dur: 1.2 });
+      stage.camTo(S("s02") + 1.4, { x: -900, y: -24, scale: 1.10, dur: Math.max(2, D("s02") - 1.8), ease: "none" });
+      stage.popIn("#levels", S("s02") + 0.1, { fromScale: 0.97, y: 0 });
+
+      stage.fadeOut("#levels", S("s03"), 0.35);
+      stage.camTo(S("s03"), { x: 0, y: -20, scale: 0.9, dur: 1.2 });
+      stage.camTo(S("s03") + 1.4, { x: 0, y: -24, scale: 1.10, dur: Math.max(2, D("s03") - 1.8), ease: "none" });
+      stage.popIn("#norm", S("s03") + 0.1, { fromScale: 0.97, y: 0 });
+
+      stage.fadeOut("#norm", S("s04"), 0.35);
+      stage.camTo(S("s04"), { x: 900, y: -20, scale: 0.9, dur: 1.2 });
+      stage.camTo(S("s04") + 1.4, { x: 900, y: -24, scale: 1.08, dur: Math.max(2, D("s04") - 1.8), ease: "none" });
+      stage.popIn("#keys", S("s04") + 0.1, { fromScale: 0.97, y: 0 });
+
+      stage.fadeOut("#keys", S("s05"), 0.35);
+      stage.camTo(S("s05"), { x: 1800, y: -20, scale: 0.9, dur: 1.2 });
+      stage.camTo(S("s05") + 1.4, { x: 1800, y: -24, scale: 1.08, dur: Math.max(2, D("s05") - 1.8), ease: "none" });
+      stage.popIn("#index", S("s05") + 0.1, { fromScale: 0.97, y: 0 });
+
+      stage.fadeOut("#index", S("s06"), 0.35);
+      stage.camTo(S("s06"), { x: 0, y: -20, scale: 0.9, dur: 1.2 });
+      stage.camTo(S("s06") + 1.4, { x: 0, y: -24, scale: 1.12, dur: Math.max(2, D("s06") - 1.6), ease: "none" });
+      stage.popIn("#final", F("s06", 0.22), { y: 24 });
+      stage.stampSlam("#okStamp", F("s06", 0.52), { rot: 6 });
+      stage.finalize();
+    </script>
+
+    <style>
+      .st-cam { font-family: Inter, "Segoe UI", Arial, sans-serif; }
+      .art { position: absolute; opacity: 0; }
+      #levels { left: -900px; }
+      #keys { left: 900px; }
+      #index { left: 1800px; }
+      .bg-word { position: absolute; transform: translate(-50%, -50%); white-space: nowrap;
+        font: 800 250px/0.86 Inter, sans-serif; color: #1D9E75; opacity: .05; letter-spacing: -.05em; }
+      .fat-table { position: absolute; left: -500px; top: -260px; width: 1000px; border-radius: 12px;
+        background: #FFFDF7; border: 3px solid #DCD3C3; overflow: hidden; }
+      .ft-head, .ft-row { display: grid; grid-template-columns: 80px 1fr 260px 160px; }
+      .ft-head { background: #E9E3D6; font: 700 18px/1 Inter, sans-serif; color: #3A362D; }
+      .ft-head span, .ft-row span { padding: 14px 16px; border-right: 1px solid #E9E3D6; font: 500 19px/1.3 ui-monospace, Consolas, monospace; color: #4A463B; }
+      .ft-row { border-top: 1px solid #E9E3D6; }
+      .dup { background: #FBE9E5; color: #8E2A20; font-weight: 700; }
+      .bad { background: #FFF3CD; color: #7A5A12; }
+      .chip { position: absolute; transform: translate(-50%, -50%); padding: 12px 20px; border-radius: 12px;
+        background: #fff; border: 2px solid #E2DACB; font: 600 22px/1 Inter, sans-serif; color: #2B2921;
+        white-space: nowrap; box-shadow: 0 12px 26px #1A191614; }
+      .chip.bad { border-color: #C0392B; color: #8E2A20; background: #FBE9E5; }
+      .chip.good { border-color: #1D9E75; color: #0F5A43; background: #E4F5EF; }
+      .stamp { position: absolute; transform: translate(-50%, -50%) rotate(-7deg); padding: 10px 24px;
+        border: 5px solid #C0392B; border-radius: 10px; color: #C0392B; background: #FFFDF7;
+        font: 800 36px/1 Inter, sans-serif; letter-spacing: .04em; }
+      .level { position: absolute; left: -420px; width: 840px; padding: 20px 26px; border-radius: 12px;
+        background: #FFFDF7; border: 3px solid #DCD3C3; }
+      .level b { display: block; font: 700 26px/1.2 Inter, sans-serif; color: #145A44; }
+      .level span { font: 500 19px/1.3 Inter, sans-serif; color: #6B6558; }
+      .lvl3 { top: -220px; } .lvl2 { top: -40px; } .lvl1 { top: 140px; }
+      .wide { position: absolute; left: -500px; top: -200px; width: 700px; padding: 22px; border-radius: 12px;
+        background: #FFFDF7; border: 3px solid #C0392B; }
+      .wide-title { font: 800 28px/1 Inter, sans-serif; color: #8E2A20; margin-bottom: 12px; }
+      .wide-line { font: 500 20px/1.3 ui-monospace, Consolas, monospace; color: #4A463B; }
+      .split-arrow { position: absolute; left: 260px; top: -160px; font: 800 70px/1 Inter, sans-serif; color: #1D9E75; }
+      .small { position: absolute; width: 330px; padding: 18px 20px; border-radius: 12px; background: #F1FAF6;
+        border: 3px solid #1D9E75; }
+      .small b { display: block; font: 800 22px/1.2 Inter, sans-serif; color: #145A44; margin-bottom: 8px; }
+      .small span { font: 500 16px/1.4 ui-monospace, Consolas, monospace; color: #3A362D; }
+      .s1 { left: 400px; top: -230px; } .s2 { left: 400px; top: -40px; } .s3 { left: 400px; top: 150px; }
+      .key-table { position: absolute; width: 400px; padding: 20px; border-radius: 12px; background: #FFFDF7; border: 3px solid #2B2921; }
+      .key-table b { display: block; font: 800 26px/1.2 Inter, sans-serif; color: #2B2921; margin-bottom: 10px; }
+      .key-table span { display: block; padding: 6px 0; font: 500 19px/1.4 ui-monospace, Consolas, monospace; color: #4A463B; }
+      .kt1 { left: -470px; top: -200px; } .kt2 { left: 120px; top: 60px; }
+      .pk { color: #157A5B; font-weight: 700; } .fk { color: #B45309; font-weight: 700; }
+      .gate { position: absolute; left: 40px; top: -240px; width: 110px; height: 110px; border-radius: 50%;
+        background: #E4F5EF; border: 4px solid #1D9E75; display: grid; place-items: center;
+        font: 800 30px/1 Inter, sans-serif; color: #145A44; }
+      .reject { position: absolute; left: 520px; top: -120px; padding: 14px 18px; border-radius: 10px;
+        background: #FBE9E5; border: 3px solid #C0392B; font: 700 20px/1 ui-monospace, Consolas, monospace; color: #8E2A20; }
+      .catalog { position: absolute; left: -420px; top: -220px; width: 380px; padding: 22px; border-radius: 12px;
+        background: #FFFDF7; border: 3px solid #1D9E75; }
+      .cat-title { font: 800 28px/1 Inter, sans-serif; color: #145A44; margin-bottom: 12px; }
+      .cat-card { padding: 10px 14px; margin-bottom: 8px; border-radius: 6px; background: #E4F5EF;
+        font: 600 18px/1 ui-monospace, Consolas, monospace; color: #145A44; }
+      .scale { position: absolute; left: 40px; top: -180px; width: 420px; padding: 22px; border-radius: 12px;
+        background: #FFFDF7; border: 3px solid #DCD3C3; }
+      .scale-row { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid #E9E3D6; }
+      .scale-row:last-child { border-bottom: 0; }
+      .scale-row b { font: 700 20px/1.3 Inter, sans-serif; color: #2B2921; }
+      .scale-row span { font: 700 20px/1.3 Inter, sans-serif; }
+      .good-text { color: #157A5B; } .bad-text { color: #C0392B; }
+      .final { position: absolute; font: 800 100px/1.02 Inter, sans-serif; color: #145A44; letter-spacing: -.03em; opacity: 0; white-space: nowrap; }
+      .ok-stamp { position: absolute; transform: translate(-50%, -50%) rotate(6deg); padding: 14px 34px;
+        border: 6px solid #1D9E75; border-radius: 12px; color: #157A5B; background: #FFFDF6;
+        font: 800 48px/1 Inter, sans-serif; letter-spacing: .04em; opacity: 0; }
+    </style>
+  </div>
+</template>
+
+
+
