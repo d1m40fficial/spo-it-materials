@@ -907,8 +907,8 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <ul>
 <li>Персональный компьютер с браузером.</li>
 <li>Visual Studio Code с Python 3.11 или новее.</li>
-<li>Библиотека Flask, установленная командой <code>pip install flask</code>.</li>
-<li>Postman или встроенный клиент VS Code для ручных запросов.</li>
+<li>Библиотека Flask из файла <code>requirements.txt</code>, окружение создано в VS Code через «Python: Create Environment».</li>
+<li>Postman для ручных запросов.</li>
 <li>MS Word или LibreOffice Writer для отчёта.</li>
 <li>Рабочая папка <code>.../exchange-test/</code>.</li>
 </ul>
@@ -1112,10 +1112,9 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </code></pre></div>
 
 <p><code>@app.post</code> связывает адрес с функцией, <code>request.get_json</code> читает тело, <code>jsonify</code> собирает JSON, а второй элемент кортежа задаёт код ответа. <code>time.sleep</code> задерживает ответ, <code>fail</code> возвращает заданный код до проверки полей. Список <code>seen</code> играет роль таблицы бухгалтерии: по нему видно, какие документы уже приняты.</p>
-<p>Сохраните файл как <code>.../exchange-test/stub.py</code> и запустите командой <code>python stub.py</code>. Проверьте, что адрес <code>http://localhost:8099/api/documents</code> отвечает пустым списком. Затем отправьте один документ из шага 1 через Postman и повторите запрос с тем же <code>doc_id</code>. Второй ответ должен отличаться от первого. После ручной проверки перезапустите заглушку, чтобы очистить список принятых документов перед прогоном скрипта.</p>
+<p>Создайте в рабочей папке <code>requirements.txt</code> со строкой <code>flask</code>, затем откройте палитру команд (Command Palette, Ctrl+Shift+P), выберите «Python: Create Environment» → Venv и укажите этот файл: зависимости установятся в окружение проекта. Сохраните файл как <code>.../exchange-test/stub.py</code>, откройте его в VS Code и нажмите F5. В панели «Консоль отладки» появится адрес сервера, оставьте его работать. Заглушка занимает сеанс отладки, поэтому рабочую папку откройте ещё раз в новом окне VS Code (File → New Window → Open Folder) и запускайте <code>exchange.py</code> там по F5, не останавливая заглушку в первом окне. Для перезапуска заглушки остановите отладку (Shift+F5) и нажмите F5 снова. Проверьте в Postman, что адрес <code>http://localhost:8099/api/documents</code> отвечает пустым списком. Затем отправьте один документ из шага 1 через Postman и повторите запрос с тем же <code>doc_id</code>. Второй ответ должен отличаться от первого. После ручной проверки перезапустите заглушку, чтобы очистить список принятых документов перед прогоном скрипта.</p>
 <p>Скрипт отправки читает документы из <code>docs.json</code>, делает попытки с паузами и складывает неудачные документы в <code>queue.jsonl</code>.</p>
 <div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
-<span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">urllib.error</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">urllib.request</span>
@@ -1123,6 +1122,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <span class="n">BASE</span> <span class="o">=</span> <span class="s2">"http://localhost:8099/api/documents"</span>
 <span class="n">TIMEOUT</span> <span class="o">=</span> <span class="mi">10</span>
 <span class="n">PAUSES</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">]</span>
+<span class="n">MODE</span> <span class="o">=</span> <span class="s2">"docs"</span>  <span class="c1"># "docs" для исходного файла, "queue" для отправки очереди</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">post</span><span class="p">(</span><span class="n">doc</span><span class="p">):</span>
@@ -1155,7 +1155,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
-    <span class="n">path</span> <span class="o">=</span> <span class="s2">"queue.jsonl"</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">and</span> <span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"--flush"</span> <span class="k">else</span> <span class="s2">"docs.json"</span>
+    <span class="n">path</span> <span class="o">=</span> <span class="s2">"queue.jsonl"</span> <span class="k">if</span> <span class="n">MODE</span> <span class="o">==</span> <span class="s2">"queue"</span> <span class="k">else</span> <span class="s2">"docs.json"</span>
     <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="n">path</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">source</span><span class="p">:</span>
         <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="s2">".jsonl"</span><span class="p">):</span>
             <span class="n">docs</span> <span class="o">=</span> <span class="p">[</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">line</span><span class="p">)</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">source</span> <span class="k">if</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()]</span>
@@ -1175,10 +1175,10 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
     <span class="n">main</span><span class="p">()</span>
 </code></pre></div>
 
-<p><code>urllib.request.Request</code> собирает запрос, <code>urlopen</code> ограничивает ожидание параметром <code>timeout</code>. Исключение <code>HTTPError</code> содержит код и тело ответа, поэтому его разбирают отдельно от обрыва соединения. Функция <code>send</code> считает успехом коды 200, 201 и 409: дубль означает, что документ уже принят. Функция <code>main</code> читает либо исходный файл, либо очередь при запуске с ключом <code>--flush</code>.</p>
-<p>Соберите <code>.../exchange-test/docs.json</code> из трёх документов: пример из шага 1 и две строки таблицы. Сохраните скрипт как <code>.../exchange-test/exchange.py</code> и запустите <code>python exchange.py</code> при работающей заглушке.</p>
+<p><code>urllib.request.Request</code> собирает запрос, <code>urlopen</code> ограничивает ожидание параметром <code>timeout</code>. Исключение <code>HTTPError</code> содержит код и тело ответа, поэтому его разбирают отдельно от обрыва соединения. Функция <code>send</code> считает успехом коды 200, 201 и 409: дубль означает, что документ уже принят. Функция <code>main</code> читает исходный файл или очередь в зависимости от значения <code>MODE</code>. Режим задан константой в начале файла, а не аргументом запуска: в VS Code скрипт запускается по F5 без параметров, поэтому перед сменой сценария достаточно изменить одну строку и нажать F5 снова. Отдельный файл <code>exchange_flush.py</code> не нужен: он дублировал бы весь код отправки и разошёлся бы с основным при правках.</p>
+<p>Соберите <code>.../exchange-test/docs.json</code> из трёх документов: пример из шага 1 и две строки таблицы. Сохраните скрипт как <code>.../exchange-test/exchange.py</code>, оставьте <code>MODE = "docs"</code> и нажмите F5 при работающей заглушке.</p>
 <h3>Шаг 3. Проверьте успешную отправку и повтор</h3>
-<p>Запустите отправку всех трёх документов. Затем запустите её ещё раз, не перезапуская заглушку. Заполните таблицу по фактическим ответам и данным адреса <code>GET /api/documents</code>.</p>
+<p>Запустите отправку всех трёх документов: откройте <code>exchange.py</code> и нажмите F5. Затем нажмите F5 ещё раз, не перезапуская заглушку. Заполните таблицу по фактическим ответам и данным, которые вернёт запрос <code>GET /api/documents</code> в Postman.</p>
 <table>
 <thead>
 <tr>
@@ -1215,8 +1215,8 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </table>
 <p>Сравните число запросов и число документов в бухгалтерии. Отдельно проверьте, что происходит после перезапуска заглушки: список <code>seen</code> хранится в памяти и очищается вместе с процессом. Для третьей строки таблицы перезапустите заглушку и повторите отправку. Объясните, почему в рабочей системе ключ идемпотентности не должен зависеть от памяти одного процесса.</p>
 <h3>Шаг 4. Смоделируйте таймаут</h3>
-<p>Перезапустите заглушку, чтобы очистить список принятых документов, оставьте в <code>docs.json</code> один документ, измените адрес в скрипте на <code>http://localhost:8099/api/documents?delay=12</code> и снова отправьте его. Заглушка будет думать 12 секунд, а клиент перестанет ждать через 10. Запишите, сколько попыток сделал отправитель и что попало в очередь.</p>
-<p>После прогона откройте <code>GET /api/documents</code> и <code>queue.jsonl</code>. Сравните три факта: число попыток, наличие документа в бухгалтерии и наличие того же документа в очереди. Объясните расхождение, если оно есть, и укажите, какое состояние документа считает правильным отправитель.</p>
+<p>Перезапустите заглушку, чтобы очистить список принятых документов, оставьте в <code>docs.json</code> один документ, измените адрес в скрипте на <code>http://localhost:8099/api/documents?delay=12</code> и снова отправьте его, нажав F5. Заглушка будет думать 12 секунд, а клиент перестанет ждать через 10. Запишите, сколько попыток сделал отправитель и что попало в очередь.</p>
+<p>После прогона отправьте в Postman запрос <code>GET /api/documents</code> и откройте <code>queue.jsonl</code> в VS Code. Сравните три факта: число попыток, наличие документа в бухгалтерии и наличие того же документа в очереди. Объясните расхождение, если оно есть, и укажите, какое состояние документа считает правильным отправитель.</p>
 <table>
 <thead>
 <tr>
@@ -1258,10 +1258,10 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tr>
 </tbody>
 </table>
-<p>Верните адрес без параметра <code>delay</code> и запустите <code>python exchange.py --flush</code>. Проверьте, не появился ли дубль после отправки из очереди. Если дубль появился, найдите, на каком шаге потерялся ключ идемпотентности.</p>
+<p>Верните адрес без параметра <code>delay</code>, поставьте в начале <code>exchange.py</code> значение <code>MODE = "queue"</code> и нажмите F5. Проверьте, не появился ли дубль после отправки из очереди. Если дубль появился, найдите, на каком шаге потерялся ключ идемпотентности.</p>
 <h3>Шаг 5. Проверьте очередь при недоступном сервисе</h3>
-<p>Измените адрес на <code>http://localhost:8099/api/documents?fail=503</code>, верните в <code>docs.json</code> три документа и отправьте их. Заглушка не принимает ни одного. Запишите число запросов, число строк в <code>queue.jsonl</code> и порядок документов в файле.</p>
-<p>Верните рабочий адрес и выполните <code>python exchange.py --flush</code>. Проверьте, что все три документа появились в бухгалтерии по одному разу, а порядок отправки совпадает с порядком строк в <code>queue.jsonl</code>. Затем выполните <code>--flush</code> ещё раз и убедитесь, что число документов не изменилось.</p>
+<p>Измените адрес на <code>http://localhost:8099/api/documents?fail=503</code>, верните в <code>docs.json</code> три документа, поставьте <code>MODE = "docs"</code> и отправьте их по F5. Заглушка не принимает ни одного. Запишите число запросов, число строк в <code>queue.jsonl</code> и порядок документов в файле.</p>
+<p>Верните рабочий адрес, оставьте <code>MODE = "queue"</code> и нажмите F5. Проверьте, что все три документа появились в бухгалтерии по одному разу, а порядок отправки совпадает с порядком строк в <code>queue.jsonl</code>. Затем нажмите F5 ещё раз и убедитесь, что число документов не изменилось.</p>
 <table>
 <thead>
 <tr>
@@ -1347,10 +1347,10 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p>Отдельно постройте схему обмена из пяти шагов: формирование документа, постановка в очередь, отправка, ответ, повтор или закрытие. На схеме отметьте, где документ может потеряться и где может появиться дубль.</p>
 <h2 id="требования-к-отчёту"><span class="num">05</span>Требования к отчёту</h2>
 <p>Отчёт в DOCX объёмом четыре-пять страниц. Формат: A4, поля 3 см слева, 1,5 см справа, 2 см сверху и снизу, Times New Roman 14 пт, интервал 1,5, отступ первой строки 1,25 см. Заголовки Heading 1 и Heading 2, таблицы Table Grid с шапкой по центру, название таблицы под таблицей.</p>
-<p>В отчёте есть цель, описание стенда, контракт обмена, таблица проверок, результаты четырёх сценариев, разбор расхождений и вывод. Приложите снимки окна с попытками отправки и содержимого <code>queue.jsonl</code>. На снимке должны быть видны коды ответов, идентификаторы документов и число строк очереди.</p>
+<p>В отчёте есть цель, описание стенда, контракт обмена, таблица проверок, результаты четырёх сценариев, разбор расхождений и вывод. Приложите снимки панели «Консоль отладки» с попытками отправки и содержимого <code>queue.jsonl</code>. На снимке должны быть видны коды ответов, идентификаторы документов и число строк очереди.</p>
 <h2 id="что-сдать"><span class="num">06</span>Что сдать</h2>
 <ul>
-<li>файлы <code>stub.py</code>, <code>exchange.py</code> и <code>docs.json</code> в рабочей папке;</li>
+<li>файлы <code>requirements.txt</code>, <code>stub.py</code>, <code>exchange.py</code> и <code>docs.json</code> в рабочей папке;</li>
 <li>таблицу проверок обмена с ожиданием и фактом;</li>
 <li>файл <code>queue.jsonl</code> после сценария с недоступным сервисом;</li>
 <li>таблицу ответов 400, 409 и 503 с числом попыток;</li>
@@ -1358,7 +1358,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </ul>
 <h2 id="чек-лист-выполнения-работы"><span class="num">07</span>Чек-лист выполнения работы</h2>
 <p>Отметьте, что уже сделано, а что осталось. Незакрытые пункты показывают, что ещё нужно выполнить.</p>
-<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Файлы <code>stub.py</code>, <code>exchange.py</code> и <code>docs.json</code> в рабочей папке</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Таблицу проверок обмена с ожиданием и фактом</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Файл <code>queue.jsonl</code> после сценария с недоступным сервисом</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Таблицу ответов 400, 409 и 503 с числом попыток</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr><tr><td>Отчёт в DOCX с разбором расхождений и схемой обмена</td><td><input type="checkbox" class="check-done" aria-label="Пункт 5 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 5 остался"></td></tr></tbody></table>
+<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Файлы <code>requirements.txt</code>, <code>stub.py</code>, <code>exchange.py</code> и <code>docs.json</code> в рабочей папке</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Таблицу проверок обмена с ожиданием и фактом</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Файл <code>queue.jsonl</code> после сценария с недоступным сервисом</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Таблицу ответов 400, 409 и 503 с числом попыток</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr><tr><td>Отчёт в DOCX с разбором расхождений и схемой обмена</td><td><input type="checkbox" class="check-done" aria-label="Пункт 5 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 5 остался"></td></tr></tbody></table>
 <h2 id="критерии-оценки"><span class="num">08</span>Критерии оценки</h2>
 <p>Оценка выставляется по шкале от 1 до 5.</p>
 <ul>

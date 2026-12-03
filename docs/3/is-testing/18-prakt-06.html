@@ -910,7 +910,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <li>Учётные записи кладовщика, менеджера и администратора на стенде.</li>
 <li>MS Excel или LibreOffice Calc для карты влияния, отбора проверок и журнала прогона.</li>
 <li>MS Word или LibreOffice Writer для отчёта.</li>
-<li>Python 3 с модулем <code>csv</code> для подсчёта времени набора, если вы решите проверить бюджет командой.</li>
+<li>Python 3 и VS Code для скрипта <code>budget_check.py</code>, который считает число проверок и минут по файлу <code>regression.csv</code>.</li>
 <li>Папка для сохранения файлов работы.</li>
 </ul>
 <h2 id="краткие-теоретические-сведения"><span class="num">03</span>Краткие теоретические сведения</h2>
@@ -1265,8 +1265,8 @@ C-5. Обновлён логотип на странице входа.
 </table>
 <p>Для <code>C-1</code> проверьте не только создание новой приёмки, но и открытие документа, созданного до обновления. Для <code>C-2</code> проверьте состав столбцов и число строк в выгрузке. Для <code>C-3</code> проверьте права менеджера каждой площадки и ответ API. Для <code>C-4</code> проверьте пустое количество, нулевое, отрицательное и текстовое значение. Готовых ожидаемых результатов не дано: их нужно вывести из требований и описания изменения.</p>
 <h3>Шаг 4. Соберите дымовой и целевой наборы</h3>
-<p>Разделите отобранные проверки на два набора и проверьте бюджет. Удобно вести список в файле <code>regression.csv</code> с колонками <code>id,set,minutes</code>, где <code>set</code> принимает значение <code>дымовой</code> или <code>целевой</code>. Тогда сумму можно посчитать одной командой.</p>
-<p>Пример файла:</p>
+<p>Разделите отобранные проверки на два набора и проверьте бюджет. Удобно вести список в файле <code>regression.csv</code> с колонками <code>id,set,minutes</code>, где столбец «set» принимает значение <code>дымовой</code> или <code>целевой</code>. Сумму посчитает небольшой скрипт <code>budget_check.py</code>, который лежит в той же папке.</p>
+<p>Файл <code>regression.csv</code> создайте в Проводнике: «Создать → Текстовый документ», затем переименуйте его с расширением <code>.csv</code> и откройте в VS Code. Пример файла:</p>
 <div class="codehilite" data-lang="text"><pre><span></span><code>id,set,minutes
 TC-014,дымовой,6
 TC-021,дымовой,4
@@ -1274,23 +1274,27 @@ TC-033,целевой,8
 TC-041,целевой,7
 </code></pre></div>
 
-<p>Скрипт читает файл и печатает число проверок и минут по каждому набору.</p>
-<div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">csv</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">defaultdict</span>
+<p>Создайте в папке работы файл <code>budget_check.py</code> и вставьте код. Скрипт читает <code>regression.csv</code>, складывает минуты и печатает число проверок и минут по каждому набору.</p>
+<div class="codehilite" data-lang="python"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">defaultdict</span>
 
 <span class="n">total</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
 <span class="n">count</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">int</span><span class="p">)</span>
 
 <span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"regression.csv"</span><span class="p">,</span> <span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">csv</span><span class="o">.</span><span class="n">DictReader</span><span class="p">(</span><span class="n">f</span><span class="p">):</span>
-        <span class="n">total</span><span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="s2">"set"</span><span class="p">]]</span> <span class="o">+=</span> <span class="nb">int</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="s2">"minutes"</span><span class="p">])</span>
-        <span class="n">count</span><span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="s2">"set"</span><span class="p">]]</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="nb">next</span><span class="p">(</span><span class="n">f</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">f</span><span class="p">:</span>
+        <span class="n">line</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">line</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">_</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">minutes</span> <span class="o">=</span> <span class="n">line</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">","</span><span class="p">)</span>
+        <span class="n">total</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">+=</span> <span class="nb">int</span><span class="p">(</span><span class="n">minutes</span><span class="p">)</span>
+        <span class="n">count</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
 
 <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">total</span><span class="p">):</span>
     <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: проверок </span><span class="si">{</span><span class="n">count</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="si">}</span><span class="s2">, минут </span><span class="si">{</span><span class="n">total</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </code></pre></div>
 
-<p>На примере выше команда печатает:</p>
+<p>Откройте <code>budget_check.py</code> в VS Code и нажмите F5. Вывод появится в панели «Консоль отладки», на примере выше он такой:</p>
 <div class="codehilite" data-lang="text"><pre><span></span><code>дымовой: проверок 2, минут 10
 целевой: проверок 2, минут 15
 </code></pre></div>
