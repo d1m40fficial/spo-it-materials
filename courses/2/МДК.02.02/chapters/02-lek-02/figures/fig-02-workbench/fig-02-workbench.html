@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Окно VS Code</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --chrome:#F1ECE6; --code:#FFFDFB; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .window { position:relative; border:1px solid #C9C2B7; border-radius:8px; overflow:hidden; background:var(--code); }
+  .titlebar { display:flex; align-items:center; gap:8px; height:26px; padding:0 9px; background:var(--chrome); border-bottom:1px solid var(--line); font:11px/1 Consolas, monospace; color:var(--muted); }
+  .lights { display:flex; gap:4px; }
+  .lights i { width:8px; height:8px; border-radius:50%; background:#C9C2B7; display:block; }
+  .titlebar b { font-weight:600; color:var(--ink); }
+  .body { display:grid; grid-template-columns:38px 148px minmax(0,1fr); min-height:330px; }
+  .activity { background:#F6F1EB; border-right:1px solid var(--line); padding:6px 0; display:flex; flex-direction:column; align-items:center; gap:2px; }
+  .act { width:30px; height:30px; display:grid; place-items:center; border-radius:6px; border:1px solid transparent; background:none; cursor:pointer; color:#6E675D; }
+  .act svg { width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:1.5; }
+  .act[aria-pressed="true"] { background:var(--soft); border-color:rgba(15,138,99,.35); color:var(--accent); }
+  .act:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .side { background:#F8F4EF; border-right:1px solid var(--line); padding:8px 6px; font:12px/1.5 "Segoe UI", sans-serif; color:var(--muted); }
+  .side .cap { margin:0 4px 6px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:#7A7368; }
+  .tree { list-style:none; margin:0; padding:0; }
+  .tree li { padding:2px 5px; border-radius:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tree li.sel { background:var(--soft); color:#0B5C44; font-weight:600; }
+  .tree li.dir { color:var(--ink); font-weight:600; }
+  .main { display:flex; flex-direction:column; min-width:0; }
+  .tabs { display:flex; align-items:center; height:28px; background:#F6F1EB; border-bottom:1px solid var(--line); }
+  .tab { height:28px; display:flex; align-items:center; gap:6px; padding:0 12px; font:11px/1 Consolas, monospace; color:var(--muted); border-right:1px solid var(--line); background:#FFFDFB; color:var(--ink); }
+  .tab i { width:6px; height:6px; border-radius:50%; background:var(--accent); display:block; }
+  .code { flex:1; padding:8px 0; font:12px/1.65 Consolas, monospace; color:#3A3742; background:var(--code); overflow:hidden; }
+  .ln { display:grid; grid-template-columns:28px minmax(0,1fr); gap:6px; padding:0 10px; white-space:pre; }
+  .ln em { color:#9A9286; font-style:normal; text-align:right; }
+  .ln.hit { background:#EAF6F0; box-shadow:inset 3px 0 0 var(--accent); }
+  .kw { color:#8A3E8C; } .st { color:#0F6E56; } .cm { color:#8A857B; } .fn { color:#1F5F9E; }
+  .panel { border-top:1px solid var(--line); background:#F8F4EF; }
+  .ptabs { display:flex; gap:12px; padding:5px 10px; font:11px/1.4 Consolas, monospace; color:var(--muted); border-bottom:1px solid var(--line); }
+  .ptabs b { color:var(--ink); border-bottom:2px solid var(--accent); padding-bottom:2px; font-weight:600; }
+  .pbody { padding:6px 10px 7px; font:11px/1.45 Consolas, monospace; color:#6B4A1F; }
+  .status { display:flex; align-items:center; justify-content:space-between; gap:8px; height:22px; padding:0 9px; background:var(--soft); color:#0B5C44; font:10px/1 Consolas, monospace; }
+  .hot { cursor:pointer; }
+  .hot[data-hot].on { outline:2px solid var(--accent); outline-offset:-2px; }
+  .palette { position:absolute; left:188px; right:16px; top:34px; background:#FFFDFB; border:1px solid #B9B2A6; border-radius:8px; box-shadow:0 10px 22px rgba(45,49,66,.16); padding:8px; display:none; z-index:3; }
+  .palette.open { display:block; }
+  .palette input { width:100%; border:1px solid var(--line); border-radius:5px; padding:5px 7px; font:11px/1.4 Consolas, monospace; color:var(--ink); background:#fff; }
+  .palette ul { list-style:none; margin:6px 0 0; padding:0; }
+  .palette li { padding:5px 7px; border-radius:4px; font:11px/1.4 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .palette li:hover, .palette li.sel { background:var(--soft); color:#0B5C44; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+  .card { border:1px solid var(--line); border-radius:8px; background:#fff; padding:8px 10px; min-height:56px; }
+  .card p { margin:0; font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .card b { color:var(--ink); font-weight:600; }
+  .card + .card { margin-top:0; }
+  .foot { margin-top:8px; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  .foot b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .body { grid-template-columns:30px 96px minmax(0,1fr); }
+    .code { font-size:10px; }
+    .ln { grid-template-columns:20px minmax(0,1fr); gap:4px; padding:0 6px; }
+    .ptabs { gap:7px; font-size:9px; }
+    .pbody { font-size:9px; }
+    .status { font-size:8px; padding:0 5px; }
+    .status span:last-child { display:none; }
+    .palette { left:126px; right:8px; }
+    .detail { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">VS Code · пять областей и палитра команд</p>
+  <div class="window">
+    <div class="titlebar hot" data-hot="title"><div class="lights"><i></i><i></i><i></i></div><span><b>app.py</b> · project · Visual Studio Code</span></div>
+    <div class="body">
+      <div class="activity hot" data-hot="activity" role="group" aria-label="Панель действий">
+        <button class="act" aria-pressed="true" title="Проводник" aria-label="Проводник">
+          <svg viewBox="0 0 16 16"><path d="M3 2h6l4 4v8H3z"/><path d="M9 2v4h4"/></svg>
+        </button>
+        <button class="act" aria-pressed="false" title="Поиск" aria-label="Поиск">
+          <svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4"/><path d="M10 10l3 3"/></svg>
+        </button>
+        <button class="act" aria-pressed="false" title="Source Control" aria-label="Source Control">
+          <svg viewBox="0 0 16 16"><circle cx="5" cy="4" r="2"/><circle cx="5" cy="12" r="2"/><circle cx="11" cy="7" r="2"/><path d="M5 6v4M7 4h2a2 2 0 0 1 2 2v1"/></svg>
+        </button>
+        <button class="act" aria-pressed="false" title="Запуск и отладка" aria-label="Запуск и отладка">
+          <svg viewBox="0 0 16 16"><path d="M5 3l8 5-8 5z"/></svg>
+        </button>
+        <button class="act" aria-pressed="false" title="Расширения" aria-label="Расширения">
+          <svg viewBox="0 0 16 16"><rect x="3" y="3" width="4" height="4"/><rect x="9" y="3" width="4" height="4"/><rect x="3" y="9" width="4" height="4"/><path d="M9 11h4M11 9v4"/></svg>
+        </button>
+      </div>
+      <div class="side hot" data-hot="side">
+        <p class="cap">Проводник</p>
+        <ul class="tree">
+          <li class="dir">PROJECT</li>
+          <li>.vscode</li>
+          <li class="dir">src</li>
+          <li class="sel">app.py</li>
+          <li>test_app.py</li>
+          <li>requirements.txt</li>
+          <li>README.md</li>
+        </ul>
+      </div>
+      <div class="main">
+        <div class="tabs hot" data-hot="editor"><span class="tab"><i></i>app.py</span></div>
+        <div class="code hot" data-hot="editor" aria-label="Редактор кода">
+<div class="ln"><em>1</em><span><span class="kw">def</span> <span class="fn">total</span>(items):</span></div>
+<div class="ln"><em>2</em><span>    result = 0</span></div>
+<div class="ln"><em>3</em><span>    <span class="kw">for</span> item <span class="kw">in</span> items:</span></div>
+<div class="ln"><em>4</em><span>        result += item</span></div>
+<div class="ln hit"><em>5</em><span>    <span class="kw">return</span> result</span></div>
+<div class="ln"><em>6</em><span></span></div>
+<div class="ln"><em>7</em><span><span class="cm"># report uses total</span></span></div>
+<div class="ln"><em>8</em><span>report = <span class="fn">total</span>(cart)</span></div>
+        </div>
+        <div class="panel hot" data-hot="panel">
+          <div class="ptabs"><b>Проблемы 1</b><span>Тесты</span><span>Вывод</span></div>
+          <div class="pbody">app.py:5:9 · предупреждение: у функции total нет аннотации типа</div>
+        </div>
+        <div class="status hot" data-hot="status"><span>main*</span><span>Python 3.12</span><span>0 ошибок, 1 предупреждение</span></div>
+      </div>
+    </div>
+    <div class="palette" id="palette" role="dialog" aria-label="Палитра команд">
+      <input id="cmd" type="text" value=">" aria-label="Команда">
+      <ul>
+        <li data-cmd="Python: Select Interpreter">Python: Select Interpreter</li>
+        <li data-cmd="Git: Commit">Git: Commit</li>
+        <li data-cmd="Tasks: Run Build Task">Tasks: Run Build Task</li>
+        <li data-cmd="Developer: Reload Window">Developer: Reload Window</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="detail">
+    <div class="card"><p><b id="areaName">Редактор</b></p><p id="areaText">Место, где открыт файл. Слева номера строк, сверху вкладки.</p></div>
+    <div class="card"><p><b>Команда</b></p><p id="cmdText">Нажмите область окна или откройте палитру, чтобы увидеть команду.</p></div>
+  </div>
+  <div class="foot">Палитра: <b>Ctrl+Shift+P</b> · быстрый переход: <b>Ctrl+P</b> · запуск: <b>F5</b></div>
+</div>
+
+<script>
+  const areas = {
+    title: ["Заголовок окна", "Показывает открытый файл и папку проекта. Служебная строка, команд здесь нет."],
+    activity: ["Панель действий", "Пять входов: проводник, поиск, Source Control, запуск, расширения. Переключение вида, а не выполнение кода."],
+    side: ["Боковая панель", "Содержимое выбранного входа: дерево файлов, результаты поиска, изменения Git или список расширений."],
+    editor: ["Редактор", "Основная область с вкладками. Здесь открыт app.py; строка 5 подсвечена, потому что на неё указывает замечание."],
+    panel: ["Панель", "Проблемы, тесты и вывод. Показывает результат команд, а не сам код."],
+    status: ["Строка состояния", "Ветка, интерпретатор и число ошибок. Быстрый ответ на вопрос, в каком окружении вы работаете."]
+  };
+  const cmds = {
+    "Python: Select Interpreter": "Выбирает интерпретатор Python для рабочего пространства. Команда, а не кнопка в настройках.",
+    "Git: Commit": "Фиксирует подготовленные изменения. В панели Source Control это кнопка Commit.",
+    "Tasks: Run Build Task": "Запускает задачу сборки из tasks.json. Одна команда вместо ручного набора шагов.",
+    "Developer: Reload Window": "Перезагружает окно редактора, не закрывая проект. Полезно после установки расширения."
+  };
+  const nameEl = document.getElementById("areaName");
+  const textEl = document.getElementById("areaText");
+  const cmdEl = document.getElementById("cmdText");
+  const palette = document.getElementById("palette");
+  const input = document.getElementById("cmd");
+
+  function pickArea(key) {
+    document.querySelectorAll("[data-hot]").forEach(el => el.classList.toggle("on", el.dataset.hot === key));
+    const item = areas[key];
+    if (!item) return;
+    nameEl.textContent = item[0];
+    textEl.textContent = item[1];
+  }
+  document.querySelectorAll("[data-hot]").forEach(el => {
+    el.addEventListener("click", (e) => { e.stopPropagation(); pickArea(el.dataset.hot); });
+  });
+  document.querySelectorAll(".act").forEach(btn => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      document.querySelectorAll(".act").forEach(b => b.setAttribute("aria-pressed", "false"));
+      btn.setAttribute("aria-pressed", "true");
+      cmdEl.textContent = "Команда панели действий: переключить вид. Идентификатор команды скрыт за кнопкой.";
+    });
+  });
+  document.addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === "p") {
+      e.preventDefault();
+      palette.classList.add("open");
+      input.focus();
+      input.select();
+    }
+    if (e.key === "Escape") palette.classList.remove("open");
+  });
+  document.querySelectorAll(".palette li").forEach(li => {
+    li.addEventListener("click", () => {
+      cmdEl.textContent = `${li.dataset.cmd}: ${cmds[li.dataset.cmd]}`;
+      palette.classList.remove("open");
+    });
+  });
+  pickArea("editor");
+</script>
+</body>
+</html>
