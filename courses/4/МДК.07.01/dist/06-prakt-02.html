@@ -894,14 +894,14 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <canvas class="shader-bg" width="820" height="300" aria-hidden="true" style="background:linear-gradient(135deg,#08090D,#8E5BC8 58%,#08090D)"></canvas>
 <div class="badges"><span class="pill dark">Занятие 6</span><span class="pill">Управление и автоматизация баз данных</span></div>
 <div class="hero-panel"><h1>Практика 2. Роли и доступ в MySQL</h1><p class="dek">Строим доступ к «Деканату» на четырёх ролях и доказываем матрицей, что каждая учётная запись видит ровно положенное.</p></div>
-<div class="glyph" aria-hidden="true">П2</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Создавать роли MySQL и связывать их с учётными записями</li><li>Выдавать и отзывать привилегии на базу и таблицы</li><li>Проверять доступ из phpMyAdmin, командной строки и .NET</li><li>Собирать матрицу прав по фактическим результатам</li></ul></section><nav class="toc"><b>Содержание занятия</b><ol><li><a href="#цель-работы">Цель работы</a></li><li><a href="#оборудование-и-программное-обеспечение">Оборудование и программное обеспечение</a></li><li><a href="#краткие-теоретические-сведения">Краткие теоретические сведения</a></li><li><a href="#ход-работы">Ход работы</a></li><li><a href="#что-сдать">Что сдать</a></li><li><a href="#чек-лист-выполнения-работы">Чек-лист выполнения работы</a></li><li><a href="#критерии-оценки">Критерии оценки</a></li><li><a href="#контрольные-вопросы">Контрольные вопросы</a></li></ol></nav><article class="prose"><h2 id="цель-работы"><span class="num">01</span>Цель работы</h2>
+<div class="glyph" aria-hidden="true">П2</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Создавать роли MySQL и связывать их с учётными записями</li><li>Выдавать и отзывать привилегии на базу и таблицы</li><li>Проверять доступ из phpMyAdmin и .NET</li><li>Собирать матрицу прав по фактическим результатам</li></ul></section><nav class="toc"><b>Содержание занятия</b><ol><li><a href="#цель-работы">Цель работы</a></li><li><a href="#оборудование-и-программное-обеспечение">Оборудование и программное обеспечение</a></li><li><a href="#краткие-теоретические-сведения">Краткие теоретические сведения</a></li><li><a href="#ход-работы">Ход работы</a></li><li><a href="#что-сдать">Что сдать</a></li><li><a href="#чек-лист-выполнения-работы">Чек-лист выполнения работы</a></li><li><a href="#критерии-оценки">Критерии оценки</a></li><li><a href="#контрольные-вопросы">Контрольные вопросы</a></li></ol></nav><article class="prose"><h2 id="цель-работы"><span class="num">01</span>Цель работы</h2>
 <p>Права в базе выдают не человеку, а роли, и проверяют не по списку <code>GRANT</code>, а попыткой выполнить запрещённое действие. Цель работы: собрать для «Деканата» четыре роли с разными задачами, выдать им минимально достаточные привилегии и доказать результат таблицей проверок.</p>
 <p>Вы создаёте роли <code>dean_read</code>, <code>dean_write</code>, <code>student_read</code> и <code>auditor</code>, заводите под каждую отдельную учётную запись и проходите по операциям <code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>. Итог: матрица доступа, где каждая клетка подтверждена запросом или сообщением об ошибке.</p>
 <h2 id="оборудование-и-программное-обеспечение"><span class="num">02</span>Оборудование и программное обеспечение</h2>
 <ul>
 <li>Компьютер с XAMPP 8.5.12 и базой <code>dean</code> из <a href="04-prakt-01.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практики 1</a>.</li>
-<li>phpMyAdmin и клиент <code>mysql</code>.</li>
-<li>.NET SDK 10 и проект <code>DeanAdmin</code> из <a href="04-prakt-01.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практики 1</a>.</li>
+<li>phpMyAdmin для выполнения SQL и входа под учебными учётными записями.</li>
+<li>.NET SDK 10, Visual Studio 2022 и проект <code>DeanAdmin</code> из <a href="04-prakt-01.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практики 1</a>.</li>
 <li>Текстовый редактор для скрипта <code>roles.sql</code> и табличный редактор для матрицы.</li>
 </ul>
 <h2 id="краткие-теоретические-сведения"><span class="num">03</span>Краткие теоретические сведения</h2>
@@ -912,6 +912,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p><strong>Проверка</strong> идёт от имени проверяемой учётной записи. <code>root</code> обходит проверки привилегий, поэтому его результат ничего не говорит о правах приложения. <code>SHOW GRANTS FOR 'user'@'host'</code> показывает выданное, <code>SHOW GRANTS</code> в сеансе показывает действующее. Право передавать права дальше (<code>WITH GRANT OPTION</code>) не выдают никому: иначе учётная запись расширит доступ сама, и матрица перестанет что-либо доказывать.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
 <h3>Шаг 1. Зафиксируйте исходное состояние</h3>
+<p>Войдите в phpMyAdmin под <code>root</code>, выберите базу <code>dean</code> и откройте вкладку <code>SQL</code>.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Иванов ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="k">CURRENT_USER</span><span class="p">();</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="k">user</span><span class="p">,</span><span class="w"> </span><span class="k">host</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">mysql</span><span class="p">.</span><span class="k">user</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">user</span><span class="p">,</span><span class="w"> </span><span class="k">host</span><span class="p">;</span>
@@ -935,7 +936,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <span class="k">SHOW</span><span class="w"> </span><span class="n">GRANTS</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="s1">'dean_write'</span><span class="p">;</span>
 </code></pre></div>
 
-<p><code>REVOKE</code> стоит после общего <code>GRANT</code>: платежи нельзя удалять даже роли записи, исправление проводят обратной операцией, а не удалением строки. В выводе <code>SHOW GRANTS</code> у <code>dean_write</code> останутся <code>SELECT</code>, <code>INSERT</code> и <code>UPDATE</code>.</p>
+<p><code>REVOKE</code> стоит после общего <code>GRANT</code>: удалять строки нельзя ни в одной таблице <code>dean</code>, исправление проводят обратной операцией, а не удалением. В выводе <code>SHOW GRANTS</code> у <code>dean_write</code> останутся <code>SELECT</code>, <code>INSERT</code> и <code>UPDATE</code>.</p>
 <p>Роль чтения студентов получает две таблицы поимённо. Можно было выдать <code>SELECT</code> на всю базу и отозвать лишнее, но точечная выдача точнее показывает замысел и не открывает новую таблицу сама по себе.</p>
 <h3>Шаг 4. Создайте учётные записи и выдайте роли</h3>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">USER</span><span class="w"> </span><span class="s1">'dean_reader'</span><span class="o">@</span><span class="s1">'localhost'</span><span class="w"> </span><span class="n">IDENTIFIED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="s1">'Reader_2026'</span><span class="p">;</span>
@@ -956,60 +957,80 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p>Прямые права, выданные приложению в <a href="04-prakt-01.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практике 1</a>, нужно снять. Иначе они останутся в силе вместе с ролью, и отзыв <code>DELETE</code> у роли ничего не изменит: сервер проверит прямое право и разрешит удаление. После этой команды права <code>dean_app</code> берутся только из роли.</p>
 <p>Пароли учебные и лежат в скрипте. На рабочем стенде их генерируют и хранят вне репозитория: скрипт с паролем в системе контроля версий это утечка.</p>
 <h3>Шаг 5. Проверьте роли и выданные права</h3>
+<p>В phpMyAdmin под <code>root</code> на вкладке <code>SQL</code> выполните запрос.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Иванов ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
 <span class="k">SHOW</span><span class="w"> </span><span class="n">GRANTS</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="s1">'dean_reader'</span><span class="o">@</span><span class="s1">'localhost'</span><span class="p">;</span>
 <span class="k">SHOW</span><span class="w"> </span><span class="n">GRANTS</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="s1">'dean_read'</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Первая команда показывает выданную роль, вторая права самой роли. Затем войдите как <code>dean_reader</code>.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="s2">"mysql"</span> <span class="n">-u</span> <span class="n">dean_reader</span> <span class="n">-p</span> <span class="n">dean</span>
-</code></pre></div>
-
+<p>Первая команда показывает выданную роль, вторая права самой роли. Затем выйдите из phpMyAdmin и войдите как <code>dean_reader</code> с паролем <code>Reader_2026</code>, откройте базу <code>dean</code> и вкладку <code>SQL</code>.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="k">CURRENT_USER</span><span class="p">(),</span><span class="w"> </span><span class="k">CURRENT_ROLE</span><span class="p">();</span>
 <span class="k">SHOW</span><span class="w"> </span><span class="n">GRANTS</span><span class="p">;</span>
 </code></pre></div>
 
 <p>Если <code>CURRENT_ROLE()</code> вернул <code>NONE</code>, роль не активна: выполните <code>SET ROLE 'dean_read';</code> и повторите запрос. Причина в том, что роль по умолчанию не назначена или сервер не включил её при входе.</p>
 <h3>Шаг 6. Пройдите разрешённые и запрещённые запросы</h3>
-<p>Выполняйте пары: сначала разрешённый запрос, потом запрещённый. Ошибка и есть доказательство.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="s2">"mysql"</span> <span class="n">-u</span> <span class="n">dean_reader</span> <span class="n">-p</span> <span class="n">dean</span> <span class="n">-e</span> <span class="s2">"SELECT 'Иванов ИС-41'; SELECT COUNT(*) FROM students;"</span>
-<span class="p">&amp;</span> <span class="s2">"mysql"</span> <span class="n">-u</span> <span class="n">dean_reader</span> <span class="n">-p</span> <span class="n">dean</span> <span class="n">-e</span> <span class="s2">"INSERT INTO groups (name, specialty) VALUES ('ИС-44','09.02.07');"</span>
+<p>Каждую пару выполняйте под своей учётной записью: сначала разрешённый запрос, потом запрещённый. Ошибка и есть доказательство. Между учётными записями выходите из phpMyAdmin кнопкой <code>Выйти</code> и входите заново.</p>
+<p>Войдите как <code>dean_reader</code> с паролем <code>Reader_2026</code>, откройте базу <code>dean</code>, вкладку <code>SQL</code> и выполните разрешённый запрос.</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Иванов ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">students</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Второй запрос вернёт <code>ERROR 1142 (42000): INSERT command denied to user 'dean_reader'@'localhost' for table 'groups'</code>.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="s2">"mysql"</span> <span class="n">-u</span> <span class="n">dean_app</span> <span class="n">-p</span> <span class="n">dean</span> <span class="n">-e</span> <span class="s2">"INSERT INTO payments (student_id, amount) VALUES (4, 9000.00);"</span>
-<span class="p">&amp;</span> <span class="s2">"mysql"</span> <span class="n">-u</span> <span class="n">dean_app</span> <span class="n">-p</span> <span class="n">dean</span> <span class="n">-e</span> <span class="s2">"DELETE FROM payments WHERE id = 1;"</span>
+<p>Затем выполните запрещённую вставку.</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">groups</span><span class="w"> </span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">specialty</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">'ИС-44'</span><span class="p">,</span><span class="s1">'09.02.07'</span><span class="p">);</span>
 </code></pre></div>
 
-<p>Первый запрос проходит, второй возвращает <code>ERROR 1142</code> на таблицу <code>payments</code>: приложение получило права <code>dean_write</code>, но не право удаления.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="s2">"mysql"</span> <span class="n">-u</span> <span class="n">student_user</span> <span class="n">-p</span> <span class="n">dean</span> <span class="n">-e</span> <span class="s2">"SELECT title FROM courses;"</span>
-<span class="p">&amp;</span> <span class="s2">"mysql"</span> <span class="n">-u</span> <span class="n">student_user</span> <span class="n">-p</span> <span class="n">dean</span> <span class="n">-e</span> <span class="s2">"SELECT full_name FROM students;"</span>
-<span class="p">&amp;</span> <span class="s2">"mysql"</span> <span class="n">-u</span> <span class="n">audit_user</span> <span class="n">-p</span> <span class="n">dean</span> <span class="n">-e</span> <span class="s2">"SELECT COUNT(*) FROM audit_log;"</span>
-<span class="p">&amp;</span> <span class="s2">"mysql"</span> <span class="n">-u</span> <span class="n">audit_user</span> <span class="n">-p</span> <span class="n">dean</span> <span class="n">-e</span> <span class="s2">"INSERT INTO audit_log (db_user, action) VALUES ('audit_user','DELETE');"</span>
+<p>phpMyAdmin вернёт <code>#1142 - INSERT command denied to user 'dean_reader'@'localhost' for table 'groups'</code>. Число после решётки это код ошибки MySQL, по нему отчёт и сверяют.</p>
+<p>Войдите как <code>dean_app</code> с паролем <code>DeanApp_2026</code> и выполните разрешённую вставку.</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="p">(</span><span class="n">student_id</span><span class="p">,</span><span class="w"> </span><span class="n">amount</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">9000</span><span class="p">.</span><span class="mi">00</span><span class="p">);</span>
 </code></pre></div>
 
-<p><code>student_user</code> видит только справочники, <code>audit_user</code> читает журнал и не может в него писать. Сделайте скриншоты успешного и запрещённого запроса: в кадре должны быть команда, имя учётной записи и текст ошибки.</p>
-<h3>Шаг 7. Проверьте доступ из phpMyAdmin</h3>
-<p>Войдите в phpMyAdmin по очереди каждой учётной записью. В дереве видно, какие таблицы доступны: у <code>student_user</code> только <code>courses</code> и <code>groups</code>, у <code>audit_user</code> только <code>audit_log</code>. Выполните запрещённый запрос на вкладке <code>SQL</code> и приложите красное сообщение об ошибке. Список баз в phpMyAdmin тоже полезен: у приложения видна только <code>dean</code>.</p>
+<p>Запрос проходит. Теперь выполните запрещённое удаление.</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">DELETE</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</code></pre></div>
+
+<p>phpMyAdmin вернёт <code>#1142</code> на таблицу <code>payments</code>: приложение получило права <code>dean_write</code>, но не право удаления.</p>
+<p>Войдите как <code>student_user</code> с паролем <code>Student_2026</code> и выполните два запроса.</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">title</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">courses</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">students</span><span class="p">;</span>
+</code></pre></div>
+
+<p>Первый запрос вернёт список курсов, второй закончится ошибкой <code>#1142</code>. Затем войдите как <code>audit_user</code> с паролем <code>Audit_2026</code>.</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">audit_log</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">audit_log</span><span class="w"> </span><span class="p">(</span><span class="n">db_user</span><span class="p">,</span><span class="w"> </span><span class="n">action</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">'audit_user'</span><span class="p">,</span><span class="s1">'DELETE'</span><span class="p">);</span>
+</code></pre></div>
+
+<p>Журнал читается, а вставка запрещена. Сделайте скриншоты успешного и запрещённого запроса: в кадре должны быть учётная запись в правом верхнем углу, выполненный запрос и текст ошибки.</p>
+<h3>Шаг 7. Сверьте видимость объектов в phpMyAdmin</h3>
+<p>Войдите в phpMyAdmin по очереди каждой учётной записью и посмотрите дерево слева. У <code>student_user</code> видны только <code>courses</code> и <code>groups</code>, у <code>audit_user</code> только <code>audit_log</code>, у <code>dean_reader</code> и <code>dean_app</code> все таблицы базы <code>dean</code>. В списке баз у каждой записи только <code>dean</code>.</p>
+<p>Занесите наблюдения в таблицу проверок. Видимость в дереве подтверждает права на чтение метаданных, но не заменяет запрещённый запрос: окончательное доказательство даёт сообщение об ошибке из шага 6.</p>
 <h3>Шаг 8. Проверьте доступ из .NET</h3>
-<p>Добавьте в <code>DeanAdmin</code> выбор учётной записи и обработку ошибки.</p>
-<div class="codehilite" data-lang="csharp"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="nn">MySqlConnector</span><span class="p">;</span>
+<p>Добавьте в <code>appsettings.json</code> проекта <code>DeanAdmin</code> вторую строку подключения для <code>dean_reader</code>.</p>
+<div class="codehilite" data-lang="json"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"ConnectionStrings"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"dean_app"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Server=localhost;Database=dean;User ID=dean_app;Password=DeanApp_2026;CharacterSet=utf8mb4"</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">"dean_reader"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Server=localhost;Database=dean;User ID=dean_reader;Password=Reader_2026;CharacterSet=utf8mb4"</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
 
-<span class="kt">string</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">.</span><span class="n">Length</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s">"dean_app"</span><span class="p">;</span>
-<span class="kt">string</span><span class="w"> </span><span class="n">password</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Environment</span><span class="p">.</span><span class="n">GetEnvironmentVariable</span><span class="p">(</span><span class="s">"DEAN_DB_PASSWORD"</span><span class="p">)</span><span class="w"> </span><span class="o">??</span><span class="w"> </span><span class="s">""</span><span class="p">;</span>
+<p>Замените <code>Program.cs</code>: учётная запись выбирается первым аргументом запуска.</p>
+<div class="codehilite" data-lang="csharp"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="nn">Microsoft.Extensions.Configuration</span><span class="p">;</span>
+<span class="k">using</span><span class="w"> </span><span class="nn">MySqlConnector</span><span class="p">;</span>
 
-<span class="kt">var</span><span class="w"> </span><span class="n">builder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlConnectionStringBuilder</span>
-<span class="p">{</span>
-<span class="w">    </span><span class="n">Server</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"localhost"</span><span class="p">,</span>
-<span class="w">    </span><span class="n">Database</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"dean"</span><span class="p">,</span>
-<span class="w">    </span><span class="n">UserID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">user</span><span class="p">,</span>
-<span class="w">    </span><span class="n">Password</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">password</span><span class="p">,</span>
-<span class="w">    </span><span class="n">CharacterSet</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"utf8mb4"</span>
-<span class="p">};</span>
+<span class="kt">string</span><span class="w"> </span><span class="n">profile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">.</span><span class="n">Length</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">args</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s">"dean_app"</span><span class="p">;</span>
 
-<span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">connection</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlConnection</span><span class="p">(</span><span class="n">builder</span><span class="p">.</span><span class="n">ConnectionString</span><span class="p">);</span>
+<span class="kt">var</span><span class="w"> </span><span class="n">config</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ConfigurationBuilder</span><span class="p">()</span>
+<span class="w">    </span><span class="p">.</span><span class="n">SetBasePath</span><span class="p">(</span><span class="n">AppContext</span><span class="p">.</span><span class="n">BaseDirectory</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="n">AddJsonFile</span><span class="p">(</span><span class="s">"appsettings.json"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">.</span><span class="n">Build</span><span class="p">();</span>
+
+<span class="kt">string</span><span class="w"> </span><span class="n">connectionString</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">config</span><span class="p">.</span><span class="n">GetConnectionString</span><span class="p">(</span><span class="n">profile</span><span class="p">)</span>
+<span class="w">    </span><span class="o">??</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">InvalidOperationException</span><span class="p">(</span><span class="s">$"В appsettings.json нет строки подключения {profile}"</span><span class="p">);</span>
+
+<span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">connection</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlConnection</span><span class="p">(</span><span class="n">connectionString</span><span class="p">);</span>
 <span class="k">await</span><span class="w"> </span><span class="n">connection</span><span class="p">.</span><span class="n">OpenAsync</span><span class="p">();</span>
-<span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"Иванов ИС-41, вход: {user}"</span><span class="p">);</span>
+<span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"Иванов ИС-41, вход: {profile}"</span><span class="p">);</span>
 
 <span class="k">try</span>
 <span class="p">{</span>
@@ -1024,11 +1045,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <span class="p">}</span>
 </code></pre></div>
 
-<p>Запустите приложение под двумя учётными записями.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nv">$env:DEAN_DB_PASSWORD</span> <span class="p">=</span> <span class="s2">"DeanApp_2026"</span><span class="p">;</span> <span class="n">dotnet</span> <span class="n">run</span> <span class="p">--</span> <span class="n">dean_app</span>
-<span class="nv">$env:DEAN_DB_PASSWORD</span> <span class="p">=</span> <span class="s2">"Reader_2026"</span><span class="p">;</span> <span class="n">dotnet</span> <span class="n">run</span> <span class="p">--</span> <span class="n">dean_reader</span>
-</code></pre></div>
-
+<p>Аргумент задаётся в свойствах проекта: Project → Properties → Debug → General → Command line arguments. Введите <code>dean_app</code> и нажмите Ctrl+F5. Затем замените значение на <code>dean_reader</code> и запустите снова.</p>
 <p>От <code>dean_app</code> приложение печатает «Запись добавлена», от <code>dean_reader</code> печатает код 1142. Код ошибки в отчёте важнее текста: по нему видно, что отказ пришёл от сервера, а не от проверки внутри приложения.</p>
 <h3>Шаг 9. Соберите матрицу прав</h3>
 <p>Заполняйте матрицу по фактическим результатам, а не по тексту скрипта.</p>
@@ -1058,7 +1075,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <td>Да</td>
 <td>Да</td>
 <td>Нет</td>
-<td>Все таблицы, кроме удаления в <code>payments</code></td>
+<td>Все таблицы <code>dean</code>, право DELETE отозвано</td>
 </tr>
 <tr>
 <td><code>student_read</code></td>
@@ -1197,7 +1214,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p>Что проверяется:
 - <strong>Роли.</strong> Четыре роли созданы, права выданы на нужные объекты
 - <strong>Учётные записи.</strong> У каждой роли своя запись, роли назначены и активны
-- <strong>Отзыв прав.</strong> <code>DELETE</code> на <code>payments</code> отозван и подтверждён ошибкой
+- <strong>Отзыв прав.</strong> <code>DELETE</code> на <code>dean.*</code> отозван и подтверждён ошибкой
 - <strong>Проверки.</strong> Каждая роль проверена разрешённым и запрещённым запросом
 - <strong>Матрица и отчёт.</strong> Матрица совпадает с фактическими результатами</p>
 <h2 id="контрольные-вопросы"><span class="num">08</span>Контрольные вопросы</h2>

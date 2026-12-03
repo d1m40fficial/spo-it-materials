@@ -901,7 +901,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <ul>
 <li>Компьютер с XAMPP 8.5.12 и базой <code>dean</code> после <a href="09-prakt-03.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практики 3</a>.</li>
 <li>Не менее 500 МБ свободного места: миллион строк с индексами занимает сотни мегабайт.</li>
-<li>Клиент <code>mysql</code> и phpMyAdmin.</li>
+<li>phpMyAdmin в XAMPP, VS Code для просмотра и сохранения снимков плана.</li>
 <li>Копия базы из <a href="09-prakt-03.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практики 3</a>: объём данных вырастет, и откатить его будет нечем.</li>
 <li>Табличный редактор для таблицы замеров.</li>
 </ul>
@@ -914,10 +914,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p><strong>Цена индекса</strong> платится на записи: каждая вставка и удаление поддерживают все индексы таблицы. Индекс занимает место и требует обслуживания. Индекс, который не участвует ни в одном плане, это кандидат на удаление, а не запас на будущее.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
 <h3>Шаг 1. Наполните таблицу</h3>
-<p>Индексы создаёт администратор: у <code>dean_app</code> нет права <code>ALTER</code>. Подключитесь под <code>root</code> к базе <code>dean</code>.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="s2">"mysql"</span> <span class="n">-u</span> <span class="n">root</span> <span class="n">dean</span>
-</code></pre></div>
-
+<p>Индексы создаёт администратор: у <code>dean_app</code> нет права <code>ALTER</code>. Войдите в phpMyAdmin под <code>root</code> с паролем учебной установки и выберите базу <code>dean</code> в левом дереве.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Иванов ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
 </code></pre></div>
 
@@ -947,13 +944,14 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </code></pre></div>
 
 <p>Глубина рекурсии 1000 выбрана не случайно: в MySQL это предел по умолчанию (<code>cte_max_recursion_depth</code>), в MariaDB ограничение задаёт <code>max_recursive_iterations</code>. Порция в 1000 строк не упирается ни в то, ни в другое.</p>
+<p>Строки <code>DELIMITER</code> phpMyAdmin обрабатывает сам: они задают границу между операторами и на сервер не отправляются. Наполнение миллиона строк занимает несколько минут, поэтому не закрывайте вкладку до появления времени выполнения.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">rows_total</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="p">;</span>
 <span class="k">ANALYZE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">payments</span><span class="p">;</span>
 </code></pre></div>
 
 <p>Сделайте скриншот числа строк.</p>
 <h3>Шаг 2. Снимите планы и время до индексов</h3>
-<p>Клиент <code>mysql</code> печатает время после каждой команды, поэтому отдельный таймер не нужен. Сначала планы.</p>
+<p>phpMyAdmin под каждым результатом показывает время выполнения запроса, поэтому отдельный таймер не нужен. Сначала планы.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">student_id</span><span class="p">,</span><span class="w"> </span><span class="n">amount</span><span class="p">,</span><span class="w"> </span><span class="n">paid_at</span>
 <span class="k">FROM</span><span class="w"> </span><span class="n">payments</span>
 <span class="k">WHERE</span><span class="w"> </span><span class="n">paid_at</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="s1">'2026-08-01'</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">paid_at</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="s1">'2026-08-08'</span><span class="p">;</span>
@@ -1120,11 +1118,11 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <li>Таблицу замеров: план и время до и после для каждого запроса.</li>
 <li>Скриншоты <code>EXPLAIN</code> до и после, <code>SHOW INDEX</code>, времени вставки.</li>
 <li>Вывод о выборе индексов и их цене для записи.</li>
-<li>Файл отчёта с титульной шапкой и данными студента.</li>
+<li>Файл отчёта с титульной шапкой и вашими данными.</li>
 </ul>
 <h2 id="чек-лист-выполнения-работы"><span class="num">06</span>Чек-лист выполнения работы</h2>
 <p>Отметьте, что уже сделано, а что осталось. Незакрытые пункты показывают, что ещё нужно выполнить.</p>
-<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>SQL-скрипт наполнения таблицы и создания индексов</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Таблицу замеров: план и время до и после для каждого запроса</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Скриншоты <code>EXPLAIN</code> до и после, <code>SHOW INDEX</code>, времени вставки</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Вывод о выборе индексов и их цене для записи</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr><tr><td>Файл отчёта с титульной шапкой и данными студента</td><td><input type="checkbox" class="check-done" aria-label="Пункт 5 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 5 остался"></td></tr></tbody></table>
+<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>SQL-скрипт наполнения таблицы и создания индексов</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Таблицу замеров: план и время до и после для каждого запроса</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Скриншоты <code>EXPLAIN</code> до и после, <code>SHOW INDEX</code>, времени вставки</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Вывод о выборе индексов и их цене для записи</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr><tr><td>Файл отчёта с титульной шапкой и вашими данными</td><td><input type="checkbox" class="check-done" aria-label="Пункт 5 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 5 остался"></td></tr></tbody></table>
 <h2 id="критерии-оценки"><span class="num">07</span>Критерии оценки</h2>
 <p>Оценка выставляется по шкале от 1 до 5.</p>
 <table>

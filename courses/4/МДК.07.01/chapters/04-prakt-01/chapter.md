@@ -35,7 +35,7 @@ MySQL настроен не тогда, когда закончилась уст
 
 **Учётная запись** в MySQL это пара «имя и хост»: `'dean_app'@'localhost'`. Одно имя на разных хостах даёт разные записи с разными паролями и правами. В XAMPP пользователь `root` создан без пароля: для стенда удобно, для приложения недопустимо. Приложение получает свою запись с паролем и только нужные права.
 
-**Строка подключения** перечисляет сервер, базу, пользователя, пароль и кодировку. Пароль не хранят в коде: его читают из переменной окружения. `MySqlConnector` это управляемый драйвер MySQL для .NET.
+**Строка подключения** перечисляет сервер, базу, пользователя, пароль и кодировку. Её хранят в файле `appsettings.json`, а не в коде: на другом стенде файл заменяют, не пересобирая программу. Пароль в учебном проекте лежит открыто, в рабочем его выносят в защищённое хранилище. `MySqlConnector` это управляемый драйвер MySQL для .NET.
 
 **Проверка** состоит из двух запросов: `SELECT VERSION()` показывает версию сервера, `SELECT @@character_set_database` кодировку текущей базы. Если второй вернул `utf8mb4`, база создана правильно.
 
@@ -201,47 +201,52 @@ SHOW GRANTS FOR 'dean_app'@'localhost';
 
 Права выданы на базу `dean`, а не на весь сервер: приложение не должно видеть чужие базы. `DROP` и `ALTER` не выданы, поэтому структуру меняет только администратор. `FLUSH PRIVILEGES` не нужна: она требуется после прямой правки таблиц привилегий.
 
-### Шаг 6. Проверьте вход в phpMyAdmin и MySQL CLI
+### Шаг 6. Проверьте вход в phpMyAdmin под учётной записью приложения
 
-Выйдите из phpMyAdmin и войдите как `dean_app`. В дереве останется только `dean`: остальные базы скрыты, потому что прав на них нет.
+Выйдите из phpMyAdmin: в правом верхнем углу нажмите `Выйти`. На странице входа введите `dean_app` и пароль `DeanApp_2026`. В дереве останется только `dean`: остальные базы скрыты, потому что прав на них нет.
 
-```powershell
-& "mysql" -u dean_app -p dean
-```
+Откройте базу `dean`, вкладку `SQL` и выполните запрос.
 
 ```sql
 SELECT 'Иванов ИС-41' AS student;
 SELECT CURRENT_USER(), DATABASE(), @@character_set_database, VERSION();
 ```
 
-`CURRENT_USER()` вернёт `dean_app@localhost`, `DATABASE()` вернёт `dean`. Ключ `-p` без пароля в команде заставляет клиент спросить пароль: так он не остаётся в истории.
+`CURRENT_USER()` вернёт `dean_app@localhost`, `DATABASE()` вернёт `dean`. Если в ответе осталось `root@localhost`, вход не сменился: нажмите `Выйти` ещё раз и проверьте логин на странице входа.
 
 ### Шаг 7. Создайте консольное приложение
 
-```powershell
-dotnet new console -n DeanAdmin
-cd DeanAdmin
-dotnet add package MySqlConnector
+В Проводнике создайте папку `П1_Dean` рядом с папкой работы. В Visual Studio выберите File → New → Project, шаблон Console App, имя `DeanAdmin`, расположение: папка `П1_Dean`, и нажмите Create.
+
+Добавьте драйвер: Tools → NuGet Package Manager → Manage NuGet Packages for Solution, вкладка Browse, найдите `MySqlConnector` и установите. Тем же способом установите `Microsoft.Extensions.Configuration.Json`: он читает настройки из `appsettings.json`.
+
+Добавьте файл настроек: правой кнопкой на проекте → Add → New Item → JSON File, имя `appsettings.json`. Вставьте строку подключения.
+
+```json
+{
+  "ConnectionStrings": {
+    "dean_app": "Server=localhost;Database=dean;User ID=dean_app;Password=DeanApp_2026;CharacterSet=utf8mb4"
+  }
+}
 ```
+
+Выделите `appsettings.json` в Solution Explorer и в окне Properties выставьте Copy to Output Directory → Copy if newer: без этого файл не попадёт в папку сборки, и программа его не найдёт.
 
 Замените содержимое `Program.cs`.
 
 ```csharp
+using Microsoft.Extensions.Configuration;
 using MySqlConnector;
 
-string password = Environment.GetEnvironmentVariable("DEAN_DB_PASSWORD")
-    ?? throw new InvalidOperationException("Не задана переменная DEAN_DB_PASSWORD");
+var config = new ConfigurationBuilder()
+    .SetBasePath(AppContext.BaseDirectory)
+    .AddJsonFile("appsettings.json")
+    .Build();
 
-var builder = new MySqlConnectionStringBuilder
-{
-    Server = "localhost",
-    Database = "dean",
-    UserID = "dean_app",
-    Password = password,
-    CharacterSet = "utf8mb4"
-};
+string connectionString = config.GetConnectionString("dean_app")
+    ?? throw new InvalidOperationException("В appsettings.json нет строки подключения dean_app");
 
-await using var connection = new MySqlConnection(builder.ConnectionString);
+await using var connection = new MySqlConnection(connectionString);
 await connection.OpenAsync();
 
 Console.WriteLine("Иванов ИС-41");
@@ -258,14 +263,7 @@ await using (var reader = await command.ExecuteReaderAsync())
 }
 ```
 
-Запустите приложение, передав пароль через окружение.
-
-```powershell
-$env:DEAN_DB_PASSWORD = "DeanApp_2026"
-dotnet run
-```
-
-Ожидаемый вывод: фамилия с группой, версия сервера, строка `utf8mb4` и число `10`. Третий скриншот: окно с выводом приложения, где первая строка содержит фамилию и группу.
+Нажмите Ctrl+F5. Ожидаемый вывод: фамилия с группой, версия сервера, строка `utf8mb4` и число `10`. Третий скриншот: окно с выводом приложения, где первая строка содержит фамилию и группу. Ctrl+F5 оставляет окно открытым до нажатия клавиши, поэтому снимок успевает получиться.
 
 ### Шаг 8. Разберите возможные отказы
 
@@ -284,18 +282,18 @@ dotnet run
 | 3 | Схема | `information_schema.tables` | Семь таблиц InnoDB | | |
 | 4 | Данные | `SELECT COUNT(*)` | 10 студентов, 20 зачислений | | |
 | 5 | Пользователь | `SHOW GRANTS` | Четыре права на `dean.*` | | |
-| 6 | Приложение | `dotnet run` | Версия, `utf8mb4`, 10 | | 3 |
+| 6 | Приложение | Ctrl+F5 в Visual Studio | Версия, `utf8mb4`, 10 | | 3 |
 
 ### Требования к отчёту
 
-Отчёт содержит цель, версии XAMPP и .NET, протокол, три скриншота и SQL-скрипт схемы. В выводе объясните, зачем кодировка задаётся и на базе, и в соединении, почему приложение работает не под `root` и что изменится, если убрать `CharacterSet`. Скриншоты шапки отчёта и текста теории не нужны: доказательствами служат окно Control Panel, phpMyAdmin и вывод приложения.
+Отчёт содержит цель, версии XAMPP, .NET и Visual Studio, протокол, три скриншота и SQL-скрипт схемы. В выводе объясните, зачем кодировка задаётся и на базе, и в соединении, почему приложение работает не под `root` и что изменится, если убрать `CharacterSet`. Скриншоты шапки отчёта и текста теории не нужны: доказательствами служат окно Control Panel, phpMyAdmin и вывод приложения.
 
 ## Что сдать
 
 - SQL-скрипт создания базы, таблиц и учебных данных.
 - Протокол с командами, ожидаемым и фактическим результатом.
 - Скриншоты XAMPP Control Panel с запущенными службами, phpMyAdmin с базой `dean`, вывода приложения .NET.
-- Исходный код `Program.cs` и строку подключения без пароля.
+- Исходный код `Program.cs` и файл `appsettings.json` со скрытым паролем.
 - Вывод о трёх уровнях кодировки и о правах учётной записи приложения.
 
 ## Критерии оценки

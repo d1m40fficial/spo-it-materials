@@ -894,55 +894,39 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <canvas class="shader-bg" width="820" height="300" aria-hidden="true" style="background:linear-gradient(135deg,#08090D,#8E5BC8 58%,#08090D)"></canvas>
 <div class="badges"><span class="pill dark">Занятие 22</span><span class="pill">Управление и автоматизация баз данных</span></div>
 <div class="hero-panel"><h1>Практика 8. Консольное приложение обслуживания</h1><p class="dek">Приложение на .NET SDK 10 делает копию и обслуживание базы, пишет журнал и безопасно запускается повторно.</p></div>
-<div class="glyph" aria-hidden="true">П8</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Писать консольное приложение с аргументами, журналом и кодами возврата</li><li>Запускать mysqldump из C# через Process.Start</li><li>Запускать приложение повторно без побочных эффектов</li><li>Проверять результат копирования и обслуживания по журналу</li></ul></section><nav class="toc"><b>Содержание занятия</b><ol><li><a href="#цель-работы">Цель работы</a></li><li><a href="#оборудование-и-программное-обеспечение">Оборудование и программное обеспечение</a></li><li><a href="#краткие-теоретические-сведения">Краткие теоретические сведения</a></li><li><a href="#ход-работы">Ход работы</a></li><li><a href="#что-сдать">Что сдать</a></li><li><a href="#чек-лист-выполнения-работы">Чек-лист выполнения работы</a></li><li><a href="#критерии-оценки">Критерии оценки</a></li><li><a href="#контрольные-вопросы">Контрольные вопросы</a></li></ol></nav><article class="prose"><h2 id="цель-работы"><span class="num">01</span>Цель работы</h2>
+<div class="glyph" aria-hidden="true">П8</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Писать консольное приложение с аргументами, журналом и кодами возврата</li><li>Создавать логическую копию базы запросами MySqlConnector</li><li>Запускать приложение повторно без побочных эффектов</li><li>Проверять результат копирования и обслуживания по журналу</li></ul></section><nav class="toc"><b>Содержание занятия</b><ol><li><a href="#цель-работы">Цель работы</a></li><li><a href="#оборудование-и-программное-обеспечение">Оборудование и программное обеспечение</a></li><li><a href="#краткие-теоретические-сведения">Краткие теоретические сведения</a></li><li><a href="#ход-работы">Ход работы</a></li><li><a href="#что-сдать">Что сдать</a></li><li><a href="#чек-лист-выполнения-работы">Чек-лист выполнения работы</a></li><li><a href="#критерии-оценки">Критерии оценки</a></li><li><a href="#контрольные-вопросы">Контрольные вопросы</a></li></ol></nav><article class="prose"><h2 id="цель-работы"><span class="num">01</span>Цель работы</h2>
 <p>Ручное обслуживание базы держится на памяти администратора. Пока задач две, их помнят. Когда задач десять и часть выполняется ночью, забытая команда обнаруживается по отсутствию копии. Приложение переносит порядок действий в код, который можно проверить, повторить и поставить в расписание.</p>
-<p>Цель работы: написать консольное приложение <code>DeanMaintenance</code> на .NET SDK 10, которое проверяет соединение, делает копию базы, обновляет статистику и пишет журнал. Приложение принимает <code>--dry-run</code> и возвращает разные коды для успеха, ошибки и неверного аргумента. Вы запустите его дважды и докажете, что повторный запуск не портит данные.</p>
+<p>Цель работы: написать консольное приложение <code>DeanMaintenance</code> на .NET SDK 10, которое проверяет соединение, делает логическую копию базы, обновляет статистику и пишет журнал. Приложение принимает <code>--dry-run</code> и возвращает разные коды для успеха, ошибки и неверного аргумента. Запуск идёт из Visual Studio 2022, строка подключения хранится в профиле запуска. Вы запустите приложение дважды и докажете, что повторный запуск не портит данные.</p>
 <h2 id="оборудование-и-программное-обеспечение"><span class="num">02</span>Оборудование и программное обеспечение</h2>
 <ul>
 <li>Персональный компьютер с Windows 10, XAMPP 8.5.12 и запущенными Apache и MySQL.</li>
 <li>База <code>dean</code> с учебными данными и пользователь <code>dean_app</code> с паролем.</li>
-<li>.NET SDK 10 и Visual Studio 2022 Community, проверка командой <code>dotnet --version</code>.</li>
+<li>Visual Studio 2022 Community с рабочей нагрузкой .NET desktop и .NET SDK 10.</li>
 <li>Пакет <code>MySqlConnector</code> из NuGet.</li>
-<li><code>mysqldump</code> и клиент <code>mysql.exe</code>.</li>
-<li>Переменная окружения <code>DEAN_DB_PASSWORD</code> для пароля.</li>
-<li>Каталог <code>.../dean/maintenance</code> для проекта, копий и журнала.</li>
+<li>phpMyAdmin для SQL-запросов и выдачи прав.</li>
+<li>VS Code и Проводник Windows для копий, журнала и файла профиля.</li>
+<li>Каталог <code>.../dean/maintenance</code> для проекта; копии и журнал появляются в папке сборки.</li>
 </ul>
 <h2 id="краткие-теоретические-сведения"><span class="num">03</span>Краткие теоретические сведения</h2>
 <p><strong>Идемпотентность</strong> это свойство операции давать один и тот же результат при повторном выполнении. Для обслуживания это значит: второй запуск не создаёт дубли строк, не ломает копию и не меняет данные. Копия с меткой времени и <code>ANALYZE TABLE</code> идемпотентны по своей природе, а <code>INSERT</code> без ограничения уникальности и <code>DROP</code> без проверки уже нет.</p>
-<p><strong>Код возврата</strong> это число от 0 до 255, которое получает планировщик или человек. Ноль означает успех, любое другое значение означает сбой. Разные коды позволяют отличить причину: 64 это неверный аргумент, 1 это ошибка команды. Соглашение взято из <code>sysexits.h</code>, придумывать произвольные числа не нужно.</p>
+<p><strong>Код возврата</strong> это число от 0 до 255, которое получает планировщик или человек. Ноль означает успех, любое другое значение означает сбой. Разные коды позволяют отличить причину: 64 это неверный аргумент, 1 это ошибка команды. Соглашение взято из <code>sysexits.h</code>, придумывать произвольные числа не нужно. В Visual Studio код завершения виден в окне Output строкой <code>exited with code</code>.</p>
 <p><strong><code>--dry-run</code></strong> это режим проверки: приложение печатает действия, которые выполнило бы, но ничего не меняет. Он нужен, чтобы увидеть порядок шагов и пути до первого боевого запуска.</p>
 <p><strong>Журнал</strong> это файл с отметкой времени, шагом и результатом. Он отвечает на вопрос, что именно произошло ночью, когда рядом никого нет. Журнал дописывается, поэтому строки видны и на экране, и в файле.</p>
-<p><strong><code>Process.Start</code></strong> запускает внешнюю программу из C#. Свойства <code>ArgumentList</code> передают аргументы по одному и не требуют ручного экранирования, <code>RedirectStandardError</code> позволяет прочитать текст ошибки, <code>WaitForExitAsync</code> дожидается завершения. Код возврата чужой программы проверяют обязательно: нулевой код самого приложения при сбое <code>mysqldump</code> был бы ложным успехом.</p>
-<p><strong><code>mysqldump --single-transaction</code></strong> снимает согласованный снимок InnoDB без блокировки таблиц на всё время выгрузки. <code>--routines</code> и <code>--triggers</code> добавляют процедуры и триггеры, <code>--result-file</code> пишет файл без перенаправления оболочки, а значит без риска получить UTF-16.</p>
+<p><strong>Логическая копия</strong> состоит из операторов SQL. Приложение получает список таблиц из <code>information_schema</code>, для каждой выполняет <code>SHOW CREATE TABLE</code> и <code>SELECT *</code>, затем пишет в файл <code>CREATE TABLE</code> и <code>INSERT</code>. Такой файл читается в VS Code и восстанавливается через phpMyAdmin на вкладке «Импорт». Он не требует внешних утилит и работает с теми же правами, что и обычные запросы приложения. Перед операторами файл снимает проверку внешних ключей: таблицы идут в алфавитном порядке, и дочерняя может опередить родительскую.</p>
+<p><strong>Согласованность копии.</strong> Чтение таблиц по одной не даёт снимка на один момент: между <code>students</code> и <code>enrollments</code> данные успевают измениться, и копия получается противоречивой. В учебной базе записи нет, поэтому расхождение не проявляется. В рабочей базе копию снимают в транзакции с уровнем <code>REPEATABLE READ</code> и согласованным снимком. Это ограничение нужно назвать в отчёте, а не скрывать.</p>
+<p><strong>Экранирование значений.</strong> Функция <code>Escape</code> превращает <code>NULL</code> в слово <code>NULL</code>, строку в текст в одинарных кавычках, дату в формат <code>yyyy-MM-dd HH:mm:ss</code>, двоичные данные в <code>0x</code> с шестнадцатеричным кодом. Кавычка внутри строки удваивается, иначе <code>INSERT</code> в файле оборвётся на середине значения. Для запросов с пользовательским вводом применяют параметры, а не склейку; в копии склейка нужна, потому что файл должен содержать готовые литералы.</p>
 <p><strong><code>ANALYZE TABLE</code></strong> пересобирает статистику распределения значений. Без свежей статистики планировщик оценивает число строк неверно и выбирает плохой план.</p>
-<p><strong>Секрет в окружении.</strong> Пароль не хранят в коде и не передают аргументом командной строки: аргументы видны в списке процессов и остаются в истории. <code>mysqldump</code> читает пароль из переменной <code>MYSQL_PWD</code>, которую приложение передаёт дочернему процессу через <code>ProcessStartInfo.Environment</code>.</p>
+<p><strong>Секрет в профиле запуска.</strong> Строку подключения хранят в <code>Properties/launchSettings.json</code>. Visual Studio передаёт переменную окружения только запускаемому процессу, поэтому в <code>Program.cs</code> и в репозитории пароля нет. Профиль запуска это локальный файл разработчика, а не часть кода приложения.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
 <h3>Шаг 1. Создайте проект</h3>
-<div class="codehilite" data-lang="bat"><pre><span></span><code><span class="k">cd</span> /d .../dean/maintenance
-dotnet new console -n DeanMaintenance
-<span class="k">cd</span> DeanMaintenance
-dotnet add package MySqlConnector
-dotnet --version
-</code></pre></div>
-
-<p>Версия должна начинаться с 10. Проект создаётся с файлом <code>Program.cs</code>, остальные файлы трогать не нужно.</p>
+<p>В Visual Studio 2022 выберите «Create a new project», шаблон Console App, имя <code>DeanMaintenance</code>, папку <code>.../dean/maintenance</code> и платформу .NET 10.0. Проект создаётся с файлом <code>Program.cs</code>, остальные файлы трогать не нужно.</p>
+<p>Откройте «Project» → «Manage NuGet Packages», вкладка Browse, найдите <code>MySqlConnector</code> и установите последнюю стабильную версию. Версия .NET видна в свойствах проекта и в списке платформ решения.</p>
 <h3>Шаг 2. Напишите приложение</h3>
 <p>Замените содержимое <code>Program.cs</code>.</p>
-<div class="codehilite" data-lang="csharp"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="nn">System.Diagnostics</span><span class="p">;</span>
+<div class="codehilite" data-lang="csharp"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="nn">System.Globalization</span><span class="p">;</span>
 <span class="k">using</span><span class="w"> </span><span class="nn">System.Text</span><span class="p">;</span>
 <span class="k">using</span><span class="w"> </span><span class="nn">MySqlConnector</span><span class="p">;</span>
 
-<span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="kt">string</span><span class="w"> </span><span class="n">arg</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">args</span><span class="p">)</span>
-<span class="p">{</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">arg</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s">"--dry-run"</span><span class="p">)</span>
-<span class="w">    </span><span class="p">{</span>
-<span class="w">        </span><span class="n">Console</span><span class="p">.</span><span class="n">Error</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"Неизвестный аргумент: {arg}"</span><span class="p">);</span>
-<span class="w">        </span><span class="n">Console</span><span class="p">.</span><span class="n">Error</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">"Использование: DeanMaintenance [--dry-run]"</span><span class="p">);</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">64</span><span class="p">;</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="p">}</span>
-
-<span class="kt">bool</span><span class="w"> </span><span class="n">dryRun</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">.</span><span class="n">Contains</span><span class="p">(</span><span class="s">"--dry-run"</span><span class="p">);</span>
 <span class="kt">string</span><span class="w"> </span><span class="n">root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">AppContext</span><span class="p">.</span><span class="n">BaseDirectory</span><span class="p">;</span>
 <span class="kt">string</span><span class="w"> </span><span class="n">backupDir</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Path</span><span class="p">.</span><span class="n">Combine</span><span class="p">(</span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="s">"backups"</span><span class="p">);</span>
 <span class="kt">string</span><span class="w"> </span><span class="n">logFile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Path</span><span class="p">.</span><span class="n">Combine</span><span class="p">(</span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="s">"logs"</span><span class="p">,</span><span class="w"> </span><span class="s">"dean-maintenance.log"</span><span class="p">);</span>
@@ -953,114 +937,158 @@ dotnet --version
 <span class="p">{</span>
 <span class="w">    </span><span class="kt">string</span><span class="w"> </span><span class="n">line</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">$"{DateTime.UtcNow:yyyy-MM-ddTHH:mm:ssZ} {message}"</span><span class="p">;</span>
 <span class="w">    </span><span class="n">Console</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="n">line</span><span class="p">);</span>
-<span class="w">    </span><span class="n">File</span><span class="p">.</span><span class="n">AppendAllText</span><span class="p">(</span><span class="n">logFile</span><span class="p">,</span><span class="w"> </span><span class="n">line</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">Environment</span><span class="p">.</span><span class="n">NewLine</span><span class="p">,</span><span class="w"> </span><span class="n">Encoding</span><span class="p">.</span><span class="n">UTF8</span><span class="p">);</span>
+<span class="w">    </span><span class="n">File</span><span class="p">.</span><span class="n">AppendAllText</span><span class="p">(</span><span class="n">logFile</span><span class="p">,</span><span class="w"> </span><span class="n">line</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">Environment</span><span class="p">.</span><span class="n">NewLine</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">UTF8Encoding</span><span class="p">(</span><span class="k">false</span><span class="p">));</span>
 <span class="p">}</span>
 
-<span class="kt">string?</span><span class="w"> </span><span class="n">password</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Environment</span><span class="p">.</span><span class="n">GetEnvironmentVariable</span><span class="p">(</span><span class="s">"DEAN_DB_PASSWORD"</span><span class="p">);</span>
-<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="kt">string</span><span class="p">.</span><span class="n">IsNullOrEmpty</span><span class="p">(</span><span class="n">password</span><span class="p">))</span>
+<span class="kt">int</span><span class="w"> </span><span class="nf">Finish</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="n">message</span><span class="p">)</span>
 <span class="p">{</span>
-<span class="w">    </span><span class="n">Log</span><span class="p">(</span><span class="s">"ERROR не задана переменная DEAN_DB_PASSWORD"</span><span class="p">);</span>
-<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="n">Log</span><span class="p">(</span><span class="s">$"END {message} code={code}"</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">code</span><span class="p">;</span>
 <span class="p">}</span>
 
-<span class="kt">var</span><span class="w"> </span><span class="n">csb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlConnectionStringBuilder</span>
+<span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="kt">string</span><span class="w"> </span><span class="n">arg</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">args</span><span class="p">)</span>
 <span class="p">{</span>
-<span class="w">    </span><span class="n">Server</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"localhost"</span><span class="p">,</span><span class="w"> </span><span class="n">Port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3306</span><span class="p">,</span><span class="w"> </span><span class="n">Database</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"dean"</span><span class="p">,</span>
-<span class="w">    </span><span class="n">UserID</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"dean_app"</span><span class="p">,</span><span class="w"> </span><span class="n">Password</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">password</span><span class="p">,</span><span class="w"> </span><span class="n">CharacterSet</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"utf8mb4"</span>
-<span class="p">};</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">arg</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="s">"--dry-run"</span><span class="p">)</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Console</span><span class="p">.</span><span class="n">Error</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">$"Неизвестный аргумент: {arg}"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Console</span><span class="p">.</span><span class="n">Error</span><span class="p">.</span><span class="n">WriteLine</span><span class="p">(</span><span class="s">"Использование: DeanMaintenance [--dry-run]"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nf">Finish</span><span class="p">(</span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="s">"неверный аргумент"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+
+<span class="kt">bool</span><span class="w"> </span><span class="n">dryRun</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">args</span><span class="p">.</span><span class="n">Contains</span><span class="p">(</span><span class="s">"--dry-run"</span><span class="p">);</span>
+
+<span class="kt">string?</span><span class="w"> </span><span class="n">connectionString</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Environment</span><span class="p">.</span><span class="n">GetEnvironmentVariable</span><span class="p">(</span><span class="s">"DEAN_DB_CONNECTION"</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="kt">string</span><span class="p">.</span><span class="n">IsNullOrWhiteSpace</span><span class="p">(</span><span class="n">connectionString</span><span class="p">))</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nf">Finish</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">"нет строки подключения"</span><span class="p">);</span>
+
+<span class="kt">var</span><span class="w"> </span><span class="n">csb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlConnectionStringBuilder</span><span class="p">(</span><span class="n">connectionString</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="kt">string</span><span class="p">.</span><span class="n">IsNullOrEmpty</span><span class="p">(</span><span class="n">csb</span><span class="p">.</span><span class="n">Password</span><span class="p">))</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nf">Finish</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">"нет пароля в строке подключения"</span><span class="p">);</span>
 
 <span class="n">Log</span><span class="p">(</span><span class="s">$"START db={csb.Database} user={csb.UserID} dry_run={dryRun}"</span><span class="p">);</span>
+
+<span class="kt">string</span><span class="w"> </span><span class="nf">Escape</span><span class="p">(</span><span class="kt">object?</span><span class="w"> </span><span class="k">value</span><span class="p">)</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="k">value</span><span class="w"> </span><span class="k">switch</span>
+<span class="p">{</span>
+<span class="w">    </span><span class="k">null</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">"NULL"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">DBNull</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">"NULL"</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">string</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">"'"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">Replace</span><span class="p">(</span><span class="s">"\\"</span><span class="p">,</span><span class="w"> </span><span class="s">"\\\\"</span><span class="p">).</span><span class="n">Replace</span><span class="p">(</span><span class="s">"'"</span><span class="p">,</span><span class="w"> </span><span class="s">"''"</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"'"</span><span class="p">,</span>
+<span class="w">    </span><span class="n">DateTime</span><span class="w"> </span><span class="n">dt</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">"'"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">dt</span><span class="p">.</span><span class="n">ToString</span><span class="p">(</span><span class="s">"yyyy-MM-dd HH:mm:ss"</span><span class="p">,</span><span class="w"> </span><span class="n">CultureInfo</span><span class="p">.</span><span class="n">InvariantCulture</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"'"</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">bool</span><span class="w"> </span><span class="n">flag</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">flag</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"1"</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="s">"0"</span><span class="p">,</span>
+<span class="w">    </span><span class="kt">byte</span><span class="p">[]</span><span class="w"> </span><span class="n">bytes</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">"0x"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">Convert</span><span class="p">.</span><span class="n">ToHexString</span><span class="p">(</span><span class="n">bytes</span><span class="p">),</span>
+<span class="w">    </span><span class="n">IFormattable</span><span class="w"> </span><span class="n">formattable</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">formattable</span><span class="p">.</span><span class="n">ToString</span><span class="p">(</span><span class="k">null</span><span class="p">,</span><span class="w"> </span><span class="n">CultureInfo</span><span class="p">.</span><span class="n">InvariantCulture</span><span class="p">)</span><span class="o">!</span><span class="p">,</span>
+<span class="w">    </span><span class="n">_</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">"'"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="k">value</span><span class="p">.</span><span class="n">ToString</span><span class="p">()</span><span class="o">!</span><span class="p">.</span><span class="n">Replace</span><span class="p">(</span><span class="s">"'"</span><span class="p">,</span><span class="w"> </span><span class="s">"''"</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"'"</span>
+<span class="p">};</span>
 
 <span class="k">try</span>
 <span class="p">{</span>
 <span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">connection</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlConnection</span><span class="p">(</span><span class="n">csb</span><span class="p">.</span><span class="n">ConnectionString</span><span class="p">);</span>
 <span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="n">connection</span><span class="p">.</span><span class="n">OpenAsync</span><span class="p">();</span>
-<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nf">using</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">cmd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlCommand</span><span class="p">(</span><span class="s">"SELECT 1"</span><span class="p">,</span><span class="w"> </span><span class="n">connection</span><span class="p">))</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nf">using</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">command</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlCommand</span><span class="p">(</span><span class="s">"SELECT 1"</span><span class="p">,</span><span class="w"> </span><span class="n">connection</span><span class="p">))</span>
 <span class="w">    </span><span class="p">{</span>
-<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="n">cmd</span><span class="p">.</span><span class="n">ExecuteScalarAsync</span><span class="p">();</span>
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="n">command</span><span class="p">.</span><span class="n">ExecuteScalarAsync</span><span class="p">();</span>
 <span class="w">    </span><span class="p">}</span>
 <span class="w">    </span><span class="n">Log</span><span class="p">(</span><span class="s">"CHECK подключение выполнено"</span><span class="p">);</span>
 
-<span class="w">    </span><span class="kt">string</span><span class="w"> </span><span class="n">stamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DateTime</span><span class="p">.</span><span class="n">UtcNow</span><span class="p">.</span><span class="n">ToString</span><span class="p">(</span><span class="s">"yyyyMMddTHHmmssZ"</span><span class="p">);</span>
+<span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">tables</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="kt">string</span><span class="o">&gt;</span><span class="p">();</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nf">using</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">command</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlCommand</span><span class="p">(</span>
+<span class="w">        </span><span class="s">"SELECT table_name FROM information_schema.tables "</span><span class="w"> </span><span class="o">+</span>
+<span class="w">        </span><span class="s">"WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE' "</span><span class="w"> </span><span class="o">+</span>
+<span class="w">        </span><span class="s">"ORDER BY table_name"</span><span class="p">,</span><span class="w"> </span><span class="n">connection</span><span class="p">))</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nf">using</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">command</span><span class="p">.</span><span class="n">ExecuteReaderAsync</span><span class="p">())</span>
+<span class="w">    </span><span class="p">{</span>
+<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">ReadAsync</span><span class="p">())</span>
+<span class="w">            </span><span class="n">tables</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="n">reader</span><span class="p">.</span><span class="n">GetString</span><span class="p">(</span><span class="mi">0</span><span class="p">));</span>
+<span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="kt">string</span><span class="w"> </span><span class="n">stamp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">DateTime</span><span class="p">.</span><span class="n">UtcNow</span><span class="p">.</span><span class="n">ToString</span><span class="p">(</span><span class="s">"yyyyMMddTHHmmssZ"</span><span class="p">,</span><span class="w"> </span><span class="n">CultureInfo</span><span class="p">.</span><span class="n">InvariantCulture</span><span class="p">);</span>
 <span class="w">    </span><span class="kt">string</span><span class="w"> </span><span class="n">dumpFile</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Path</span><span class="p">.</span><span class="n">Combine</span><span class="p">(</span><span class="n">backupDir</span><span class="p">,</span><span class="w"> </span><span class="s">$"dean_{stamp}.sql"</span><span class="p">);</span>
 
 <span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">dryRun</span><span class="p">)</span>
 <span class="w">    </span><span class="p">{</span>
-<span class="w">        </span><span class="n">Log</span><span class="p">(</span><span class="s">$"DRY-RUN mysqldump --result-file={dumpFile}"</span><span class="p">);</span>
-<span class="w">        </span><span class="n">Log</span><span class="p">(</span><span class="s">"DRY-RUN ANALYZE TABLE groups, students, enrollments"</span><span class="p">);</span>
-<span class="w">        </span><span class="n">Log</span><span class="p">(</span><span class="s">"DONE dry-run"</span><span class="p">);</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">        </span><span class="n">Log</span><span class="p">(</span><span class="s">$"DRY-RUN файл {dumpFile}"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Log</span><span class="p">(</span><span class="s">$"DRY-RUN таблицы {string.Join("</span><span class="p">,</span><span class="w"> </span><span class="s">", tables)}"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Log</span><span class="p">(</span><span class="s">$"DRY-RUN ANALYZE TABLE {string.Join("</span><span class="p">,</span><span class="w"> </span><span class="s">", tables)}"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nf">Finish</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="s">"dry-run"</span><span class="p">);</span>
 <span class="w">    </span><span class="p">}</span>
 
-<span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">psi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ProcessStartInfo</span>
-<span class="w">    </span><span class="p">{</span>
-<span class="w">        </span><span class="n">FileName</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">@"mysqldump"</span><span class="p">,</span>
-<span class="w">        </span><span class="n">RedirectStandardError</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">true</span><span class="p">,</span>
-<span class="w">        </span><span class="n">UseShellExecute</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">false</span><span class="p">,</span>
-<span class="w">        </span><span class="n">CreateNoWindow</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">true</span>
-<span class="w">    </span><span class="p">};</span>
-<span class="w">    </span><span class="n">psi</span><span class="p">.</span><span class="n">ArgumentList</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">$"--user={csb.UserID}"</span><span class="p">);</span>
-<span class="w">    </span><span class="n">psi</span><span class="p">.</span><span class="n">ArgumentList</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">"--host=localhost"</span><span class="p">);</span>
-<span class="w">    </span><span class="n">psi</span><span class="p">.</span><span class="n">ArgumentList</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">"--port=3306"</span><span class="p">);</span>
-<span class="w">    </span><span class="n">psi</span><span class="p">.</span><span class="n">ArgumentList</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">"--single-transaction"</span><span class="p">);</span>
-<span class="w">    </span><span class="n">psi</span><span class="p">.</span><span class="n">ArgumentList</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">"--routines"</span><span class="p">);</span>
-<span class="w">    </span><span class="n">psi</span><span class="p">.</span><span class="n">ArgumentList</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">"--triggers"</span><span class="p">);</span>
-<span class="w">    </span><span class="n">psi</span><span class="p">.</span><span class="n">ArgumentList</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">"--default-character-set=utf8mb4"</span><span class="p">);</span>
-<span class="w">    </span><span class="n">psi</span><span class="p">.</span><span class="n">ArgumentList</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="s">$"--result-file={dumpFile}"</span><span class="p">);</span>
-<span class="w">    </span><span class="n">psi</span><span class="p">.</span><span class="n">ArgumentList</span><span class="p">.</span><span class="n">Add</span><span class="p">(</span><span class="n">csb</span><span class="p">.</span><span class="n">Database</span><span class="o">!</span><span class="p">);</span>
-<span class="w">    </span><span class="n">psi</span><span class="p">.</span><span class="n">Environment</span><span class="p">[</span><span class="s">"MYSQL_PWD"</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">password</span><span class="p">;</span>
+<span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">script</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">StringBuilder</span><span class="p">();</span>
+<span class="w">    </span><span class="n">script</span><span class="p">.</span><span class="n">AppendLine</span><span class="p">(</span><span class="s">"-- DeanMaintenance backup"</span><span class="p">);</span>
+<span class="w">    </span><span class="n">script</span><span class="p">.</span><span class="n">AppendLine</span><span class="p">(</span><span class="s">$"-- {DateTime.UtcNow:yyyy-MM-ddTHH:mm:ssZ}"</span><span class="p">);</span>
+<span class="w">    </span><span class="n">script</span><span class="p">.</span><span class="n">AppendLine</span><span class="p">(</span><span class="s">"SET NAMES utf8mb4;"</span><span class="p">);</span>
+<span class="w">    </span><span class="n">script</span><span class="p">.</span><span class="n">AppendLine</span><span class="p">(</span><span class="s">"SET FOREIGN_KEY_CHECKS = 0;"</span><span class="p">);</span>
+<span class="w">    </span><span class="n">script</span><span class="p">.</span><span class="n">AppendLine</span><span class="p">();</span>
 
-<span class="w">    </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">dump</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Process</span><span class="p">.</span><span class="n">Start</span><span class="p">(</span><span class="n">psi</span><span class="p">)</span><span class="o">!</span><span class="p">;</span>
-<span class="w">    </span><span class="kt">string</span><span class="w"> </span><span class="n">errors</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">dump</span><span class="p">.</span><span class="n">StandardError</span><span class="p">.</span><span class="n">ReadToEndAsync</span><span class="p">();</span>
-<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="n">dump</span><span class="p">.</span><span class="n">WaitForExitAsync</span><span class="p">();</span>
-<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">dump</span><span class="p">.</span><span class="n">ExitCode</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+<span class="w">    </span><span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="kt">string</span><span class="w"> </span><span class="n">table</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">tables</span><span class="p">)</span>
 <span class="w">    </span><span class="p">{</span>
-<span class="w">        </span><span class="n">Log</span><span class="p">(</span><span class="s">$"ERROR mysqldump код {dump.ExitCode}: {errors.Trim()}"</span><span class="p">);</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">string</span><span class="w"> </span><span class="n">quoted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"`"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">table</span><span class="p">.</span><span class="n">Replace</span><span class="p">(</span><span class="s">"`"</span><span class="p">,</span><span class="w"> </span><span class="s">"``"</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"`"</span><span class="p">;</span>
+
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="nf">using</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">command</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlCommand</span><span class="p">(</span><span class="s">$"SHOW CREATE TABLE {quoted}"</span><span class="p">,</span><span class="w"> </span><span class="n">connection</span><span class="p">))</span>
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="nf">using</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">command</span><span class="p">.</span><span class="n">ExecuteReaderAsync</span><span class="p">())</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">ReadAsync</span><span class="p">();</span>
+<span class="w">            </span><span class="n">script</span><span class="p">.</span><span class="n">AppendLine</span><span class="p">(</span><span class="n">reader</span><span class="p">.</span><span class="n">GetString</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">";"</span><span class="p">);</span>
+<span class="w">            </span><span class="n">script</span><span class="p">.</span><span class="n">AppendLine</span><span class="p">();</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="nf">using</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">command</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlCommand</span><span class="p">(</span><span class="s">$"SELECT * FROM {quoted}"</span><span class="p">,</span><span class="w"> </span><span class="n">connection</span><span class="p">))</span>
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="nf">using</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">command</span><span class="p">.</span><span class="n">ExecuteReaderAsync</span><span class="p">())</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="kt">var</span><span class="w"> </span><span class="n">columns</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Enumerable</span><span class="p">.</span><span class="n">Range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">FieldCount</span><span class="p">).</span><span class="n">Select</span><span class="p">(</span><span class="n">reader</span><span class="p">.</span><span class="n">GetName</span><span class="p">).</span><span class="n">ToList</span><span class="p">();</span>
+<span class="w">            </span><span class="kt">string</span><span class="w"> </span><span class="n">columnList</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">string</span><span class="p">.</span><span class="n">Join</span><span class="p">(</span><span class="s">", "</span><span class="p">,</span><span class="w"> </span><span class="n">columns</span><span class="p">.</span><span class="n">Select</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="s">"`"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"`"</span><span class="p">));</span>
+
+<span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">ReadAsync</span><span class="p">())</span>
+<span class="w">            </span><span class="p">{</span>
+<span class="w">                </span><span class="kt">var</span><span class="w"> </span><span class="n">values</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Enumerable</span><span class="p">.</span><span class="n">Range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">FieldCount</span><span class="p">)</span>
+<span class="w">                                       </span><span class="p">.</span><span class="n">Select</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">Escape</span><span class="p">(</span><span class="n">reader</span><span class="p">.</span><span class="n">GetValue</span><span class="p">(</span><span class="n">i</span><span class="p">)));</span>
+<span class="w">                </span><span class="n">script</span><span class="p">.</span><span class="n">AppendLine</span><span class="p">(</span>
+<span class="w">                    </span><span class="s">$"INSERT INTO {quoted} ({columnList}) VALUES ({string.Join("</span><span class="p">,</span><span class="w"> </span><span class="s">", values)});"</span><span class="p">);</span>
+<span class="w">            </span><span class="p">}</span>
+<span class="w">        </span><span class="p">}</span>
+
+<span class="w">        </span><span class="n">script</span><span class="p">.</span><span class="n">AppendLine</span><span class="p">();</span>
 <span class="w">    </span><span class="p">}</span>
+
+<span class="w">    </span><span class="n">script</span><span class="p">.</span><span class="n">AppendLine</span><span class="p">(</span><span class="s">"SET FOREIGN_KEY_CHECKS = 1;"</span><span class="p">);</span>
+<span class="w">    </span><span class="n">File</span><span class="p">.</span><span class="n">WriteAllText</span><span class="p">(</span><span class="n">dumpFile</span><span class="p">,</span><span class="w"> </span><span class="n">script</span><span class="p">.</span><span class="n">ToString</span><span class="p">(),</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">UTF8Encoding</span><span class="p">(</span><span class="k">false</span><span class="p">));</span>
 
 <span class="w">    </span><span class="kt">var</span><span class="w"> </span><span class="n">info</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">FileInfo</span><span class="p">(</span><span class="n">dumpFile</span><span class="p">);</span>
 <span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">info</span><span class="p">.</span><span class="n">Exists</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">info</span><span class="p">.</span><span class="n">Length</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">1024</span><span class="p">)</span>
-<span class="w">    </span><span class="p">{</span>
-<span class="w">        </span><span class="n">Log</span><span class="p">(</span><span class="s">"ERROR дамп пуст или слишком мал"</span><span class="p">);</span>
-<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
-<span class="w">    </span><span class="p">}</span>
-<span class="w">    </span><span class="n">Log</span><span class="p">(</span><span class="s">$"CHECK дамп {info.Length} байт"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nf">Finish</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">"файл копии пуст или слишком мал"</span><span class="p">);</span>
+<span class="w">    </span><span class="n">Log</span><span class="p">(</span><span class="s">$"CHECK копия {info.Length} байт, таблиц {tables.Count}"</span><span class="p">);</span>
 
-<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nf">using</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">cmd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlCommand</span><span class="p">(</span><span class="s">"ANALYZE TABLE groups, students, enrollments"</span><span class="p">,</span><span class="w"> </span><span class="n">connection</span><span class="p">))</span>
-<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nf">using</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">cmd</span><span class="p">.</span><span class="n">ExecuteReaderAsync</span><span class="p">())</span>
+<span class="w">    </span><span class="k">foreach</span><span class="w"> </span><span class="p">(</span><span class="kt">string</span><span class="w"> </span><span class="n">table</span><span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="n">tables</span><span class="p">)</span>
 <span class="w">    </span><span class="p">{</span>
-<span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">ReadAsync</span><span class="p">())</span>
-<span class="w">            </span><span class="n">Log</span><span class="p">(</span><span class="s">$"CHECK {reader.GetString(0)} {reader.GetString(2)}"</span><span class="p">);</span>
+<span class="w">        </span><span class="kt">string</span><span class="w"> </span><span class="n">quoted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"`"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">table</span><span class="p">.</span><span class="n">Replace</span><span class="p">(</span><span class="s">"`"</span><span class="p">,</span><span class="w"> </span><span class="s">"``"</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="s">"`"</span><span class="p">;</span>
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="nf">using</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">command</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlCommand</span><span class="p">(</span><span class="s">$"ANALYZE TABLE {quoted}"</span><span class="p">,</span><span class="w"> </span><span class="n">connection</span><span class="p">))</span>
+<span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="nf">using</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">command</span><span class="p">.</span><span class="n">ExecuteReaderAsync</span><span class="p">())</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">ReadAsync</span><span class="p">())</span>
+<span class="w">                </span><span class="n">Log</span><span class="p">(</span><span class="s">$"CHECK {reader.GetString(0)} {reader.GetString(2)}"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
 <span class="w">    </span><span class="p">}</span>
 
-<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nf">using</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">cmd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlCommand</span><span class="p">(</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nf">using</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">command</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlCommand</span><span class="p">(</span>
 <span class="w">        </span><span class="s">"SELECT (SELECT COUNT(*) FROM students), (SELECT COUNT(*) FROM enrollments)"</span><span class="p">,</span><span class="w"> </span><span class="n">connection</span><span class="p">))</span>
-<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nf">using</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">cmd</span><span class="p">.</span><span class="n">ExecuteReaderAsync</span><span class="p">())</span>
+<span class="w">    </span><span class="k">await</span><span class="w"> </span><span class="nf">using</span><span class="w"> </span><span class="p">(</span><span class="kt">var</span><span class="w"> </span><span class="n">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">command</span><span class="p">.</span><span class="n">ExecuteReaderAsync</span><span class="p">())</span>
 <span class="w">    </span><span class="p">{</span>
 <span class="w">        </span><span class="k">await</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">ReadAsync</span><span class="p">();</span>
 <span class="w">        </span><span class="n">Log</span><span class="p">(</span><span class="s">$"CHECK students={reader.GetInt64(0)} enrollments={reader.GetInt64(1)}"</span><span class="p">);</span>
 <span class="w">    </span><span class="p">}</span>
 
-<span class="w">    </span><span class="n">Log</span><span class="p">(</span><span class="s">"DONE"</span><span class="p">);</span>
-<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nf">Finish</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="s">"готово"</span><span class="p">);</span>
 <span class="p">}</span>
 <span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">MySqlException</span><span class="w"> </span><span class="n">ex</span><span class="p">)</span>
 <span class="p">{</span>
-<span class="w">    </span><span class="n">Log</span><span class="p">(</span><span class="s">$"ERROR {ex.Number}: {ex.Message}"</span><span class="p">);</span>
-<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nf">Finish</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">$"ошибка MySQL {ex.Number}: {ex.Message}"</span><span class="p">);</span>
 <span class="p">}</span>
 <span class="k">catch</span><span class="w"> </span><span class="p">(</span><span class="n">Exception</span><span class="w"> </span><span class="n">ex</span><span class="p">)</span>
 <span class="p">{</span>
-<span class="w">    </span><span class="n">Log</span><span class="p">(</span><span class="s">$"ERROR {ex.GetType().Name}: {ex.Message}"</span><span class="p">);</span>
-<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nf">Finish</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">$"{ex.GetType().Name}: {ex.Message}"</span><span class="p">);</span>
 <span class="p">}</span>
 </code></pre></div>
 
-<p>Соберите проект и убедитесь, что ошибок нет.</p>
-<div class="codehilite" data-lang="bat"><pre><span></span><code>dotnet build
-</code></pre></div>
-
+<p>Соберите решение через «Build» → «Build Solution». В окне Error List ошибок быть не должно, в окне Output последняя строка <code>Build succeeded</code>.</p>
 <p>Приложите скриншот текста <code>Program.cs</code> и успешной сборки. Скриншот шапки отчёта не нужен: доказательство это код и результат.</p>
 <h3>Шаг 3. Разберите ключевые строки</h3>
 <table>
@@ -1072,28 +1100,32 @@ dotnet --version
 </thead>
 <tbody>
 <tr>
-<td><code>return 64</code> в разборе аргументов</td>
+<td><code>Finish(64, ...)</code> в разборе аргументов</td>
 <td>Код неверного аргумента, отличный от общей ошибки</td>
 </tr>
 <tr>
-<td><code>DEAN_DB_PASSWORD</code></td>
-<td>Пароль не попадает в код и в аргументы</td>
+<td><code>DEAN_DB_CONNECTION</code></td>
+<td>Строка подключения приходит из профиля запуска, а не из кода</td>
 </tr>
 <tr>
-<td><code>ProcessStartInfo.ArgumentList</code></td>
-<td>Аргументы передаются по одному, без экранирования</td>
+<td><code>Environment.GetEnvironmentVariable</code></td>
+<td>Профиль передаёт значение только запускаемому процессу</td>
 </tr>
 <tr>
-<td><code>MYSQL_PWD</code> в <code>Environment</code></td>
-<td><code>mysqldump</code> получает пароль, не показывая его в процессе</td>
+<td><code>information_schema.tables</code></td>
+<td>Список таблиц берётся из базы, а не задаётся вручную</td>
 </tr>
 <tr>
-<td><code>WaitForExitAsync</code> и <code>ExitCode</code></td>
-<td>Сбой внешней программы не станет ложным успехом</td>
+<td><code>SHOW CREATE TABLE</code></td>
+<td>Структура каждой таблицы попадает в файл копии</td>
+</tr>
+<tr>
+<td><code>Escape</code></td>
+<td><code>NULL</code>, кавычки и даты записываются в SQL без искажений</td>
 </tr>
 <tr>
 <td><code>FileInfo.Length</code></td>
-<td>Пустой дамп не считается копией</td>
+<td>Пустой файл не считается копией</td>
 </tr>
 <tr>
 <td><code>ANALYZE TABLE</code></td>
@@ -1105,62 +1137,56 @@ dotnet --version
 </tr>
 </tbody>
 </table>
-<h3>Шаг 4. Проверьте dry-run</h3>
-<div class="codehilite" data-lang="bat"><pre><span></span><code><span class="k">cd</span> bin\Debug\net10.0
-<span class="k">set</span> <span class="nv">DEAN_DB_PASSWORD</span><span class="p">=</span>DeanLab2026
-DeanMaintenance.exe --dry-run
-<span class="k">echo</span> <span class="nv">%ERRORLEVEL%</span>
+<h3>Шаг 4. Настройте профиль запуска</h3>
+<p>Откройте «Project» → «Properties» → «Debug» → «General» → «Open debug launch profiles UI». В профиле <code>DeanMaintenance</code> задайте переменную <code>DEAN_DB_CONNECTION</code> и аргумент запуска <code>--dry-run</code>. Значения берите из задания к лабораторной работе.</p>
+<div class="codehilite" data-lang="json"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">"profiles"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">"DeanMaintenance"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="nt">"commandName"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Project"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"commandLineArgs"</span><span class="p">:</span><span class="w"> </span><span class="s2">"--dry-run"</span><span class="p">,</span>
+<span class="w">      </span><span class="nt">"environmentVariables"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="nt">"DEAN_DB_CONNECTION"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Server=localhost;Port=3306;Database=dean;User ID=dean_app;Password=DeanLab2026;CharacterSet=utf8mb4"</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
 </code></pre></div>
 
-<p>Код возврата 0, в выводе строки <code>START</code>, <code>CHECK подключение</code>, две строки <code>DRY-RUN</code> и <code>DONE</code>. Каталог <code>backups</code> остаётся пустым: если файл появился, режим проверки не сработал. Приложите скриншот вывода с кодом возврата.</p>
-<h3>Шаг 5. Выполните первый запуск</h3>
-<div class="codehilite" data-lang="bat"><pre><span></span><code>DeanMaintenance.exe
-<span class="k">echo</span> <span class="nv">%ERRORLEVEL%</span>
-<span class="k">dir</span> backups
-<span class="k">type</span> logs\dean-maintenance.log
-</code></pre></div>
-
-<p>Код возврата 0, в каталоге <code>backups</code> появится файл <code>dean_&lt;метка&gt;.sql</code>, в журнале строки <code>START</code>, <code>CHECK подключение</code>, <code>CHECK дамп</code>, три строки <code>CHECK groups status</code> и <code>CHECK students=</code>. Приложите скриншот запуска, <code>echo %ERRORLEVEL%</code> и хвоста журнала.</p>
-<p>Если <code>mysqldump</code> вернул ошибку доступа, выдайте пользователю <code>dean_app</code> права на чтение и выгрузку.</p>
-<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">GRANT</span><span class="w"> </span><span class="k">SELECT</span><span class="p">,</span><span class="w"> </span><span class="k">SHOW</span><span class="w"> </span><span class="k">VIEW</span><span class="p">,</span><span class="w"> </span><span class="k">TRIGGER</span><span class="p">,</span><span class="w"> </span><span class="n">EVENT</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">dean</span><span class="p">.</span><span class="o">*</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="s1">'dean_app'</span><span class="o">@</span><span class="s1">'localhost'</span><span class="p">;</span>
+<p>Профиль сохраняется в <code>Properties/launchSettings.json</code>. Пароль остаётся в этом файле на учебном компьютере и не попадает в <code>Program.cs</code>. Если строка подключения не задана или в ней нет пароля, приложение вернёт код 1 и не начнёт работу. Настоящий пароль в репозиторий не добавляйте.</p>
+<h3>Шаг 5. Проверьте dry-run</h3>
+<p>Нажмите <code>F5</code>. В консольном окне появятся строки <code>START</code>, <code>CHECK подключение выполнено</code>, три строки <code>DRY-RUN</code> и <code>END dry-run code=0</code>. В окне Output на вкладке Debug последняя строка содержит <code>exited with code 0</code>.</p>
+<p>Каталог <code>backups</code> остаётся пустым: если файл появился, режим проверки не сработал. Приложите скриншот консоли и строки кода завершения в Output.</p>
+<p>Если соединение не открылось, проверьте, что MySQL запущен в XAMPP Control Panel, а значения <code>DEAN_DB_CONNECTION</code> совпадают с учебной базой.</p>
+<h3>Шаг 6. Выполните первый запуск</h3>
+<p>Очистите значение <code>commandLineArgs</code> в профиле запуска, сохраните файл и нажмите <code>F5</code>.</p>
+<p>Код возврата 0, в каталоге <code>backups</code> появится файл <code>dean_&lt;метка&gt;.sql</code>, в журнале строки <code>START</code>, <code>CHECK подключение выполнено</code>, <code>CHECK копия</code>, строки <code>CHECK &lt;таблица&gt; status</code> для каждой таблицы, <code>CHECK students=</code> и <code>END готово code=0</code>. Каталоги <code>backups</code> и <code>logs</code> лежат рядом с исполняемым файлом в <code>bin/Debug/net10.0</code>, их видно в Проводнике после сборки. Приложите скриншот консоли, списка копий в Проводнике и хвоста журнала в VS Code.</p>
+<p>Если приложение вернуло ошибку доступа, выдайте пользователю <code>dean_app</code> права на чтение, статистику и выгрузку. Запрос выполните на вкладке «SQL» phpMyAdmin.</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">GRANT</span><span class="w"> </span><span class="k">SELECT</span><span class="p">,</span><span class="w"> </span><span class="k">INSERT</span><span class="p">,</span><span class="w"> </span><span class="k">SHOW</span><span class="w"> </span><span class="k">VIEW</span><span class="p">,</span><span class="w"> </span><span class="k">TRIGGER</span><span class="p">,</span><span class="w"> </span><span class="n">EVENT</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">dean</span><span class="p">.</span><span class="o">*</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="s1">'dean_app'</span><span class="o">@</span><span class="s1">'localhost'</span><span class="p">;</span>
 <span class="n">FLUSH</span><span class="w"> </span><span class="k">PRIVILEGES</span><span class="p">;</span>
 </code></pre></div>
 
-<h3>Шаг 6. Запустите приложение второй раз</h3>
-<p>Сначала зафиксируйте число строк, затем повторите запуск и сравните.</p>
-<div class="codehilite" data-lang="bat"><pre><span></span><code>mysql -u root dean -e <span class="s2">"SELECT COUNT(*) FROM students; SELECT COUNT(*) FROM enrollments;"</span>
-DeanMaintenance.exe
-<span class="k">echo</span> <span class="nv">%ERRORLEVEL%</span>
-<span class="k">dir</span> backups
-mysql -u root dean -e <span class="s2">"SELECT COUNT(*) FROM students; SELECT COUNT(*) FROM enrollments;"</span>
+<p><code>ANALYZE TABLE</code> требует не только чтения, но и <code>INSERT</code>, поэтому право на запись входит в набор. Для рабочей базы такой набор прав обсуждают отдельно: обслуживание и изменение данных лучше разделять разными учётными записями.</p>
+<h3>Шаг 7. Запустите приложение второй раз</h3>
+<p>Сначала зафиксируйте число строк в phpMyAdmin на вкладке «SQL».</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">students</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">students</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">enrollments</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">enrollments</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Числа не меняются, а копий становится две. Это и есть идемпотентность обслуживания: повторный запуск создаёт новый снимок, но не трогает данные. Имя копии содержит метку времени до секунды, поэтому два запуска подряд в одну секунду дадут одно имя и перезапишут файл. Между запусками подождите секунду.</p>
+<p>Затем нажмите <code>F5</code> ещё раз, подождите не меньше секунды и повторите запросы. Числа не меняются, а копий становится две. Это и есть идемпотентность обслуживания: повторный запуск создаёт новый снимок, но не трогает данные. Имя копии содержит метку времени до секунды, поэтому два запуска подряд в одну секунду дадут одно имя и перезапишут файл. Между запусками подождите секунду.</p>
 <p>Приложите скриншот второго запуска и списка копий: два файла с разными метками.</p>
-<h3>Шаг 7. Проверьте коды возврата</h3>
-<div class="codehilite" data-lang="bat"><pre><span></span><code>DeanMaintenance.exe --unknown
-<span class="k">echo</span> <span class="nv">%ERRORLEVEL%</span>
-<span class="k">set</span> <span class="nv">DEAN_DB_PASSWORD</span><span class="p">=</span>
-DeanMaintenance.exe
-<span class="k">echo</span> <span class="nv">%ERRORLEVEL%</span>
-</code></pre></div>
-
-<p>Первая команда возвращает 64: аргумент не распознан. Вторая возвращает 1: переменная пуста, приложение пишет <code>ERROR не задана переменная DEAN_DB_PASSWORD</code> и не начинает работу. Убедитесь, что после ошибки не появился новый файл копии и нет строки <code>DONE</code>.</p>
-<div class="codehilite" data-lang="bat"><pre><span></span><code><span class="k">set</span> <span class="nv">DEAN_DB_PASSWORD</span><span class="p">=</span>DeanLab2026
-</code></pre></div>
-
-<h3>Шаг 8. Проверьте копию и статистику</h3>
-<div class="codehilite" data-lang="bat"><pre><span></span><code>findstr /C:<span class="s2">"CREATE TABLE"</span> backups\dean_*.sql
-findstr /C:<span class="s2">"CHECK students="</span> logs\dean-maintenance.log
-</code></pre></div>
-
-<p>Первая команда должна найти определения таблиц, вторая показывает число строк, записанное после обслуживания. Пустой дамп или дамп без <code>CREATE TABLE</code> означает, что копия непригодна, даже если код возврата был нулевым.</p>
-<h3>Шаг 9. Заполните таблицу проверки</h3>
+<h3>Шаг 8. Проверьте коды возврата</h3>
+<p>Задайте в профиле запуска аргумент <code>--unknown</code> и нажмите <code>F5</code>. Консоль покажет <code>Неизвестный аргумент: --unknown</code>, строку <code>END неверный аргумент code=64</code>, а окно Output покажет <code>exited with code 64</code>. Новый файл копии не появляется.</p>
+<p>Затем уберите значение пароля в строке подключения, оставив <code>Password=;</code>, очистите аргумент и снова нажмите <code>F5</code>. Приложение пишет <code>END нет пароля в строке подключения code=1</code> и не начинает работу. Убедитесь, что после ошибки не появился новый файл копии и нет строки <code>END готово</code>.</p>
+<p>Верните пароль и пустой аргумент запуска, иначе следующие проверки не пройдут.</p>
+<h3>Шаг 9. Проверьте копию и статистику</h3>
+<p>Откройте свежий файл из <code>backups</code> в VS Code. Поиск <code>Ctrl+F</code> по <code>CREATE TABLE</code> покажет число таблиц, а поиск по <code>INSERT INTO</code> покажет, что данные попали в файл. Сверьте число найденных <code>CREATE TABLE</code> со списком таблиц базы в phpMyAdmin.</p>
+<p>Откройте журнал и найдите строку <code>CHECK students=</code>. В ней записано число студентов после обслуживания. Пустой файл или файл без <code>CREATE TABLE</code> означает, что копия непригодна, даже если код возврата был нулевым.</p>
+<h3>Шаг 10. Заполните таблицу проверки</h3>
 <table>
 <thead>
 <tr>
 <th>Проверка</th>
-<th>Команда</th>
+<th>Действие</th>
 <th>Ожидаемый код</th>
 <th>Фактический код</th>
 <th>Результат</th>
@@ -1169,60 +1195,60 @@ findstr /C:<span class="s2">"CHECK students="</span> logs\dean-maintenance.log
 <tbody>
 <tr>
 <td>Сборка</td>
-<td><code>dotnet build</code></td>
+<td>Build → Build Solution</td>
 <td>0</td>
 <td></td>
 <td></td>
 </tr>
 <tr>
 <td>Проверочный режим</td>
-<td><code>DeanMaintenance.exe --dry-run</code></td>
+<td>F5 с аргументом <code>--dry-run</code></td>
 <td>0</td>
 <td></td>
 <td></td>
 </tr>
 <tr>
 <td>Первый запуск</td>
-<td><code>DeanMaintenance.exe</code></td>
+<td>F5 без аргументов</td>
 <td>0</td>
 <td></td>
 <td></td>
 </tr>
 <tr>
 <td>Второй запуск</td>
-<td><code>DeanMaintenance.exe</code></td>
+<td>F5 без аргументов</td>
 <td>0</td>
 <td></td>
 <td></td>
 </tr>
 <tr>
 <td>Неверный аргумент</td>
-<td><code>DeanMaintenance.exe --unknown</code></td>
+<td>F5 с аргументом <code>--unknown</code></td>
 <td>64</td>
 <td></td>
 <td></td>
 </tr>
 <tr>
 <td>Нет пароля</td>
-<td>пустая переменная и запуск</td>
+<td>пустое значение <code>Password</code> в профиле</td>
 <td>1</td>
 <td></td>
 <td></td>
 </tr>
 </tbody>
 </table>
-<p>Скриншоты делайте только как доказательства: код приложения, первый и второй запуск, журнал, <code>echo %ERRORLEVEL%</code>. Текст теории и шапка отчёта в кадр не нужны.</p>
+<p>Скриншоты делайте только как доказательства: код приложения, сборку, первый и второй запуск, журнал и строку <code>exited with code</code> в окне Output. Текст теории и шапка отчёта в кадр не нужны.</p>
 <h2 id="что-сдать"><span class="num">05</span>Что сдать</h2>
 <ul>
-<li>Проект <code>DeanMaintenance</code> с файлом <code>Program.cs</code> и понятными именами.</li>
+<li>Проект <code>DeanMaintenance</code> с файлом <code>Program.cs</code>, профилем запуска и понятными именами.</li>
 <li>Журнал с двумя успешными запусками, проверочным режимом и полным текстом ошибок.</li>
 <li>Две копии базы с разными метками времени.</li>
 <li>Таблицу проверки с ожидаемым и фактическим кодом возврата.</li>
-<li>Скриншоты кода, двух запусков, журнала и <code>echo %ERRORLEVEL%</code>.</li>
+<li>Скриншоты кода, сборки, двух запусков, журнала и строки <code>exited with code</code>.</li>
 </ul>
 <h2 id="чек-лист-выполнения-работы"><span class="num">06</span>Чек-лист выполнения работы</h2>
 <p>Отметьте, что уже сделано, а что осталось. Незакрытые пункты показывают, что ещё нужно выполнить.</p>
-<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Проект <code>DeanMaintenance</code> с файлом <code>Program.cs</code> и понятными именами</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Журнал с двумя успешными запусками, проверочным режимом и полным текстом ошибок</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Две копии базы с разными метками времени</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Таблицу проверки с ожидаемым и фактическим кодом возврата</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr><tr><td>Скриншоты кода, двух запусков, журнала и <code>echo %ERRORLEVEL%</code></td><td><input type="checkbox" class="check-done" aria-label="Пункт 5 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 5 остался"></td></tr></tbody></table>
+<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Проект <code>DeanMaintenance</code> с файлом <code>Program.cs</code>, профилем запуска и понятными именами</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Журнал с двумя успешными запусками, проверочным режимом и полным текстом ошибок</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Две копии базы с разными метками времени</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Таблицу проверки с ожидаемым и фактическим кодом возврата</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr><tr><td>Скриншоты кода, сборки, двух запусков, журнала и строки <code>exited with code</code></td><td><input type="checkbox" class="check-done" aria-label="Пункт 5 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 5 остался"></td></tr></tbody></table>
 <h2 id="критерии-оценки"><span class="num">07</span>Критерии оценки</h2>
 <p>Оценка выставляется по шкале от 1 до 5.</p>
 <table>
@@ -1257,17 +1283,17 @@ findstr /C:<span class="s2">"CHECK students="</span> logs\dean-maintenance.log
 </table>
 <p>Что проверяется:
 - <strong>Приложение.</strong> Аргументы, журнал и коды возврата на месте
-- <strong>Копия и обслуживание.</strong> <code>mysqldump</code> создаёт пригодную копию, <code>ANALYZE TABLE</code> выполняется
+- <strong>Копия и обслуживание.</strong> Файл копии содержит структуру и данные, <code>ANALYZE TABLE</code> выполняется
 - <strong>Повторный запуск.</strong> Данные не меняются, копии не перезаписываются
 - <strong>Коды возврата.</strong> 0, 1 и 64 возвращаются в своих случаях
-- <strong>Безопасность и отчёт.</strong> Пароль в переменной окружения, журнал читается, таблица заполнена</p>
+- <strong>Безопасность и отчёт.</strong> Строка подключения в профиле запуска, пароль не в коде, журнал читается, таблица заполнена</p>
 <h2 id="контрольные-вопросы"><span class="num">08</span>Контрольные вопросы</h2>
 <div class="selfcheck no-copy">
 <ol>
-<li>Почему пароль нельзя хранить в коде и передавать аргументом командной строки?</li>
+<li>Почему пароль нельзя хранить в коде и передавать аргументом запуска?</li>
 <li>Зачем нужен отдельный код возврата 64 и чем он полезен планировщику?</li>
 <li>Чем <code>--dry-run</code> отличается от обычного запуска и что он проверяет?</li>
-<li>Почему нулевой код возврата <code>mysqldump</code> ещё не доказывает, что копия пригодна?</li>
+<li>Почему нулевой код возврата ещё не доказывает, что копия пригодна?</li>
 <li>Что доказывает идемпотентность приложения при втором запуске?</li>
 <li>Зачем проверять <code>FileInfo.Length</code> после выгрузки?</li>
 <li>Почему <code>ANALYZE TABLE</code> ставят в обслуживание, а не выполняют вручную раз в месяц?</li>

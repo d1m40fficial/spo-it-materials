@@ -8,7 +8,7 @@ glyph: П2
 outcomes:
   - Создавать роли MySQL и связывать их с учётными записями
   - Выдавать и отзывать привилегии на базу и таблицы
-  - Проверять доступ из phpMyAdmin, командной строки и .NET
+  - Проверять доступ из phpMyAdmin и .NET
   - Собирать матрицу прав по фактическим результатам
 ---
 
@@ -21,8 +21,8 @@ outcomes:
 ## Оборудование и программное обеспечение
 
 - Компьютер с XAMPP 8.5.12 и базой `dean` из <a href="04-prakt-01.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практики 1</a>.
-- phpMyAdmin и клиент `mysql`.
-- .NET SDK 10 и проект `DeanAdmin` из <a href="04-prakt-01.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практики 1</a>.
+- phpMyAdmin для выполнения SQL и входа под учебными учётными записями.
+- .NET SDK 10, Visual Studio 2022 и проект `DeanAdmin` из <a href="04-prakt-01.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практики 1</a>.
 - Текстовый редактор для скрипта `roles.sql` и табличный редактор для матрицы.
 
 ## Краткие теоретические сведения
@@ -40,6 +40,8 @@ outcomes:
 ## Ход работы
 
 ### Шаг 1. Зафиксируйте исходное состояние
+
+Войдите в phpMyAdmin под `root`, выберите базу `dean` и откройте вкладку `SQL`.
 
 ```sql
 SELECT 'Иванов ИС-41' AS student;
@@ -71,7 +73,7 @@ REVOKE DELETE ON dean.* FROM 'dean_write';
 SHOW GRANTS FOR 'dean_write';
 ```
 
-`REVOKE` стоит после общего `GRANT`: платежи нельзя удалять даже роли записи, исправление проводят обратной операцией, а не удалением строки. В выводе `SHOW GRANTS` у `dean_write` останутся `SELECT`, `INSERT` и `UPDATE`.
+`REVOKE` стоит после общего `GRANT`: удалять строки нельзя ни в одной таблице `dean`, исправление проводят обратной операцией, а не удалением. В выводе `SHOW GRANTS` у `dean_write` останутся `SELECT`, `INSERT` и `UPDATE`.
 
 Роль чтения студентов получает две таблицы поимённо. Можно было выдать `SELECT` на всю базу и отозвать лишнее, но точечная выдача точнее показывает замысел и не открывает новую таблицу сама по себе.
 
@@ -99,17 +101,15 @@ SET DEFAULT ROLE ALL TO 'dean_reader'@'localhost', 'student_user'@'localhost',
 
 ### Шаг 5. Проверьте роли и выданные права
 
+В phpMyAdmin под `root` на вкладке `SQL` выполните запрос.
+
 ```sql
 SELECT 'Иванов ИС-41' AS student;
 SHOW GRANTS FOR 'dean_reader'@'localhost';
 SHOW GRANTS FOR 'dean_read';
 ```
 
-Первая команда показывает выданную роль, вторая права самой роли. Затем войдите как `dean_reader`.
-
-```powershell
-& "mysql" -u dean_reader -p dean
-```
+Первая команда показывает выданную роль, вторая права самой роли. Затем выйдите из phpMyAdmin и войдите как `dean_reader` с паролем `Reader_2026`, откройте базу `dean` и вкладку `SQL`.
 
 ```sql
 SELECT CURRENT_USER(), CURRENT_ROLE();
@@ -120,57 +120,91 @@ SHOW GRANTS;
 
 ### Шаг 6. Пройдите разрешённые и запрещённые запросы
 
-Выполняйте пары: сначала разрешённый запрос, потом запрещённый. Ошибка и есть доказательство.
+Каждую пару выполняйте под своей учётной записью: сначала разрешённый запрос, потом запрещённый. Ошибка и есть доказательство. Между учётными записями выходите из phpMyAdmin кнопкой `Выйти` и входите заново.
 
-```powershell
-& "mysql" -u dean_reader -p dean -e "SELECT 'Иванов ИС-41'; SELECT COUNT(*) FROM students;"
-& "mysql" -u dean_reader -p dean -e "INSERT INTO groups (name, specialty) VALUES ('ИС-44','09.02.07');"
+Войдите как `dean_reader` с паролем `Reader_2026`, откройте базу `dean`, вкладку `SQL` и выполните разрешённый запрос.
+
+```sql
+SELECT 'Иванов ИС-41' AS student;
+SELECT COUNT(*) FROM students;
 ```
 
-Второй запрос вернёт `ERROR 1142 (42000): INSERT command denied to user 'dean_reader'@'localhost' for table 'groups'`.
+Затем выполните запрещённую вставку.
 
-```powershell
-& "mysql" -u dean_app -p dean -e "INSERT INTO payments (student_id, amount) VALUES (4, 9000.00);"
-& "mysql" -u dean_app -p dean -e "DELETE FROM payments WHERE id = 1;"
+```sql
+INSERT INTO groups (name, specialty) VALUES ('ИС-44','09.02.07');
 ```
 
-Первый запрос проходит, второй возвращает `ERROR 1142` на таблицу `payments`: приложение получило права `dean_write`, но не право удаления.
+phpMyAdmin вернёт `#1142 - INSERT command denied to user 'dean_reader'@'localhost' for table 'groups'`. Число после решётки это код ошибки MySQL, по нему отчёт и сверяют.
 
-```powershell
-& "mysql" -u student_user -p dean -e "SELECT title FROM courses;"
-& "mysql" -u student_user -p dean -e "SELECT full_name FROM students;"
-& "mysql" -u audit_user -p dean -e "SELECT COUNT(*) FROM audit_log;"
-& "mysql" -u audit_user -p dean -e "INSERT INTO audit_log (db_user, action) VALUES ('audit_user','DELETE');"
+Войдите как `dean_app` с паролем `DeanApp_2026` и выполните разрешённую вставку.
+
+```sql
+INSERT INTO payments (student_id, amount) VALUES (4, 9000.00);
 ```
 
-`student_user` видит только справочники, `audit_user` читает журнал и не может в него писать. Сделайте скриншоты успешного и запрещённого запроса: в кадре должны быть команда, имя учётной записи и текст ошибки.
+Запрос проходит. Теперь выполните запрещённое удаление.
 
-### Шаг 7. Проверьте доступ из phpMyAdmin
+```sql
+DELETE FROM payments WHERE id = 1;
+```
 
-Войдите в phpMyAdmin по очереди каждой учётной записью. В дереве видно, какие таблицы доступны: у `student_user` только `courses` и `groups`, у `audit_user` только `audit_log`. Выполните запрещённый запрос на вкладке `SQL` и приложите красное сообщение об ошибке. Список баз в phpMyAdmin тоже полезен: у приложения видна только `dean`.
+phpMyAdmin вернёт `#1142` на таблицу `payments`: приложение получило права `dean_write`, но не право удаления.
+
+Войдите как `student_user` с паролем `Student_2026` и выполните два запроса.
+
+```sql
+SELECT title FROM courses;
+SELECT full_name FROM students;
+```
+
+Первый запрос вернёт список курсов, второй закончится ошибкой `#1142`. Затем войдите как `audit_user` с паролем `Audit_2026`.
+
+```sql
+SELECT COUNT(*) FROM audit_log;
+INSERT INTO audit_log (db_user, action) VALUES ('audit_user','DELETE');
+```
+
+Журнал читается, а вставка запрещена. Сделайте скриншоты успешного и запрещённого запроса: в кадре должны быть учётная запись в правом верхнем углу, выполненный запрос и текст ошибки.
+
+### Шаг 7. Сверьте видимость объектов в phpMyAdmin
+
+Войдите в phpMyAdmin по очереди каждой учётной записью и посмотрите дерево слева. У `student_user` видны только `courses` и `groups`, у `audit_user` только `audit_log`, у `dean_reader` и `dean_app` все таблицы базы `dean`. В списке баз у каждой записи только `dean`.
+
+Занесите наблюдения в таблицу проверок. Видимость в дереве подтверждает права на чтение метаданных, но не заменяет запрещённый запрос: окончательное доказательство даёт сообщение об ошибке из шага 6.
 
 ### Шаг 8. Проверьте доступ из .NET
 
-Добавьте в `DeanAdmin` выбор учётной записи и обработку ошибки.
+Добавьте в `appsettings.json` проекта `DeanAdmin` вторую строку подключения для `dean_reader`.
+
+```json
+{
+  "ConnectionStrings": {
+    "dean_app": "Server=localhost;Database=dean;User ID=dean_app;Password=DeanApp_2026;CharacterSet=utf8mb4",
+    "dean_reader": "Server=localhost;Database=dean;User ID=dean_reader;Password=Reader_2026;CharacterSet=utf8mb4"
+  }
+}
+```
+
+Замените `Program.cs`: учётная запись выбирается первым аргументом запуска.
 
 ```csharp
+using Microsoft.Extensions.Configuration;
 using MySqlConnector;
 
-string user = args.Length > 0 ? args[0] : "dean_app";
-string password = Environment.GetEnvironmentVariable("DEAN_DB_PASSWORD") ?? "";
+string profile = args.Length > 0 ? args[0] : "dean_app";
 
-var builder = new MySqlConnectionStringBuilder
-{
-    Server = "localhost",
-    Database = "dean",
-    UserID = user,
-    Password = password,
-    CharacterSet = "utf8mb4"
-};
+var config = new ConfigurationBuilder()
+    .SetBasePath(AppContext.BaseDirectory)
+    .AddJsonFile("appsettings.json")
+    .Build();
 
-await using var connection = new MySqlConnection(builder.ConnectionString);
+string connectionString = config.GetConnectionString(profile)
+    ?? throw new InvalidOperationException($"В appsettings.json нет строки подключения {profile}");
+
+await using var connection = new MySqlConnection(connectionString);
 await connection.OpenAsync();
-Console.WriteLine($"Иванов ИС-41, вход: {user}");
+Console.WriteLine($"Иванов ИС-41, вход: {profile}");
 
 try
 {
@@ -185,12 +219,7 @@ catch (MySqlException ex)
 }
 ```
 
-Запустите приложение под двумя учётными записями.
-
-```powershell
-$env:DEAN_DB_PASSWORD = "DeanApp_2026"; dotnet run -- dean_app
-$env:DEAN_DB_PASSWORD = "Reader_2026"; dotnet run -- dean_reader
-```
+Аргумент задаётся в свойствах проекта: Project → Properties → Debug → General → Command line arguments. Введите `dean_app` и нажмите Ctrl+F5. Затем замените значение на `dean_reader` и запустите снова.
 
 От `dean_app` приложение печатает «Запись добавлена», от `dean_reader` печатает код 1142. Код ошибки в отчёте важнее текста: по нему видно, что отказ пришёл от сервера, а не от проверки внутри приложения.
 
@@ -201,7 +230,7 @@ $env:DEAN_DB_PASSWORD = "Reader_2026"; dotnet run -- dean_reader
 | Роль | SELECT | INSERT | UPDATE | DELETE | Объекты |
 |---|---|---|---|---|---|
 | `dean_read` | Да | Нет | Нет | Нет | Все таблицы `dean` |
-| `dean_write` | Да | Да | Да | Нет | Все таблицы, кроме удаления в `payments` |
+| `dean_write` | Да | Да | Да | Нет | Все таблицы `dean`, право DELETE отозвано |
 | `student_read` | Да | Нет | Нет | Нет | `groups`, `courses` |
 | `auditor` | Да | Нет | Нет | Нет | `audit_log` |
 | `dean_app` | Да | Да | Да | Нет | Как `dean_write` |
@@ -244,7 +273,7 @@ $env:DEAN_DB_PASSWORD = "Reader_2026"; dotnet run -- dean_reader
 Что проверяется:
 - **Роли.** Четыре роли созданы, права выданы на нужные объекты
 - **Учётные записи.** У каждой роли своя запись, роли назначены и активны
-- **Отзыв прав.** `DELETE` на `payments` отозван и подтверждён ошибкой
+- **Отзыв прав.** `DELETE` на `dean.*` отозван и подтверждён ошибкой
 - **Проверки.** Каждая роль проверена разрешённым и запрещённым запросом
 - **Матрица и отчёт.** Матрица совпадает с фактическими результатами
 

@@ -901,13 +901,13 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <ul>
 <li>Персональный компьютер с Windows 10 и XAMPP 8.5.12.</li>
 <li>Панель XAMPP Control Panel с запущенными Apache и MySQL, phpMyAdmin по адресу <code>http://localhost:4433/phpmyadmin</code>.</li>
-<li>Клиент <code>mysql</code>, утилита <code>mysqldump.exe</code>, конфигурация <code>.../xampp/mysql/bin/my.ini</code>.</li>
-<li>PowerShell и текстовый редактор.</li>
+<li>phpMyAdmin XAMPP для запросов, экспорта и импорта, конфигурация <code>.../xampp/mysql/bin/my.ini</code>.</li>
+<li>VS Code и браузер.</li>
 <li>Учебная база <code>dean</code> с таблицами <code>students</code>, <code>enrollments</code>, <code>payments</code> и <code>audit_log</code>.</li>
 <li>Пользователи <code>root</code> и <code>dean_app</code>, роли <code>dean_read</code>, <code>dean_write</code>, <code>student_read</code>, <code>auditor</code>.</li>
 <li>Табличный редактор для списка рисков.</li>
 </ul>
-<p>SQL-команды выполняются в phpMyAdmin или в клиенте <code>mysql.exe</code> под <code>root</code>. Операции от имени приложения выполняются отдельной сессией <code>mysql.exe -u dean_app -p dean</code>.</p>
+<p>SQL-команды выполняются в phpMyAdmin под <code>root</code>. Операции от имени приложения выполняются после выхода из phpMyAdmin и входа с логином <code>dean_app</code> и его паролем; затем снова войдите под <code>root</code>.</p>
 <h2 id="краткие-теоретические-сведения"><span class="num">03</span>Краткие теоретические сведения</h2>
 <h3>Два источника событий</h3>
 <p><strong>General log</strong> пишет то, что видит сервер: подключения, текст операторов, ошибки. При <code>log_output = 'TABLE'</code> записи попадают в таблицу <code>mysql.general_log</code> с полями <code>event_time</code>, <code>user_host</code>, <code>thread_id</code>, <code>command_type</code> и <code>argument</code>. Журнал удобен для разбора инцидента, но не знает смысла изменения: в нём есть оператор, а не строка таблицы до и после.</p>
@@ -949,9 +949,9 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p>Журнал аудита защищают тремя мерами. Первая: отдельная роль <code>auditor</code> только на чтение. Вторая: запрет <code>UPDATE</code> и <code>DELETE</code> для приложения. Третья: отсутствие прямого <code>INSERT</code> у приложения, запись идёт через триггер с правами владельца. Если приложение может править журнал, аудит не доказывает ничего.</p>
 <h3>Доступ, секреты и копии</h3>
 <p>В XAMPP пользователь <code>root</code> по умолчанию входит без пароля. Это удобно на учебной машине и опасно на любой другой: полный доступ получает любой процесс и любой человек за этим компьютером. Приложение должно ходить в базу под <code>dean_app</code>, а <code>root</code> нужен только администратору.</p>
-<p>Строка подключения с паролем в коде, в <code>appsettings.json</code> или в истории PowerShell это утечка при первом копировании проекта. Дамп тоже секрет: файл в <code>.../xampp/htdocs</code> открывается по адресу <code>http://localhost:4433/dean.sql</code> без пароля.</p>
+<p>Строка подключения с паролем в коде, в <code>appsettings.json</code> или в открытом файле проекта это утечка при первом копировании проекта. Дамп тоже секрет: файл в <code>.../xampp/htdocs</code> открывается по адресу <code>http://localhost:4433/dean.sql</code> без пароля.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
-<p>Первой строкой каждого вывода печатайте фамилию и группу: в MySQL это <code>SELECT 'Иванов И.И., ИС-41' AS student;</code>, в PowerShell <code>Write-Host "Иванов И.И., ИС-41"</code>.</p>
+<p>Первой строкой каждого вывода печатайте фамилию и группу: в phpMyAdmin добавьте <code>SELECT 'Иванов И.И., ИС-41' AS student;</code> первым оператором запроса.</p>
 <h3>Шаг 1. Включите general log</h3>
 <p>Переключите вывод журнала в таблицу и включите запись. Настройки через <code>SET GLOBAL</code> действуют до перезапуска сервера.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SET</span><span class="w"> </span><span class="k">GLOBAL</span><span class="w"> </span><span class="n">log_output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'TABLE'</span><span class="p">;</span>
@@ -961,7 +961,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <span class="k">SHOW</span><span class="w"> </span><span class="n">VARIABLES</span><span class="w"> </span><span class="k">LIKE</span><span class="w"> </span><span class="s1">'log_output'</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Чтобы настройка пережила перезапуск, добавьте строки в секцию <code>[mysqld]</code> файла <code>.../xampp/mysql/bin/my.ini</code> и перезапустите MySQL из панели XAMPP.</p>
+<p>Чтобы настройка пережила перезапуск, откройте файл <code>.../xampp/mysql/bin/my.ini</code> в VS Code, добавьте строки в секцию <code>[mysqld]</code> и перезапустите MySQL из панели XAMPP.</p>
 <div class="codehilite" data-lang="ini"><pre><span></span><code><span class="k">[mysqld]</span>
 <span class="na">general_log</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">1</span>
 <span class="na">log_output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">TABLE</span>
@@ -969,7 +969,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 
 <p>Приложите скриншот <code>SHOW VARIABLES</code>: в кадре видны <code>general_log</code> со значением <code>ON</code> и <code>log_output</code> со значением <code>TABLE</code>. Пока журнал включён, не меняйте пароли: оператор попадёт в журнал открытым текстом.</p>
 <h3>Шаг 2. Прочитайте события general log</h3>
-<p>Выполните несколько запросов от <code>dean_app</code> и найдите их в таблице. Собственный <code>SELECT</code> по журналу тоже попадёт в журнал, это нормально.</p>
+<p>Войдите в phpMyAdmin под <code>dean_app</code>, выполните несколько запросов, затем вернитесь под <code>root</code> и найдите свои операторы в таблице. Собственный <code>SELECT</code> по журналу тоже попадёт в журнал, это нормально.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">event_time</span><span class="p">,</span><span class="w"> </span><span class="n">user_host</span><span class="p">,</span><span class="w"> </span><span class="n">thread_id</span><span class="p">,</span><span class="w"> </span><span class="n">command_type</span><span class="p">,</span><span class="w"> </span><span class="k">LEFT</span><span class="p">(</span><span class="n">argument</span><span class="p">,</span><span class="w"> </span><span class="mi">120</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">argument</span>
 <span class="k">FROM</span><span class="w"> </span><span class="n">mysql</span><span class="p">.</span><span class="n">general_log</span>
 <span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">event_time</span><span class="w"> </span><span class="k">DESC</span>
@@ -990,7 +990,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </code></pre></div>
 
 <h3>Шаг 3. Создайте триггеры аудита</h3>
-<p>Таблица <code>audit_log</code> уже есть в базе. В MySQL один триггер обслуживает одно событие, поэтому нужны три. Тело из одного оператора не требует смены разделителя, поэтому скрипт работает и в phpMyAdmin, и в клиенте.</p>
+<p>Таблица <code>audit_log</code> уже есть в базе. В MySQL один триггер обслуживает одно событие, поэтому нужны три. Тело из одного оператора не требует смены разделителя, поэтому весь скрипт выполняется в phpMyAdmin за один раз.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="n">USE</span><span class="w"> </span><span class="n">dean</span><span class="p">;</span>
 
 <span class="k">DROP</span><span class="w"> </span><span class="k">TRIGGER</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">students_ai</span><span class="p">;</span>
@@ -1027,9 +1027,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 
 <h3>Шаг 4. Выполните тестовые изменения</h3>
 <p>Сделайте три операции от имени приложения. Для проверки нужен пользователь, у которого есть права на <code>students</code>, но нет права менять <code>audit_log</code>.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="n">mysql</span> <span class="n">-u</span> <span class="n">dean_app</span> <span class="n">-p</span> <span class="p">-</span><span class="n">-default-character-set</span><span class="p">=</span><span class="n">utf8mb4</span> <span class="n">dean</span>
-</code></pre></div>
-
+<p>Выйдите из phpMyAdmin и войдите с логином <code>dean_app</code> и его паролем, затем выполните три операции во вкладке «SQL».</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">students</span><span class="p">(</span><span class="n">full_name</span><span class="p">,</span><span class="w"> </span><span class="n">group_id</span><span class="p">,</span><span class="w"> </span><span class="n">email</span><span class="p">)</span>
 <span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">'Тестов Тест Тестович'</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s1">'test.audit@example.ru'</span><span class="p">);</span>
 
@@ -1039,7 +1037,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <span class="k">DELETE</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">students</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">email</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'test.audit2@example.ru'</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Прочитайте журнал отдельной сессией <code>root</code>: приложению чтение журнала не нужно.</p>
+<p>Снова войдите в phpMyAdmin под <code>root</code> и прочитайте журнал: приложению чтение журнала не нужно.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="k">at</span><span class="p">,</span><span class="w"> </span><span class="n">db_user</span><span class="p">,</span><span class="w"> </span><span class="n">action</span><span class="p">,</span><span class="w"> </span><span class="k">table_name</span><span class="p">,</span><span class="w"> </span><span class="n">row_id</span><span class="p">,</span>
 <span class="w">       </span><span class="n">JSON_UNQUOTE</span><span class="p">(</span><span class="n">JSON_EXTRACT</span><span class="p">(</span><span class="n">details</span><span class="p">,</span><span class="w"> </span><span class="s1">'$.old.email'</span><span class="p">))</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">old_email</span><span class="p">,</span>
 <span class="w">       </span><span class="n">JSON_UNQUOTE</span><span class="p">(</span><span class="n">JSON_EXTRACT</span><span class="p">(</span><span class="n">details</span><span class="p">,</span><span class="w"> </span><span class="s1">'$.new.email'</span><span class="p">))</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">new_email</span>
@@ -1067,10 +1065,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </code></pre></div>
 
 <p>Запись в журнал продолжит работать, потому что триггер выполняется с правами владельца и приложению прямой <code>INSERT</code> в <code>audit_log</code> не нужен. Проверьте запрет от имени приложения: ошибка прав и есть доказательство того, что мера работает.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="n">mysql</span> <span class="n">-u</span> <span class="n">dean_app</span> <span class="n">-p</span> <span class="n">dean</span> <span class="n">-e</span> <span class="s2">"UPDATE audit_log SET action = 'x' WHERE id = 1;"</span>
-</code></pre></div>
-
-<p>Ожидаемый ответ: <code>ERROR 1142 (42000): UPDATE command denied to user 'dean_app'@'localhost' for table 'audit_log'</code>. Затем повторите <code>INSERT</code> в <code>students</code> от <code>dean_app</code> и убедитесь, что изменение прошло, а событие появилось.</p>
+<p>Войдите в phpMyAdmin под <code>dean_app</code>, откройте вкладку «SQL» и выполните <code>UPDATE audit_log SET action = 'x' WHERE id = 1;</code>. Ожидаемый ответ: <code>ERROR 1142 (42000): UPDATE command denied to user 'dean_app'@'localhost' for table 'audit_log'</code>. Затем повторите <code>INSERT</code> в <code>students</code> от <code>dean_app</code> и убедитесь, что изменение прошло, а событие появилось.</p>
 <h3>Шаг 6. Проверьте привилегии через SHOW GRANTS</h3>
 <p>Соберите права приложения, роли и список учётных записей. Суперпользователь, <code>GRANT OPTION</code> и права на все базы у прикладной роли это избыточные привилегии.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SHOW</span><span class="w"> </span><span class="n">GRANTS</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="s1">'dean_app'</span><span class="o">@</span><span class="s1">'localhost'</span><span class="p">;</span>
@@ -1129,28 +1124,13 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </table>
 <h3>Шаг 7. Проверьте вход root без пароля</h3>
 <p>Попробуйте подключиться без пароля. Успешный вход означает, что любая программа на машине получает полный доступ к серверу.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="n">mysql</span> <span class="n">-u</span> <span class="n">root</span> <span class="n">-e</span> <span class="s2">"SELECT CURRENT_USER() AS who, VERSION() AS version;"</span>
-</code></pre></div>
-
-<p>Если соединение установилось, зафиксируйте риск и предложите меру: задать пароль командой <code>ALTER USER 'root'@'localhost' IDENTIFIED BY '...';</code> и прописать его в <code>.../xampp/phpMyAdmin/config.inc.php</code>, иначе phpMyAdmin перестанет подключаться. Пароль администратора не храните в отчёте.</p>
+<p>Войдите в phpMyAdmin под <code>root</code>, оставив поле пароля пустым, и выполните <code>SELECT CURRENT_USER() AS who, VERSION() AS version;</code> во вкладке «SQL». Если запрос вернул строку, зафиксируйте риск и предложите меру: задать пароль оператором <code>ALTER USER 'root'@'localhost' IDENTIFIED BY '...';</code> и прописать его в <code>.../xampp/phpMyAdmin/config.inc.php</code>, иначе phpMyAdmin перестанет подключаться. Пароль администратора не храните в отчёте.</p>
 <p>Приложите скриншот одного подтверждённого риска: вход <code>root</code> без пароля или дамп, открытый по HTTP. Кадр должен показывать сам факт доступа, а не только текст команды.</p>
 <h3>Шаг 8. Проверьте доступ к дампам</h3>
-<p>Снимите дамп базы в отдельный каталог и посмотрите, кто может его прочитать. Ключ записи в файл надёжнее перенаправления вывода: PowerShell записал бы файл в UTF-16 и сломал кодировку.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">New-Item</span> <span class="n">-ItemType</span> <span class="n">Directory</span> <span class="n">-Force</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">backup</span> <span class="p">|</span> <span class="nb">Out-Null</span>
-<span class="p">&amp;</span> <span class="n">mysqldump</span> <span class="n">-u</span> <span class="n">root</span> <span class="p">-</span><span class="n">-single-transaction</span> <span class="p">-</span><span class="n">-routines</span> <span class="p">-</span><span class="n">-triggers</span> <span class="p">`</span>
-  <span class="p">-</span><span class="n">-default-character-set</span><span class="p">=</span><span class="n">utf8mb4</span> <span class="p">-</span><span class="n">-result</span><span class="o">-file</span><span class="p">=.../</span><span class="n">dean</span><span class="p">/</span><span class="n">backup</span><span class="p">/</span><span class="n">dean</span><span class="p">.</span><span class="n">sql</span> <span class="n">dean</span>
-
-<span class="nb">Get-ChildItem</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">backup</span><span class="p">/</span><span class="n">dean</span><span class="p">.</span><span class="n">sql</span> <span class="p">|</span> <span class="nb">Select-Object</span> <span class="n">Name</span><span class="p">,</span> <span class="n">Length</span><span class="p">,</span> <span class="n">LastWriteTime</span>
-<span class="n">icacls</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">backup</span><span class="p">/</span><span class="n">dean</span><span class="p">.</span><span class="n">sql</span>
-<span class="nb">Select-String</span> <span class="n">-Path</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">backup</span><span class="p">/</span><span class="n">dean</span><span class="p">.</span><span class="n">sql</span> <span class="n">-Pattern</span> <span class="s1">'INSERT INTO'</span> <span class="p">|</span> <span class="nb">Select-Object</span> <span class="n">-First</span> <span class="n">3</span>
-</code></pre></div>
-
-<p>Проверьте, что дамп содержит данные: строки <code>INSERT INTO</code> с почтой студентов это подтверждают. Затем проверьте доступ через веб-сервер: скопируйте файл в <code>.../xampp/htdocs</code> и откройте <code>http://localhost:4433/dean.sql</code>. Если браузер показывает текст дампа, это критический риск. После проверки удалите копию из <code>htdocs</code>.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Copy-Item</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">backup</span><span class="p">/</span><span class="n">dean</span><span class="p">.</span><span class="n">sql</span> <span class="p">.../</span><span class="n">xampp</span><span class="p">/</span><span class="n">htdocs</span><span class="p">/</span><span class="n">dean</span><span class="p">.</span><span class="n">sql</span>
-<span class="nb">Start-Process</span> <span class="s2">"http://localhost:4433/dean.sql"</span>
-<span class="nb">Remove-Item</span> <span class="p">.../</span><span class="n">xampp</span><span class="p">/</span><span class="n">htdocs</span><span class="p">\</span><span class="n">dean</span><span class="p">.</span><span class="n">sql</span>
-</code></pre></div>
-
+<p>Снимите дамп базы в отдельный каталог и посмотрите, кто может его прочитать. Выгрузка через phpMyAdmin пишет файл в UTF-8, так что кодировка не пострадает.</p>
+<p>В Проводнике создайте папку <code>.../dean/backup</code>. В phpMyAdmin откройте базу <code>dean</code>, вкладку «Экспорт» и режим «Настроить»: выберите формат SQL, включите триггеры и процедуры, затем нажмите «Экспорт» и сохраните файл <code>dean.sql</code> в эту папку через диалог браузера.</p>
+<p>Откройте папку <code>.../dean/backup</code> в Проводнике: имя, размер и дата изменения файла видны в столбцах. Откройте <code>dean.sql</code> в VS Code и найдите <code>INSERT INTO</code> через Ctrl+F: строки с почтой студентов подтверждают, что дамп содержит данные.</p>
+<p>Затем проверьте доступ через веб-сервер: скопируйте файл в <code>.../xampp/htdocs</code> в Проводнике и откройте <code>http://localhost:4433/dean.sql</code> в браузере. Если браузер показывает текст дампа, это критический риск. После проверки удалите копию из <code>htdocs</code>.</p>
 <h3>Шаг 9. Составьте список рисков</h3>
 <p>Сведите находки в таблицу. У риска есть источник, влияние, вероятность, мера и остаточный риск после меры.</p>
 <table>
@@ -1224,10 +1204,8 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tbody>
 </table>
 <p>Поиск секретов выполните по проекту.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Select-String</span> <span class="n">-Path</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">src</span><span class="p">/*/*.</span><span class="n">cs</span><span class="p">,</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">src</span><span class="p">/*/*.</span><span class="n">json</span> <span class="n">-Pattern</span> <span class="s1">'Password|Pwd|secret|token'</span>
-</code></pre></div>
-
-<p>Каждую находку внесите в список рисков. Если пароль лежит в <code>appsettings.json</code> открытым текстом, мера это переменная окружения или файл вне репозитория, а не переименование поля.</p>
+<p>В VS Code нажмите Ctrl+Shift+F, включите поиск по регулярному выражению и найдите по проекту <code>Password|Pwd|secret|token</code>.</p>
+<p>Каждую находку внесите в список рисков. Если пароль лежит в <code>appsettings.json</code> открытым текстом, мера это файл с паролем вне репозитория, а не переименование поля.</p>
 <h3>Шаг 10. Выключите общий журнал и оформите отчёт</h3>
 <p>После разбора выключите запись и сохраните выгрузку событий отдельным файлом.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SET</span><span class="w"> </span><span class="k">GLOBAL</span><span class="w"> </span><span class="n">general_log</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'OFF'</span><span class="p">;</span>

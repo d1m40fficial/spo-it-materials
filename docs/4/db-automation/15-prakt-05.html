@@ -894,40 +894,39 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <canvas class="shader-bg" width="820" height="300" aria-hidden="true" style="background:linear-gradient(135deg,#08090D,#8E5BC8 58%,#08090D)"></canvas>
 <div class="badges"><span class="pill dark">Занятие 17</span><span class="pill">Управление и автоматизация баз данных</span></div>
 <div class="hero-panel"><h1>Практика 5. Транзакции</h1><p class="dek">Две сессии mysql показывают, что видят параллельные запросы при разных уровнях изоляции и почему одна транзакция откатывается сама.</p></div>
-<div class="glyph" aria-hidden="true">П5</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Оформлять изменение в транзакции с фиксацией, откатом и точкой сохранения</li><li>Воспроизводить неповторяющееся чтение и фантом на двух сессиях</li><li>Вызывать взаимную блокировку и находить её причину в SHOW ENGINE INNODB STATUS</li><li>Заполнять таблицу наблюдений с объяснением результата</li></ul></section><nav class="toc"><b>Содержание занятия</b><ol><li><a href="#цель-работы">Цель работы</a></li><li><a href="#оборудование-и-программное-обеспечение">Оборудование и программное обеспечение</a></li><li><a href="#краткие-теоретические-сведения">Краткие теоретические сведения</a></li><li><a href="#ход-работы">Ход работы</a></li><li><a href="#что-сдать">Что сдать</a></li><li><a href="#чек-лист-выполнения-работы">Чек-лист выполнения работы</a></li><li><a href="#критерии-оценки">Критерии оценки</a></li><li><a href="#контрольные-вопросы">Контрольные вопросы</a></li></ol></nav><article class="prose"><h2 id="цель-работы"><span class="num">01</span>Цель работы</h2>
+<div class="glyph" aria-hidden="true">П5</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Оформлять изменение в транзакции с фиксацией, откатом и точкой сохранения</li><li>Воспроизводить неповторяющееся чтение и фантом на двух сессиях</li><li>Вызывать взаимную блокировку и находить её причину в SHOW ENGINE INNODB STATUS</li><li>Заполнять таблицу наблюдений с объяснением результата</li></ul></section><nav class="toc"><b>Содержание занятия</b><ol><li><a href="#цель-работы">Цель работы</a></li><li><a href="#оборудование-и-программное-обеспечение">Оборудование и программное обеспечение</a></li><li><a href="#краткие-теоретические-сведения">Краткие теоретические сведения</a></li><li><a href="#ход-работы">Ход работы</a></li><li><a href="#что-сдать">Что сдать</a></li><li><a href="#чек-лист-выполнения">Чек-лист выполнения</a></li><li><a href="#чек-лист-выполнения-работы">Чек-лист выполнения работы</a></li><li><a href="#критерии-оценки">Критерии оценки</a></li><li><a href="#контрольные-вопросы">Контрольные вопросы</a></li></ol></nav><article class="prose"><h2 id="цель-работы"><span class="num">01</span>Цель работы</h2>
 <p>Транзакция даёт одно обещание: набор изменений применяется целиком или не применяется вовсе, а параллельная сессия не видит половину работы. Ошибка начинается там, где два человека одновременно меняют одну строку или читают таблицу, пока другой её дописывает.</p>
-<p>Цель работы: проверить это обещание на базе <code>dean</code> в MySQL из XAMPP. Вы увидите фиксацию и откат, точку сохранения, неповторяющееся чтение, фантом, взаимную блокировку и ожидание по <code>innodb_lock_wait_timeout</code>. Каждый сценарий заканчивается записью в таблицу наблюдений: что сделала каждая сессия, что увидела и почему.</p>
+<p>Цель работы: проверить это обещание на базе <code>dean</code> в MySQL из XAMPP. Все опыты идут в phpMyAdmin: слева выбирается база <code>dean</code>, запросы вводятся на вкладке «SQL» и отправляются кнопкой «Выполнить». Один сценарий это один скрипт: пауза <code>DO SLEEP</code> внутри него даёт второму окну время выполнить свой запрос. Вы увидите фиксацию и откат, точку сохранения, неповторяющееся чтение, фантом, взаимную блокировку и ожидание по <code>innodb_lock_wait_timeout</code>. Каждый сценарий заканчивается записью в таблицу наблюдений: что сделала каждая сессия, что увидела и почему.</p>
 <h2 id="оборудование-и-программное-обеспечение"><span class="num">02</span>Оборудование и программное обеспечение</h2>
 <ul>
 <li>Персональный компьютер с Windows 10 и XAMPP 8.5.12.</li>
 <li>Запущенные в XAMPP Control Panel модули Apache и MySQL, база <code>dean</code> с учебными данными.</li>
-<li>Два окна командной строки для параллельных сессий <code>mysql</code>.</li>
-<li>Клиент <code>mysql</code> и phpMyAdmin по адресу <code>http://localhost:4433/phpmyadmin</code>.</li>
+<li>phpMyAdmin по адресу <code>http://localhost:4433/phpmyadmin</code>.</li>
+<li>Два разных браузера или обычное и приватное окно браузера: например, Chrome и Edge либо Chrome и окно InPrivate. Вкладки одного окна делят сессию phpMyAdmin, поэтому второй запрос в них ждёт завершения первого.</li>
 <li>Пользователь <code>root</code> без пароля для учебных опытов или <code>dean_app</code> с правом изменения таблиц.</li>
-<li>Каталог <code>.../dean/transactions</code> для скриптов и скриншотов.</li>
+<li>Каталог <code>.../dean/transactions</code> для SQL-файлов и скриншотов.</li>
+<li>VS Code для сохранения и просмотра скриптов с расширением <code>.sql</code>.</li>
 </ul>
 <h2 id="краткие-теоретические-сведения"><span class="num">03</span>Краткие теоретические сведения</h2>
 <p><strong>Транзакция</strong> это последовательность операторов, которую сервер выполняет как единое целое. Четыре буквы ACID означают атомарность (всё или ничего), согласованность (ограничения выполняются после фиксации), изолированность (параллельные транзакции не мешают друг другу) и долговечность (зафиксированное переживает сбой).</p>
 <p><strong>Фиксация</strong> (<code>COMMIT</code>) делает изменения видимыми и пишет их в журнал упреждающей записи. <strong>Откат</strong> (<code>ROLLBACK</code>) отменяет всё, что сделано после <code>START TRANSACTION</code>. <strong>Точка сохранения</strong> (<code>SAVEPOINT</code>) отменяет часть работы, не теряя транзакцию: <code>ROLLBACK TO SAVEPOINT</code> возвращает состояние на момент точки, <code>RELEASE SAVEPOINT</code> убирает её из стека.</p>
-<p><strong>Автофиксация.</strong> В MySQL оператор вне транзакции фиксируется сразу, потому что <code>autocommit</code> включён. <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code> и <code>TRUNCATE</code> вызывают неявную фиксацию, откатить их нельзя.</p>
+<p><strong>Автофиксация.</strong> В MySQL оператор вне транзакции фиксируется сразу, потому что <code>autocommit</code> включён. <code>CREATE</code>, <code>ALTER</code>, <code>DROP</code> и <code>TRUNCATE</code> вызывают неявную фиксацию, откатить их нельзя. В phpMyAdmin это значит, что каждый отдельный запрос без <code>START TRANSACTION</code> меняет данные сразу и необратимо.</p>
 <p><strong>Уровень изоляции</strong> определяет, какие изменения чужих транзакций видит ваша. По умолчанию в InnoDB стоит <code>REPEATABLE READ</code>. На <code>READ COMMITTED</code> каждый оператор берёт новый снимок и видит только зафиксированные строки. На <code>REPEATABLE READ</code> снимок берётся при первом чтении и живёт до конца транзакции, поэтому повторный запрос возвращает те же строки. <code>SERIALIZABLE</code> превращает обычные чтения в блокирующие.</p>
 <p><strong>Аномалии.</strong> Неповторяющееся чтение даёт разные значения в двух одинаковых запросах одной транзакции. Фантом добавляет строки, и повторный <code>COUNT(*)</code> меняется. Потерянное обновление теряет результат одной из двух транзакций.</p>
 <p><strong>Блокировки.</strong> Изменение строки берёт монопольную блокировку до конца транзакции, поэтому второй <code>UPDATE</code> той же строки ждёт. InnoDB блокирует и промежуток в индексе (next-key lock), иначе фантом вернулся бы через вставку. Цикл ожидания сервер находит сам и отменяет одну транзакцию с ошибкой 1213.</p>
-<p><strong>Ожидание.</strong> Параметр <code>innodb_lock_wait_timeout</code> задаёт предел ожидания в секундах, по умолчанию 50. Истёкшее ожидание даёт ошибку 1205. Транзакции видны в <code>information_schema.INNODB_TRX</code>, а отчёт о последней взаимной блокировке в разделе <code>LATEST DETECTED DEADLOCK</code> команды <code>SHOW ENGINE INNODB STATUS</code>.</p>
+<p><strong>Ожидание.</strong> Параметр <code>innodb_lock_wait_timeout</code> задаёт предел ожидания в секундах, по умолчанию 50. Истёкшее ожидание даёт ошибку 1205. Транзакции видны в <code>information_schema.INNODB_TRX</code>, а отчёт о последней взаимной блокировке в разделе <code>LATEST DETECTED DEADLOCK</code> вывода <code>SHOW ENGINE INNODB STATUS</code>.</p>
+<p><strong>Сценарий с паузой.</strong> phpMyAdmin отправляет все операторы одного нажатия «Выполнить» по очереди через одно соединение, поэтому <code>START TRANSACTION</code> в начале скрипта и <code>COMMIT</code> в конце относятся к одной транзакции. Чтобы вторая сессия успела вмешаться, между шагами ставят <code>DO SLEEP(15)</code>: первое окно ждёт, второе в это время выполняет свой запрос. Уровень изоляции и таймаут действуют на соединение, а phpMyAdmin открывает соединение на каждый запрос. Поэтому <code>SET SESSION</code> ставят в тот же скрипт, что и <code>START TRANSACTION</code>: отдельным запросом настройка не сохранится.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
 <h3>Шаг 1. Откройте две сессии и подпишите вывод</h3>
-<p>Откройте два окна командной строки и в каждом запустите клиент на базе <code>dean</code>.</p>
-<div class="codehilite" data-lang="bat"><pre><span></span><code>mysql -u root dean
-</code></pre></div>
-
-<p>В сессии A напечатайте подпись, номер соединения и уровень изоляции.</p>
+<p>Откройте phpMyAdmin в двух разных браузерах или в обычном и приватном окне. В каждом выберите базу <code>dean</code> в левом списке и перейдите на вкладку «SQL». Одно окно будет сессией A, второе сессией B.</p>
+<p>В сессии A выполните подпись, сведения о соединении и уровне изоляции.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Иванов И.И., ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="n">CONNECTION_ID</span><span class="p">()</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">session_id</span><span class="p">,</span><span class="w"> </span><span class="k">CURRENT_USER</span><span class="p">()</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">db_user</span><span class="p">;</span>
 <span class="k">SHOW</span><span class="w"> </span><span class="n">VARIABLES</span><span class="w"> </span><span class="k">LIKE</span><span class="w"> </span><span class="s1">'%isolation%'</span><span class="p">;</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="o">@@</span><span class="n">autocommit</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Строка с фамилией попадает в вывод первой, поэтому на скриншоте видно, чья это работа. Повторяйте её перед каждым сценарием и запишите номера соединений обеих сессий.</p>
+<p>Строка с фамилией попадает в вывод первой, поэтому на скриншоте видно, чья это работа. Номер соединения меняется от запроса к запросу: phpMyAdmin не держит соединение открытым между нажатиями. Поэтому подпись с фамилией повторяют в начале каждого скрипта, а окно подписывают в отчёте.</p>
 <table>
 <thead>
 <tr>
@@ -953,7 +952,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tbody>
 </table>
 <h3>Шаг 2. Проверьте фиксацию, откат и точку сохранения</h3>
-<p>В сессии A выполните откат.</p>
+<p>В сессии A отправьте скрипт с откатом целиком, одним нажатием «Выполнить». phpMyAdmin покажет несколько таблиц результатов подряд.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Иванов И.И., ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
 <span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
 <span class="k">UPDATE</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
@@ -962,7 +961,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <span class="k">SELECT</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Сумма после <code>ROLLBACK</code> вернулась к исходной. Теперь повторите с фиксацией и точкой сохранения.</p>
+<p>Сумма после <code>ROLLBACK</code> вернулась к исходной. Теперь тот же опыт с фиксацией и точкой сохранения.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
 <span class="k">UPDATE</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 <span class="n">SAVEPOINT</span><span class="w"> </span><span class="n">before_second</span><span class="p">;</span>
@@ -974,99 +973,105 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 
 <p>Прибавка составила 100, а не 300: откат до точки убрал второе изменение, но сохранил первое. Запишите оба результата.</p>
 <h3>Шаг 3. Воспроизведите неповторяющееся чтение</h3>
-<p>На <code>READ COMMITTED</code> каждый оператор берёт новый снимок, поэтому повторный запрос видит чужую фиксацию.</p>
+<p>На <code>READ COMMITTED</code> каждый оператор берёт новый снимок, поэтому повторный запрос видит чужую фиксацию. Запустите скрипт в сессии A: он прочитает сумму, подождёт 15 секунд и прочитает её снова.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Иванов И.И., ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
 <span class="k">SET</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="k">ISOLATION</span><span class="w"> </span><span class="k">LEVEL</span><span class="w"> </span><span class="k">READ</span><span class="w"> </span><span class="k">COMMITTED</span><span class="p">;</span>
 <span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="k">DO</span><span class="w"> </span><span class="n">SLEEP</span><span class="p">(</span><span class="mi">15</span><span class="p">);</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="k">COMMIT</span><span class="p">;</span>
 </code></pre></div>
 
+<p>Пока окно A ждёт, переключитесь в сессию B и выполните изменение.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Петров П.П., ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
 <span class="k">UPDATE</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">50</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Вернитесь в сессию A, повторите запрос и зафиксируйте транзакцию.</p>
-<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
-<span class="k">COMMIT</span><span class="p">;</span>
-</code></pre></div>
-
-<p>Второе значение отличается от первого. Это неповторяющееся чтение: внутри одной транзакции данные изменились, потому что <code>READ COMMITTED</code> не обещает стабильный снимок, он обещает отсутствие грязного чтения.</p>
+<p>Вернитесь в окно A и дождитесь результата. Второе значение отличается от первого. Это неповторяющееся чтение: внутри одной транзакции данные изменились, потому что <code>READ COMMITTED</code> не обещает стабильный снимок, он обещает отсутствие грязного чтения.</p>
 <h3>Шаг 4. Повторите сценарий на REPEATABLE READ</h3>
-<p>Снимок теперь берётся при первом чтении и живёт до конца транзакции.</p>
+<p>Снимок теперь берётся при первом чтении и живёт до конца транзакции. Скрипт сессии A меняется одной строкой.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Иванов И.И., ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
 <span class="k">SET</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="k">ISOLATION</span><span class="w"> </span><span class="k">LEVEL</span><span class="w"> </span><span class="k">REPEATABLE</span><span class="w"> </span><span class="k">READ</span><span class="p">;</span>
 <span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
-</code></pre></div>
-
-<p>Сессия B снова прибавляет 50. Запрос в сессии A возвращает прежнее значение.</p>
-<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="k">DO</span><span class="w"> </span><span class="n">SLEEP</span><span class="p">(</span><span class="mi">15</span><span class="p">);</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 <span class="k">COMMIT</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Разница между шагами 3 и 4 и есть цена уровня изоляции: <code>REPEATABLE READ</code> даёт стабильное чтение, но приложение работает с устаревшими числами.</p>
+<p>Сессия B снова прибавляет 50, пока A ждёт.</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Петров П.П., ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">amount</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">50</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</code></pre></div>
+
+<p>Запрос в сессии A возвращает прежнее значение. Разница между шагами 3 и 4 и есть цена уровня изоляции: <code>REPEATABLE READ</code> даёт стабильное чтение, но приложение работает с устаревшими числами.</p>
 <h3>Шаг 5. Покажите фантом на двух уровнях</h3>
-<p>Фантом проверяется по множеству строк. Считайте платежи студента с <code>id = 3</code>.</p>
+<p>Фантом проверяется по множеству строк. Считайте платежи студента с <code>id = 3</code>, затем дайте сессии B вставить строку во время паузы.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Иванов И.И., ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
 <span class="k">SET</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="k">ISOLATION</span><span class="w"> </span><span class="k">LEVEL</span><span class="w"> </span><span class="k">READ</span><span class="w"> </span><span class="k">COMMITTED</span><span class="p">;</span>
 <span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">payments_before</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">student_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span>
+<span class="k">DO</span><span class="w"> </span><span class="n">SLEEP</span><span class="p">(</span><span class="mi">15</span><span class="p">);</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">payments_after</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">student_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span>
+<span class="k">COMMIT</span><span class="p">;</span>
 </code></pre></div>
 
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Петров П.П., ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
 <span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="p">(</span><span class="n">student_id</span><span class="p">,</span><span class="w"> </span><span class="n">amount</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">500</span><span class="p">);</span>
 </code></pre></div>
 
-<p>Повторите счёт в сессии A и зафиксируйте транзакцию.</p>
-<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">payments_after</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">student_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span>
-<span class="k">COMMIT</span><span class="p">;</span>
-</code></pre></div>
-
-<p>На <code>READ COMMITTED</code> второй счёт больше первого. Повторите сценарий на <code>REPEATABLE READ</code>: обычный <code>SELECT COUNT(*)</code> покажет прежнее число, потому что транзакция читает снимок. Добавьте блокирующее чтение и убедитесь, что строки всё равно видны.</p>
+<p>На <code>READ COMMITTED</code> второй счёт больше первого. Повторите сценарий на <code>REPEATABLE READ</code>: обычный <code>SELECT COUNT(*)</code> покажет прежнее число, потому что транзакция читает снимок. Блокирующее чтение в том же скрипте покажет новые строки.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SET</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="w"> </span><span class="k">ISOLATION</span><span class="w"> </span><span class="k">LEVEL</span><span class="w"> </span><span class="k">REPEATABLE</span><span class="w"> </span><span class="k">READ</span><span class="p">;</span>
 <span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">snapshot_count</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">student_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span>
+<span class="k">DO</span><span class="w"> </span><span class="n">SLEEP</span><span class="p">(</span><span class="mi">15</span><span class="p">);</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">snapshot_again</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">student_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">locking_count</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">payments</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">student_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">UPDATE</span><span class="p">;</span>
 <span class="k">COMMIT</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Второе число больше первого. Фантом не исчез, он скрыт от согласованного чтения: <code>FOR UPDATE</code> читает последнюю версию и блокирует промежуток индекса, поэтому чужая вставка в диапазон будет ждать. Запишите оба числа.</p>
+<p>Сессия B в это время вставляет ещё одну строку с суммой 500 тем же скриптом, что выше. Второе число равно первому, третье больше: фантом не исчез, он скрыт от согласованного чтения. <code>FOR UPDATE</code> читает последнюю версию и блокирует промежуток индекса, поэтому чужая вставка в диапазон будет ждать. Запишите все три числа. Тестовые строки в конце работы можно убрать запросом <code>DELETE FROM payments WHERE student_id = 3 AND amount = 500;</code>.</p>
 <h3>Шаг 6. Вызовите взаимную блокировку</h3>
-<p>Каждая сессия захватывает свою строку, затем просит строку другой. Цикл сервер находит сам.</p>
+<p>Каждая сессия захватывает свою строку, затем просит строку другой. Пауза нужна, чтобы обе транзакции успели открыться.</p>
+<p>Скрипт сессии A.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Иванов И.И., ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
 <span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
 <span class="k">UPDATE</span><span class="w"> </span><span class="n">students</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="k">DO</span><span class="w"> </span><span class="n">SLEEP</span><span class="p">(</span><span class="mi">15</span><span class="p">);</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">students</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+<span class="k">COMMIT</span><span class="p">;</span>
 </code></pre></div>
 
+<p>Сразу после запуска A отправьте скрипт сессии B: она захватит вторую строку и тоже подождёт.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Петров П.П., ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
 <span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
 <span class="k">UPDATE</span><span class="w"> </span><span class="n">students</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
-</code></pre></div>
-
-<p>Теперь поменяйте порядок: в сессии A обновите строку 2, в сессии B строку 1. Выполняйте по очереди: сначала команду в A, затем в B.</p>
-<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">UPDATE</span><span class="w"> </span><span class="n">students</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
-</code></pre></div>
-
-<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">UPDATE</span><span class="w"> </span><span class="n">students</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
-</code></pre></div>
-
-<p>Одна сессия получит <code>ERROR 1213 (40001): Deadlock found when trying to get lock</code>, и её транзакция будет отменена целиком. Вторая продолжит работу после <code>COMMIT</code>. Запишите, какая сессия стала жертвой. Обновление без изменения значения тоже берёт блокировку.</p>
-<h3>Шаг 7. Ограничьте ожидание через innodb_lock_wait_timeout</h3>
-<p>Сессия A держит блокировку строки и не завершает транзакцию.</p>
-<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">DO</span><span class="w"> </span><span class="n">SLEEP</span><span class="p">(</span><span class="mi">15</span><span class="p">);</span>
 <span class="k">UPDATE</span><span class="w"> </span><span class="n">students</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="k">COMMIT</span><span class="p">;</span>
 </code></pre></div>
 
-<p>В сессии B задайте предел ожидания и попробуйте обновить ту же строку.</p>
+<p>Через 15 секунд сессия A попросит строку 2, которую держит B, и встанет в ожидание. Ещё через пару секунд B попросит строку 1, которую держит A. Цикл сервер находит сам: одна сессия получит <code>ERROR 1213 (40001): Deadlock found when trying to get lock</code>, и её транзакция будет отменена целиком. Вторая продолжит работу и зафиксирует изменение. Запишите, какая сессия стала жертвой. Если A успела зафиксировать работу до старта B, повторите опыт, запуская второй скрипт без задержки. Обновление без изменения значения тоже берёт блокировку.</p>
+<h3>Шаг 7. Ограничьте ожидание через innodb_lock_wait_timeout</h3>
+<p>Сессия A держит блокировку строки 20 секунд и не завершает транзакцию.</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Иванов И.И., ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
+<span class="k">START</span><span class="w"> </span><span class="k">TRANSACTION</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">students</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+<span class="k">DO</span><span class="w"> </span><span class="n">SLEEP</span><span class="p">(</span><span class="mi">20</span><span class="p">);</span>
+<span class="k">COMMIT</span><span class="p">;</span>
+</code></pre></div>
+
+<p>Пока A ждёт, в сессии B задайте предел ожидания и попробуйте обновить ту же строку. Настройка и запрос идут одним скриптом, иначе таймаут потеряется вместе с соединением.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Петров П.П., ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
 <span class="k">SET</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="n">innodb_lock_wait_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
 <span class="k">UPDATE</span><span class="w"> </span><span class="n">students</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Через пять секунд запрос завершится ошибкой <code>ERROR 1205 (HY000): Lock wait timeout exceeded</code>. После <code>COMMIT</code> в сессии A повторите запрос в сессии B: он пройдёт. Параметр действует на текущую сессию.</p>
+<p>Через пять секунд запрос завершится ошибкой <code>ERROR 1205 (HY000): Lock wait timeout exceeded</code>. После того как A зафиксирует работу, повторите скрипт в сессии B: он пройдёт. Параметр действует на текущую сессию.</p>
 <p>Приложите скриншот ошибки 1205: на нём видно, что ожидание ограничено.</p>
 <h3>Шаг 8. Найдите причину в INNODB STATUS и INNODB_TRX</h3>
-<p>Пока сессия A держит строку, откройте третье окно и посмотрите активные транзакции.</p>
+<p>Откройте phpMyAdmin в третьем браузере, например в Firefox или Edge, чтобы не занимать окна A и B. Запустите в A скрипт удержания строки из шага 7 и, пока он ждёт, посмотрите активные транзакции.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Иванов И.И., ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="n">trx_id</span><span class="p">,</span><span class="w"> </span><span class="n">trx_state</span><span class="p">,</span><span class="w"> </span><span class="n">trx_started</span><span class="p">,</span><span class="w"> </span><span class="n">trx_mysql_thread_id</span><span class="p">,</span>
 <span class="w">       </span><span class="n">trx_isolation_level</span><span class="p">,</span><span class="w"> </span><span class="n">trx_rows_locked</span><span class="p">,</span><span class="w"> </span><span class="k">LEFT</span><span class="p">(</span><span class="n">trx_query</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">query_text</span>
@@ -1074,23 +1079,30 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">trx_started</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Строка со старым <code>trx_started</code> и есть долгая транзакция. Посмотрите, кто кого ждёт.</p>
-<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">information_schema</span><span class="p">.</span><span class="n">INNODB_LOCKS</span><span class="p">;</span>
-<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">information_schema</span><span class="p">.</span><span class="n">INNODB_LOCK_WAITS</span><span class="p">;</span>
+<p>Строка со старым <code>trx_started</code> и есть долгая транзакция. Чтобы увидеть ожидание, повторите удержание в A и запустите в B попытку изменения с таймаутом 15 секунд. Затем сразу выполните в третьем окне запросы о блокировках.</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Петров П.П., ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
+<span class="k">SET</span><span class="w"> </span><span class="k">SESSION</span><span class="w"> </span><span class="n">innodb_lock_wait_timeout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">15</span><span class="p">;</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">students</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">full_name</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 </code></pre></div>
 
-<p>В MySQL 8 таблицы <code>INNODB_LOCKS</code> и <code>INNODB_LOCK_WAITS</code> пусты: данные перенесены в <code>performance_schema</code>.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">OBJECT_SCHEMA</span><span class="p">,</span><span class="w"> </span><span class="n">OBJECT_NAME</span><span class="p">,</span><span class="w"> </span><span class="n">INDEX_NAME</span><span class="p">,</span><span class="w"> </span><span class="n">LOCK_TYPE</span><span class="p">,</span>
 <span class="w">       </span><span class="n">LOCK_MODE</span><span class="p">,</span><span class="w"> </span><span class="n">LOCK_STATUS</span><span class="p">,</span><span class="w"> </span><span class="n">LOCK_DATA</span>
 <span class="k">FROM</span><span class="w"> </span><span class="n">performance_schema</span><span class="p">.</span><span class="n">data_locks</span>
 <span class="k">WHERE</span><span class="w"> </span><span class="n">OBJECT_SCHEMA</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'dean'</span><span class="p">;</span>
+
+<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">performance_schema</span><span class="p">.</span><span class="n">data_lock_waits</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Строка с <code>LOCK_STATUS = 'WAITING'</code> это ожидание. Наконец, откройте полный отчёт сервера.</p>
-<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SHOW</span><span class="w"> </span><span class="n">ENGINE</span><span class="w"> </span><span class="n">INNODB</span><span class="w"> </span><span class="n">STATUS</span><span class="err">\</span><span class="k">G</span>
+<p>Строка с <code>LOCK_STATUS = 'WAITING'</code> это ожидание. В MariaDB 10.4 и 10.5 таблицы <code>performance_schema.data_locks</code> нет: там те же сведения дают <code>information_schema.INNODB_LOCKS</code> и <code>information_schema.INNODB_LOCK_WAITS</code>. Если запрос вернул ошибку 1146, выполните второй вариант.</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">information_schema</span><span class="p">.</span><span class="n">INNODB_LOCKS</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">information_schema</span><span class="p">.</span><span class="n">INNODB_LOCK_WAITS</span><span class="p">;</span>
 </code></pre></div>
 
-<p>В разделе <code>LATEST DETECTED DEADLOCK</code> найдите транзакции, их запросы и строку, на которой возник цикл. В разделе <code>TRANSACTIONS</code> видны активные транзакции и удерживаемые блокировки. Приложите скриншот обоих разделов.</p>
+<p>Наконец, откройте полный отчёт сервера.</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SHOW</span><span class="w"> </span><span class="n">ENGINE</span><span class="w"> </span><span class="n">INNODB</span><span class="w"> </span><span class="n">STATUS</span><span class="p">;</span>
+</code></pre></div>
+
+<p>Результат приходит одной строкой: разверните ячейку ссылкой «Показать полностью», чтобы прочитать текст. В разделе <code>LATEST DETECTED DEADLOCK</code> найдите транзакции, их запросы и строку, на которой возник цикл. В разделе <code>TRANSACTIONS</code> видны активные транзакции и удерживаемые блокировки. Если раздел пуст, повторите шаг 6 и запросите отчёт снова. Приложите скриншот обоих разделов.</p>
 <h3>Шаг 9. Заполните таблицу наблюдений</h3>
 <p>Одна строка на сценарий. В последнем столбце объясните причину, а не перескажите результат.</p>
 <table>
@@ -1127,7 +1139,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <tr>
 <td>Повторное чтение</td>
 <td><code>READ COMMITTED</code></td>
-<td>Два <code>SELECT</code></td>
+<td>Два <code>SELECT</code> с паузой</td>
 <td><code>UPDATE</code> и автофиксация</td>
 <td>Значение изменилось</td>
 <td>Неповторяющееся чтение</td>
@@ -1136,7 +1148,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <tr>
 <td>Повторное чтение</td>
 <td><code>REPEATABLE READ</code></td>
-<td>Два <code>SELECT</code></td>
+<td>Два <code>SELECT</code> с паузой</td>
 <td><code>UPDATE</code> и автофиксация</td>
 <td>Значение прежнее</td>
 <td>нет</td>
@@ -1145,7 +1157,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <tr>
 <td>Фантом</td>
 <td><code>READ COMMITTED</code></td>
-<td>Два <code>COUNT(*)</code></td>
+<td>Два <code>COUNT(*)</code> с паузой</td>
 <td><code>INSERT</code></td>
 <td>Счёт вырос</td>
 <td>Фантом</td>
@@ -1154,17 +1166,17 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <tr>
 <td>Фантом и блокировка</td>
 <td><code>REPEATABLE READ</code></td>
-<td><code>COUNT(*)</code>, затем <code>FOR UPDATE</code></td>
-<td>нет</td>
-<td>Числа различаются</td>
+<td><code>COUNT(*)</code>, пауза, <code>COUNT(*)</code>, затем <code>FOR UPDATE</code></td>
+<td>Второй <code>INSERT</code></td>
+<td>Два числа совпали, третье больше</td>
 <td>Фантом скрыт</td>
 <td>Блокирующее чтение видит новые строки</td>
 </tr>
 <tr>
 <td>Взаимная блокировка</td>
 <td>по умолчанию</td>
-<td>Строка 1, затем 2</td>
-<td>Строка 2, затем 1</td>
+<td>Строка 1, пауза, строка 2</td>
+<td>Строка 2, пауза, строка 1</td>
 <td><code>ERROR 1213</code></td>
 <td>Взаимная блокировка</td>
 <td>Сервер отменил одну транзакцию</td>
@@ -1172,7 +1184,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <tr>
 <td>Ожидание</td>
 <td>по умолчанию</td>
-<td>Держит строку</td>
+<td>Держит строку 20 секунд</td>
 <td><code>innodb_lock_wait_timeout = 5</code></td>
 <td><code>ERROR 1205</code></td>
 <td>нет</td>
@@ -1180,18 +1192,85 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tr>
 </tbody>
 </table>
-<p>Скриншоты делайте только как доказательства: две подписанные сессии, ошибка 1205 при ожидании, ошибка 1213 и раздел <code>LATEST DETECTED DEADLOCK</code>. Шапка отчёта и текст теории в кадр не нужны.</p>
+<p>Скриншоты делайте только как доказательства: два подписанных окна, ошибка 1205 при ожидании, ошибка 1213 и раздел <code>LATEST DETECTED DEADLOCK</code>. Шапка отчёта и текст теории в кадр не нужны.</p>
 <h2 id="что-сдать"><span class="num">05</span>Что сдать</h2>
 <ul>
-<li>Четыре SQL-скрипта сценариев и скрипт наблюдения.</li>
+<li>Файлы <code>.sql</code> с восемью сценариями: откат, точка сохранения, два уровня чтения, фантом, взаимная блокировка, ожидание, наблюдение.</li>
 <li>Заполненную таблицу наблюдений по восьми сценариям.</li>
-<li>Скриншоты с подписью в первой строке: две сессии, ожидание блокировки, взаимная блокировка.</li>
+<li>Скриншоты с подписью в первой строке: два окна phpMyAdmin, ожидание блокировки, взаимная блокировка.</li>
 <li>Краткий вывод: на каком уровне изоляции какая аномалия исчезает и какой ценой.</li>
 </ul>
-<h2 id="чек-лист-выполнения-работы"><span class="num">06</span>Чек-лист выполнения работы</h2>
+<h2 id="чек-лист-выполнения"><span class="num">06</span>Чек-лист выполнения</h2>
+<table>
+<thead>
+<tr>
+<th>Пункт</th>
+<th>Сделано</th>
+<th>Осталось</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Две сессии открыты, вывод подписан фамилией и группой</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Откат и фиксация проверены на <code>payments</code></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Точка сохранения сохранила первую прибавку</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Неповторяющееся чтение воспроизведено на <code>READ COMMITTED</code></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>На <code>REPEATABLE READ</code> значение не изменилось</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Фантом показан счётчиком, <code>FOR UPDATE</code> дал третье число</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Взаимная блокировка дала ошибку 1213</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Ожидание ограничено и дало ошибку 1205</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td><code>INNODB_TRX</code>, блокировки и <code>INNODB STATUS</code> просмотрены</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Таблица наблюдений заполнена по восьми сценариям</td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>Скриншоты и файлы <code>.sql</code> приложены к отчёту</td>
+<td></td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<h2 id="чек-лист-выполнения-работы"><span class="num">07</span>Чек-лист выполнения работы</h2>
 <p>Отметьте, что уже сделано, а что осталось. Незакрытые пункты показывают, что ещё нужно выполнить.</p>
-<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Четыре SQL-скрипта сценариев и скрипт наблюдения</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Заполненную таблицу наблюдений по восьми сценариям</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Скриншоты с подписью в первой строке: две сессии, ожидание блокировки, взаимная блокировка</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Краткий вывод: на каком уровне изоляции какая аномалия исчезает и какой ценой</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr></tbody></table>
-<h2 id="критерии-оценки"><span class="num">07</span>Критерии оценки</h2>
+<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Файлы <code>.sql</code> с восемью сценариями: откат, точка сохранения, два уровня чтения, фантом, взаимная блокировка, ожидание, наблюдение</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Заполненную таблицу наблюдений по восьми сценариям</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Скриншоты с подписью в первой строке: два окна phpMyAdmin, ожидание блокировки, взаимная блокировка</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Краткий вывод: на каком уровне изоляции какая аномалия исчезает и какой ценой</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr></tbody></table>
+<h2 id="критерии-оценки"><span class="num">08</span>Критерии оценки</h2>
 <p>Оценка выставляется по шкале от 1 до 5.</p>
 <table>
 <thead>
@@ -1226,10 +1305,10 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <p>Что проверяется:
 - <strong>Сценарии.</strong> Все восемь сценариев выполнены и дали ожидаемый эффект
 - <strong>Параллельность.</strong> Действия сессий чередуются так, что аномалия воспроизводится
-- <strong>Наблюдение.</strong> <code>INNODB_TRX</code>, <code>data_locks</code> и <code>INNODB STATUS</code> использованы по назначению
+- <strong>Наблюдение.</strong> <code>INNODB_TRX</code>, таблицы блокировок и <code>INNODB STATUS</code> использованы по назначению
 - <strong>Объяснение.</strong> В таблице названа причина, а не только результат
 - <strong>Оформление.</strong> Скрипты читаются, подписи есть, выводы кратки</p>
-<h2 id="контрольные-вопросы"><span class="num">08</span>Контрольные вопросы</h2>
+<h2 id="контрольные-вопросы"><span class="num">09</span>Контрольные вопросы</h2>
 <div class="selfcheck no-copy">
 <ol>
 <li>Чем <code>ROLLBACK TO SAVEPOINT</code> отличается от <code>ROLLBACK</code>?</li>
@@ -1237,7 +1316,8 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <li>Почему <code>CREATE TABLE</code> нельзя откатить вместе с остальной транзакцией?</li>
 <li>Почему на <code>REPEATABLE READ</code> обычный <code>SELECT COUNT(*)</code> не показывает фантом, а <code>FOR UPDATE</code> показывает?</li>
 <li>Как сервер находит взаимную блокировку и почему отменяет только одну транзакцию?</li>
-<li>Что показывает <code>LOCK_STATUS = 'WAITING'</code> в <code>performance_schema.data_locks</code>?</li>
+<li>Что показывает <code>LOCK_STATUS = 'WAITING'</code> в таблицах блокировок?</li>
+<li>Зачем в сценарии стоит <code>DO SLEEP</code>, если обе сессии работают в браузере?</li>
 </ol>
 </div></article><nav class="pager"><a class="" href="14-lek-10.html"><span>← Предыдущее занятие</span>Лекция 10. Транзакции и блокировки InnoDB</a><a class="next" style="text-align:right;margin-left:auto" href="16-lek-11.html"><span>Следующее занятие →</span>Лекция 11. Импорт и экспорт данных</a></nav></main>
 <script>

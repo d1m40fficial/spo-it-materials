@@ -22,10 +22,10 @@ outcomes:
 
 - Персональный компьютер с Windows 10 и XAMPP 8.5.12.
 - Панель XAMPP Control Panel с запущенными Apache и MySQL, phpMyAdmin по адресу `http://localhost:4433/phpmyadmin`.
-- Клиент `mysql` и утилита `mysqldump`.
-- PowerShell и текстовый редактор для SQL-файлов.
+- phpMyAdmin для экспорта, импорта и выполнения SQL-запросов.
+- Текстовый редактор VS Code и Проводник Windows для SQL-файлов.
 - Учебная база `dean` с таблицами `students`, `groups`, `enrollments`, `payments` и `schema_version`.
-- Свободное место для дампа и копии базы.
+- Свободное место для файла дампа и копии базы.
 
 ## Краткие теоретические сведения
 
@@ -61,7 +61,7 @@ outcomes:
 
 ### Шаг 1. Зафиксируйте состояние до миграции
 
-Проверьте версию схемы, структуру таблицы и число строк. Если таблица `schema_version` пуста, запишите текущее состояние как версию 1.
+Проверьте версию схемы, структуру таблицы и число строк. Если таблица `schema_version` пуста, запишите текущее состояние как версию 1. Запросы выполняйте на вкладке «SQL» выбранной базы `dean`.
 
 ```sql
 USE dean;
@@ -87,28 +87,22 @@ FROM students;
 
 ### Шаг 2. Сделайте копию базы
 
-Снимите дамп и восстановите его в отдельную базу. Копия нужна, чтобы прогнать миграцию и откат без риска для рабочей базы.
+Снимите дамп рабочей базы и восстановите его в отдельную базу. Копия нужна, чтобы прогнать миграцию и откат без риска для рабочей базы.
 
-```powershell
-New-Item -ItemType Directory -Force .../dean/backup, .../dean/migrations | Out-Null
+В Проводнике создайте папки `.../dean/backup` и `.../dean/migrations`. В phpMyAdmin откройте базу `dean`, вкладка «Экспорт», метод «Настроить»: формат `SQL`, кодировка `utf8mb4`, галочка добавления `CREATE DATABASE` снята. Сохраните файл как `dean_before.sql` в папку `backup`.
 
-& mysqldump -u root --single-transaction --routines --triggers `
-  --default-character-set=utf8mb4 --result-file=.../dean/backup/dean_before.sql dean
-
-& mysql -u root -e "DROP DATABASE IF EXISTS dean_migration; CREATE DATABASE dean_migration CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-& mysql -u root --default-character-set=utf8mb4 dean_migration -e "source .../dean/backup/dean_before.sql"
-```
+Затем на вкладке «Базы данных» создайте `dean_migration` со сравнением `utf8mb4_unicode_ci`. Если база с таким именем осталась от прошлой попытки, удалите её там же: имя должно быть свободно. Выберите `dean_migration` в левой панели, вкладка «Импорт», файл `dean_before.sql`, формат `SQL`, кодировка `utf8mb4`, «Выполнить».
 
 ```sql
 SELECT COUNT(*) AS students_in_copy FROM dean_migration.students;
 SELECT version FROM dean_migration.schema_version ORDER BY version;
 ```
 
-Число строк в копии должно совпасть с исходным. Если дамп не восстановился, разберите ошибку до миграции, а не после.
+Число строк в копии должно совпасть с исходным. Если импорт вернул ошибку, разберите её до миграции, а не после.
 
 ### Шаг 3. Напишите прямой скрипт
 
-Сохраните файл `.../dean/migrations/001_add_middle_name_up.sql`. Скрипт не содержит `USE`: база выбирается при запуске, поэтому один и тот же файл применяется к копии и к рабочей базе.
+Сохраните файл `.../dean/migrations/001_add_middle_name_up.sql`. Скрипт не содержит `USE`: база выбирается при импорте, поэтому один и тот же файл применяется к копии и к рабочей базе.
 
 ```sql
 ALTER TABLE students
@@ -132,7 +126,7 @@ ALTER TABLE students
 INSERT IGNORE INTO schema_version(version) VALUES (2);
 ```
 
-Перед запуском выполните проверку версии. Если запрос вернул `2`, миграция уже применена и скрипт запускать не нужно.
+Перед импортом выполните проверку версии. Если запрос вернул `2`, миграция уже применена и файл загружать не нужно.
 
 ```sql
 SELECT MAX(version) AS current_version FROM schema_version;
@@ -156,11 +150,7 @@ DELETE FROM schema_version WHERE version = 2;
 
 ### Шаг 5. Прогоните миграцию на копии
 
-Запустите прямой скрипт на `dean_migration`. Клиентская команда `source` читает файл без перенаправления PowerShell, поэтому кодировка не портится.
-
-```powershell
-& mysql -u root --default-character-set=utf8mb4 dean_migration -e "source .../dean/migrations/001_add_middle_name_up.sql"
-```
+Выберите `dean_migration` в левой панели, вкладка «Импорт», файл `001_add_middle_name_up.sql`, формат `SQL`, кодировка `utf8mb4`, «Выполнить». Импорт выполняет выбранный файл целиком, поэтому проверка версии из шага 3 остаётся обязательной. Если файл уже применялся, повторный импорт вернёт ошибку на первом `ALTER TABLE`: восстановите копию из `dean_before.sql` и запустите исправленный файл заново либо выполните оставшиеся операторы по одному на вкладке «SQL».
 
 ```sql
 USE dean_migration;
@@ -212,9 +202,7 @@ FROM dean_migration.students;
 
 Запустите обратный скрипт и убедитесь, что столбец исчез, версия вернулась к единице, а данные остались на месте. Откат проверяют на той же копии, где прошла миграция: так видно, что скрипт работает поверх изменённой схемы, а не на пустой базе.
 
-```powershell
-& mysql -u root --default-character-set=utf8mb4 dean_migration -e "source .../dean/migrations/001_add_middle_name_down.sql"
-```
+Выберите `dean_migration`, вкладка «Импорт», файл `001_add_middle_name_down.sql`, «Выполнить».
 
 ```sql
 USE dean_migration;
@@ -231,11 +219,7 @@ FROM students;
 
 ### Шаг 8. Примените миграцию к рабочей базе
 
-Повторите прямой скрипт на `dean` и проверьте итог теми же запросами. Перед запуском убедитесь, что копия и откат прошли без ошибок: рабочая база не место для первой попытки.
-
-```powershell
-& mysql -u root --default-character-set=utf8mb4 dean -e "source .../dean/migrations/001_add_middle_name_up.sql"
-```
+Повторите прямой скрипт на `dean`: выберите рабочую базу, вкладка «Импорт», файл `001_add_middle_name_up.sql`, «Выполнить», затем проверьте итог теми же запросами. Перед запуском убедитесь, что копия и откат прошли без ошибок: рабочая база не место для первой попытки.
 
 ```sql
 USE dean;
@@ -249,7 +233,7 @@ SELECT COUNT(*) AS total, SUM(middle_name IS NULL) AS nulls FROM students;
 
 ### Шаг 9. Оцените совместимость
 
-Проверьте, что произойдёт со старым приложением, которое вставляет студента без отчества. Новый столбец обязательный и не имеет значения по умолчанию, поэтому запрос должен упасть.
+Проверьте, что произойдёт со старым приложением, которое вставляет студента без отчества. Новый столбец обязательный и не имеет значения по умолчанию, поэтому запрос должен упасть. Выполните его на вкладке «SQL» базы `dean`.
 
 ```sql
 INSERT INTO students(full_name, group_id, email)

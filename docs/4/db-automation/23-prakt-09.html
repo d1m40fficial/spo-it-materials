@@ -901,10 +901,10 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <ul>
 <li>Персональный компьютер с Windows 10 и XAMPP 8.5.12.</li>
 <li>Панель XAMPP Control Panel с запущенными Apache и MySQL, phpMyAdmin по адресу <code>http://localhost:4433/phpmyadmin</code>.</li>
-<li>Клиент <code>mysql</code> и конфигурация <code>.../xampp/mysql/bin/my.ini</code>.</li>
+<li>phpMyAdmin XAMPP для запросов к MySQL и конфигурация <code>.../xampp/mysql/bin/my.ini</code>.</li>
 <li>.NET SDK 10 и Visual Studio 2022 Community с рабочей нагрузкой «Разработка классических приложений .NET».</li>
 <li>Пакет <code>MySqlConnector</code> для подключения к MySQL из C#.</li>
-<li>Планировщик Windows (<code>taskschd.msc</code>) и оснастка служб для проверки запуска.</li>
+<li>Планировщик Windows и Просмотр событий для проверки запуска.</li>
 <li>Учебная база <code>dean</code> с таблицами <code>students</code>, <code>enrollments</code>, <code>payments</code> и пользователем <code>dean_app</code>.</li>
 <li>Текстовый редактор и табличный редактор для отчёта.</li>
 </ul>
@@ -963,7 +963,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <h3>Порог и реакция</h3>
 <p>Порог без реакции бесполезен. У каждого порога есть владелец и действие: проверить блокировки, разобрать план запроса, увеличить буферный пул, завершить соединение. Наблюдение отличается от разового замера тем, что хранит серию снимков и заканчивается выводом, а не набором чисел.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
-<p>Перед каждым снимком вывода печатайте фамилию и группу, чтобы кадр нельзя было перепутать с чужим. В PowerShell это <code>Write-Host "Иванов И.И., ИС-41"</code>, в MySQL строка <code>SELECT 'Иванов И.И., ИС-41' AS student;</code>.</p>
+<p>Перед каждым снимком вывода печатайте фамилию и группу, чтобы кадр нельзя было перепутать с чужим. В phpMyAdmin добавьте первой строкой запроса <code>SELECT 'Иванов И.И., ИС-41' AS student;</code>, тогда подпись попадёт в результат. В окне <code>DeanDashboard</code> фамилию и группу укажите в заголовке формы.</p>
 <h3>Шаг 1. Подготовьте базу и журнал</h3>
 <p>Создайте таблицу запусков и каталог для файла журнала. Таблица нужна, чтобы факт запуска сохранился даже после очистки или смены файла.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="n">USE</span><span class="w"> </span><span class="n">dean</span><span class="p">;</span>
@@ -980,20 +980,11 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <span class="k">SELECT</span><span class="w"> </span><span class="k">VERSION</span><span class="p">()</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">server_version</span><span class="p">;</span>
 </code></pre></div>
 
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">New-Item</span> <span class="n">-ItemType</span> <span class="n">Directory</span> <span class="n">-Force</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">log</span><span class="p">,</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">src</span><span class="p">,</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">secret</span> <span class="p">|</span> <span class="nb">Out-Null</span>
-<span class="no">[System.IO.File]</span><span class="p">::</span><span class="n">WriteAllText</span><span class="p">(</span><span class="s2">".../dean/secret/db_password.txt"</span><span class="p">,</span> <span class="s2">"пароль_пользователя_dean_app"</span><span class="p">)</span>
-<span class="n">icacls</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">secret</span><span class="p">/</span><span class="n">db_password</span><span class="p">.</span><span class="n">txt</span> <span class="p">/</span><span class="n">inheritance</span><span class="p">:</span><span class="nb">r </span><span class="p">/</span><span class="n">grant</span><span class="p">:</span><span class="nb">r </span><span class="s2">"</span><span class="p">$(</span><span class="nv">$env:USERNAME</span><span class="p">)</span><span class="s2">:(R)"</span>
-</code></pre></div>
-
-<p>Пароль приложение читает из файла, а не из кода. Доступ к файлу оставьте только своей учётной записи: тогда задание в планировщике работает без переменных окружения и без пароля в командной строке.</p>
+<p>В Проводнике создайте папки <code>.../dean/log</code>, <code>.../dean/src</code> и <code>.../dean/secret</code>. В папке <code>secret</code> создайте текстовый файл <code>db_password.txt</code> и запишите в него пароль пользователя <code>dean_app</code>. Затем откройте свойства файла, вкладку «Безопасность», кнопку «Дополнительно»: нажмите «Отключить наследование» и выберите «Преобразовать унаследованные разрешения в явные». Удалите группу «Пользователи» и оставьте только свою учётную запись с правом «Чтение».</p>
+<p>Пароль приложение читает из файла, а не из кода. Доступ к файлу оставьте только своей учётной записи: тогда задание в планировщике работает без переменных окружения и без пароля в аргументах запуска.</p>
 <h3>Шаг 2. Соберите приложение DeanMaintenance</h3>
 <p>Создайте консольное приложение и добавьте драйвер. Пароль не храните в коде: приложение читает его из файла <code>.../dean/secret/db_password.txt</code>.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">cd </span><span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">src</span>
-<span class="n">dotnet</span> <span class="n">new</span> <span class="n">console</span> <span class="n">-n</span> <span class="n">DeanMaintenance</span>
-<span class="nb">cd </span><span class="n">DeanMaintenance</span>
-<span class="n">dotnet</span> <span class="n">add</span> <span class="n">package</span> <span class="n">MySqlConnector</span>
-</code></pre></div>
-
+<p>В Visual Studio 2022 выберите File → New → Project, шаблон Console App, имя <code>DeanMaintenance</code>, расположение <code>.../dean/src</code>. В обозревателе решений щёлкните проект правой кнопкой, выберите Manage NuGet Packages, найдите <code>MySqlConnector</code> и установите пакет.</p>
 <p>Замените содержимое <code>Program.cs</code>. Приложение выполняет <code>ANALYZE TABLE</code> по трём таблицам, пишет журнал и возвращает ноль при успехе или единицу при ошибке.</p>
 <div class="codehilite" data-lang="csharp"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="nn">MySqlConnector</span><span class="p">;</span>
 
@@ -1042,41 +1033,24 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <span class="p">}</span>
 </code></pre></div>
 
-<p>Соберите проект и проверьте, что компиляция прошла без ошибок.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">dotnet</span> <span class="n">build</span> <span class="n">-c</span> <span class="n">Release</span>
-</code></pre></div>
-
+<p>Соберите решение через Build → Build Solution в конфигурации Release и проверьте вкладку Error List: компиляция должна пройти без ошибок.</p>
 <h3>Шаг 3. Проверьте ручной запуск</h3>
-<p>Запустите приложение, посмотрите код возврата, журнал и строку в таблице. Нулевой код и запись <code>ok</code> означают, что задание готово к расписанию.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">dotnet</span> <span class="n">run</span> <span class="n">-c</span> <span class="n">Release</span>
-<span class="nb">Write-Host</span> <span class="s2">"exit code: $LASTEXITCODE"</span>
-<span class="nb">Get-Content</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">log</span><span class="p">/</span><span class="n">maintenance</span><span class="p">.</span><span class="n">log</span> <span class="n">-Tail</span> <span class="n">4</span>
-</code></pre></div>
-
+<p>Проверьте ручной запуск: приложение пишет журнал и добавляет строку в таблицу. Нулевой код и запись <code>ok</code> означают, что задание готово к расписанию.</p>
+<p>Запустите приложение через F5. Вкладка «Вывод» покажет сообщение о завершении с кодом 0, а файл <code>.../dean/log/maintenance.log</code> получит новые строки: откройте его в VS Code и посмотрите последние четыре строки.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">started_at</span><span class="p">,</span><span class="w"> </span><span class="n">script</span><span class="p">,</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">maintenance_runs</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="k">DESC</span><span class="w"> </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span>
 </code></pre></div>
 
 <h3>Шаг 4. Поставьте задание в Планировщик Windows</h3>
-<p>Опубликуйте приложение в отдельный каталог и создайте задание. Для проверки поставьте повторение каждую минуту, потом вернёте суточное расписание.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">dotnet</span> <span class="n">publish</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">src</span><span class="p">/</span><span class="n">DeanMaintenance</span> <span class="n">-c</span> <span class="n">Release</span> <span class="n">-o</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">bin</span>
-<span class="n">schtasks</span> <span class="p">/</span><span class="n">Create</span> <span class="p">/</span><span class="n">TN</span> <span class="s2">"DeanMaintenance"</span> <span class="p">/</span><span class="nb">SC </span><span class="n">MINUTE</span> <span class="p">/</span><span class="n">MO</span> <span class="n">1</span> <span class="p">/</span><span class="n">TR</span> <span class="s2">".../dean/bin/DeanMaintenance.exe"</span> <span class="p">/</span><span class="n">F</span>
-<span class="n">schtasks</span> <span class="p">/</span><span class="n">Query</span> <span class="p">/</span><span class="n">TN</span> <span class="s2">"DeanMaintenance"</span> <span class="p">/</span><span class="n">V</span> <span class="p">/</span><span class="n">FO</span> <span class="n">LIST</span>
-</code></pre></div>
-
-<p>В окне <code>taskschd.msc</code> откройте свойства задания и проверьте вкладки. На вкладке «Триггеры» видно расписание и повторение, на вкладке «Действия» указана программа <code>.../dean/bin/DeanMaintenance.exe</code>. Рабочую папку задайте как <code>.../dean/bin</code> без кавычек, иначе планировщик воспримет кавычки как часть пути.</p>
+<p>Для проверки поставьте повторение каждую минуту, потом вернёте суточное расписание.</p>
+<p>Опубликуйте приложение: выберите Build → Publish, в качестве целевого объекта укажите папку <code>.../dean/bin</code>, конфигурацию Release, и нажмите Publish. Затем откройте Планировщик заданий и выберите «Создать задачу».</p>
+<p>В поле «Имя» введите <code>DeanMaintenance</code>. На вкладке «Триггеры» нажмите «Создать», выберите «Ежедневно» и укажите время начала на минуту позже текущего. В разделе «Дополнительные параметры» включите «Повторять задачу каждые» 1 минуту в течение 1 дня. На вкладке «Действия» нажмите «Создать», выберите «Запуск программы», в поле «Программа или сценарий» укажите <code>.../dean/bin/DeanMaintenance.exe</code>, в поле «Рабочая папка» укажите <code>.../dean/bin</code>. Сохраните задачу кнопкой «ОК».</p>
+<p>В списке Планировщика заданий выберите <code>DeanMaintenance</code> и откройте «Свойства». На вкладке «Триггеры» видно расписание и повторение, на вкладке «Действия» указана программа <code>.../dean/bin/DeanMaintenance.exe</code>. Рабочую папку указывайте как <code>.../dean/bin</code> без кавычек, иначе планировщик воспримет кавычки как часть пути.</p>
 <p>Приложите скриншот окна свойств задания с вкладкой «Триггеры». В кадре должны быть имя задания, дата начала и повторение. Скриншот пустого списка заданий ничего не доказывает.</p>
 <h3>Шаг 5. Докажите срабатывание по расписанию</h3>
 <p>Ручной запуск не доказывает, что работает триггер. Дождитесь двух запусков по повторению и сверьте время в журнале с временем последнего запуска задания.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">Start-Sleep</span> <span class="n">-Seconds</span> <span class="n">130</span>
-<span class="nb">Get-Content</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">log</span><span class="p">/</span><span class="n">maintenance</span><span class="p">.</span><span class="n">log</span> <span class="n">-Tail</span> <span class="n">8</span>
-<span class="n">schtasks</span> <span class="p">/</span><span class="n">Query</span> <span class="p">/</span><span class="n">TN</span> <span class="s2">"DeanMaintenance"</span> <span class="p">/</span><span class="n">V</span> <span class="p">/</span><span class="n">FO</span> <span class="n">LIST</span>
-</code></pre></div>
-
-<p>Код <code>0</code> в поле результата означает успех, <code>1</code> означает ошибку приложения. Найдите в выводе время последнего запуска и результат. Приложите скриншот журнала: две строки <code>start</code> с разными минутами доказывают, что задание сработало само. После проверки верните суточное расписание.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="n">schtasks</span> <span class="p">/</span><span class="n">Change</span> <span class="p">/</span><span class="n">TN</span> <span class="s2">"DeanMaintenance"</span> <span class="p">/</span><span class="nb">SC </span><span class="n">DAILY</span> <span class="p">/</span><span class="n">ST</span> <span class="n">03</span><span class="p">:</span><span class="n">30</span>
-<span class="n">schtasks</span> <span class="p">/</span><span class="n">Query</span> <span class="p">/</span><span class="n">TN</span> <span class="s2">"DeanMaintenance"</span> <span class="p">/</span><span class="n">V</span> <span class="p">/</span><span class="n">FO</span> <span class="n">LIST</span>
-</code></pre></div>
-
+<p>Подождите две минуты, не закрывая Планировщик заданий, и нажмите F5, чтобы обновить список. Столбцы «Время последнего запуска» и «Результат последнего запуска» покажут срабатывание. Откройте файл <code>.../dean/log/maintenance.log</code> в VS Code и посмотрите последние восемь строк.</p>
+<p>Код <code>0</code> в поле результата означает успех, <code>1</code> означает ошибку приложения. Найдите в списке задач время последнего запуска и результат. Приложите скриншот журнала: две строки <code>start</code> с разными минутами доказывают, что задание сработало само. После проверки верните суточное расписание.</p>
+<p>Откройте свойства задачи, на вкладке «Триггеры» измените время начала на 03:30, снимите флажок «Повторять задачу каждые» и сохраните. Убедитесь в списке, что время следующего запуска соответствует новому расписанию.</p>
 <h3>Шаг 6. Снимите метрики MySQL</h3>
 <p>Сделайте два снимка с интервалом, чтобы получить не только значения, но и прирост. Снимки сохраните в таблицу: по ним считается скорость.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">monitor_snapshots</span><span class="w"> </span><span class="p">(</span>
@@ -1116,12 +1090,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 
 <h3>Шаг 7. Соберите приложение DeanDashboard</h3>
 <p>Создайте проект Windows Forms и добавьте тот же драйвер. Приложение раз в пять секунд читает <code>SHOW GLOBAL STATUS</code> и заполняет таблицу.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">cd </span><span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">src</span>
-<span class="n">dotnet</span> <span class="n">new</span> <span class="n">winforms</span> <span class="n">-n</span> <span class="n">DeanDashboard</span>
-<span class="nb">cd </span><span class="n">DeanDashboard</span>
-<span class="n">dotnet</span> <span class="n">add</span> <span class="n">package</span> <span class="n">MySqlConnector</span>
-</code></pre></div>
-
+<p>В Visual Studio 2022 выберите File → New → Project, шаблон Windows Forms App, имя <code>DeanDashboard</code>, расположение <code>.../dean/src</code>. Через Manage NuGet Packages установите <code>MySqlConnector</code>.</p>
 <p>Замените <code>Form1.cs</code> целиком.</p>
 <div class="codehilite" data-lang="csharp"><pre><span></span><code><span class="k">using</span><span class="w"> </span><span class="nn">MySqlConnector</span><span class="p">;</span>
 
@@ -1171,8 +1140,8 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="n">conn</span><span class="p">.</span><span class="n">OpenAsync</span><span class="p">();</span>
 
 <span class="w">            </span><span class="kt">var</span><span class="w"> </span><span class="n">values</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Dictionary</span><span class="o">&lt;</span><span class="kt">string</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="o">&gt;</span><span class="p">(</span><span class="n">StringComparer</span><span class="p">.</span><span class="n">OrdinalIgnoreCase</span><span class="p">);</span>
-<span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">cmd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlCommand</span><span class="p">(</span><span class="s">"SHOW GLOBAL STATUS"</span><span class="p">,</span><span class="w"> </span><span class="n">conn</span><span class="p">);</span>
-<span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">cmd</span><span class="p">.</span><span class="n">ExecuteReaderAsync</span><span class="p">();</span>
+<span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">command</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">MySqlCommand</span><span class="p">(</span><span class="s">"SHOW GLOBAL STATUS"</span><span class="p">,</span><span class="w"> </span><span class="n">conn</span><span class="p">);</span>
+<span class="w">            </span><span class="k">await</span><span class="w"> </span><span class="k">using</span><span class="w"> </span><span class="nn">var</span><span class="w"> </span><span class="n">reader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="n">command</span><span class="p">.</span><span class="n">ExecuteReaderAsync</span><span class="p">();</span>
 <span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="k">await</span><span class="w"> </span><span class="n">reader</span><span class="p">.</span><span class="n">ReadAsync</span><span class="p">())</span>
 <span class="w">            </span><span class="p">{</span>
 <span class="w">                </span><span class="n">values</span><span class="p">[</span><span class="n">reader</span><span class="p">.</span><span class="n">GetString</span><span class="p">(</span><span class="mi">0</span><span class="p">)]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kt">long</span><span class="p">.</span><span class="n">TryParse</span><span class="p">(</span><span class="n">reader</span><span class="p">.</span><span class="n">GetString</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="k">out</span><span class="w"> </span><span class="kt">var</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="p">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
@@ -1206,7 +1175,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <span class="p">}</span>
 </code></pre></div>
 
-<p>Запустите приложение и откройте вторую сессию MySQL, чтобы число соединений изменилось. Приложите скриншот окна <code>DeanDashboard</code>: в кадре видны четыре строки, значения и столбец «Статус».</p>
+<p>Запустите приложение через F5 и откройте вторую вкладку phpMyAdmin с запросом к базе, чтобы число соединений изменилось. Приложите скриншот окна <code>DeanDashboard</code>: в кадре видны четыре строки, значения и столбец «Статус».</p>
 <h3>Шаг 8. Задайте пороги и реакции</h3>
 <p>Заполните таблицу под свою базу. Порог без действия не считается настроенным.</p>
 <table>
@@ -1252,14 +1221,14 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tbody>
 </table>
 <h3>Шаг 9. Смоделируйте инцидент</h3>
-<p>Откройте вторую сессию и запустите долгий запрос. В первой сессии найдите его по <code>SHOW PROCESSLIST</code> и зафиксируйте, что порог нарушен.</p>
+<p>Откройте вторую вкладку phpMyAdmin и запустите долгий запрос. В первой вкладке найдите его по <code>SHOW PROCESSLIST</code> и зафиксируйте, что порог нарушен.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">SLEEP</span><span class="p">(</span><span class="mi">120</span><span class="p">);</span>
 </code></pre></div>
 
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SHOW</span><span class="w"> </span><span class="n">PROCESSLIST</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Найдите строку с командой <code>Query</code> и временем около 120 секунд. Завершите только запрос, а не соединение: <code>KILL QUERY &lt;id&gt;;</code> останавливает оператор, <code>KILL &lt;id&gt;;</code> закрывает сессию. В отчёте объясните, почему выбрали первый вариант. Приложите скриншот <code>SHOW PROCESSLIST</code> до завершения: в нём видно, что запрос активен дольше порога.</p>
+<p>Найдите строку с командой <code>Query</code> и временем около 120 секунд. Завершите только запрос, а не соединение: <code>KILL QUERY &lt;id&gt;;</code> останавливает оператор, <code>KILL &lt;id&gt;;</code> закрывает сессию. Оба оператора выполните во вкладке «SQL» phpMyAdmin. В отчёте объясните, почему выбрали первый вариант. Приложите скриншот <code>SHOW PROCESSLIST</code> до завершения: в нём видно, что запрос активен дольше порога.</p>
 <h3>Шаг 10. Оформите отчёт наблюдений</h3>
 <p>Сведите наблюдения в таблицу. В столбце «Статус» пишите «в норме» или «порог нарушен», в столбце «Действие» описывайте следующий шаг.</p>
 <table>
@@ -1318,11 +1287,11 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </table>
 <p>В выводе назовите, какое задание вы поставили в планировщик, почему выбрали повторение и как убедились, что оно срабатывает само. Перечислите, что осталось вне наблюдения: место на диске, репликация, ошибки в журнале MySQL.</p>
 <h3>Требования к отчёту</h3>
-<p>Соберите отчёт из цели, кода приложения, команды создания задания, доказательств запуска, метрик, таблицы порогов и наблюдений. Каждый скриншот подпишите: что проверялось, дата, имя базы. Скриншоты шапки отчёта и текста теории не нужны: доказательствами служат только кадры с заданием, журналом, метриками и окном приложения.</p>
+<p>Соберите отчёт из цели, кода приложения, настроек задания, доказательств запуска, метрик, таблицы порогов и наблюдений. Каждый скриншот подпишите: что проверялось, дата, имя базы. Скриншоты шапки отчёта и текста теории не нужны: доказательствами служат только кадры с заданием, журналом, метриками и окном приложения.</p>
 <h2 id="что-сдать"><span class="num">05</span>Что сдать</h2>
 <ol>
 <li>Проект <code>DeanMaintenance</code> с журналом, кодом возврата и записью в <code>maintenance_runs</code>.</li>
-<li>Команду создания задания и скриншот свойств задания в Планировщике Windows.</li>
+<li>Настройки задания и скриншот свойств задания в Планировщике Windows.</li>
 <li>Скриншот журнала с двумя запусками по расписанию и результатом <code>0</code>.</li>
 <li>Скриншоты <code>SHOW GLOBAL STATUS</code>, <code>SHOW PROCESSLIST</code>, <code>SHOW ENGINE INNODB STATUS</code> и таблицу <code>monitor_snapshots</code> с двумя сериями.</li>
 <li>Проект <code>DeanDashboard</code> и скриншот его окна с четырьмя показателями.</li>
@@ -1330,7 +1299,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </ol>
 <h2 id="чек-лист-выполнения-работы"><span class="num">06</span>Чек-лист выполнения работы</h2>
 <p>Отметьте, что уже сделано, а что осталось. Незакрытые пункты показывают, что ещё нужно выполнить.</p>
-<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Проект <code>DeanMaintenance</code> с журналом, кодом возврата и записью в <code>maintenance_runs</code></td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Команду создания задания и скриншот свойств задания в Планировщике Windows</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Скриншот журнала с двумя запусками по расписанию и результатом <code>0</code></td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Скриншоты <code>SHOW GLOBAL STATUS</code>, <code>SHOW PROCESSLIST</code>, <code>SHOW ENGINE INNODB STATUS</code> и таблицу <code>monitor_snapshots</code> с двумя сериями</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr><tr><td>Проект <code>DeanDashboard</code> и скриншот его окна с четырьмя показателями</td><td><input type="checkbox" class="check-done" aria-label="Пункт 5 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 5 остался"></td></tr><tr><td>Таблицу порогов, отчёт наблюдений и вывод</td><td><input type="checkbox" class="check-done" aria-label="Пункт 6 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 6 остался"></td></tr></tbody></table>
+<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Проект <code>DeanMaintenance</code> с журналом, кодом возврата и записью в <code>maintenance_runs</code></td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Настройки задания и скриншот свойств задания в Планировщике Windows</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Скриншот журнала с двумя запусками по расписанию и результатом <code>0</code></td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Скриншоты <code>SHOW GLOBAL STATUS</code>, <code>SHOW PROCESSLIST</code>, <code>SHOW ENGINE INNODB STATUS</code> и таблицу <code>monitor_snapshots</code> с двумя сериями</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr><tr><td>Проект <code>DeanDashboard</code> и скриншот его окна с четырьмя показателями</td><td><input type="checkbox" class="check-done" aria-label="Пункт 5 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 5 остался"></td></tr><tr><td>Таблицу порогов, отчёт наблюдений и вывод</td><td><input type="checkbox" class="check-done" aria-label="Пункт 6 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 6 остался"></td></tr></tbody></table>
 <h2 id="критерии-оценки"><span class="num">07</span>Критерии оценки</h2>
 <p>Оценка выставляется по шкале от 1 до 5.</p>
 <table>

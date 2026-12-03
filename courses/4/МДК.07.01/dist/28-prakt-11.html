@@ -901,10 +901,10 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <ul>
 <li>Персональный компьютер с Windows 10 и XAMPP 8.5.12.</li>
 <li>Панель XAMPP Control Panel с запущенными Apache и MySQL, phpMyAdmin по адресу <code>http://localhost:4433/phpmyadmin</code>.</li>
-<li>Клиент <code>mysql</code> и утилита <code>mysqldump</code>.</li>
-<li>PowerShell и текстовый редактор для SQL-файлов.</li>
+<li>phpMyAdmin для экспорта, импорта и выполнения SQL-запросов.</li>
+<li>Текстовый редактор VS Code и Проводник Windows для SQL-файлов.</li>
 <li>Учебная база <code>dean</code> с таблицами <code>students</code>, <code>groups</code>, <code>enrollments</code>, <code>payments</code> и <code>schema_version</code>.</li>
-<li>Свободное место для дампа и копии базы.</li>
+<li>Свободное место для файла дампа и копии базы.</li>
 </ul>
 <h2 id="краткие-теоретические-сведения"><span class="num">03</span>Краткие теоретические сведения</h2>
 <h3>Версия схемы</h3>
@@ -923,7 +923,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
 <p>Первой строкой каждого вывода печатайте фамилию и группу: <code>SELECT 'Иванов И.И., ИС-41' AS student;</code>.</p>
 <h3>Шаг 1. Зафиксируйте состояние до миграции</h3>
-<p>Проверьте версию схемы, структуру таблицы и число строк. Если таблица <code>schema_version</code> пуста, запишите текущее состояние как версию 1.</p>
+<p>Проверьте версию схемы, структуру таблицы и число строк. Если таблица <code>schema_version</code> пуста, запишите текущее состояние как версию 1. Запросы выполняйте на вкладке «SQL» выбранной базы <code>dean</code>.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="n">USE</span><span class="w"> </span><span class="n">dean</span><span class="p">;</span>
 
 <span class="k">INSERT</span><span class="w"> </span><span class="k">IGNORE</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">schema_version</span><span class="p">(</span><span class="k">version</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
@@ -944,23 +944,16 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 
 <p>Приложите скриншот <code>DESCRIBE students</code> и результата сверки. Эти значения станут точкой сравнения, запишите их в отчёт.</p>
 <h3>Шаг 2. Сделайте копию базы</h3>
-<p>Снимите дамп и восстановите его в отдельную базу. Копия нужна, чтобы прогнать миграцию и откат без риска для рабочей базы.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="nb">New-Item</span> <span class="n">-ItemType</span> <span class="n">Directory</span> <span class="n">-Force</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">backup</span><span class="p">,</span> <span class="p">.../</span><span class="n">dean</span><span class="p">/</span><span class="n">migrations</span> <span class="p">|</span> <span class="nb">Out-Null</span>
-
-<span class="p">&amp;</span> <span class="n">mysqldump</span> <span class="n">-u</span> <span class="n">root</span> <span class="p">-</span><span class="n">-single-transaction</span> <span class="p">-</span><span class="n">-routines</span> <span class="p">-</span><span class="n">-triggers</span> <span class="p">`</span>
-  <span class="p">-</span><span class="n">-default-character-set</span><span class="p">=</span><span class="n">utf8mb4</span> <span class="p">-</span><span class="n">-result</span><span class="o">-file</span><span class="p">=.../</span><span class="n">dean</span><span class="p">/</span><span class="n">backup</span><span class="p">/</span><span class="n">dean_before</span><span class="p">.</span><span class="n">sql</span> <span class="n">dean</span>
-
-<span class="p">&amp;</span> <span class="n">mysql</span> <span class="n">-u</span> <span class="n">root</span> <span class="n">-e</span> <span class="s2">"DROP DATABASE IF EXISTS dean_migration; CREATE DATABASE dean_migration CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"</span>
-<span class="p">&amp;</span> <span class="n">mysql</span> <span class="n">-u</span> <span class="n">root</span> <span class="p">-</span><span class="n">-default-character-set</span><span class="p">=</span><span class="n">utf8mb4</span> <span class="n">dean_migration</span> <span class="n">-e</span> <span class="s2">"source .../dean/backup/dean_before.sql"</span>
-</code></pre></div>
-
+<p>Снимите дамп рабочей базы и восстановите его в отдельную базу. Копия нужна, чтобы прогнать миграцию и откат без риска для рабочей базы.</p>
+<p>В Проводнике создайте папки <code>.../dean/backup</code> и <code>.../dean/migrations</code>. В phpMyAdmin откройте базу <code>dean</code>, вкладка «Экспорт», метод «Настроить»: формат <code>SQL</code>, кодировка <code>utf8mb4</code>, галочка добавления <code>CREATE DATABASE</code> снята. Сохраните файл как <code>dean_before.sql</code> в папку <code>backup</code>.</p>
+<p>Затем на вкладке «Базы данных» создайте <code>dean_migration</code> со сравнением <code>utf8mb4_unicode_ci</code>. Если база с таким именем осталась от прошлой попытки, удалите её там же: имя должно быть свободно. Выберите <code>dean_migration</code> в левой панели, вкладка «Импорт», файл <code>dean_before.sql</code>, формат <code>SQL</code>, кодировка <code>utf8mb4</code>, «Выполнить».</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">students_in_copy</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">dean_migration</span><span class="p">.</span><span class="n">students</span><span class="p">;</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="k">version</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">dean_migration</span><span class="p">.</span><span class="n">schema_version</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">version</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Число строк в копии должно совпасть с исходным. Если дамп не восстановился, разберите ошибку до миграции, а не после.</p>
+<p>Число строк в копии должно совпасть с исходным. Если импорт вернул ошибку, разберите её до миграции, а не после.</p>
 <h3>Шаг 3. Напишите прямой скрипт</h3>
-<p>Сохраните файл <code>.../dean/migrations/001_add_middle_name_up.sql</code>. Скрипт не содержит <code>USE</code>: база выбирается при запуске, поэтому один и тот же файл применяется к копии и к рабочей базе.</p>
+<p>Сохраните файл <code>.../dean/migrations/001_add_middle_name_up.sql</code>. Скрипт не содержит <code>USE</code>: база выбирается при импорте, поэтому один и тот же файл применяется к копии и к рабочей базе.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">students</span>
 <span class="w">  </span><span class="k">ADD</span><span class="w"> </span><span class="k">COLUMN</span><span class="w"> </span><span class="n">middle_name</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">60</span><span class="p">)</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">AFTER</span><span class="w"> </span><span class="n">full_name</span><span class="p">;</span>
 
@@ -982,7 +975,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <span class="k">INSERT</span><span class="w"> </span><span class="k">IGNORE</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">schema_version</span><span class="p">(</span><span class="k">version</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="mi">2</span><span class="p">);</span>
 </code></pre></div>
 
-<p>Перед запуском выполните проверку версии. Если запрос вернул <code>2</code>, миграция уже применена и скрипт запускать не нужно.</p>
+<p>Перед импортом выполните проверку версии. Если запрос вернул <code>2</code>, миграция уже применена и файл загружать не нужно.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="k">MAX</span><span class="p">(</span><span class="k">version</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">current_version</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">schema_version</span><span class="p">;</span>
 </code></pre></div>
 
@@ -999,10 +992,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 
 <p>Если сервер не понимает <code>DROP CONSTRAINT</code>, используйте форму <code>ALTER TABLE students DROP CHECK chk_students_middle_name;</code>. Обе формы снимают проверку, различие только в версии сервера.</p>
 <h3>Шаг 5. Прогоните миграцию на копии</h3>
-<p>Запустите прямой скрипт на <code>dean_migration</code>. Клиентская команда <code>source</code> читает файл без перенаправления PowerShell, поэтому кодировка не портится.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="n">mysql</span> <span class="n">-u</span> <span class="n">root</span> <span class="p">-</span><span class="n">-default-character-set</span><span class="p">=</span><span class="n">utf8mb4</span> <span class="n">dean_migration</span> <span class="n">-e</span> <span class="s2">"source .../dean/migrations/001_add_middle_name_up.sql"</span>
-</code></pre></div>
-
+<p>Выберите <code>dean_migration</code> в левой панели, вкладка «Импорт», файл <code>001_add_middle_name_up.sql</code>, формат <code>SQL</code>, кодировка <code>utf8mb4</code>, «Выполнить». Импорт выполняет выбранный файл целиком, поэтому проверка версии из шага 3 остаётся обязательной. Если файл уже применялся, повторный импорт вернёт ошибку на первом <code>ALTER TABLE</code>: восстановите копию из <code>dean_before.sql</code> и запустите исправленный файл заново либо выполните оставшиеся операторы по одному на вкладке «SQL».</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="n">USE</span><span class="w"> </span><span class="n">dean_migration</span><span class="p">;</span>
 
 <span class="k">DESCRIBE</span><span class="w"> </span><span class="n">students</span><span class="p">;</span>
@@ -1083,9 +1073,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </table>
 <h3>Шаг 7. Проверьте откат на копии</h3>
 <p>Запустите обратный скрипт и убедитесь, что столбец исчез, версия вернулась к единице, а данные остались на месте. Откат проверяют на той же копии, где прошла миграция: так видно, что скрипт работает поверх изменённой схемы, а не на пустой базе.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="n">mysql</span> <span class="n">-u</span> <span class="n">root</span> <span class="p">-</span><span class="n">-default-character-set</span><span class="p">=</span><span class="n">utf8mb4</span> <span class="n">dean_migration</span> <span class="n">-e</span> <span class="s2">"source .../dean/migrations/001_add_middle_name_down.sql"</span>
-</code></pre></div>
-
+<p>Выберите <code>dean_migration</code>, вкладка «Импорт», файл <code>001_add_middle_name_down.sql</code>, «Выполнить».</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="n">USE</span><span class="w"> </span><span class="n">dean_migration</span><span class="p">;</span>
 
 <span class="k">DESCRIBE</span><span class="w"> </span><span class="n">students</span><span class="p">;</span>
@@ -1098,10 +1086,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 
 <p>Приложите скриншот <code>DESCRIBE students</code> без столбца <code>middle_name</code>, скриншот версии <code>1</code> и контрольную сумму. Сумма должна совпасть с исходной.</p>
 <h3>Шаг 8. Примените миграцию к рабочей базе</h3>
-<p>Повторите прямой скрипт на <code>dean</code> и проверьте итог теми же запросами. Перед запуском убедитесь, что копия и откат прошли без ошибок: рабочая база не место для первой попытки.</p>
-<div class="codehilite" data-lang="powershell"><pre><span></span><code><span class="p">&amp;</span> <span class="n">mysql</span> <span class="n">-u</span> <span class="n">root</span> <span class="p">-</span><span class="n">-default-character-set</span><span class="p">=</span><span class="n">utf8mb4</span> <span class="n">dean</span> <span class="n">-e</span> <span class="s2">"source .../dean/migrations/001_add_middle_name_up.sql"</span>
-</code></pre></div>
-
+<p>Повторите прямой скрипт на <code>dean</code>: выберите рабочую базу, вкладка «Импорт», файл <code>001_add_middle_name_up.sql</code>, «Выполнить», затем проверьте итог теми же запросами. Перед запуском убедитесь, что копия и откат прошли без ошибок: рабочая база не место для первой попытки.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="n">USE</span><span class="w"> </span><span class="n">dean</span><span class="p">;</span>
 
 <span class="k">DESCRIBE</span><span class="w"> </span><span class="n">students</span><span class="p">;</span>
@@ -1111,7 +1096,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 
 <p>Приложите скриншот структуры рабочей базы. Если скрипт упал посередине, не правьте схему вручную: восстановите базу из дампа и начните заново с исправленным файлом.</p>
 <h3>Шаг 9. Оцените совместимость</h3>
-<p>Проверьте, что произойдёт со старым приложением, которое вставляет студента без отчества. Новый столбец обязательный и не имеет значения по умолчанию, поэтому запрос должен упасть.</p>
+<p>Проверьте, что произойдёт со старым приложением, которое вставляет студента без отчества. Новый столбец обязательный и не имеет значения по умолчанию, поэтому запрос должен упасть. Выполните его на вкладке «SQL» базы <code>dean</code>.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">students</span><span class="p">(</span><span class="n">full_name</span><span class="p">,</span><span class="w"> </span><span class="n">group_id</span><span class="p">,</span><span class="w"> </span><span class="n">email</span><span class="p">)</span>
 <span class="k">VALUES</span><span class="w"> </span><span class="p">(</span><span class="s1">'Проверка Совместимости'</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s1">'compat@example.ru'</span><span class="p">);</span>
 </code></pre></div>

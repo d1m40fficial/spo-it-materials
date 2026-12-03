@@ -22,7 +22,7 @@ outcomes:
 
 - Персональный компьютер с Windows 10 и XAMPP 8.5.12.
 - Панель XAMPP Control Panel с запущенными Apache и MySQL, phpMyAdmin по адресу `http://localhost:4433/phpmyadmin`.
-- Клиент `mysql` и утилита `mysqldump.exe`.
+- phpMyAdmin для создания базы, импорта и экспорта.
 - .NET SDK 10 и Visual Studio 2022 Community с рабочей нагрузкой «Разработка классических приложений .NET».
 - Приложение `DeanMaintenance` из <a href="23-prakt-09.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практики 9</a> и пакет `MySqlConnector`.
 - Скрипты предыдущих практик: схема, роли, индексы, данные, обслуживание.
@@ -52,7 +52,7 @@ outcomes:
 
 ## Ход работы
 
-Первой строкой каждого консольного вывода печатайте фамилию и группу: `Write-Host "Иванов И.И., ИС-41"`.
+Первой строкой каждого вывода в отчёте печатайте фамилию и группу запросом `SELECT 'Иванов И.И., ИС-41' AS student;`.
 
 ### Шаг 1. Соберите комплект файлов
 
@@ -65,25 +65,16 @@ outcomes:
 | `indexes.sql` | Индексы под проверенные запросы | Практика 4 |
 | `data.sql` | Учебные данные «Деканата» | Практика 6 |
 | `DeanMaintenance.exe` | Обслуживание с журналом и кодом возврата | Практика 9 |
-| `backup.ps1` | Дамп и проверка восстановлением | Практика 3 |
+| `backup.txt` | Порядок копии и восстановления через phpMyAdmin | Практика 3 |
 | `README.md` | Порядок сборки и проверки | Составляется здесь |
 
 В `schema.sql` включите таблицу `maintenance_runs` из <a href="23-prakt-09.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практики 9</a>, таблицу `audit_log` и триггеры из <a href="26-prakt-10.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практики 10</a>, столбец `middle_name` и строку версии 2 из <a href="28-prakt-11.html" class="lesson-ref" target="_blank" rel="noopener" title="Откроется в новой вкладке. Прогресс текущего занятия не сбросится.">практики 11</a>.
 
 ### Шаг 2. Соберите базу на чистом месте
 
-Создайте пустую базу и примените скрипты по порядку. Остановка при первой ошибке обязательна: иначе сборка продолжится на неполной схеме. В `roles.sql` указывайте полные имена объектов `dean_final.*`: скрипт выполняется без выбранной базы.
+Создайте пустую базу и примените скрипты по порядку. На вкладке «Базы данных» создайте `dean_final` со сравнением `utf8mb4_unicode_ci`. Если база с таким именем осталась от прошлой попытки, удалите её там же. Затем выбирайте `dean_final` в левой панели и загружайте файлы через вкладку «Импорт»: `schema.sql`, `roles.sql`, `indexes.sql`, `data.sql`. Остановка при первой ошибке обязательна: phpMyAdmin показывает сообщение над результатом импорта, и следующий файл не загружайте, пока не исправите предыдущий. В `roles.sql` указывайте полные имена объектов `dean_final.*`: скрипт выполняется без выбранной базы.
 
-```powershell
-& mysql -u root -e "DROP DATABASE IF EXISTS dean_final; CREATE DATABASE dean_final CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-
-foreach ($f in "schema.sql", "roles.sql", "indexes.sql", "data.sql") {
-  & mysql -u root --default-character-set=utf8mb4 dean_final -e "source .../dean/final/$f"
-  if ($LASTEXITCODE -ne 0) { Write-Host "stop at $f"; break }
-}
-```
-
-Приложите скриншот последнего успешного запуска. Если сборка упала, исправьте скрипт и начните с новой базы, а не правьте схему вручную.
+Приложите скриншот последнего успешного импорта. Если сборка упала, исправьте скрипт и начните с новой базы, а не правьте схему вручную.
 
 ### Шаг 3. Проверьте схему и ограничения
 
@@ -109,18 +100,22 @@ WHERE CONSTRAINT_SCHEMA = 'dean_final';
 
 ### Шаг 4. Проверьте роли и права
 
-Соберите права пользователей и убедитесь, что приложение не может менять журнал аудита, а учебный пользователь не может писать в таблицы. Пользователя `student_ro` с ролью `student_read` создайте в `roles.sql`.
+Соберите права пользователей и убедитесь, что приложение не может менять журнал аудита, а учебный пользователь не может писать в таблицы. Пользователя `student_ro` и роль `student_read` создайте на вкладке «Учётные записи»: «Добавить учётную запись», имя `student_ro`, хост `localhost`, пароль из задания, галочка «Создать базу с именем пользователя и предоставить все привилегии» снята. На вкладке «Привилегии» базы `dean_final` отметьте только `SELECT` и `SHOW VIEW`, затем «Выполнить». Те же операторы добавьте в `roles.sql`, чтобы повторная сборка воспроизводила права.
+
+Права проверьте на вкладке «SQL» базы `dean_final`.
 
 ```sql
 SHOW GRANTS FOR 'dean_app'@'localhost';
 SHOW GRANTS FOR 'student_ro'@'localhost';
 ```
 
-Проверьте запрет от имени учебного пользователя. Ошибка прав и есть доказательство того, что мера работает.
+Затем нажмите «Выйти» и войдите под `student_ro` с паролем из задания. Выполните запрос на вставку от имени учебной учётной записи.
 
-```powershell
-& mysql -u student_ro -p dean_final -e "INSERT INTO students(full_name, email) VALUES ('Тест', 'deny@example.ru');"
+```sql
+INSERT INTO students(full_name, email) VALUES ('Тест', 'deny@example.ru');
 ```
+
+Ошибка прав `#1142 ... command denied` и есть доказательство того, что мера работает. После проверки выйдите и войдите снова под `root`.
 
 Приложите скриншот `SHOW GRANTS`: в кадре видно, что права `dean_app` выданы по таблицам базы `dean_final`, а на `audit_log` их нет. Скриншот ошибки доступа приложите в отчёт отдельным кадром или строкой протокола.
 
@@ -145,15 +140,9 @@ WHERE s.group_id = 1;
 
 Копия проверяется восстановлением, а не размером файла.
 
-```powershell
-New-Item -ItemType Directory -Force .../dean/backup | Out-Null
+В Проводнике создайте папку `.../dean/backup`. В phpMyAdmin выберите `dean_final`, вкладка «Экспорт», метод «Настроить»: формат `SQL`, кодировка `utf8mb4`, галочка добавления `CREATE DATABASE` снята. Сохраните файл как `dean_final.sql` в папку `backup`.
 
-& mysqldump -u root --single-transaction --routines --triggers `
-  --default-character-set=utf8mb4 --result-file=.../dean/backup/dean_final.sql dean_final
-
-& mysql -u root -e "DROP DATABASE IF EXISTS dean_restore; CREATE DATABASE dean_restore CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-& mysql -u root --default-character-set=utf8mb4 dean_restore -e "source .../dean/backup/dean_final.sql"
-```
+На вкладке «Базы данных» создайте пустую `dean_restore` со сравнением `utf8mb4_unicode_ci`, затем выберите её, вкладка «Импорт», файл `dean_final.sql`, «Выполнить».
 
 ```sql
 SELECT 'source' AS side, COUNT(*) AS students FROM dean_final.students
@@ -186,13 +175,7 @@ var cs = new MySqlConnectionStringBuilder
 }.ConnectionString;
 ```
 
-```powershell
-dotnet publish .../dean/src/DeanMaintenance -c Release -o .../dean/bin
-
-.../dean/bin/DeanMaintenance.exe dean_final
-Write-Host "exit code: $LASTEXITCODE"
-Get-Content .../dean/log/maintenance.log -Tail 3
-```
+Опубликуйте приложение: в Visual Studio 2022 выберите проект `DeanMaintenance`, меню Build → Publish, профиль «Folder», конфигурация Release, папка `.../dean/bin`, кнопка «Publish». Для запуска с параметром пропишите базу в `Properties/launchSettings.json`: `"commandLineArgs": "dean_final"`, затем запустите проект по F5. Опубликованный файл `.../dean/bin/DeanMaintenance.exe` запускается из Проводника двойным щелчком, а параметр ему передаёт ярлык: в свойствах ярлыка в поле «Объект» после пути допишите `dean_final`. Код возврата смотрите в окне консоли и на вкладке Output, последние строки журнала откройте в VS Code: `.../dean/log/maintenance.log`.
 
 ```sql
 SELECT id, started_at, script, status FROM dean_final.maintenance_runs ORDER BY id DESC LIMIT 3;
@@ -215,13 +198,13 @@ SELECT id, started_at, script, status FROM dean_final.maintenance_runs ORDER BY 
 | 7 | Версия схемы | `schema_version` |  |  |
 | 8 | Роли и права | `SHOW GRANTS` |  |  |
 | 9 | Индексы | `SHOW INDEX` |  |  |
-| 10 | Копия и восстановление | `mysqldump`, `source` |  |  |
+| 10 | Копия и восстановление | «Экспорт», «Импорт» |  |  |
 | 11 | Обслуживание | `DeanMaintenance.exe dean_final` |  |  |
 | 12 | Аудит | `audit_log`, `information_schema.TRIGGERS` |  |  |
 
 ### Шаг 9. Прогоните сквозной сценарий
 
-Сценарий проверяет базу как единое целое, а не набор таблиц. Выполните шаги по порядку и фиксируйте результат.
+Сценарий проверяет базу как единое целое, а не набор таблиц. Выполните шаги по порядку и фиксируйте результат. Запросы выполняйте на вкладке «SQL» базы `dean_final`, каждый отдельно: ошибка ограничения в общем пакете остановит следующие операторы.
 
 | Шаг | Действие | Ожидаемый результат |
 |---|---|---|
@@ -233,6 +216,8 @@ SELECT id, started_at, script, status FROM dean_final.maintenance_runs ORDER BY 
 | 6 | Чтение `audit_log` ролью `auditor` | Событие `INSERT` по `students` видно |
 | 7 | Попытка `student_ro` изменить `students` | Отказ по правам |
 | 8 | Запуск `DeanMaintenance.exe dean_final` | Код возврата 0, запись `ok` |
+
+Войдите в phpMyAdmin под `dean_app` с паролем из `.../dean/secret/db_password.txt` и выполните вставки на вкладке «SQL» базы `dean_final`. Ошибка ограничения на платеже минус 5 ожидаема: следующие запросы запускайте отдельно, а не в одном пакете.
 
 ```sql
 INSERT INTO students(full_name, middle_name, group_id, email)
@@ -276,7 +261,7 @@ LIMIT 5;
 
 1. Комплект скриптов сборки и `README.md` с порядком применения.
 2. Скриншот phpMyAdmin со структурой `students`, скриншоты `SHOW GRANTS` и `SHOW INDEX`.
-3. Скриншот создания дампа и сравнения числа строк после восстановления.
+3. Скриншот экспорта и сравнения числа строк после восстановления.
 4. Скриншот запуска `DeanMaintenance.exe dean_final` с кодом `0` и записью в журнале.
 5. Заполненный чек-лист из двенадцати пунктов.
 6. Протокол приёмки, вывод о слабых местах и мерах.

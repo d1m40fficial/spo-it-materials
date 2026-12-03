@@ -894,64 +894,51 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <canvas class="shader-bg" width="820" height="300" aria-hidden="true" style="background:linear-gradient(135deg,#08090D,#8E5BC8 58%,#08090D)"></canvas>
 <div class="badges"><span class="pill dark">Занятие 20</span><span class="pill">Управление и автоматизация баз данных</span></div>
 <div class="hero-panel"><h1>Практика 7. Экспорт</h1><p class="dek">Выгрузка в CSV и JSON проверяется обратной загрузкой, сверкой числа строк и контрольными суммами.</p></div>
-<div class="glyph" aria-hidden="true">П7</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Выгружать таблицу и выборку в CSV и JSON</li><li>Снимать схему базы через mysqldump</li><li>Проверять кодировку и отсутствие BOM в файлах обмена</li><li>Сверять выгрузку по числу строк и контрольным суммам</li></ul></section><nav class="toc"><b>Содержание занятия</b><ol><li><a href="#цель-работы">Цель работы</a></li><li><a href="#оборудование-и-программное-обеспечение">Оборудование и программное обеспечение</a></li><li><a href="#краткие-теоретические-сведения">Краткие теоретические сведения</a></li><li><a href="#ход-работы">Ход работы</a></li><li><a href="#что-сдать">Что сдать</a></li><li><a href="#чек-лист-выполнения-работы">Чек-лист выполнения работы</a></li><li><a href="#критерии-оценки">Критерии оценки</a></li><li><a href="#контрольные-вопросы">Контрольные вопросы</a></li></ol></nav><article class="prose"><h2 id="цель-работы"><span class="num">01</span>Цель работы</h2>
-<p>Файл выгрузки готов не тогда, когда команда завершилась без ошибки, а тогда, когда данные из него загружаются обратно и совпадают с источником. Ошибка в кавычках, разделителе или кодировке обнаруживается только на приёмной стороне.</p>
-<p>Цель работы: выгрузить базу <code>dean</code> в файлы обмена и проверить каждый файл обратной загрузкой. Вы сделаете CSV через phpMyAdmin и <code>INTO OUTFILE</code>, JSON через <code>JSON_OBJECT</code>, схему через <code>mysqldump</code>, затем загрузите файлы в таблицы проверки и сравните число строк и контрольные суммы.</p>
+<div class="glyph" aria-hidden="true">П7</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Выгружать таблицу и представление в CSV через phpMyAdmin</li><li>Снимать структуру базы в SQL-файл без данных</li><li>Проверять кодировку и отсутствие BOM в файлах обмена</li><li>Сверять выгрузку по числу строк и контрольным суммам</li></ul></section><nav class="toc"><b>Содержание занятия</b><ol><li><a href="#цель-работы">Цель работы</a></li><li><a href="#оборудование-и-программное-обеспечение">Оборудование и программное обеспечение</a></li><li><a href="#краткие-теоретические-сведения">Краткие теоретические сведения</a></li><li><a href="#ход-работы">Ход работы</a></li><li><a href="#что-сдать">Что сдать</a></li><li><a href="#чек-лист-выполнения-работы">Чек-лист выполнения работы</a></li><li><a href="#критерии-оценки">Критерии оценки</a></li><li><a href="#контрольные-вопросы">Контрольные вопросы</a></li></ol></nav><article class="prose"><h2 id="цель-работы"><span class="num">01</span>Цель работы</h2>
+<p>Файл выгрузки готов не тогда, когда экспорт завершился без ошибки, а тогда, когда данные из него загружаются обратно и совпадают с источником. Ошибка в кавычках, разделителе или кодировке обнаруживается только на приёмной стороне.</p>
+<p>Цель работы: выгрузить базу <code>dean</code> в файлы обмена и проверить каждый файл обратной загрузкой. CSV снимается через phpMyAdmin, JSON через <code>JSON_OBJECT</code> и <code>INTO OUTFILE</code>, структура через экспорт SQL без данных. Затем файлы загружаются в таблицы проверки, а число строк и контрольные суммы сравниваются.</p>
 <h2 id="оборудование-и-программное-обеспечение"><span class="num">02</span>Оборудование и программное обеспечение</h2>
 <ul>
 <li>Персональный компьютер с Windows 10, XAMPP 8.5.12 и запущенными Apache и MySQL.</li>
 <li>База <code>dean</code> в кодировке <code>utf8mb4</code> с учебными данными.</li>
 <li>phpMyAdmin по адресу <code>http://localhost:4433/phpmyadmin</code>.</li>
-<li>Клиенты <code>mysql</code> и <code>mysqldump</code>.</li>
-<li>Пользователь <code>root</code> или <code>dean_app</code> с правом <code>SELECT</code> и привилегией <code>FILE</code>.</li>
-<li>PowerShell для проверки байтов файла.</li>
-<li>Каталог <code>.../dean/export</code> для файлов и скриптов.</li>
+<li>VS Code для просмотра CSV, JSON и SQL-файлов.</li>
+<li>Проводник Windows для папки выгрузки.</li>
+<li>Пользователь <code>root</code> или <code>dean_app</code> с правом <code>SELECT</code>; для <code>INTO OUTFILE</code> нужна привилегия <code>FILE</code>.</li>
+<li>Каталог <code>.../dean/export</code> для файлов.</li>
 </ul>
 <h2 id="краткие-теоретические-сведения"><span class="num">03</span>Краткие теоретические сведения</h2>
 <p><strong>Формат обмена</strong> выбирают по приёмной стороне. CSV понимают табличные редакторы, бухгалтерские программы и почти любая система импорта. JSON удобен, когда данные вложенные: студент вместе со списком курсов не раскладывается в плоскую таблицу без потерь. Схема в виде SQL-файла нужна, чтобы развернуть структуру на новом месте.</p>
 <p><strong>CSV</strong> это текст с разделителем, кавычками и заголовком. Значение с запятой или кавычкой обязано быть в кавычках, иначе приёмная сторона сдвинет столбцы. Перевод строки внутри значения тоже требует кавычек, поэтому разбор CSV не сводится к делению строки по запятым.</p>
-<p><strong><code>INTO OUTFILE</code></strong> пишет файл на стороне сервера, то есть на том же компьютере, где работает MySQL из XAMPP. Команда требует привилегии <code>FILE</code> и каталога, разрешённого переменной <code>secure_file_priv</code>. Если файл уже существует, сервер вернёт ошибку 1086: старую выгрузку удаляют до запуска.</p>
-<p><strong>phpMyAdmin Export</strong> выполняет ту же работу через браузер: формат CSV, разделитель, кавычки, кодировка <code>utf-8</code> и строка с именами столбцов. Этот путь удобен для небольшой таблицы и не требует привилегии <code>FILE</code>, но повторять его вручную на каждой выгрузке неудобно.</p>
-<p><strong><code>mysqldump --no-data</code></strong> выгружает только определения объектов: таблицы, ограничения, индексы, представления и триггеры. Данные в файл не попадают. Опции <code>--routines</code> и <code>--triggers</code> добавляют процедуры и триггеры, <code>--default-character-set=utf8mb4</code> сохраняет кириллицу.</p>
+<p><strong><code>INTO OUTFILE</code></strong> пишет файл на стороне сервера, то есть на том же компьютере, где работает MySQL из XAMPP. Команда требует привилегии <code>FILE</code> и каталога, разрешённого переменной <code>secure_file_priv</code>. Если файл уже существует, сервер вернёт ошибку 1086: старую выгрузку удаляют до запуска. В этой работе так снимается JSON, а CSV и структура идут через phpMyAdmin.</p>
+<p><strong>phpMyAdmin Export</strong> выполняет ту же работу через браузер. Для CSV задают разделитель, кавычки, кодировку и строку с именами столбцов. Для SQL выбирают вариант «структура», «данные» или «структура и данные». Экспорт читает таблицу или представление и отдаёт файл через диалог браузера, привилегия <code>FILE</code> для него не нужна.</p>
+<p><strong>Представление</strong> это сохранённый запрос, который ведёт себя как таблица. Соединение студентов с группами держат в представлении, чтобы файл и проверочная таблица описывали одни и те же столбцы. Экспорт видит представление как обычный источник и не требует повторять <code>JOIN</code> в каждом отчёте.</p>
+<p><strong>Экспорт структуры</strong> это тот же SQL-формат с вариантом «Структура». В файл попадают <code>CREATE TABLE</code>, индексы, ограничения, а при включённых галочках ещё представления и триггеры. Данные в такой файл не попадают, поэтому он меньше полного дампа и разворачивается на пустой базе.</p>
 <p><strong>Контрольная сумма</strong> это короткий отпечаток содержимого. <code>MD5</code> от строки, собранной из всех значимых столбцов в стабильном порядке, меняется при любом расхождении. В MySQL строку собирает <code>GROUP_CONCAT</code>, но её длина ограничена параметром <code>group_concat_max_len</code>: без увеличения сумма считается по обрезанным данным и молча врёт.</p>
-<p><strong>Кодировка.</strong> Файл без BOM открывается в Excel с испорченной кириллицей, поэтому для обмена с табличным редактором BOM добавляют, а для загрузки в СУБД его быть не должно. Проверяют байты до загрузки: <code>EF BB BF</code> в начале файла ломает первый столбец.</p>
+<p><strong>Кодировка.</strong> Файл без BOM открывается в Excel с испорченной кириллицей, поэтому для обмена с табличным редактором BOM добавляют, а для загрузки в СУБД его быть не должно. VS Code показывает кодировку и BOM в строке состояния, поэтому проверка не требует отдельных утилит. BOM в начале файла ломает первый столбец при импорте.</p>
 <h2 id="ход-работы"><span class="num">04</span>Ход работы</h2>
 <h3>Шаг 1. Проверьте каталог, кодировку и разрешённый путь</h3>
-<div class="codehilite" data-lang="bat"><pre><span></span><code><span class="k">mkdir</span> .../dean/export
-mysql -u root dean
-</code></pre></div>
-
+<p>В Проводнике создайте папку <code>.../dean/export</code>. Откройте phpMyAdmin, выберите базу <code>dean</code> и выполните запросы на вкладке «SQL».</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Иванов И.И., ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
 <span class="k">SHOW</span><span class="w"> </span><span class="n">VARIABLES</span><span class="w"> </span><span class="k">LIKE</span><span class="w"> </span><span class="s1">'character_set_server'</span><span class="p">;</span>
 <span class="k">SHOW</span><span class="w"> </span><span class="n">VARIABLES</span><span class="w"> </span><span class="k">LIKE</span><span class="w"> </span><span class="s1">'secure_file_priv'</span><span class="p">;</span>
-<span class="k">SELECT</span><span class="w"> </span><span class="o">@@</span><span class="n">local_infile</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">students</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">students</span><span class="p">;</span>
 </code></pre></div>
 
-<p><code>character_set_server</code> должен быть <code>utf8mb4</code>. Значение <code>secure_file_priv</code> задаёт единственный каталог, куда сервер пишет файлы; пустое значение разрешает любой путь. Запишите его, он понадобится на шаге 3.</p>
+<p><code>character_set_server</code> должен быть <code>utf8mb4</code>. Значение <code>secure_file_priv</code> задаёт единственный каталог, куда сервер пишет файлы; пустое значение разрешает любой путь. Запишите его, он понадобится на шаге 4. Число студентов сохраните для сверки.</p>
 <h3>Шаг 2. Выгрузите группы в CSV через phpMyAdmin</h3>
 <p>Откройте базу <code>dean</code>, таблицу <code>groups</code>, вкладку «Экспорт». Выберите формат CSV, разделитель <code>,</code>, кавычки <code>"</code>, кодировку <code>utf-8</code> и включите строку с именами столбцов. Сохраните файл как <code>groups_phpmyadmin.csv</code> в <code>.../dean/export</code>.</p>
 <p>Приложите скриншот открытого файла: в нём видно заголовок <code>id,name,specialty</code> и кириллицу в названиях групп. Скриншот настроек экспорта без файла доказательством не является.</p>
-<h3>Шаг 3. Выгрузите студентов через INTO OUTFILE</h3>
-<p>Запрос в скобках задаёт столбцы и порядок строк. Название группы добавляется соединением: приёмной стороне нужно читаемое значение, а не номер.</p>
-<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="s1">'Иванов И.И., ИС-41'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">student</span><span class="p">;</span>
-
+<h3>Шаг 3. Соберите студентов в представление и выгрузите CSV</h3>
+<p>Читаемое название группы добавляется соединением. Чтобы не повторять его в каждом запросе, создайте представление на вкладке «SQL».</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="k">REPLACE</span><span class="w"> </span><span class="k">VIEW</span><span class="w"> </span><span class="n">v_students_export</span><span class="w"> </span><span class="k">AS</span>
 <span class="k">SELECT</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">full_name</span><span class="p">,</span><span class="w"> </span><span class="k">g</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">group_name</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">email</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">created_at</span>
 <span class="k">FROM</span><span class="w"> </span><span class="n">students</span><span class="w"> </span><span class="n">s</span>
-<span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">groups</span><span class="w"> </span><span class="k">g</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">g</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">group_id</span>
-<span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">id</span>
-<span class="k">INTO</span><span class="w"> </span><span class="n">OUTFILE</span><span class="w"> </span><span class="s1">'.../dean/export/students.csv'</span>
-<span class="n">FIELDS</span><span class="w"> </span><span class="n">TERMINATED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="s1">','</span><span class="w"> </span><span class="n">ENCLOSED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="s1">'"'</span>
-<span class="n">LINES</span><span class="w"> </span><span class="n">TERMINATED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="s1">'\r\n'</span><span class="p">;</span>
+<span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">groups</span><span class="w"> </span><span class="k">g</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">g</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">group_id</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Путь подставьте из <code>secure_file_priv</code>, если переменная не пуста. Ошибка 1086 означает, что файл уже есть: удалите его и повторите. Ошибка 1227 означает, что у пользователя нет привилегии <code>FILE</code>.</p>
-<p>Заголовок <code>INTO OUTFILE</code> не пишет. Добавьте его отдельной командой.</p>
-<div class="codehilite" data-lang="bat"><pre><span></span><code><span class="k">cd</span> /d .../dean/export
-<span class="k">echo</span> id,full_name,group_name,email,created_at<span class="p">&gt;</span> students_with_header.csv
-<span class="k">type</span> students.csv<span class="p">&gt;&gt;</span> students_with_header.csv
-</code></pre></div>
-
-<p><code>echo</code> пишет только ASCII-заголовок, а <code>type</code> добавляет байты файла без перекодирования. <code>Set-Content -Encoding utf8</code> в Windows PowerShell добавляет BOM, и первый столбец при загрузке получит лишний символ.</p>
+<p>Обновите левую панель, выберите представление <code>v_students_export</code> и откройте вкладку «Экспорт». Формат CSV, разделитель <code>,</code>, кавычки <code>"</code>, кодировка <code>utf-8</code>, строка с именами столбцов включена. Сохраните файл как <code>students.csv</code> в <code>.../dean/export</code>.</p>
+<p>Заголовок в файле появляется сам, отдельная команда для него не нужна. Сверьте столбцы: <code>id,full_name,group_name,email,created_at</code>. Если в файле нет <code>group_name</code>, значит экспортировалась таблица <code>students</code>, а не представление.</p>
 <h3>Шаг 4. Выгрузите JSON</h3>
 <p><code>JSON_OBJECT</code> собирает объект из столбцов, <code>JSON_ARRAYAGG</code> превращает список курсов в массив. В MariaDB вместо него используйте <code>CONCAT('[', GROUP_CONCAT(JSON_OBJECT('course', c.title, 'grade', e.grade)), ']')</code>.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">JSON_OBJECT</span><span class="p">(</span>
@@ -971,25 +958,14 @@ mysql -u root dean
 </code></pre></div>
 
 <p>Каждая строка файла это самостоятельный объект, то есть JSON Lines. Такой формат читается потоком и совпадает с тем, что разбирался при импорте.</p>
-<h3>Шаг 5. Снимите схему через mysqldump</h3>
-<div class="codehilite" data-lang="bat"><pre><span></span><code>mysqldump -u root --no-data --routines --triggers <span class="se">^</span>
-<span class="se"> </span> --default-character-set=utf8mb4 --result-file=.../dean/export/schema.sql dean
-</code></pre></div>
-
-<p>Опция <code>--result-file</code> важна: перенаправление <code>&gt;</code> в PowerShell пишет файл в UTF-16, и такой дамп не загрузится. Проверьте содержимое.</p>
-<div class="codehilite" data-lang="bat"><pre><span></span><code>powershell -Command <span class="s2">"Select-String -Path .../dean/export/schema.sql -Pattern 'CREATE TABLE' | Measure-Object"</span>
-powershell -Command <span class="s2">"Select-String -Path .../dean/export/schema.sql -Pattern 'INSERT INTO' | Measure-Object"</span>
-</code></pre></div>
-
-<p>Первая команда покажет число таблиц, вторая должна показать ноль. Если <code>INSERT</code> нашлись, опция <code>--no-data</code> не применилась.</p>
+<p>Файл пишет сервер, поэтому путь должен быть доступен MySQL и разрешён переменной <code>secure_file_priv</code>. Ошибка 1086 означает, что файл уже есть: удалите его в Проводнике и повторите запрос. Ошибка 1227 означает, что у пользователя нет привилегии <code>FILE</code>.</p>
+<h3>Шаг 5. Снимите структуру базы</h3>
+<p>Откройте базу <code>dean</code>, вкладку «Экспорт», метод «Настроить». Формат SQL, кодировка <code>utf8mb4</code>, вариант «Структура». Снимите галочку добавления <code>CREATE DATABASE</code> и <code>USE</code>, чтобы файл применялся к выбранной базе. Сохраните файл как <code>schema.sql</code> в <code>.../dean/export</code>.</p>
+<p>Проверьте файл в VS Code. Поиск <code>Ctrl+F</code> по <code>CREATE TABLE</code> покажет число таблиц, а поиск по <code>INSERT INTO</code> не должен найти ни одного совпадения. Если <code>INSERT</code> нашлись, при экспорте был выбран вариант с данными, и файл нужно переснять.</p>
 <h3>Шаг 6. Проверьте файлы и кодировку</h3>
-<div class="codehilite" data-lang="bat"><pre><span></span><code>powershell -Command <span class="s2">"Get-Content .../dean/export/students.csv -TotalCount 3"</span>
-powershell -Command <span class="s2">"[System.IO.File]::ReadAllBytes('.../dean/export/students.csv')[0..2]"</span>
-powershell -Command <span class="s2">"Get-ChildItem .../dean/export | Select-Object Name, Length"</span>
-</code></pre></div>
-
-<p>Байты <code>239 187 191</code> означают BOM: для загрузки в MySQL его нужно убрать. Размер файла не должен быть нулевым. Приложите скриншот первых строк файла и списка файлов с размерами.</p>
-<h3>Шаг 7. Загрузите CSV обратно в таблицу проверки</h3>
+<p>Откройте <code>students.csv</code> в VS Code. В строке состояния видна кодировка файла. Запись <code>UTF-8 with BOM</code> означает BOM, и первый столбец при загрузке получит лишний символ. Пересохраните файл через «Save with Encoding» и выберите <code>UTF-8</code>.</p>
+<p>В Проводнике включите столбец «Размер» через «Вид» → «Подробно». Ни один файл не должен быть нулевого размера. Приложите скриншот первых строк файла и списка файлов с размерами.</p>
+<h3>Шаг 7. Загрузите CSV обратно в таблицы проверки</h3>
 <p>Таблицы проверки создаются обычными, а не временными: временная живёт только в своей сессии, и phpMyAdmin её не увидит. Структура повторяет файл, а не источник: в выгрузке есть текстовая колонка <code>group_name</code>, которой в <code>students</code> нет.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="n">USE</span><span class="w"> </span><span class="n">dean</span><span class="p">;</span>
 <span class="k">DROP</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">chk_students_flat</span><span class="p">,</span><span class="w"> </span><span class="n">chk_groups</span><span class="p">;</span>
@@ -999,16 +975,15 @@ powershell -Command <span class="s2">"Get-ChildItem .../dean/export | Select-Obj
 <span class="w">  </span><span class="n">email</span><span class="w"> </span><span class="nb">VARCHAR</span><span class="p">(</span><span class="mi">128</span><span class="p">),</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="k">TIMESTAMP</span>
 <span class="p">)</span><span class="w"> </span><span class="n">ENGINE</span><span class="o">=</span><span class="n">InnoDB</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">CHARSET</span><span class="o">=</span><span class="n">utf8mb4</span><span class="p">;</span>
 
-<span class="k">LOAD</span><span class="w"> </span><span class="k">DATA</span><span class="w"> </span><span class="k">LOCAL</span><span class="w"> </span><span class="n">INFILE</span><span class="w"> </span><span class="s1">'.../dean/export/students_with_header.csv'</span>
-<span class="k">INTO</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">chk_students_flat</span>
-<span class="n">FIELDS</span><span class="w"> </span><span class="n">TERMINATED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="s1">','</span><span class="w"> </span><span class="n">ENCLOSED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="s1">'"'</span>
-<span class="n">LINES</span><span class="w"> </span><span class="n">TERMINATED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="s1">'\r\n'</span>
-<span class="k">IGNORE</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="n">LINES</span><span class="p">;</span>
-
-<span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">loaded_students</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">chk_students_flat</span><span class="p">;</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">chk_groups</span><span class="w"> </span><span class="k">LIKE</span><span class="w"> </span><span class="n">groups</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Для <code>LOAD DATA LOCAL INFILE</code> клиент запускают с ключом <code>--local-infile=1</code>, а сервер должен разрешать <code>local_infile</code>. Если политика XAMPP это запрещает, загрузите тот же файл через phpMyAdmin: вкладка «Импорт», формат CSV, разделитель <code>,</code>, первая строка содержит имена столбцов, таблица <code>chk_students_flat</code>. Так же загрузите <code>groups_phpmyadmin.csv</code> в <code>chk_groups</code>, созданную командой <code>CREATE TABLE chk_groups LIKE groups</code>. Результат должен совпасть.</p>
+<p>Выберите <code>chk_students_flat</code>, вкладка «Импорт»: файл <code>students.csv</code>, формат CSV, разделитель <code>,</code>, кавычки <code>"</code>, кодировка <code>utf-8</code>, галочка «Первая строка содержит имена столбцов», «Выполнить». Так же загрузите <code>groups_phpmyadmin.csv</code> в <code>chk_groups</code>. Результат должен совпасть с источником.</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">loaded_students</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">chk_students_flat</span><span class="p">;</span>
+<span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">loaded_groups</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">chk_groups</span><span class="p">;</span>
+</code></pre></div>
+
+<p>Если импорт вернул ошибку, проверьте число столбцов в файле и настройки разделителя. Сообщение об ошибке показывает строку, на которой разбор сбился.</p>
 <h3>Шаг 8. Сверьте число строк и контрольные суммы</h3>
 <p>Сначала количество.</p>
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="k">COUNT</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">students</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">source_students</span><span class="p">,</span>
@@ -1072,7 +1047,7 @@ powershell -Command <span class="s2">"Get-ChildItem .../dean/export | Select-Obj
 <div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">DROP</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">chk_students_json</span><span class="p">;</span>
 <span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">chk_students_json</span><span class="w"> </span><span class="p">(</span><span class="k">data</span><span class="w"> </span><span class="n">JSON</span><span class="p">)</span><span class="w"> </span><span class="n">ENGINE</span><span class="o">=</span><span class="n">InnoDB</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">CHARSET</span><span class="o">=</span><span class="n">utf8mb4</span><span class="p">;</span>
 
-<span class="k">LOAD</span><span class="w"> </span><span class="k">DATA</span><span class="w"> </span><span class="k">LOCAL</span><span class="w"> </span><span class="n">INFILE</span><span class="w"> </span><span class="s1">'.../dean/export/students.json'</span>
+<span class="k">LOAD</span><span class="w"> </span><span class="k">DATA</span><span class="w"> </span><span class="n">INFILE</span><span class="w"> </span><span class="s1">'.../dean/export/students.json'</span>
 <span class="k">INTO</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">chk_students_json</span>
 <span class="n">LINES</span><span class="w"> </span><span class="n">TERMINATED</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="s1">'\n'</span><span class="p">;</span>
 
@@ -1082,26 +1057,26 @@ powershell -Command <span class="s2">"Get-ChildItem .../dean/export | Select-Obj
 <span class="k">WHERE</span><span class="w"> </span><span class="k">COALESCE</span><span class="p">(</span><span class="n">JSON_LENGTH</span><span class="p">(</span><span class="n">JSON_EXTRACT</span><span class="p">(</span><span class="k">data</span><span class="p">,</span><span class="w"> </span><span class="s1">'$.courses'</span><span class="p">)),</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Первое число равно числу студентов. Второе показывает, у скольких нет ни одного курса, и проверяет вложенный массив: если у всех ноль, массив потерялся при выгрузке. Удалите таблицы проверки командой <code>DROP TABLE chk_students_flat, chk_groups, chk_students_json</code>.</p>
+<p>Файл читает сервер, поэтому путь должен совпадать с путём из шага 4 и быть разрешён <code>secure_file_priv</code>. Если сервер запрещает <code>LOAD DATA</code>, проверьте файл в VS Code: число строк, наличие <code>grade</code> и <code>courses</code>, отсутствие ошибок разбора в панели Problems. Совпадение числа строк подтвердите запросом к <code>students</code>.</p>
+<p>Первое число равно числу студентов. Второе показывает, у скольких нет ни одного курса, и проверяет вложенный массив: если у всех ноль, массив потерялся при выгрузке. Удалите таблицы проверки запросом <code>DROP TABLE chk_students_flat, chk_groups, chk_students_json</code> на вкладке «SQL».</p>
 <h3>Шаг 10. Разверните схему в отдельной базе</h3>
-<div class="codehilite" data-lang="bat"><pre><span></span><code>mysql -u root -e <span class="s2">"DROP DATABASE IF EXISTS dean_check; CREATE DATABASE dean_check CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"</span>
-mysql -u root dean_check -e <span class="s2">"source .../dean/export/schema.sql"</span>
-mysql -u root -e <span class="s2">"SELECT table_name FROM information_schema.tables WHERE table_schema = 'dean_check' ORDER BY table_name;"</span>
+<p>На вкладке «Базы данных» создайте <code>dean_check</code> со сравнением <code>utf8mb4_unicode_ci</code>. Если база осталась от прошлой попытки, удалите её там же: имя должно быть свободно. Выберите <code>dean_check</code> в левой панели, вкладка «Импорт», файл <code>schema.sql</code>, формат SQL, кодировка <code>utf8mb4</code>, «Выполнить».</p>
+<div class="codehilite" data-lang="sql"><pre><span></span><code><span class="k">SHOW</span><span class="w"> </span><span class="n">TABLES</span><span class="p">;</span>
 </code></pre></div>
 
-<p>Команда <code>source</code> читает файл внутри клиента и не зависит от перенаправления оболочки. Сравните список таблиц с базой <code>dean</code>: он должен совпасть. Пустой список чаще всего означает, что дамп не создался из-за ошибки прав или прерванного выполнения.</p>
+<p>Сравните список с базой <code>dean</code>: имена должны совпасть. Пустой список чаще всего означает, что файл был снят только с данными или экспорт прервался из-за ошибки прав.</p>
 <p>Скриншоты делайте только как доказательства: файл CSV с заголовком, обратная загрузка с числом строк, итоговые счётчики и суммы. Шапка отчёта и текст теории в кадр не нужны.</p>
 <h2 id="что-сдать"><span class="num">05</span>Что сдать</h2>
 <ul>
-<li>Скрипт экспорта с <code>INTO OUTFILE</code>, <code>JSON_OBJECT</code> и <code>mysqldump</code>.</li>
-<li>Файлы <code>students.csv</code>, <code>students.json</code>, <code>schema.sql</code> и выгрузку из phpMyAdmin.</li>
+<li>SQL-скрипты представления <code>v_students_export</code>, выгрузки JSON и таблиц проверки.</li>
+<li>Файлы <code>students.csv</code>, <code>groups_phpmyadmin.csv</code>, <code>students.json</code> и <code>schema.sql</code>.</li>
 <li>Таблицу сверки с числом строк и контрольными суммами.</li>
-<li>Список таблиц базы <code>dean_check</code> после развёртывания схемы.</li>
-<li>Скриншоты файла, обратной загрузки и счётчиков.</li>
+<li>Список таблиц базы <code>dean_check</code> после импорта схемы.</li>
+<li>Скриншоты файла с заголовком, импорта и итоговых счётчиков.</li>
 </ul>
 <h2 id="чек-лист-выполнения-работы"><span class="num">06</span>Чек-лист выполнения работы</h2>
 <p>Отметьте, что уже сделано, а что осталось. Незакрытые пункты показывают, что ещё нужно выполнить.</p>
-<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>Скрипт экспорта с <code>INTO OUTFILE</code>, <code>JSON_OBJECT</code> и <code>mysqldump</code></td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Файлы <code>students.csv</code>, <code>students.json</code>, <code>schema.sql</code> и выгрузку из phpMyAdmin</td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Таблицу сверки с числом строк и контрольными суммами</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Список таблиц базы <code>dean_check</code> после развёртывания схемы</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr><tr><td>Скриншоты файла, обратной загрузки и счётчиков</td><td><input type="checkbox" class="check-done" aria-label="Пункт 5 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 5 остался"></td></tr></tbody></table>
+<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead><tbody><tr><td>SQL-скрипты представления <code>v_students_export</code>, выгрузки JSON и таблиц проверки</td><td><input type="checkbox" class="check-done" aria-label="Пункт 1 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 1 остался"></td></tr><tr><td>Файлы <code>students.csv</code>, <code>groups_phpmyadmin.csv</code>, <code>students.json</code> и <code>schema.sql</code></td><td><input type="checkbox" class="check-done" aria-label="Пункт 2 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 2 остался"></td></tr><tr><td>Таблицу сверки с числом строк и контрольными суммами</td><td><input type="checkbox" class="check-done" aria-label="Пункт 3 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 3 остался"></td></tr><tr><td>Список таблиц базы <code>dean_check</code> после импорта схемы</td><td><input type="checkbox" class="check-done" aria-label="Пункт 4 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 4 остался"></td></tr><tr><td>Скриншоты файла с заголовком, импорта и итоговых счётчиков</td><td><input type="checkbox" class="check-done" aria-label="Пункт 5 сделан"></td><td><input type="checkbox" class="check-left" aria-label="Пункт 5 остался"></td></tr></tbody></table>
 <h2 id="критерии-оценки"><span class="num">07</span>Критерии оценки</h2>
 <p>Оценка выставляется по шкале от 1 до 5.</p>
 <table>
@@ -1136,15 +1111,15 @@ mysql -u root -e <span class="s2">"SELECT table_name FROM information_schema.tab
 </table>
 <p>Что проверяется:
 - <strong>Выгрузка.</strong> CSV и JSON содержат нужные столбцы, заголовок и порядок строк
-- <strong>Кодировка.</strong> UTF-8 подтверждена, BOM проверен, дамп читается
+- <strong>Кодировка.</strong> UTF-8 подтверждена, BOM проверен, SQL-файл читается
 - <strong>Обратная загрузка.</strong> Файлы загружаются без ошибок и дают те же строки
 - <strong>Сверка.</strong> Число строк и контрольные суммы совпадают
-- <strong>Схема и отчёт.</strong> <code>mysqldump</code> разворачивается, таблица сверки заполнена</p>
+- <strong>Схема и отчёт.</strong> SQL-файл структуры импортируется в <code>dean_check</code>, таблица сверки заполнена</p>
 <h2 id="контрольные-вопросы"><span class="num">08</span>Контрольные вопросы</h2>
 <div class="selfcheck no-copy">
 <ol>
-<li>Чем <code>INTO OUTFILE</code> отличается от экспорта через phpMyAdmin и когда нужен каждый?</li>
-<li>Почему <code>INTO OUTFILE</code> возвращает ошибку 1086 и что делать перед повторной выгрузкой?</li>
+<li>Чем экспорт CSV через phpMyAdmin отличается от выгрузки запросом с <code>INTO OUTFILE</code> и когда нужен каждый?</li>
+<li>Почему файл структуры без данных меньше полного дампа и что в нём всё равно остаётся?</li>
 <li>Почему для вложенного списка курсов выбран JSON, а не CSV?</li>
 <li>Что произойдёт с файлом CSV, если значение содержит запятую и не заключено в кавычки?</li>
 <li>Почему совпадения числа строк недостаточно для вывода о корректной выгрузке?</li>

@@ -22,13 +22,13 @@ outcomes:
 
 - Персональный компьютер с Windows 10 и XAMPP 8.5.12.
 - Панель XAMPP Control Panel с запущенными Apache и MySQL, phpMyAdmin по адресу `http://localhost:4433/phpmyadmin`.
-- Клиент `mysql`, утилита `mysqldump.exe`, конфигурация `.../xampp/mysql/bin/my.ini`.
-- PowerShell и текстовый редактор.
+- phpMyAdmin XAMPP для запросов, экспорта и импорта, конфигурация `.../xampp/mysql/bin/my.ini`.
+- VS Code и браузер.
 - Учебная база `dean` с таблицами `students`, `enrollments`, `payments` и `audit_log`.
 - Пользователи `root` и `dean_app`, роли `dean_read`, `dean_write`, `student_read`, `auditor`.
 - Табличный редактор для списка рисков.
 
-SQL-команды выполняются в phpMyAdmin или в клиенте `mysql.exe` под `root`. Операции от имени приложения выполняются отдельной сессией `mysql.exe -u dean_app -p dean`.
+SQL-команды выполняются в phpMyAdmin под `root`. Операции от имени приложения выполняются после выхода из phpMyAdmin и входа с логином `dean_app` и его паролем; затем снова войдите под `root`.
 
 ## Краткие теоретические сведения
 
@@ -58,11 +58,11 @@ SQL-команды выполняются в phpMyAdmin или в клиенте
 
 В XAMPP пользователь `root` по умолчанию входит без пароля. Это удобно на учебной машине и опасно на любой другой: полный доступ получает любой процесс и любой человек за этим компьютером. Приложение должно ходить в базу под `dean_app`, а `root` нужен только администратору.
 
-Строка подключения с паролем в коде, в `appsettings.json` или в истории PowerShell это утечка при первом копировании проекта. Дамп тоже секрет: файл в `.../xampp/htdocs` открывается по адресу `http://localhost:4433/dean.sql` без пароля.
+Строка подключения с паролем в коде, в `appsettings.json` или в открытом файле проекта это утечка при первом копировании проекта. Дамп тоже секрет: файл в `.../xampp/htdocs` открывается по адресу `http://localhost:4433/dean.sql` без пароля.
 
 ## Ход работы
 
-Первой строкой каждого вывода печатайте фамилию и группу: в MySQL это `SELECT 'Иванов И.И., ИС-41' AS student;`, в PowerShell `Write-Host "Иванов И.И., ИС-41"`.
+Первой строкой каждого вывода печатайте фамилию и группу: в phpMyAdmin добавьте `SELECT 'Иванов И.И., ИС-41' AS student;` первым оператором запроса.
 
 ### Шаг 1. Включите general log
 
@@ -76,7 +76,7 @@ SHOW VARIABLES LIKE 'general_log%';
 SHOW VARIABLES LIKE 'log_output';
 ```
 
-Чтобы настройка пережила перезапуск, добавьте строки в секцию `[mysqld]` файла `.../xampp/mysql/bin/my.ini` и перезапустите MySQL из панели XAMPP.
+Чтобы настройка пережила перезапуск, откройте файл `.../xampp/mysql/bin/my.ini` в VS Code, добавьте строки в секцию `[mysqld]` и перезапустите MySQL из панели XAMPP.
 
 ```ini
 [mysqld]
@@ -88,7 +88,7 @@ log_output = TABLE
 
 ### Шаг 2. Прочитайте события general log
 
-Выполните несколько запросов от `dean_app` и найдите их в таблице. Собственный `SELECT` по журналу тоже попадёт в журнал, это нормально.
+Войдите в phpMyAdmin под `dean_app`, выполните несколько запросов, затем вернитесь под `root` и найдите свои операторы в таблице. Собственный `SELECT` по журналу тоже попадёт в журнал, это нормально.
 
 ```sql
 SELECT event_time, user_host, thread_id, command_type, LEFT(argument, 120) AS argument
@@ -116,7 +116,7 @@ SET GLOBAL general_log = 'ON';
 
 ### Шаг 3. Создайте триггеры аудита
 
-Таблица `audit_log` уже есть в базе. В MySQL один триггер обслуживает одно событие, поэтому нужны три. Тело из одного оператора не требует смены разделителя, поэтому скрипт работает и в phpMyAdmin, и в клиенте.
+Таблица `audit_log` уже есть в базе. В MySQL один триггер обслуживает одно событие, поэтому нужны три. Тело из одного оператора не требует смены разделителя, поэтому весь скрипт выполняется в phpMyAdmin за один раз.
 
 ```sql
 USE dean;
@@ -159,9 +159,7 @@ WHERE event_object_schema = 'dean' AND event_object_table = 'students';
 
 Сделайте три операции от имени приложения. Для проверки нужен пользователь, у которого есть права на `students`, но нет права менять `audit_log`.
 
-```powershell
-& mysql -u dean_app -p --default-character-set=utf8mb4 dean
-```
+Выйдите из phpMyAdmin и войдите с логином `dean_app` и его паролем, затем выполните три операции во вкладке «SQL».
 
 ```sql
 INSERT INTO students(full_name, group_id, email)
@@ -173,7 +171,7 @@ WHERE email = 'test.audit@example.ru';
 DELETE FROM students WHERE email = 'test.audit2@example.ru';
 ```
 
-Прочитайте журнал отдельной сессией `root`: приложению чтение журнала не нужно.
+Снова войдите в phpMyAdmin под `root` и прочитайте журнал: приложению чтение журнала не нужно.
 
 ```sql
 SELECT id, at, db_user, action, table_name, row_id,
@@ -209,11 +207,7 @@ GRANT SELECT ON dean.audit_log TO auditor;
 
 Запись в журнал продолжит работать, потому что триггер выполняется с правами владельца и приложению прямой `INSERT` в `audit_log` не нужен. Проверьте запрет от имени приложения: ошибка прав и есть доказательство того, что мера работает.
 
-```powershell
-& mysql -u dean_app -p dean -e "UPDATE audit_log SET action = 'x' WHERE id = 1;"
-```
-
-Ожидаемый ответ: `ERROR 1142 (42000): UPDATE command denied to user 'dean_app'@'localhost' for table 'audit_log'`. Затем повторите `INSERT` в `students` от `dean_app` и убедитесь, что изменение прошло, а событие появилось.
+Войдите в phpMyAdmin под `dean_app`, откройте вкладку «SQL» и выполните `UPDATE audit_log SET action = 'x' WHERE id = 1;`. Ожидаемый ответ: `ERROR 1142 (42000): UPDATE command denied to user 'dean_app'@'localhost' for table 'audit_log'`. Затем повторите `INSERT` в `students` от `dean_app` и убедитесь, что изменение прошло, а событие появилось.
 
 ### Шаг 6. Проверьте привилегии через SHOW GRANTS
 
@@ -239,35 +233,19 @@ SELECT user, host FROM mysql.user ORDER BY user, host;
 
 Попробуйте подключиться без пароля. Успешный вход означает, что любая программа на машине получает полный доступ к серверу.
 
-```powershell
-& mysql -u root -e "SELECT CURRENT_USER() AS who, VERSION() AS version;"
-```
-
-Если соединение установилось, зафиксируйте риск и предложите меру: задать пароль командой `ALTER USER 'root'@'localhost' IDENTIFIED BY '...';` и прописать его в `.../xampp/phpMyAdmin/config.inc.php`, иначе phpMyAdmin перестанет подключаться. Пароль администратора не храните в отчёте.
+Войдите в phpMyAdmin под `root`, оставив поле пароля пустым, и выполните `SELECT CURRENT_USER() AS who, VERSION() AS version;` во вкладке «SQL». Если запрос вернул строку, зафиксируйте риск и предложите меру: задать пароль оператором `ALTER USER 'root'@'localhost' IDENTIFIED BY '...';` и прописать его в `.../xampp/phpMyAdmin/config.inc.php`, иначе phpMyAdmin перестанет подключаться. Пароль администратора не храните в отчёте.
 
 Приложите скриншот одного подтверждённого риска: вход `root` без пароля или дамп, открытый по HTTP. Кадр должен показывать сам факт доступа, а не только текст команды.
 
 ### Шаг 8. Проверьте доступ к дампам
 
-Снимите дамп базы в отдельный каталог и посмотрите, кто может его прочитать. Ключ записи в файл надёжнее перенаправления вывода: PowerShell записал бы файл в UTF-16 и сломал кодировку.
+Снимите дамп базы в отдельный каталог и посмотрите, кто может его прочитать. Выгрузка через phpMyAdmin пишет файл в UTF-8, так что кодировка не пострадает.
 
-```powershell
-New-Item -ItemType Directory -Force .../dean/backup | Out-Null
-& mysqldump -u root --single-transaction --routines --triggers `
-  --default-character-set=utf8mb4 --result-file=.../dean/backup/dean.sql dean
+В Проводнике создайте папку `.../dean/backup`. В phpMyAdmin откройте базу `dean`, вкладку «Экспорт» и режим «Настроить»: выберите формат SQL, включите триггеры и процедуры, затем нажмите «Экспорт» и сохраните файл `dean.sql` в эту папку через диалог браузера.
 
-Get-ChildItem .../dean/backup/dean.sql | Select-Object Name, Length, LastWriteTime
-icacls .../dean/backup/dean.sql
-Select-String -Path .../dean/backup/dean.sql -Pattern 'INSERT INTO' | Select-Object -First 3
-```
+Откройте папку `.../dean/backup` в Проводнике: имя, размер и дата изменения файла видны в столбцах. Откройте `dean.sql` в VS Code и найдите `INSERT INTO` через Ctrl+F: строки с почтой студентов подтверждают, что дамп содержит данные.
 
-Проверьте, что дамп содержит данные: строки `INSERT INTO` с почтой студентов это подтверждают. Затем проверьте доступ через веб-сервер: скопируйте файл в `.../xampp/htdocs` и откройте `http://localhost:4433/dean.sql`. Если браузер показывает текст дампа, это критический риск. После проверки удалите копию из `htdocs`.
-
-```powershell
-Copy-Item .../dean/backup/dean.sql .../xampp/htdocs/dean.sql
-Start-Process "http://localhost:4433/dean.sql"
-Remove-Item .../xampp/htdocs\dean.sql
-```
+Затем проверьте доступ через веб-сервер: скопируйте файл в `.../xampp/htdocs` в Проводнике и откройте `http://localhost:4433/dean.sql` в браузере. Если браузер показывает текст дампа, это критический риск. После проверки удалите копию из `htdocs`.
 
 ### Шаг 9. Составьте список рисков
 
@@ -285,11 +263,9 @@ Remove-Item .../xampp/htdocs\dean.sql
 
 Поиск секретов выполните по проекту.
 
-```powershell
-Select-String -Path .../dean/src/*/*.cs, .../dean/src/*/*.json -Pattern 'Password|Pwd|secret|token'
-```
+В VS Code нажмите Ctrl+Shift+F, включите поиск по регулярному выражению и найдите по проекту `Password|Pwd|secret|token`.
 
-Каждую находку внесите в список рисков. Если пароль лежит в `appsettings.json` открытым текстом, мера это переменная окружения или файл вне репозитория, а не переименование поля.
+Каждую находку внесите в список рисков. Если пароль лежит в `appsettings.json` открытым текстом, мера это файл с паролем вне репозитория, а не переименование поля.
 
 ### Шаг 10. Выключите общий журнал и оформите отчёт
 
