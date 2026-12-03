@@ -29,7 +29,7 @@ outcomes:
 | Что открыть | Где найти | Зачем |
 |---|---|---|
 | VS Code | ярлык на рабочем столе | редактирование |
-| Python 3.10 или новее | `python --version` | запуск |
+| Python 3.10 или новее | строка состояния VS Code или «Python: Select Interpreter» | запуск |
 | `catalog.json` | `.../prakt-17/catalog.json` | исходные данные |
 | `starter.py` | `.../prakt-17/starter.py` | заготовка с `TODO` |
 | `data.md` | `.../prakt-17/data.md` | записи и ориентиры |
@@ -131,6 +131,6 @@ with open("catalog.json", encoding="utf-8") as f:
 
 - `import_catalog.py`.
 - `report.docx` с таблицей отказов и результатами.
-- Скриншот запуска.
+- Скриншот панели «Консоль отладки».
 
 > [!PITFALL] `json.load` проверяет синтаксис, но не смысл. Корректный JSON может содержать отрицательную цену или пропущенное поле, и это нужно проверять самим.

@@ -29,7 +29,7 @@ outcomes:
 | Что открыть | Где найти | Зачем |
 |---|---|---|
 | VS Code | ярлык на рабочем столе | редактирование |
-| Python 3.10 или новее | `python --version` | запуск |
+| Python 3.10 или новее | строка состояния VS Code или «Python: Select Interpreter» | запуск |
 | `starter.py` | `.../prakt-18/starter.py` | заготовка с данными и `TODO` |
 | `data.md` | `.../prakt-18/data.md` | записи и ориентиры |
 | `report_template.docx` | `.../prakt-18/report_template.docx` | шаблон отчёта |
@@ -45,9 +45,7 @@ outcomes:
 
 ### Шаг 1. Запустите заготовку
 
-```bash
-python starter.py
-```
+Откройте `starter.py` в VS Code и нажмите F5. Вывод появится в панели «Консоль отладки».
 
 Заготовка печатает данные и создаёт пустой файл, пока в коде остались `TODO`.
 
