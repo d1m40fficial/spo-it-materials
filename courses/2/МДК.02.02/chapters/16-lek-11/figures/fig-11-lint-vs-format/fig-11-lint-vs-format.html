@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Линтер и форматтер</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warnbg:#FBE9E5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:flex; gap:6px; margin-bottom:8px; }
+  .switch button { flex:1; border:1px solid var(--line); border-radius:7px; background:#fff; padding:6px; font:600 11px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  pre { margin:0; border:1px solid var(--line); border-radius:7px; background:#fff; padding:8px; font:10px/1.55 Consolas, monospace; color:#3A3742; white-space:pre-wrap; }
+  .issues { border:1px solid var(--line); border-radius:7px; background:#fff; padding:8px; font:10px/1.45 Consolas, monospace; color:var(--muted); }
+  .issues b { color:var(--warn); }
+  .issues .ok { color:var(--accent); }
+  .readout { margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Два инструмента · две задачи</p>
+  <div class="switch" role="group" aria-label="Режим">
+    <button data-m="before" aria-pressed="true">До</button>
+    <button data-m="format" aria-pressed="false">После форматтера</button>
+    <button data-m="lint" aria-pressed="false">Замечания линтера</button>
+  </div>
+  <div class="grid">
+    <pre id="code"></pre>
+    <div class="issues" id="issues"></div>
+  </div>
+  <div class="readout">режим: <b id="mode">до</b> · <span id="hint">код ещё не приведён к стилю</span></div>
+</div>
+
+<script>
+  const views = {
+    before: {
+      code: 'def total(items):\n  result=0\n  temp = 1\n  for item in items:\n    result+=item\n  return result',
+      issues: 'Форматтер: отступы и пробелы.\nЛинтер: <b>temp</b> не используется.\nЛинтер: <b>result+=item</b> без пробелов.',
+      mode: "до", hint: "код ещё не приведён к стилю"
+    },
+    format: {
+      code: 'def total(items):\n    result = 0\n    temp = 1\n    for item in items:\n        result += item\n    return result',
+      issues: 'Форматтер привёл отступы и пробелы.\nСмысл кода не изменился.\nЛинтер всё ещё видит <b>temp</b>.',
+      mode: "после форматтера", hint: "форматтер не ищет неиспользуемые переменные"
+    },
+    lint: {
+      code: 'def total(items):\n    result = 0\n    temp = 1\n    for item in items:\n        result += item\n    return result',
+      issues: '<b>temp</b> не используется.\nУдалите переменную или используйте её.\n<em>Это замечание линтера, а не форматтера.</em>',
+      mode: "линтер", hint: "линтер нашёл проблему, форматтер её не видел"
+    }
+  };
+  const code = document.getElementById("code");
+  const issues = document.getElementById("issues");
+  const mode = document.getElementById("mode");
+  const hint = document.getElementById("hint");
+  const buttons = [...document.querySelectorAll(".switch button")];
+  function render(key) {
+    const v = views[key];
+    code.textContent = v.code; issues.innerHTML = v.issues.replace(/\n/g, "<br>");
+    mode.textContent = v.mode; hint.textContent = v.hint;
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.m === key ? "true" : "false"));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.m)));
+  render("before");
+</script>
+</body>
+</html>

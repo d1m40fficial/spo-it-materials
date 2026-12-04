@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ложное срабатывание</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warnbg:#FBE9E5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .steps { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:5px; margin-bottom:9px; }
+  .step { border:1px solid var(--line); border-radius:6px; background:#fff; padding:6px 7px; font:10px/1.35 Consolas, monospace; color:var(--muted); }
+  .step b { display:block; color:var(--ink); font-size:11px; margin-bottom:2px; }
+  .switch { display:flex; gap:6px; }
+  .switch button { flex:1; border:1px solid var(--line); border-radius:7px; background:#fff; padding:7px; font:600 11px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .verdict { margin-top:9px; border:1px solid var(--line); border-radius:7px; background:#fff; padding:8px 10px; font:11px/1.45 Consolas, monospace; color:var(--muted); min-height:48px; }
+  .verdict b { color:var(--warn); }
+  @media (max-width:560px) { .steps { grid-template-columns:1fr 1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Замечание · путь до вывода</p>
+  <div class="steps">
+    <div class="step"><b>Правило</b>возможное обращение к null</div>
+    <div class="step"><b>Код</b>return user.name</div>
+    <div class="step"><b>Контекст</b>user проверен выше</div>
+    <div class="step"><b>Вывод</b>реальный или ложный</div>
+  </div>
+  <div class="switch" role="group" aria-label="Тип срабатывания">
+    <button data-v="real" aria-pressed="true">Реальный дефект</button>
+    <button data-v="false" aria-pressed="false">Ложное срабатывание</button>
+  </div>
+  <div class="verdict" id="verdict"><b>Реальный дефект.</b> Проверка выше не покрывает ветку, где user равен null. Нужно добавить условие или сделать тип ненулевым.</div>
+</div>
+
+<script>
+  const data = {
+    real: '<b>Реальный дефект.</b> Проверка выше не покрывает ветку, где user равен null. Нужно добавить условие или сделать тип ненулевым.',
+    false: '<b>Ложное срабатывание.</b> В этой ветке user уже проверен, анализатор не видит связи между проверкой и вызовом. Правило можно подавить с комментарием и объяснением.'
+  };
+  const buttons = [...document.querySelectorAll(".switch button")];
+  const verdict = document.getElementById("verdict");
+  function render(key) {
+    verdict.innerHTML = data[key];
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.v === key ? "true" : "false"));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.v)));
+  render("real");
+</script>
+</body>
+</html>

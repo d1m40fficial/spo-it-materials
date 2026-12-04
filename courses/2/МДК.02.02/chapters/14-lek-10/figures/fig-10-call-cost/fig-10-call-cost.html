@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Собственное и полное время</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:flex; gap:6px; margin-bottom:8px; }
+  .switch button { flex:1; border:1px solid var(--line); border-radius:7px; background:#fff; padding:6px; font:600 11px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  table { width:100%; border-collapse:collapse; font:11px/1.4 Consolas, monospace; }
+  th, td { border-bottom:1px solid var(--line); padding:5px 6px; text-align:left; color:var(--muted); }
+  th { color:var(--ink); font-weight:600; }
+  td b { color:var(--accent); font-weight:600; }
+  tr.hot td { background:var(--soft); }
+  .readout { margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Отчёт · две колонки времени</p>
+  <div class="switch" role="group" aria-label="Сортировка">
+    <button data-m="own" aria-pressed="true">По собственному времени</button>
+    <button data-m="total" aria-pressed="false">По полному времени</button>
+  </div>
+  <table>
+    <thead><tr><th>Функция</th><th>Собственное</th><th>С вызовами</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="readout">самая дорогая: <b id="hot">calculate</b> · <span id="hint">3.2 с собственного времени</span></div>
+</div>
+
+<script>
+  const rows = [
+    { name:"main", own:0.0, total:4.3 },
+    { name:"calculate", own:3.2, total:3.2 },
+    { name:"loadData", own:0.4, total:0.4 },
+    { name:"saveReport", own:0.4, total:0.4 },
+    { name:"format", own:0.2, total:0.2 }
+  ];
+  const tbody = document.getElementById("rows");
+  const hot = document.getElementById("hot");
+  const hint = document.getElementById("hint");
+  const buttons = [...document.querySelectorAll(".switch button")];
+  function render(mode) {
+    const sorted = [...rows].sort((a,b) => mode === "own" ? b.own - a.own : b.total - a.total);
+    tbody.innerHTML = sorted.map((r, i) => `<tr class="${i===0?'hot':''}"><td>${r.name}</td><td><b>${r.own.toFixed(1)} с</b></td><td>${r.total.toFixed(1)} с</td></tr>`).join("");
+    const top = sorted[0];
+    hot.textContent = top.name;
+    hint.textContent = mode === "own" ? `${top.own.toFixed(1)} с собственного времени` : `${top.total.toFixed(1)} с вместе с вызовами`;
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.m === mode ? "true" : "false"));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.m)));
+  render("own");
+</script>
+</body>
+</html>
