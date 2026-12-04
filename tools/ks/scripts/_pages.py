@@ -225,7 +225,7 @@ def topbar(kind: str, home: str = "index.html", year: str = "", course: str = ""
     elif kind == "lesson":
         nav = (_nav_item("Курсы", home) + '<span class="nav-sep" aria-hidden="true">›</span>'
                + _nav_item("Предметы", year) + '<span class="nav-sep" aria-hidden="true">›</span>'
-               + _nav_item("Занятия", course, active=True, link_active=True))
+               + _nav_item("Занятия", course))
     else:
         nav = _nav_item("Курсы", active=True)
 

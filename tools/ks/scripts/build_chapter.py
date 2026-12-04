@@ -213,7 +213,7 @@ GATE_SCRIPT = r"""
   });
   syncPager();
   window.dispatchEvent(new Event('resize'));
-  document.querySelectorAll('.side-toc a[href^="#"], .toc a[href^="#"], .prose a[href^="#"]').forEach(function(a){
+  document.querySelectorAll('.toc a[href^="#"], .prose a[href^="#"]').forEach(function(a){
     a.addEventListener('click', openAll);
   });
   if(location.hash) openAll();
@@ -245,6 +245,26 @@ READ_SCRIPT = r"""
   var fill=bar?bar.querySelector('[data-progress-fill]'):null;
   var value=bar?bar.querySelector('[data-progress-value]'):null;
   var ticking=false, maxPct=0, total=heads.length;
+  function setLocks(current){
+    links.forEach(function(a,i){
+      var locked = i > current;
+      a.classList.toggle('is-locked', locked);
+      if(locked){
+        a.setAttribute('aria-disabled','true');
+        a.setAttribute('tabindex','-1');
+      } else {
+        a.removeAttribute('aria-disabled');
+        a.removeAttribute('tabindex');
+      }
+    });
+  }
+  links.forEach(function(a){
+    a.addEventListener('click', function(e){
+      if(!a.classList.contains('is-locked')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true);
+  });
   function topOffset(){
     return (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'))||64)+42;
   }
@@ -253,11 +273,13 @@ READ_SCRIPT = r"""
     return !!(h && h.offsetParent!==null && h.getBoundingClientRect().height>0);
   }
   function sectionStats(){
-    var y=window.scrollY+topOffset(), passed=0, current=-1;
+    var y=window.scrollY+topOffset(), passed=0, current=-1, reached=-1;
+    var viewBottom=window.scrollY+window.innerHeight-40;
     for(var i=0;i<heads.length;i++){
       if(!visible(i)) continue;
       var at=heads[i].getBoundingClientRect().top+window.scrollY;
       if(at<=y){ passed++; current=i; }
+      if(at<=viewBottom) reached=i;
     }
     if(current<0){
       for(var j=0;j<heads.length;j++){
@@ -268,9 +290,9 @@ READ_SCRIPT = r"""
     if(max>0 && window.scrollY>=max-2){
       var allVisible=true;
       for(var k=0;k<heads.length;k++){ if(!visible(k)){ allVisible=false; break; } }
-      if(allVisible) return {passed:total,current:total-1};
+      if(allVisible) return {passed:total,current:total-1,reached:total-1};
     }
-    return {passed:passed,current:current};
+    return {passed:passed,current:current,reached:reached};
   }
   function update(){
     if(!bar) return;
@@ -285,6 +307,7 @@ READ_SCRIPT = r"""
     if(!links.length) return;
     var st=sectionStats();
     if(st.current<0) return;
+    setLocks(Math.max(st.reached, st.current));
     links.forEach(function(a,i){ a.classList.toggle('is-active', i===st.current); });
   }
   function onScroll(){ if(ticking) return; ticking=true;
@@ -1077,11 +1100,19 @@ def main():
     sidebar = ""
     backdrop = ""
     if has_toc:
+        toc_links = []
+        for i, (h, t) in enumerate(toc):
+            if i == 0:
+                toc_links.append(f'<li><a href="#{h}" class="is-active">{esc(t)}</a></li>')
+            else:
+                toc_links.append(
+                    f'<li><a href="#{h}" class="is-locked" aria-disabled="true" '
+                    f'tabindex="-1">{esc(t)}</a></li>'
+                )
         sidebar = (
             '<aside class="lesson-sidebar" id="lessonToc" aria-label="Содержание занятия">'
             f'<div class="lesson-sidebar-head"><span>{toc_title}</span></div>'
-            '<nav class="side-toc"><ol>'
-            + "".join(f'<li><a href="#{h}">{esc(t)}</a></li>' for h, t in toc)
+            '<nav class="side-toc"><ol>' + "".join(toc_links)
             + '</ol></nav>' + READ_PROGRESS_HTML + '</aside>'
         )
         backdrop = '<div class="toc-backdrop" aria-hidden="true"></div>'
