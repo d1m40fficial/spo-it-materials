@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Хост расширений VS Code</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warnbg:#FBE9E5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:flex; gap:6px; margin-bottom:12px; flex-wrap:wrap; }
+  .switch button { border:1px solid var(--line); border-radius:8px; background:#fff; padding:7px 10px; font:600 12px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .flow { display:grid; grid-template-columns:1fr 1.1fr 1fr; gap:8px; align-items:stretch; }
+  .box { border:1px solid var(--line); border-radius:8px; background:#fff; padding:10px 11px; min-height:130px; }
+  .box h3 { margin:0 0 4px; font:600 12px/1.3 "Segoe UI", sans-serif; }
+  .box p { margin:0; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .status { display:inline-block; margin-top:7px; padding:2px 7px; border-radius:999px; font:10px/1.4 Consolas, monospace; }
+  .ok { background:var(--soft); color:#0B5C44; }
+  .bad { background:var(--warnbg); color:var(--warn); }
+  .busy { background:#FBF0D8; color:#7A4F00; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) { .flow { grid-template-columns:1fr; } .box { min-height:auto; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Процессы · что изолировано</p>
+  <div class="switch" role="group" aria-label="Состояние расширения">
+    <button data-mode="normal" aria-pressed="true">Норма</button>
+    <button data-mode="busy" aria-pressed="false">Тяжёлое расширение</button>
+    <button data-mode="crash" aria-pressed="false">Расширение упало</button>
+  </div>
+  <div class="flow">
+    <div class="box"><h3>Окно редактора</h3><p>Показывает файлы, вкладки и меню.</p><span class="status ok" id="ui">работает</span></div>
+    <div class="box"><h3>Хост расширений</h3><p>Выполняет код расширений и команд.</p><span class="status ok" id="host">работает</span></div>
+    <div class="box"><h3>Языковой сервер</h3><p>Даёт подсказки, типы и диагностику.</p><span class="status ok" id="ls">отвечает</span></div>
+  </div>
+  <div class="readout"><span>режим: <b id="mode">норма</b></span><span id="hint">все части отвечают</span></div>
+</div>
+
+<script>
+  const modes = {
+    normal: { ui:["работает","ok"], host:["работает","ok"], ls:["отвечает","ok"], mode:"норма", hint:"все части отвечают" },
+    busy: { ui:["работает","ok"], host:["занят","busy"], ls:["ждёт","busy"], mode:"нагрузка", hint:"окно живо, подсказки отстают" },
+    crash: { ui:["работает","ok"], host:["остановлен","bad"], ls:["не отвечает","bad"], mode:"сбой", hint:"окно живо, команды расширения недоступны" }
+  };
+  const buttons = [...document.querySelectorAll(".switch button")];
+  const ui = document.getElementById("ui");
+  const host = document.getElementById("host");
+  const ls = document.getElementById("ls");
+  const mode = document.getElementById("mode");
+  const hint = document.getElementById("hint");
+  function set(el, pair) { el.textContent = pair[0]; el.className = "status " + pair[1]; }
+  function render(key) {
+    const m = modes[key];
+    set(ui, m.ui); set(host, m.host); set(ls, m.ls);
+    mode.textContent = m.mode; hint.textContent = m.hint;
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === key ? "true" : "false"));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.mode)));
+  render("normal");
+</script>
+</body>
+</html>

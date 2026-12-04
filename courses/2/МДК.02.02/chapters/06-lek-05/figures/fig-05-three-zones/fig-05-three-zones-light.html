@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Три зоны Git</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .zones { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+  .zone { border:1px solid var(--line); border-radius:8px; background:#fff; padding:9px 10px; min-height:120px; position:relative; }
+  .zone h3 { margin:0 0 3px; font:600 12px/1.3 "Segoe UI", sans-serif; }
+  .zone p { margin:0; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  .file { margin-top:8px; padding:6px 8px; border:1px dashed #B9B2A6; border-radius:6px; background:var(--paper); font:11px/1.4 Consolas, monospace; color:var(--muted); text-align:center; }
+  .zone.active { border-color:var(--accent); background:var(--soft); }
+  .zone.active .file { border-style:solid; border-color:var(--accent); background:#fff; color:#0B5C44; }
+  .actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .actions button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:6px 9px; font:600 11px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .actions button:disabled { opacity:.45; cursor:default; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) { .zones { grid-template-columns:1fr; } .zone { min-height:auto; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Git · рабочая папка, индекс, репозиторий</p>
+  <div class="zones">
+    <div class="zone" id="z0"><h3>Рабочая папка</h3><p>текущие файлы</p><div class="file" id="f0"></div></div>
+    <div class="zone" id="z1"><h3>Индекс</h3><p>подготовлено к коммиту</p><div class="file" id="f1"></div></div>
+    <div class="zone" id="z2"><h3>Репозиторий</h3><p>история коммитов</p><div class="file" id="f2"></div></div>
+  </div>
+  <div class="actions">
+    <button id="edit">Изменить файл</button>
+    <button id="stage">Подготовить</button>
+    <button id="commit">Сделать коммит</button>
+    <button id="reset">Сбросить</button>
+  </div>
+  <div class="readout"><span>состояние: <b id="state">чисто</b></span><span id="hint">файл совпадает с последним коммитом</span></div>
+</div>
+
+<script>
+  let zone = 0; // 0 working, 1 index, 2 repo
+  let dirty = false;
+  const f = [0,1,2].map(i => document.getElementById("f" + i));
+  const z = [0,1,2].map(i => document.getElementById("z" + i));
+  const state = document.getElementById("state");
+  const hint = document.getElementById("hint");
+  function render() {
+    f[0].textContent = dirty ? "app.py изменён" : "app.py";
+    f[1].textContent = zone === 1 ? "app.py подготовлен" : "";
+    f[2].textContent = zone === 2 ? "коммит N" : "";
+    z.forEach((el, i) => el.classList.toggle("active", i === zone));
+    state.textContent = zone === 2 ? "закоммичено" : zone === 1 ? "подготовлено" : dirty ? "изменено" : "чисто";
+    hint.textContent = zone === 2 ? "снимок сохранён в истории" : zone === 1 ? "изменение войдёт в следующий коммит" : dirty ? "изменение ещё не в индексе" : "файл совпадает с последним коммитом";
+    document.getElementById("stage").disabled = !dirty || zone !== 0;
+    document.getElementById("commit").disabled = zone !== 1;
+  }
+  document.getElementById("edit").onclick = () => { dirty = true; zone = 0; render(); };
+  document.getElementById("stage").onclick = () => { if (dirty && zone === 0) { zone = 1; render(); } };
+  document.getElementById("commit").onclick = () => { if (zone === 1) { zone = 2; dirty = false; render(); } };
+  document.getElementById("reset").onclick = () => { zone = 0; dirty = false; render(); };
+  render();
+</script>
+</body>
+</html>

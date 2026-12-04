@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ветки и слияние</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; }
+  .actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .actions button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:6px 9px; font:600 11px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .actions button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .readout { margin-top:8px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Ветки · указатели и слияние</p>
+  <svg viewBox="0 0 680 250" role="img" aria-label="Две ветки Git и слияние">
+    <line x1="40" y1="90" x2="640" y2="90" stroke="#B9B2A6" stroke-width="2"/>
+    <line x1="190" y1="90" x2="190" y2="165" stroke="#B9B2A6" stroke-width="2"/>
+    <line x1="190" y1="165" x2="520" y2="165" stroke="#B9B2A6" stroke-width="2"/>
+    <line x1="520" y1="165" x2="520" y2="90" stroke="#B9B2A6" stroke-width="2"/>
+    <g font-family="Consolas, monospace" font-size="10" fill="#5B5560" text-anchor="middle">
+      <circle cx="80" cy="90" r="9" fill="#fff" stroke="#2D3142" stroke-width="2"/><text x="80" y="120">A</text>
+      <circle cx="190" cy="90" r="9" fill="#fff" stroke="#2D3142" stroke-width="2"/><text x="190" y="120">B</text>
+      <circle cx="300" cy="90" r="9" fill="#fff" stroke="#2D3142" stroke-width="2"/><text x="300" y="120">C</text>
+      <circle cx="420" cy="90" r="9" fill="#fff" stroke="#2D3142" stroke-width="2"/><text x="420" y="120">D</text>
+      <circle cx="540" cy="90" r="9" fill="#fff" stroke="#2D3142" stroke-width="2"/><text x="540" y="120">merge</text>
+      <circle cx="300" cy="165" r="9" fill="#fff" stroke="#0F8A63" stroke-width="2"/><text x="300" y="195">F1</text>
+      <circle cx="420" cy="165" r="9" fill="#fff" stroke="#0F8A63" stroke-width="2"/><text x="420" y="195">F2</text>
+    </g>
+    <g id="branchLabel" font-family="Consolas, monospace" font-size="11" fill="#0F8A63">
+      <text x="300" y="145">feature</text>
+    </g>
+    <g id="mainLabel" font-family="Consolas, monospace" font-size="11" fill="#2D3142">
+      <text x="540" y="70">main</text>
+    </g>
+    <g id="conflict" style="display:none">
+      <rect x="470" y="35" width="110" height="28" rx="6" fill="#FBE9E5" stroke="#A33A2B"/>
+      <text x="525" y="54" font-family="Consolas, monospace" font-size="11" fill="#A33A2B" text-anchor="middle">конфликт</text>
+    </g>
+  </svg>
+  <div class="actions" role="group" aria-label="Действия с ветками">
+    <button data-step="0" aria-pressed="true">Общий предок</button>
+    <button data-step="1" aria-pressed="false">Создать ветку</button>
+    <button data-step="2" aria-pressed="false">Коммит в ветке</button>
+    <button data-step="3" aria-pressed="false">Слить</button>
+    <button data-step="4" aria-pressed="false">Конфликт</button>
+  </div>
+  <div class="readout"><span>состояние: <b id="state">общий предок B</b></span><span id="hint">ветки ещё нет</span></div>
+</div>
+
+<script>
+  const states = [
+    { state:"общий предок B", hint:"обе ветки указывают на один коммит" },
+    { state:"ветка создана", hint:"feature это указатель, файлы не копируются" },
+    { state:"коммит в feature", hint:"main остаётся на месте, feature двигается" },
+    { state:"слияние", hint:"указатель main двигается вперёд" },
+    { state:"конфликт", hint:"одни и те же строки изменены в двух ветках" }
+  ];
+  const buttons = [...document.querySelectorAll(".actions button")];
+  const state = document.getElementById("state");
+  const hint = document.getElementById("hint");
+  const conflict = document.getElementById("conflict");
+  function render(step) {
+    const s = states[step];
+    state.textContent = s.state; hint.textContent = s.hint;
+    conflict.style.display = step === 4 ? "inline" : "none";
+    buttons.forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.step) === step ? "true" : "false"));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => render(Number(b.dataset.step))));
+  render(0);
+</script>
+</body>
+</html>

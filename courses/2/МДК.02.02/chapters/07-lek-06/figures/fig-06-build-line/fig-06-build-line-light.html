@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Линия сборки</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --amber:#7A4F00; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .sources { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .src { border:1px solid var(--line); border-radius:6px; background:#fff; padding:6px 9px; font:11px/1.3 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .src[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .line { display:grid; grid-template-columns:1fr 1fr 1fr 1fr; gap:6px; align-items:stretch; }
+  .stage { border:1px solid var(--line); border-radius:8px; background:#fff; padding:9px 8px; text-align:center; }
+  .stage h3 { margin:0 0 4px; font:600 11px/1.3 "Segoe UI", sans-serif; }
+  .stage p { margin:0; font:10px/1.35 Consolas, monospace; color:var(--muted); }
+  .stage.run { border-color:var(--accent); background:var(--soft); }
+  .stage.skip { opacity:.6; }
+  .arrow { text-align:center; align-self:center; color:#B9B2A6; font:16px/1 Consolas, monospace; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) { .line { grid-template-columns:1fr; } .arrow { display:none; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Сборка · что пересобирается</p>
+  <div class="sources" role="group" aria-label="Изменённые файлы">
+    <button class="src" data-src="a" aria-pressed="true">A.cs изменён</button>
+    <button class="src" data-src="b" aria-pressed="false">B.cs</button>
+    <button class="src" data-src="c" aria-pressed="false">C.cs</button>
+  </div>
+  <div class="line">
+    <div class="stage" id="s0"><h3>Исходники</h3><p id="p0">A.cs, B.cs, C.cs</p></div>
+    <div class="stage" id="s1"><h3>Компиляция</h3><p id="p1">A.obj</p></div>
+    <div class="stage" id="s2"><h3>Линковка</h3><p id="p2">App.exe</p></div>
+    <div class="stage" id="s3"><h3>Артефакт</h3><p id="p3">App.exe готов</p></div>
+  </div>
+  <div class="readout"><span>пересобрано: <b id="count">1</b> файл</span><span id="hint">B и C берутся из кэша</span></div>
+</div>
+
+<script>
+  const changed = { a:true, b:false, c:false };
+  const src = [...document.querySelectorAll(".src")];
+  const stages = [0,1,2,3].map(i => document.getElementById("s" + i));
+  const count = document.getElementById("count");
+  const hint = document.getElementById("hint");
+  function render() {
+    const list = Object.keys(changed).filter(k => changed[k]);
+    const n = list.length;
+    count.textContent = String(n);
+    document.getElementById("p0").textContent = list.length ? list.map(x => x.toUpperCase() + ".cs").join(", ") : "нет изменений";
+    document.getElementById("p1").textContent = list.length ? list.map(x => x.toUpperCase() + ".obj").join(", ") : "кэш";
+    document.getElementById("p2").textContent = n ? "App.exe" : "не нужна";
+    document.getElementById("p3").textContent = n ? "App.exe обновлён" : "артефакт прежний";
+    stages.forEach((el, i) => {
+      el.classList.toggle("run", i === 0 ? n > 0 : i === 1 ? n > 0 : i === 2 ? n > 0 : n > 0);
+      el.classList.toggle("skip", i > 0 && n === 0);
+    });
+    hint.textContent = n === 0 ? "все файлы в кэше, сборка не запускается" : n === 3 ? "пересобираются все объектные файлы" : "остальные объектные файлы берутся из кэша";
+    src.forEach(b => b.setAttribute("aria-pressed", changed[b.dataset.src] ? "true" : "false"));
+  }
+  src.forEach(b => b.addEventListener("click", () => { changed[b.dataset.src] = !changed[b.dataset.src]; render(); }));
+  render();
+</script>
+</body>
+</html>

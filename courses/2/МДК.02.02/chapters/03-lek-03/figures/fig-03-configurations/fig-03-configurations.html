@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конфигурации Debug и Release</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:flex; gap:6px; margin-bottom:12px; }
+  .switch button { flex:1; border:1px solid var(--line); border-radius:8px; background:#fff; padding:8px; font:600 13px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .card { border:1px solid var(--line); border-radius:8px; background:#fff; padding:9px 11px; }
+  .card h3 { margin:0 0 4px; font:600 12px/1.3 "Segoe UI", sans-serif; color:var(--muted); }
+  .card b { display:block; font:600 13px/1.4 Consolas, monospace; color:var(--ink); word-break:break-word; }
+  .card p { margin:4px 0 0; font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .badge { display:inline-block; margin-top:5px; padding:2px 7px; border-radius:999px; font:10px/1.4 Consolas, monospace; }
+  .ok { background:var(--soft); color:#0B5C44; }
+  .warn { background:#FBE9E5; color:var(--warn); }
+  .note { margin:10px 0 0; font:11px/1.45 Consolas, monospace; color:var(--muted); }
+  @media (max-width:520px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Конфигурация · что меняется</p>
+  <div class="switch" role="group" aria-label="Конфигурация сборки">
+    <button data-cfg="debug" aria-pressed="true">Debug</button>
+    <button data-cfg="release" aria-pressed="false">Release</button>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Выходная папка</h3><b id="out">bin/Debug/net10.0</b><p>Рядом лежат зависимости и файлы приложения.</p></div>
+    <div class="card"><h3>Отладочные символы</h3><b id="pdb">App.pdb есть</b><p id="pdbText">Точки останова совпадают с исходником.</p></div>
+    <div class="card"><h3>Оптимизация</h3><b id="opt">выключена</b><p id="optText">Код ближе к исходному, шаги предсказуемы.</p></div>
+    <div class="card"><h3>Константы</h3><b id="def">DEBUG</b><p id="defText">Условная компиляция включает отладочные ветки.</p></div>
+  </div>
+  <p class="note" id="note">Debug нужна для разработки. Проверяйте поведение в той конфигурации, в которой будете сдавать.</p>
+</div>
+
+<script>
+  const cfg = {
+    debug: { out:"bin/Debug/net10.0", pdb:"App.pdb есть", pdbText:"Точки останова совпадают с исходником.", opt:"выключена", optText:"Код ближе к исходному, шаги предсказуемы.", def:"DEBUG", defText:"Условная компиляция включает отладочные ветки.", note:"Debug нужна для разработки. Проверяйте поведение в той конфигурации, в которой будете сдавать." },
+    release: { out:"bin/Release/net10.0", pdb:"App.pdb обычно нет", pdbText:"Символы можно включить отдельно, но по умолчанию их нет.", opt:"включена", optText:"Компилятор переставляет и сокращает код.", def:"RELEASE", defText:"Отладочные ветки исчезают, поведение может отличаться.", note:"Release нужна для выпуска. Если здесь падает, ищите разницу в оптимизации и данных." }
+  };
+  const buttons = [...document.querySelectorAll(".switch button")];
+  const out = document.getElementById("out");
+  const pdb = document.getElementById("pdb");
+  const pdbText = document.getElementById("pdbText");
+  const opt = document.getElementById("opt");
+  const optText = document.getElementById("optText");
+  const def = document.getElementById("def");
+  const defText = document.getElementById("defText");
+  const note = document.getElementById("note");
+  function render(key) {
+    const d = cfg[key];
+    out.textContent = d.out; pdb.textContent = d.pdb; pdbText.textContent = d.pdbText;
+    opt.textContent = d.opt; optText.textContent = d.optText; def.textContent = d.def; defText.textContent = d.defText; note.textContent = d.note;
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.cfg === key ? "true" : "false"));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.cfg)));
+  render("debug");
+</script>
+</body>
+</html>
