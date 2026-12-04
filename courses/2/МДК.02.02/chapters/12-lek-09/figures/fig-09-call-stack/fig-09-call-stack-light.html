@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Стек вызовов</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .stack { display:flex; flex-direction:column; gap:5px; }
+  .frameBtn { border:1px solid var(--line); border-radius:7px; background:#fff; padding:7px 9px; text-align:left; cursor:pointer; font:11px/1.3 Consolas, monospace; color:var(--muted); }
+  .frameBtn[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .frameBtn b { color:var(--ink); }
+  .detail { border:1px solid var(--line); border-radius:8px; background:#fff; padding:9px 10px; }
+  .detail h3 { margin:0 0 4px; font:600 13px/1.3 "Segoe UI", sans-serif; }
+  .detail p { margin:0 0 5px; font:11px/1.45 Consolas, monospace; color:var(--muted); }
+  .readout { margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Стек · кто кого вызвал</p>
+  <div class="grid">
+    <div class="stack" role="group" aria-label="Кадры стека">
+      <button class="frameBtn" data-f="apply" aria-pressed="true"><b>apply_discount</b> · строка 3</button>
+      <button class="frameBtn" data-f="calc" aria-pressed="false"><b>calculate</b> · строка 5</button>
+      <button class="frameBtn" data-f="main" aria-pressed="false"><b>main</b> · строка 8</button>
+    </div>
+    <div class="detail"><h3 id="t">apply_discount</h3><p id="a">аргумент: total = 120</p><p id="l">локальные: скидка = 0.9</p><p id="w">вызвана из calculate, строка 5</p></div>
+  </div>
+  <div class="readout">выбран кадр: <b id="n">apply_discount</b></div>
+</div>
+
+<script>
+  const data = {
+    apply: { t:"apply_discount", a:"аргумент: total = 120", l:"локальные: скидка = 0.9", w:"вызвана из calculate, строка 5", n:"apply_discount" },
+    calc: { t:"calculate", a:"аргумент: price = 120", l:"локальные: total = 120", w:"вызвана из main, строка 8", n:"calculate" },
+    main: { t:"main", a:"аргументов нет", l:"локальные: price = 120", w:"точка входа программы", n:"main" }
+  };
+  const buttons = [...document.querySelectorAll(".frameBtn")];
+  const t = document.getElementById("t");
+  const a = document.getElementById("a");
+  const l = document.getElementById("l");
+  const w = document.getElementById("w");
+  const n = document.getElementById("n");
+  function render(key) {
+    const d = data[key];
+    t.textContent = d.t; a.textContent = d.a; l.textContent = d.l; w.textContent = d.w; n.textContent = d.n;
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.f === key ? "true" : "false"));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.f)));
+  render("apply");
+</script>
+</body>
+</html>
