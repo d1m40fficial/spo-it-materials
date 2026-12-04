@@ -1,6 +1,7 @@
 """Shared helpers for course-studio page builders."""
 import html
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -308,6 +309,34 @@ def code_class(code) -> str:
 def is_cards(course: dict) -> bool:
     """A course without lectures and practicals: the plan is a set of sections."""
     return str(course.get("format", "")).lower() == "cards"
+
+
+def is_individual_project(ch: dict) -> bool:
+    """A chapter that belongs to the individual project at the end of a course."""
+    if ch.get("project"):
+        return True
+    return "индивидуальн" in str(ch.get("title", "")).lower()
+
+
+def short_title(ch: dict, project: bool = False) -> str:
+    """The topic without the «Лекция N.» or «Практика N.» prefix."""
+    title = re.sub(r"^(?:Лекция|Практика)\s+\d+\.\s*", "", str(ch.get("title", ""))).strip()
+    if project:
+        title = re.sub(r"^Индивидуальный проект[:\s]*", "", title, flags=re.I).strip()
+        title = re.sub(r"\bиндивидуального проекта\b", "проекта", title, flags=re.I).strip()
+        if title:
+            title = title[0].upper() + title[1:]
+    return title
+
+
+def plan_title(ch: dict, project_no: int, project: bool = False) -> str:
+    """The title shown in the syllabus cards and the Excel plan."""
+    if not project:
+        return str(ch.get("title", ""))
+    rest = short_title(ch, True)
+    if rest:
+        return f"Индивидуальный проект {project_no}. {rest}"
+    return f"Индивидуальный проект {project_no}"
 
 
 def lesson_slots(chapters) -> int:

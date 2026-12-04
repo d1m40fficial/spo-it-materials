@@ -14,7 +14,7 @@ import re
 import zipfile
 from pathlib import Path
 
-from _pages import is_cards, lesson_slots, plural_sections
+from _pages import is_cards, is_individual_project, lesson_slots, plan_title, plural_sections
 
 CT = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -110,14 +110,23 @@ def plan_rows(course: dict) -> list:
             })
         return rows
     slot = 1
+    project_no = 0
     for ch in course.get("chapters", []):
         pairs = max(1, round(int(ch.get("minutes") or 90) / 90))
         number = str(slot) if pairs == 1 else f"{slot}-{slot + pairs - 1}"
         slot += pairs
+        project = is_individual_project(ch)
+        if project:
+            project_no += 1
+            kind = "Индивидуальный проект"
+            title = plan_title(ch, project_no, True)
+        else:
+            kind = "Практика" if is_practice(ch) else "Лекция"
+            title = ch.get("title", "")
         rows.append({
             "number": number,
-            "kind": "Практика" if is_practice(ch) else "Лекция",
-            "title": ch.get("title", ""),
+            "kind": kind,
+            "title": title,
             "minutes": int(ch.get("minutes") or 90),
             "summary": ch.get("summary", ""),
             "topics": ", ".join(ch.get("topics", []) or []),
@@ -253,8 +262,9 @@ def sheet_xml(course: dict) -> str:
             inline(f"E{total_row}", f"{len(rows)} {plural_positions(len(rows))}", 6),
             inline(f"F{total_row}", "", 5),
         ], 22))
+        kind_width = 21 if any(is_individual_project(ch) for ch in course.get("chapters", [])) else 12
         cols = ('<cols><col min="1" max="1" width="7" customWidth="1"/>'
-                '<col min="2" max="2" width="12" customWidth="1"/>'
+                f'<col min="2" max="2" width="{kind_width}" customWidth="1"/>'
                 '<col min="3" max="3" width="55" customWidth="1"/>'
                 '<col min="4" max="4" width="9" customWidth="1"/>'
                 '<col min="5" max="5" width="70" customWidth="1"/>'

@@ -14,7 +14,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _pages import accent_vars, code_class, esc, is_cards, lesson_slots, load_course, page, plural_lessons, plural_sections, topbar, ASSETS  # noqa: E402
+from _pages import (accent_vars, code_class, esc, is_cards, is_individual_project, lesson_slots,
+                    load_course, page, plan_title, plural_lessons, plural_sections, short_title,
+                    topbar, ASSETS)  # noqa: E402
 from availability import is_open, load_availability, summary  # noqa: E402
 from plan_xlsx import plan_filename, write_plan_xlsx  # noqa: E402
 
@@ -251,16 +253,35 @@ def build_course(root: Path) -> Path:
     items, written = [], 0
     side_items = []
     slot = 1
+    lek_no = prakt_no = ip_no = 0
     for ch in c.get("chapters", []):
         dirname = chapter_dir(ch)
+        raw_title = str(ch.get("title", ""))
+        project = is_individual_project(ch)
+        mark = ""
+        if "-lek-" in dirname:
+            lek_no += 1
+            mark = f"Л{lek_no}"
+        elif project:
+            ip_no += 1
+            mark = f"ИП{ip_no}"
+        else:
+            prakt_no += 1
+            mark = f"П{prakt_no}"
+        display_title = plan_title(ch, ip_no, project) if project else raw_title
+        topic = short_title(ch, project)
+        side_title = f"{mark}. {topic}" if mark and topic else (mark or topic)
         if cards:
             lesson_plain = f'{int(ch.get("n") or len(items) + 1):02d}'
             lesson = lesson_plain
+            code = lesson_plain
+            side_title = short_title(ch)
         else:
             pairs = max(1, round(int(ch.get("minutes") or 90) / 90))
             lesson_plain = str(slot) if pairs == 1 else f"{slot}-{slot + pairs - 1}"
             lesson = f"{slot}" if pairs == 1 else f"{slot}<br>-<br>{slot + pairs - 1}"
             slot += pairs
+            code = lesson_plain
         d = root / "chapters" / dirname
         md = d / "chapter.md"
         open_ = is_open(c, dirname, availability)
@@ -281,7 +302,7 @@ def build_course(root: Path) -> Path:
             status = " · закрыто"
         else:
             status = "" if link else f' · {esc(ST.get(ch.get("status", "planned"), ch.get("status", "план")))}'
-        title = esc(ch["title"])
+        title = esc(display_title)
         classes = []
         if locked:
             classes.append("locked")
@@ -304,15 +325,17 @@ def build_course(root: Path) -> Path:
                 else f'<div class="lesson-card lesson-card-static">{inner}</div>')
         items.append(f'<li{cls}>{card}</li>')
         side_cls = " is-locked" if locked else ("" if link else " is-planned")
+        side_label = (f'<span class="side-title"><span class="side-title-inner">'
+                      f'{esc(side_title)}</span></span>')
         if link:
             side_items.append(
-                f'<li><a href="{link}"><span class="side-num">{lesson_plain}</span>'
-                f'<span>{title}</span></a></li>'
+                f'<li><a href="{link}"><span class="side-num">{code}</span>'
+                f'{side_label}</a></li>'
             )
         else:
             side_items.append(
-                f'<li><span class="side-item{side_cls}"><span class="side-num">{lesson_plain}</span>'
-                f'<span>{title}</span></span></li>'
+                f'<li><span class="side-item{side_cls}"><span class="side-num">{code}</span>'
+                f'{side_label}</span></li>'
             )
 
     n_ch = len(c.get("chapters", []))
