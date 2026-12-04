@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конвейер CI</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warnbg:#FBE9E5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:flex; gap:6px; margin-bottom:9px; }
+  .switch button { flex:1; border:1px solid var(--line); border-radius:7px; background:#fff; padding:6px; font:600 11px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .line { display:flex; flex-direction:column; gap:4px; }
+  .step { display:grid; grid-template-columns:26px 1fr 80px; gap:6px; align-items:center; border:1px solid var(--line); border-radius:6px; background:#fff; padding:5px 7px; font:10px/1.3 Consolas, monospace; color:var(--muted); }
+  .step .num { color:var(--ink); font-weight:600; }
+  .step .st { text-align:center; border-radius:999px; padding:2px 5px; font-size:9px; background:var(--soft); color:#0B5C44; }
+  .step.fail { border-color:#E2B4AC; background:var(--warnbg); }
+  .step.fail .st { background:#F7D6D1; color:var(--warn); }
+  .readout { margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) { .step { grid-template-columns:22px 1fr 64px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">CI · шаги на каждый push</p>
+  <div class="switch" role="group" aria-label="Результат">
+    <button data-r="ok" aria-pressed="true">Всё зелёное</button>
+    <button data-r="fail" aria-pressed="false">Тесты падают</button>
+  </div>
+  <div class="line" id="line"></div>
+  <div class="readout">итог: <b id="result">успех</b> · <span id="hint">артефакт готов</span></div>
+</div>
+
+<script>
+  const steps = [
+    ["1","push в репозиторий"],
+    ["2","checkout кода"],
+    ["3","setup-python"],
+    ["4","установка зависимостей"],
+    ["5","линтер"],
+    ["6","тесты"],
+    ["7","сборка"]
+  ];
+  const line = document.getElementById("line"), result = document.getElementById("result"), hint = document.getElementById("hint");
+  const buttons = [...document.querySelectorAll(".switch button")];
+  function render(mode) {
+    const failAt = mode === "fail" ? 5 : -1;
+    line.innerHTML = steps.map((s, i) => {
+      const failed = i === failAt;
+      const skipped = failAt >= 0 && i > failAt;
+      const st = failed ? "падение" : skipped ? "пропущен" : "успех";
+      return `<div class="step ${failed ? "fail" : ""}"><span class="num">${s[0]}</span><span>${s[1]}</span><span class="st">${st}</span></div>`;
+    }).join("");
+    result.textContent = failAt >= 0 ? "провал" : "успех";
+    hint.textContent = failAt >= 0 ? "шаг 6 упал, шаг 7 не выполнялся" : "артефакт готов";
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.r === mode ? "true" : "false"));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.r)));
+  render("ok");
+</script>
+</body>
+</html>

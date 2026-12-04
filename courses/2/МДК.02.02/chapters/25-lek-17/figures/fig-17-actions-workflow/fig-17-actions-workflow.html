@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Устройство workflow</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .tree { display:flex; flex-direction:column; gap:4px; }
+  .node { border:1px solid var(--line); border-radius:6px; background:#fff; padding:6px 8px; text-align:left; cursor:pointer; font:10px/1.3 Consolas, monospace; color:var(--muted); }
+  .node[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .node b { color:var(--ink); } .lvl1 { margin-left:16px; } .lvl2 { margin-left:32px; }
+  .detail { border:1px solid var(--line); border-radius:8px; background:#fff; padding:9px 10px; }
+  .detail h3 { margin:0 0 4px; font:600 13px/1.3 "Segoe UI", sans-serif; }
+  .detail p { margin:0; font:11px/1.45 Consolas, monospace; color:var(--muted); }
+  .readout { margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Workflow · из чего состоит</p>
+  <div class="grid">
+    <div class="tree" role="group" aria-label="Части workflow">
+      <button class="node" data-w="event" aria-pressed="true"><b>on: push</b> · событие</button>
+      <button class="node lvl1" data-w="job" aria-pressed="false"><b>jobs.test</b> · job</button>
+      <button class="node lvl2" data-w="runner" aria-pressed="false">runs-on: ubuntu-latest</button>
+      <button class="node lvl2" data-w="step" aria-pressed="false">steps: checkout, setup-python</button>
+      <button class="node lvl2" data-w="secret" aria-pressed="false">secrets.TOKEN</button>
+    </div>
+    <div class="detail"><h3 id="t">Событие</h3><p id="x">Workflow запускается на push. Событие задаёт, когда конвейер начнёт работу.</p></div>
+  </div>
+  <div class="readout">выбрано: <b id="n">событие</b></div>
+</div>
+
+<script>
+  const data = {
+    event: ["Событие", "Workflow запускается на push. Событие задаёт, когда конвейер начнёт работу."],
+    job: ["Job", "Набор шагов на одном runner. Job может зависеть от другого job."],
+    runner: ["Runner", "Виртуальная машина GitHub, на которой выполняются шаги. Для учебного проекта достаточно ubuntu-latest."],
+    step: ["Шаг", "Одна команда или action. Шаги выполняются по порядку, падение останавливает job."],
+    secret: ["Секрет", "Хранится в настройках репозитория и подставляется в workflow. В YAML нет самого значения."]
+  };
+  const nodes = [...document.querySelectorAll(".node")];
+  const t = document.getElementById("t"), x = document.getElementById("x"), n = document.getElementById("n");
+  function render(key) {
+    t.textContent = data[key][0]; x.textContent = data[key][1]; n.textContent = data[key][0].toLowerCase();
+    nodes.forEach(b => b.setAttribute("aria-pressed", b.dataset.w === key ? "true" : "false"));
+  }
+  nodes.forEach(b => b.addEventListener("click", () => render(b.dataset.w)));
+  render("event");
+</script>
+</body>
+</html>
