@@ -444,6 +444,8 @@ ORM не лучше и не хуже SQL. Это инструмент с сво�
 9. Django. Security releases, April 2022. https://www.djangoproject.com/weblog/2022/apr/11/security-releases/
 10. UK Information Commissioner's Office. TalkTalk cyber attack: how the ICO investigation unfolded, 2016. https://ico.org.uk/about-the-ico/media-centre/talktalk-cyber-attack-how-the-ico-investigation-unfolded/
 
+## Тест
+
 ::quiz
 Q: Что отображает ORM?
 + Класс программы на таблицу базы, а объект на строку

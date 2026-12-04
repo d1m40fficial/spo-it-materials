@@ -342,6 +342,8 @@ FROM customers;
 7. Public Health England. PHE statement on delayed reporting of COVID-19 cases, 2020. https://www.gov.uk/government/news/phe-statement-on-delayed-reporting-of-covid-19-cases
 8. OWASP. CSV Injection. https://owasp.org/www-community/attacks/CSV_Injection
 
+## Тест
+
 ::quiz
 Q: Что представляет собой CSV?
 + Плоскую таблицу, где запись это строка текста

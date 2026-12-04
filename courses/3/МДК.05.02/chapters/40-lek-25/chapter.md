@@ -413,6 +413,8 @@ git push -u origin feature/stock-report
 9. NIST. CVE-2024-32002. https://nvd.nist.gov/vuln/detail/CVE-2024-32002
 10. Conventional Commits 1.0.0. https://www.conventionalcommits.org/en/v1.0.0/
 
+## Тест
+
 ::quiz
 Q: Что такое ветка в Git?
 + Указатель на коммит, который двигается при новых коммитах

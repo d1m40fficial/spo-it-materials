@@ -398,6 +398,8 @@ kladovshchik, Калуга -> False
 9. OWASP. Password Storage Cheat Sheet. https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
 10. CWE-639. Authorization Bypass Through User-Controlled Key. https://cwe.mitre.org/data/definitions/639.html
 
+## Тест
+
 ::quiz
 Q: Что проверяет аутентификация?
 + Кто отправил запрос

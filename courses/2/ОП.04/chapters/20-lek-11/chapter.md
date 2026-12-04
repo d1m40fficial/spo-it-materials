@@ -235,6 +235,8 @@ KeyError: 'price'
 
 ::gate Почему `except ValueError` лучше, чем `except:` без типа?
 
+## Тест
+
 ::quiz
 Q: Когда возникает `SyntaxError`?
 + До выполнения, при разборе кода

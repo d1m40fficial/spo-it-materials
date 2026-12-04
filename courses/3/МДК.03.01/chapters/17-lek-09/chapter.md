@@ -430,7 +430,7 @@ ADR отличается от других документов. Техниче�
 9. U.S. SEC. SEC Charges Knight Capital With Violations of Market Access Rule. Press Release 2013-222. https://www.sec.gov/news/press-release/2013-222
 10. Graham-Cumming J. Details of the Cloudflare outage on July 2, 2019. https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/
 
-## Проверка знаний
+## Тест
 
 ::quiz
 Q: Что показывает контекстная диаграмма C4?

@@ -508,6 +508,8 @@ ValueError: Кратность упаковки должна быть больш
 8. U.S. Securities and Exchange Commission. In the Matter of Knight Capital Americas LLC. Order, 2013. https://www.sec.gov/litigation/admin/2013/34-70694.pdf
 9. European Space Agency. Ariane 501: Presentation of Inquiry Board report, 1996. https://www.esa.int/Newsroom/Press_Releases/Ariane_501_-_Presentation_of_Inquiry_Board_report
 
+## Тест
+
 ::quiz
 Q: Зачем расчёт заказа выносят в отдельную функцию?
 + Чтобы формула существовала в одном месте и не расходилась между отчётами

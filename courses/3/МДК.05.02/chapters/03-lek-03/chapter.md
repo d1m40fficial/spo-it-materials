@@ -406,6 +406,8 @@ for name in sorted(rules - tests):
 9. NIST. National Vulnerability Database: CVE-2021-44228. https://nvd.nist.gov/vuln/detail/CVE-2021-44228
 10. oss-security. Backdoor in upstream xz/liblzma leading to SSH server compromise, 2024. https://www.openwall.com/lists/oss-security/2024/03/29/4
 
+## Тест
+
 ::quiz
 Q: Зачем проекту договорённость о структуре каталогов?
 + Чтобы файл находили по смыслу задачи, а не по памяти автора

@@ -400,6 +400,8 @@ GAO отдельно отметила, что проверку готовнос�
 7. FCA. TSB fined 48.65m for operational resilience failings, 2022. https://www.fca.org.uk/news/press-releases/tsb-fined-48m-operational-resilience-failings
 8. Google. Site Reliability Engineering: Release Engineering. https://sre.google/sre-book/release-engineering/
 
+## Тест
+
 ::quiz
 Q: Что такое запрос на изменение?
 + Короткий документ с описанием результата, причины и желаемого срока

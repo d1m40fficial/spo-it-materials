@@ -364,6 +364,8 @@ DORA полезна как способ думать, а не как табли�
 7. Google SRE Workbook. Implementing SLOs. https://sre.google/workbook/implementing-slos/
 8. ISO/IEC 20000-1:2018. Information technology. Service management. https://www.iso.org/standard/70636.html
 
+## Тест
+
 ::quiz
 Q: Чем метрика проекта отличается от метрики результата?
 + Метрика проекта измеряет ход работ, метрика результата изменение в работе компании

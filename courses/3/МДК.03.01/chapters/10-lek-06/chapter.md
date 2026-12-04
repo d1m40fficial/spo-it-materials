@@ -410,6 +410,8 @@ CREATE TABLE zapis (
 9. National Audit Office. The National Programme for IT in the NHS: an update on the delivery of detailed care records systems, 2011. https://www.nao.org.uk/reports/the-national-programme-for-it-in-the-nhs-an-update-on-the-delivery-of-detailed-care-records-systems/
 10. GitLab. Postmortem of database outage of January 31, 2017. https://about.gitlab.com/blog/2017/02/10/postmortem-of-database-outage-of-january-31/
 
+## Тест
+
 ::quiz
 Q: Что описывает ER-модель предметной области?
 + Сущности, их атрибуты и связи между ними

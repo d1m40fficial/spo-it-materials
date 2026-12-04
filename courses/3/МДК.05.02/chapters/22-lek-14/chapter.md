@@ -465,6 +465,8 @@ rows = cur.execute(sql, (f"%{term}%",)).fetchall()
 9. U.S. Department of Justice. Alleged International Hacker Indicted for Massive Attack on U.S. Retail and Banking Networks, 2009. https://www.justice.gov/archives/opa/pr/alleged-international-hacker-indicted-massive-attack-us-retail-and-banking-networks
 10. U.S. Department of Justice. Leader of Hacking Ring Sentenced for Massive Identity Thefts, 2010. https://www.justice.gov/archives/opa/pr/leader-hacking-ring-sentenced-massive-identity-thefts-payment-processor-and-us-retail
 
+## Тест
+
 ::quiz
 Q: Почему параметризованный запрос защищает от SQL-инъекции?
 + Значение передаётся отдельно и не участвует в разборе текста команды

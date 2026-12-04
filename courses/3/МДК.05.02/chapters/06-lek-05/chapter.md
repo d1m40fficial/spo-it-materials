@@ -482,6 +482,8 @@ Visual Studio 2022 стала первой 64-битной версией сре
 9. Microsoft. Migrate from ASP.NET Core 2.2 to 3.0. https://learn.microsoft.com/en-us/aspnet/core/migration/22-to-30
 10. Microsoft. Visual Studio 2022 announcement. https://devblogs.microsoft.com/visualstudio/visual-studio-2022/
 
+## Тест
+
 ::quiz
 Q: Что исполняет среда, когда запускается программа на C#?
 + Собранную сборку в виде файла .dll

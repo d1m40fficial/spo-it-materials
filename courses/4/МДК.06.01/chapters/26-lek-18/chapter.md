@@ -432,6 +432,8 @@ outcomes:
 8. Financial Conduct Authority. TSB fined 48.65m for operational resilience failings, 2022. https://www.fca.org.uk/news/press-releases/tsb-fined-48m-operational-resilience-failings
 9. Google SRE. Managing Incidents. https://sre.google/sre-book/managing-incidents/
 
+## Тест
+
 ::quiz
 Q: Чем сопровождение отличается от проекта внедрения?
 + Сопровождение не имеет даты окончания и идёт по календарю

@@ -430,6 +430,8 @@ print("строк в таблице:", con.execute("SELECT COUNT(*) FROM positio
 9. NASA. Mars Climate Orbiter Mishap Investigation Board. Phase I Report, 1999. https://llis.nasa.gov/lesson/641
 10. ESA. Ariane 501. Presentation of Inquiry Board report, 1996. https://www.esa.int/Newsroom/Press_Releases/Ariane_501_-_Presentation_of_Inquiry_Board_report
 
+## Тест
+
 ::quiz
 Q: Что такое валидация данных?
 + Проверка значений до того, как они станут состоянием системы

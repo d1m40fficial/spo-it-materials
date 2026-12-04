@@ -353,6 +353,8 @@ WBS строят сверху вниз: сначала крупные блоки
 7. National Audit Office. The National Programme for IT in the NHS: progress since 2006, 2008. https://www.nao.org.uk/reports/the-national-programme-for-it-in-the-nhs-progress-since-2006/
 8. Report of the Inquiry into the London Ambulance Service, 1993. http://www0.cs.ucl.ac.uk/staff/A.Finkelstein/las.html
 
+## Тест
+
 ::quiz
 Q: Что делает работу пригодной для плана внедрения?
 + У работы есть один ответственный, результат и оценка длительности

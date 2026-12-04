@@ -444,6 +444,8 @@ PEP 668 описал маркер и поведение инструментов
 9. Visual Studio Code. Python tutorial. https://code.visualstudio.com/docs/python/python-tutorial
 10. Visual Studio Code. Python debugging. https://code.visualstudio.com/docs/python/debugging
 
+## Тест
+
 ::quiz
 Q: Что такое интерпретатор Python?
 + Конкретный файл программы, который выполняет код

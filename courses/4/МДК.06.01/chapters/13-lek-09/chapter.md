@@ -320,6 +320,8 @@ Cloudflare и Meta пострадали не от потери данных, а 
 7. Cloudflare. Details of the Cloudflare outage on July 2, 2019. https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/
 8. Meta. More details about the October 4 outage, 2021. https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/
 
+## Тест
+
 ::quiz
 Q: Что такое API в контексте интеграции?
 + Программный интерфейс, через который одна система вызывает другую

@@ -242,7 +242,7 @@ SET GLOBAL read_only = OFF;
 - Лаг измеряют не только по `Seconds_Behind_Source`, но и по разнице GTID и таблице heartbeat.
 - Promote делает реплику источником, а split-brain предотвращают одним источником записи и арбитром.
 
-## Тест по лекции
+## Тест
 
 ::quiz
 Q: Что делает source в репликации MySQL?

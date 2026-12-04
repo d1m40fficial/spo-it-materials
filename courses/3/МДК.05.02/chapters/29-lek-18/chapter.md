@@ -524,6 +524,8 @@ public ActionResult<StockItemResponse> GetById(int id)
 9. ASP.NET Core. Make HTTP requests with IHttpClientFactory. https://learn.microsoft.com/en-us/aspnet/core/fundamentals/http-requests?view=aspnetcore-10.0
 10. GitHub. October 21 post-incident analysis. https://github.blog/2018-10-30-oct21-post-incident-analysis/
 
+## Тест
+
 ::quiz
 Q: Что делает промежуточный слой в конвейере ASP.NET Core?
 + Обрабатывает запрос и либо передаёт его дальше, либо сразу возвращает ответ

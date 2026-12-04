@@ -389,7 +389,7 @@ BABOK предлагает делить требования на бизнес-�
 9. U.S. GAO. Healthcare.gov: Ineffective Planning and Oversight Practices Underscore the Need for Improved Contract Management. GAO-14-694, 2014. https://www.gao.gov/products/gao-14-694
 10. National Audit Office. The National Programme for IT in the NHS: an update on the delivery of detailed care records systems. 2011. https://www.nao.org.uk/reports/the-national-programme-for-it-in-the-nhs-an-update-on-the-delivery-of-detailed-care-records-systems/
 
-## Проверка знаний
+## Тест
 
 ::quiz
 Q: Чем требование отличается от пожелания?

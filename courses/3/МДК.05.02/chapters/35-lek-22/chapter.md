@@ -435,6 +435,8 @@ handler = RotatingFileHandler(
 9. Financial Conduct Authority. Final Notice: TSB Bank plc, 2022. https://www.fca.org.uk/publication/final-notices/tsb-bank-plc-2022.pdf
 10. Google. Site Reliability Engineering: Postmortem Culture. https://sre.google/sre-book/postmortem-culture/
 
+## Тест
+
 ::quiz
 Q: Зачем нужен журнал приложения?
 + Чтобы восстановить ход запроса и причину сбоя

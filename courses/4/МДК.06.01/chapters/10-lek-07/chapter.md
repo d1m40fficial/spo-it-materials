@@ -290,6 +290,8 @@ Staging повторяет структуру файла, а не структу
 7. ISO/IEC 25012:2008. Data Quality model (обзор ISO 25000). https://iso25000.com/index.php/en/iso-25000-standards/iso-25012
 8. Sato D. Parallel Change. Martin Fowler, 2014. https://martinfowler.com/bliki/ParallelChange.html
 
+## Тест
+
 ::quiz
 Q: С чего начинается миграция данных?
 + С инвентаризации источников и оценки их качества

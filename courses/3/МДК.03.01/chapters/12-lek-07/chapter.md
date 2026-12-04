@@ -493,6 +493,8 @@ LIMIT 5;
 9. Information Commissioner's Office. TalkTalk cyber attack: how the ICO investigation unfolded. https://ico.org.uk/about-the-ico/media-centre/talktalk-cyber-attack-how-the-ico-investigation-unfolded/
 10. U.S. Department of Justice. Alleged International Hacker Indicted for Massive Attack on U.S. Retail and Banking Networks, 2009. https://www.justice.gov/archives/opa/pr/alleged-international-hacker-indicted-massive-attack-us-retail-and-banking-networks; материалы дела: https://www.justice.gov/iso/opa/resources/5182013725111217608630.pdf
 
+## Тест
+
 ::quiz
 Q: Что гарантирует первичный ключ таблицы?
 + Однозначно определяет каждую строку и не допускает NULL

@@ -323,6 +323,8 @@ outcomes:
 9. Kotter J. Leading Change: Why Transformation Efforts Fail. Harvard Business Review, 1995. https://hbr.org/1995/03/leading-change-why-transformation-efforts-fail-2
 10. Prosci. The Prosci ADKAR Model. https://www.prosci.com/methodology/adkar
 
+## Тест
+
 ::quiz
 Q: Что такое внедрение информационной системы?
 + Проект перевода организации в новый способ работы с закреплением результата

@@ -417,6 +417,8 @@ Flask остаётся разумным выбором в трёх случая�
 9. Netflix Dispatch, source code. https://github.com/Netflix/dispatch
 10. Postman Learning Center. https://learning.postman.com/docs/introduction/overview/
 
+## Тест
+
 ::quiz
 Q: Что описывает WSGI?
 + Синхронный интерфейс между сервером и Python-приложением

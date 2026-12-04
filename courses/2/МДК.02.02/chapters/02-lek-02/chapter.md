@@ -397,6 +397,8 @@ VS Code построен на Electron. Это значит, что окно р�
 9. Visual Studio Code. Tasks. https://code.visualstudio.com/docs/debugtest/tasks
 10. Visual Studio Code. Testing. https://code.visualstudio.com/docs/debugtest/testing
 
+## Тест
+
 ::quiz
 Q: Какая область окна показывает результаты команд и проблемы?
 + Панель внизу

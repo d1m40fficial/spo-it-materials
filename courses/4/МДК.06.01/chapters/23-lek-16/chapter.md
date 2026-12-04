@@ -417,6 +417,8 @@ outcomes:
 6. ISO/IEC 25010:2023. Systems and software Quality Requirements and Evaluation. Product quality model. https://www.iso.org/standard/78176.html
 7. ISO/IEC/IEEE 29119-1:2022. Software and systems engineering. Software testing. General concepts. https://www.iso.org/standard/81291.html
 
+## Тест
+
 ::quiz
 Q: Что подтверждает приёмка информационной системы?
 + Соответствие требованиям и готовность к работе

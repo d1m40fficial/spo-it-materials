@@ -306,6 +306,8 @@ HTTPS защищает данные в пути: логин, пароль и с�
 8. NIST SP 800-61 Rev. 3. Incident Response Recommendations and Considerations for Cybersecurity Risk Management, 2025. https://csrc.nist.gov/pubs/sp/800/61/r3/final
 9. Verizon. Data Breach Investigations Report, 2025. https://www.verizon.com/business/resources/reports/dbir/
 
+## Тест
+
 ::quiz
 Q: Что означает принцип минимальных привилегий?
 + Сотрудник получает только те права, которые нужны для его задач

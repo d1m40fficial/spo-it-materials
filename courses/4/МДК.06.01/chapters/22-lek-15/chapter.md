@@ -390,6 +390,8 @@ outcomes:
 7. NASA. Mars Climate Orbiter Mishap Investigation Board, lesson 641, 1999. https://llis.nasa.gov/lesson/641
 8. Project Management Institute. A Guide to the Project Management Body of Knowledge (PMBOK Guide). https://www.pmi.org/pmbok-guide-standards
 
+## Тест
+
 ::quiz
 Q: Что такое риск проекта внедрения?
 + Событие, которое может произойти и повлиять на срок, бюджет или результат

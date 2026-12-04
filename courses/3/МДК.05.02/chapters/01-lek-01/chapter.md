@@ -316,6 +316,8 @@ R-05 Роли кладовщика и менеджера: нет теста дл
 8. NIST. Secure Software Development Framework SP 800-218. https://csrc.nist.gov/pubs/sp/800/218/final
 9. Google. Code Review Developer Guide. https://google.github.io/eng-practices/review/
 
+## Тест
+
 ::quiz
 Q: Что такое разработка кода в жизненном цикле информационной системы?
 + Этап, который получает требования и проект и отдаёт код, тесты и сборку

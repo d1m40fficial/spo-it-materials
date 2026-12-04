@@ -499,6 +499,8 @@ foreach (Movement m in movements)
 8. Leveson N. G., Turner C. S. An Investigation of the Therac-25 Accidents. Computer, 1993. https://doi.org/10.1109/MC.1993.274940
 9. U.S. Securities and Exchange Commission. In the Matter of Knight Capital Americas LLC. Order, 2013. https://www.sec.gov/litigation/admin/2013/34-70694.pdf
 
+## Тест
+
 ::quiz
 Q: Что даёт общий родительский класс для трёх типов документов?
 + Собирает общие поля и проверки в одном месте

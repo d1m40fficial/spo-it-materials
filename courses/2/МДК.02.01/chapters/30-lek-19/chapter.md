@@ -593,6 +593,8 @@ DORA добавляет метрики доставки: доля неудачн
 9. Apache Logging Services. Security. https://logging.apache.org/log4j/2.x/security.html
 10. Heartbleed Bug. https://heartbleed.com/
 
+## Тест
+
 ::quiz
 Q: Что такое сопровождение?
 + Работа с системой после выпуска

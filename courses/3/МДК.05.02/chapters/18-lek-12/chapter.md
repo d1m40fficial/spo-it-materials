@@ -590,6 +590,8 @@ CSV открывают в Excel, а Excel интерпретирует ячей�
 9. CVE-2014-3524. Apache OpenOffice Calc command injection. https://www.cve.org/CVERecord?id=CVE-2014-3524
 10. WHATWG. Encoding Standard. https://encoding.spec.whatwg.org/
 
+## Тест
+
 ::quiz
 Q: Какое значение вернёт разбор JSON для поля `"qty": 48`?
 + Целое число 48

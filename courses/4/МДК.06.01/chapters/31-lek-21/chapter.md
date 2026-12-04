@@ -337,6 +337,8 @@ GROUP BY w.name;
 7. Greenberg A. The Untold Story of NotPetya, the Most Devastating Cyberattack in History. Wired, 2018. https://www.wired.com/story/notpetya-cyberattack-ukraine-russia-code-crashed-the-world/
 8. CISA. #StopRansomware Guide, 2023. https://www.cisa.gov/stopransomware/ransomware-guide
 
+## Тест
+
 ::quiz
 Q: Что означает целевая точка восстановления?
 + Допустимый объём данных, который компания может потерять при аварии

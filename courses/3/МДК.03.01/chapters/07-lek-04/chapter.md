@@ -278,7 +278,7 @@ SOLID это пять принципов объектно-ориентирова
 9. Leveson N. G., Turner C. S. An Investigation of the Therac-25 Accidents. Computer, 1993. https://doi.org/10.1109/MC.1993.274940
 10. Lions J.-L. Ariane 5 Flight 501 Failure: Report by the Inquiry Board, 1996. https://esamultimedia.esa.int/docs/esa-x-1819eng.pdf
 
-## Проверка знаний
+## Тест
 
 ::quiz
 Q: Что означает ответственность класса в подходе, ориентированном на обязанности?

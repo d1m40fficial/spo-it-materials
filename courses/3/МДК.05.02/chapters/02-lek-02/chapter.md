@@ -376,6 +376,8 @@ report.py: SELECT, import sqlite3
 8. U.S. Government Accountability Office. Healthcare.gov: Ineffective Planning and Oversight Practices Underscore the Need for Improved Contract Management, GAO-14-694, 2014. https://www.gao.gov/products/gao-14-694
 9. IEEE Computer Society. SWEBOK Guide v4.0. https://www.computer.org/education/bodies-of-knowledge/software-engineering/v4
 
+## Тест
+
 ::quiz
 Q: Зачем приложению слои?
 + Чтобы каждое правило жило в одном месте и менялось один раз

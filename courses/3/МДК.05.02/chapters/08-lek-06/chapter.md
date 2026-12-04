@@ -583,6 +583,8 @@ Console.WriteLine(price.ToString("0.00"));
 9. European Space Agency. Ariane 501: Presentation of Inquiry Board report, 1996. https://www.esa.int/Newsroom/Press_Releases/Ariane_501_-_Presentation_of_Inquiry_Board_report
 10. U.S. General Accounting Office. Patriot Missile Defense: Software Problem Led to System Failure at Dhahran, Saudi Arabia, 1992. https://www.gao.gov/assets/imtec-92-26.pdf
 
+## Тест
+
 ::quiz
 Q: Что задаёт тип переменной?
 + Множество значений, допустимые операции и способ хранения

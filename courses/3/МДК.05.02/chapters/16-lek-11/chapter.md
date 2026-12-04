@@ -524,6 +524,8 @@ class Program {
 9. Unicode Consortium. UTF-8 and BOM FAQ. https://www.unicode.org/faq/utf_bom.html
 10. GitLab. Postmortem of database outage of January 31, 2017. https://about.gitlab.com/blog/postmortem-of-database-outage-of-january-31/
 
+## Тест
+
 ::quiz
 Q: Что хранит файл на диске?
 + Последовательность байтов

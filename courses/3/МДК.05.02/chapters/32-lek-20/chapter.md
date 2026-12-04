@@ -380,6 +380,8 @@ Equifax, крупное бюро кредитных историй, обраба
 9. U.S. House Committee on Oversight and Government Reform. The Equifax Data Breach, 2018. https://oversight.house.gov/wp-content/uploads/2018/12/Equifax-Report.pdf
 10. Federal Trade Commission. Equifax to Pay $575 Million as Part of Settlement with FTC, CFPB, and States, 2019. https://www.ftc.gov/news-events/news/press-releases/2019/07/equifax-pay-575-million-part-settlement-ftc-cfpb-states-related-2017-data-breach
 
+## Тест
+
 ::quiz
 Q: Как называется атака, при которой введённый текст становится частью SQL-запроса?
 + SQL-инъекция

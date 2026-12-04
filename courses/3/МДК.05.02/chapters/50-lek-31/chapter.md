@@ -399,6 +399,8 @@ README это витрина и точка входа. Документация 
 9. National Audit Office. The National Programme for IT in the NHS: an update on the delivery of detailed care records systems, 2011. https://www.nao.org.uk/reports/the-national-programme-for-it-in-the-nhs-an-update-on-the-delivery-of-detailed-care-records-systems/
 10. Financial Conduct Authority. TSB fined 48.65m for operational resilience failings, 2022. https://www.fca.org.uk/news/press-releases/tsb-fined-48m-operational-resilience-failings
 
+## Тест
+
 ::quiz
 Q: Что делает итоговый проект готовым к защите?
 + Набор работающих модулей, подтверждённых артефактами

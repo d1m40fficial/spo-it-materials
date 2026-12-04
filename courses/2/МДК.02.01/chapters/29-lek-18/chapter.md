@@ -601,6 +601,8 @@ DORA предлагает измерять **время восстановлен
 7. GitHub Actions. Deploying with GitHub Actions. https://docs.github.com/en/actions/deployment/about-deployments/deploying-with-github-actions
 8. DORA. Software delivery performance metrics. https://dora.dev/guides/dora-metrics/
 
+## Тест
+
 ::quiz
 Q: Что такое внедрение?
 + Перенос системы в среду, где ей пользуются

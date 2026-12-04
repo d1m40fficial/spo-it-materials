@@ -379,6 +379,8 @@ Therac-25 это аппарат лучевой терапии, в котором
 7. Joint Authorities Technical Review. Boeing 737 MAX Flight Control System: Observations, Findings, and Recommendations. FAA, 2019. https://www.faa.gov/sites/faa.gov/files/2021-08/Final_JATR_Submittal_to_FAA_Oct_2019.pdf
 8. Google. Developer Documentation Style Guide. https://developers.google.com/style
 
+## Тест
+
 ::quiz
 Q: Для кого пишется руководство пользователя?
 + Для сотрудника, который выполняет операции в системе

@@ -399,6 +399,8 @@ FCA указала на недостаточную организацию и к�
 9. Page D., Williams P., Boyd D. Report of the Inquiry into the London Ambulance Service, 1993. https://www.dcs.gla.ac.uk/~johnson/teaching/safety/reports/las.pdf
 10. Financial Conduct Authority. TSB fined 48.65m for operational resilience failings, 2022. https://www.fca.org.uk/news/press-releases/tsb-fined-48m-operational-resilience-failings
 
+## Тест
+
 ::quiz
 Q: Что обозначает линия жизни на диаграмме последовательности?
 + Отдельного участника взаимодействия, экземпляр, а не класс

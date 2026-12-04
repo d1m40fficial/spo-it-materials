@@ -387,6 +387,8 @@ SWEBOK описывает моделирование как средство п�
 9. Report of the Inquiry into the London Ambulance Service, February 1993. https://www.dcs.gla.ac.uk/~johnson/teaching/safety/reports/las.pdf
 10. U.S. Government Accountability Office. Information Technology: Critical Factors Underlying Successful Major Acquisitions, GAO-12-7, 2011. https://www.gao.gov/products/gao-12-7
 
+## Тест
+
 ::quiz
 Q: Что означает стрелка, подходящая к функции IDEF0 сверху?
 + Управление: правила и ограничения, по которым выполняется функция

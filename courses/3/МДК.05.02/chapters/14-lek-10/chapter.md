@@ -588,6 +588,8 @@ Therac-25 это аппарат лучевой терапии, в котором
 9. Ariane 5 Flight 501 Inquiry Board. Report by the Inquiry Board, 1996. https://esamultimedia.esa.int/docs/esa-x-1819eng.pdf
 10. Leveson N., Turner C. An Investigation of the Therac-25 Accidents. Computer, 1993. https://doi.org/10.1109/MC.1993.274940
 
+## Тест
+
 ::quiz
 Q: Что несёт объект исключения кроме текста сообщения?
 + Тип, стек вызовов и причину

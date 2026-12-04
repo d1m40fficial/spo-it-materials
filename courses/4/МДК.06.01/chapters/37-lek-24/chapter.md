@@ -375,6 +375,8 @@ outcomes:
 8. Etsy. Debriefing Facilitation Guide. https://github.com/etsy/DebriefingFacilitationGuide
 9. ITIL 4 Foundation. PeopleCert. https://www.peoplecert.org/business-credentials/itil-4-foundation
 
+## Тест
+
 ::quiz
 Q: Когда проект внедрения считается завершённым?
 + Когда система работает без команды внедрения, а обязательства закрыты документами

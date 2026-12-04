@@ -433,6 +433,8 @@ outcomes:
 6. Post Office Horizon IT Inquiry. https://www.postofficehorizoninquiry.org.uk/
 7. Axelos. ITIL 4. https://www.axelos.com/best-practice-solutions/itil
 
+## Тест
+
 ::quiz
 Q: Что такое опытная эксплуатация?
 + Работа системы на ограниченной группе в реальных условиях под наблюдением

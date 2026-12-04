@@ -286,6 +286,8 @@ outcomes:
 8. Kotter J. Leading Change: Why Transformation Efforts Fail. Harvard Business Review, 1995. https://hbr.org/1995/03/leading-change-why-transformation-efforts-fail-2
 9. Prosci. The Prosci ADKAR Model. https://www.prosci.com/methodology/adkar
 
+## Тест
+
 ::quiz
 Q: Что определяет стратегия внедрения?
 + Порядок замены старой работы новой системой

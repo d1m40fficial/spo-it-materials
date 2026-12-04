@@ -528,6 +528,8 @@ SKU-5201 3 30 -> 30
 7. Apple. About the security content of iOS 7.0.6 and iOS 6.1.6. https://support.apple.com/en-us/HT202358
 8. U.S. General Accounting Office. Patriot Missile Defense: Software Problem Led to System Failure at Dhahran, Saudi Arabia. GAO/IMTEC-92-26, 1992. https://www.gao.gov/products/imtec-92-26
 
+## Тест
+
 ::quiz
 Q: Что делает ветвление в алгоритме расчёта заказа?
 + Выбирает, какие строки участвуют в обработке

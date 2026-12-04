@@ -347,6 +347,8 @@ outcomes:
 6. Queensland Health Payroll System Commission of Inquiry. Report, 2013. http://www.healthpayrollinquiry.qld.gov.au/__data/assets/pdf_file/0014/207203/Queensland-Health-Payroll-System-Commission-of-Inquiry-Report-31-July-2013.pdf
 7. Hershey Foods Corporation. Annual Report on Form 10-K for 1999. https://www.sec.gov/Archives/edgar/data/47111/000004711100000070/0000047111-00-000070.txt
 
+## Тест
+
 ::quiz
 Q: Что такое организационное изменение при внедрении ИС?
 + Разница между прежним и новым порядком работы сотрудников

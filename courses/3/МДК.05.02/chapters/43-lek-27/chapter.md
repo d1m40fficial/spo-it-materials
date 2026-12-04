@@ -431,6 +431,8 @@ OWASP Dependency-Check это анализатор состава зависим
 9. CISA. Advanced Persistent Threat Compromise of Government Agencies, Critical Infrastructure, and Private Sector Organizations, AA20-352A. https://www.cisa.gov/news-events/cybersecurity-advisories/aa20-352a
 10. Freund A. backdoor in upstream xz/liblzma leading to ssh server compromise, 2024. https://www.openwall.com/lists/oss-security/2024/03/29/4
 
+## Тест
+
 ::quiz
 Q: Что такое зависимость проекта?
 + Внешний пакет, который использует код проекта

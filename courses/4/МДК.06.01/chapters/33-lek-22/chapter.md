@@ -340,6 +340,8 @@ outcomes:
 8. Cloudflare. Details of the Cloudflare outage on July 2, 2019. https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/
 9. Leveson N., Turner C. An Investigation of the Therac-25 Accidents. Computer, 1993. https://doi.org/10.1109/MC.1993.274940
 
+## Тест
+
 ::quiz
 Q: Чем занимается первая линия поддержки?
 + Регистрирует обращение и решает типовые случаи по скриптам

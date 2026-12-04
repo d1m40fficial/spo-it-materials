@@ -367,6 +367,8 @@ def test_reserve_reduces_stock():
 9. OpenSSL. Security Advisory: TLS heartbeat read overrun, 2014. https://openssl-library.org/news/secadv/20140407.txt
 10. Cloudflare. Details of the Cloudflare outage on July 2, 2019. https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/
 
+## Тест
+
 ::quiz
 Q: Что такое code review?
 + Чтение изменения другим человеком до слияния в общую ветку

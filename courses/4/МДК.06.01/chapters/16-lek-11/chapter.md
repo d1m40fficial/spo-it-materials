@@ -413,6 +413,8 @@ outcomes:
 7. Report of the Inquiry into the London Ambulance Service. South West Thames Regional Health Authority, 1993. https://www.dcs.gla.ac.uk/~johnson/teaching/safety/reports/las.pdf
 8. Office of the Auditor General of Canada. Report 1: Building and Implementing the Phoenix Pay System, 2018. https://www.oag-bvg.gc.ca/internet/English/parl_oag_201805_01_e_43033.html
 
+## Тест
+
 ::quiz
 Q: Чем обучение пользователей отличается от показа презентации о системе?
 + Участник сам выполняет операцию в системе под своими правами

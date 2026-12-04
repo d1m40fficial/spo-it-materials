@@ -230,6 +230,8 @@ transposed = [list(row) for row in zip(*matrix)]
 
 ::gate Почему `[row] * 3` создаёт опасную матрицу, а `[[0] * 3 for _ in range(3)]` нет?
 
+## Тест
+
 ::quiz
 Q: Что такое двумерный массив в Python?
 + Список списков

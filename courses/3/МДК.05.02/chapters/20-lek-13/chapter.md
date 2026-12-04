@@ -516,6 +516,8 @@ with sqlite3.connect(".../sklad-plus/data/sklad.db") as source:
 9. GitLab. Postmortem of database outage of January 31, 2017. https://about.gitlab.com/blog/2017/02/10/postmortem-of-database-outage-of-january-31/
 10. Code Spaces. Statement on the June 2014 incident (архив). http://web.archive.org/web/20140618165208/http://www.codespaces.com/
 
+## Тест
+
 ::quiz
 Q: Чем SQLite отличается от серверной СУБД?
 + Это библиотека, которая работает с файлом внутри приложения

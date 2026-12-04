@@ -311,6 +311,8 @@ outcomes:
 5. Royal Commission into the Robodebt Scheme. Report, 2023. https://robodebt.royalcommission.gov.au/
 6. Muller J. The Tyranny of Metrics. Princeton University Press, 2018. https://press.princeton.edu/books/hardcover/9780691174952/the-tyranny-of-metrics
 
+## Тест
+
 ::quiz
 Q: Чем эффект внедрения отличается от активности команды?
 + Эффект показывает изменение результата, вызванное системой, а активность только перечень работ

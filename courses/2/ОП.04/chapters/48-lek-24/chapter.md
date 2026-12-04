@@ -188,6 +188,8 @@ print(format_report(total_value(catalog)))
 
 ::gate Зачем нужен `functools.wraps` внутри декоратора?
 
+## Тест
+
 ::quiz
 Q: Какое слово превращает функцию в генератор?
 + `yield`

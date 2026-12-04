@@ -371,6 +371,8 @@ outcomes:
 8. CrowdStrike. External Technical Root Cause Analysis: Channel File 291, 2024. https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf
 9. Microsoft. Helping our customers through the CrowdStrike outage, 2024. https://blogs.microsoft.com/blog/2024/07/20/helping-our-customers-through-the-crowdstrike-outage/
 
+## Тест
+
 ::quiz
 Q: Чем приёмочное тестирование отличается от системного?
 + Его проводит заказчик по своим критериям и на своих данных

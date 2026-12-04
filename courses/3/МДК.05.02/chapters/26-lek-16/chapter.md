@@ -450,6 +450,8 @@ def create_shipment(payload, key, attempts=3):
 9. Meta. Update about the October 4th outage. https://engineering.fb.com/2021/10/04/networking-traffic/outage/
 10. GitHub. October 21 post-incident analysis. https://github.blog/2018-10-30-oct21-post-incident-analysis/
 
+## Тест
+
 ::quiz
 Q: Что клиент делает до отправки HTTP-запроса?
 + Определяет IP-адрес сервера через DNS

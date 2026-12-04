@@ -426,6 +426,8 @@ ValueError: в prod нужен собственный SKLAD_SECRET_KEY
 9. GitLab. Postmortem of database outage of January 31, 2017. https://about.gitlab.com/blog/2017/02/10/postmortem-of-database-outage-of-january-31/
 10. U.S. Securities and Exchange Commission. SEC Charges Knight Capital With Violations of Market Access Rule, 2013. https://www.sec.gov/news/press-release/2013-222
 
+## Тест
+
 ::quiz
 Q: Что относится к настройкам приложения?
 + Путь к файлу базы, порт и уровень журнала

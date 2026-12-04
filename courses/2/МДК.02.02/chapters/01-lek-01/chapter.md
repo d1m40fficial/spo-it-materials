@@ -360,6 +360,8 @@ Git связан со следующим этапом. Сборка должна
 9. Visual Studio Code. Extension host. https://code.visualstudio.com/api/advanced-topics/extension-host
 10. ISO/IEC/IEEE 12207:2026. Systems and software engineering, software life cycle processes. https://www.iso.org/standard/90219.html
 
+## Тест
+
 ::quiz
 Q: Что делает система контроля версий?
 + Хранит историю изменений и позволяет сравнить версии

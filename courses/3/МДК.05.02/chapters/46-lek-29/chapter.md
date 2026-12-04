@@ -353,6 +353,8 @@ curl -s "http://127.0.0.1:8000/api/stock?limit=2"
 8. U.S. Securities and Exchange Commission. SEC Charges Knight Capital With Violations of Market Access Rule, 2013. https://www.sec.gov/news/press-release/2013-222
 9. GitLab. Postmortem of database outage of January 31, 2017. https://about.gitlab.com/blog/2017/02/10/postmortem-of-database-outage-of-january-31/
 
+## Тест
+
 ::quiz
 Q: Что такое развёртывание приложения?
 + Перенос собранного артефакта в подготовленное окружение с запуском и проверкой

@@ -369,6 +369,8 @@ outcomes:
 6. US House Committee on Oversight and Government Reform. The Equifax Data Breach, 2018. https://oversight.house.gov/wp-content/uploads/2018/12/Equifax-Report.pdf
 7. ISO/IEC/IEEE 12207:2017. Software life cycle processes. https://www.iso.org/standard/63712.html
 
+## Тест
+
 ::quiz
 Q: Что такое настройка информационной системы?
 + Перевод требований в параметры системы без изменения кода

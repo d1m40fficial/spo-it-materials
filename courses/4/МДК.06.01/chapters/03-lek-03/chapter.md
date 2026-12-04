@@ -316,6 +316,8 @@ outcomes:
 8. Pew Research Center. Telephone Surveys. https://www.pewresearch.org/topic/methodological-research/survey-methods/telephone-surveys/
 9. Axelos. ITIL 4. https://www.axelos.com/best-practice-solutions/itil
 
+## Тест
+
 ::quiz
 Q: Для чего проводится обследование организации?
 + Чтобы получить факты о текущей работе и её потерях
