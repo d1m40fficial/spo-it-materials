@@ -1076,7 +1076,7 @@ def main():
             f'<div class="lesson-sidebar-head"><span>{toc_title}</span></div>'
             '<nav class="side-toc"><ol>'
             + "".join(f'<li><a href="#{h}">{esc(t)}</a></li>' for h, t in toc)
-            + '</ol></nav></aside>'
+            + '</ol></nav>' + READ_PROGRESS_HTML + '</aside>'
         )
         backdrop = '<div class="toc-backdrop" aria-hidden="true"></div>'
 
@@ -1133,7 +1133,8 @@ def main():
         home_href, year_href, course_href = "index.html", "index.html", "index.html"
     top = topbar("lesson", home=home_href, year=year_href, course=course_href, pdf=True, toc=has_toc)
     layout_cls = "lesson-layout" if has_toc else "lesson-layout no-toc"
-    body_html = (f'{top}{backdrop}{READ_PROGRESS_HTML}<div class="{layout_cls}">{sidebar}'
+    body_html = (f'{top}{backdrop}<div class="lesson-frame" aria-hidden="true"></div>'
+                 f'<div class="{layout_cls}">{sidebar}'
                  f'<main class="page lesson-page">{hero}{outcomes}'
                  f'<article class="prose">{html_body}</article>{pager}</main></div>'
                  f'{modals}{gate_noscript}{quiz_noscript}')
