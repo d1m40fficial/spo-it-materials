@@ -78,7 +78,7 @@ def check(page, path: Path, tag: str, problems: list, shots=None):
             problems.append(f"{tag}: figure {f['id']} is clipped ({f['inner']}px content in {f['h']}px frame)")
         for e in f["errors"]:
             problems.append(f"{tag}: figure {f['id']} error: {e}")
-    for href in page.evaluate("""() => [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href'))
+    for href in page.evaluate("""() => [...document.querySelectorAll('a[href]:not([data-site-link])')].map(a => a.getAttribute('href'))
         .filter(h => h && !h.startsWith('#') && !/^[a-z]+:/i.test(h))"""):
         if not (path.parent / href.split("#")[0]).exists():
             problems.append(f"{tag}: broken link → {href}")

@@ -105,12 +105,39 @@ THEME_SCRIPT = r"""
 
 TO_TOP_SCRIPT = r"""
 (function(){
-  document.querySelectorAll('[data-to-top]').forEach(function(btn){
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-to-top]'));
+  if(!buttons.length) return;
+  function toggle(){
+    var on = window.scrollY > 400;
+    buttons.forEach(function(btn){ btn.classList.toggle('is-visible', on); });
+  }
+  buttons.forEach(function(btn){
     btn.addEventListener('click', function(){
       var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
       window.scrollTo({top: 0, behavior: reduce ? 'auto' : 'smooth'});
     });
   });
+  addEventListener('scroll', toggle, {passive: true});
+  toggle();
+})();
+"""
+
+SIDEBAR_SCRIPT = r"""
+(function(){
+  var toggle = document.querySelector('[data-toc-toggle]');
+  var side = document.getElementById('lessonToc');
+  var backdrop = document.querySelector('.toc-backdrop');
+  if(!toggle || !side) return;
+  function drawer(open){
+    side.classList.toggle('is-open', open);
+    if(backdrop) backdrop.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+  toggle.addEventListener('click', function(){ drawer(!side.classList.contains('is-open')); });
+  if(backdrop) backdrop.addEventListener('click', function(){ drawer(false); });
+  side.querySelectorAll('a').forEach(function(a){ a.addEventListener('click', function(){ drawer(false); }); });
+  addEventListener('keydown', function(e){ if(e.key === 'Escape') drawer(false); });
 })();
 """
 
@@ -162,6 +189,78 @@ FALLBACK = {"accent": "#2F6F5E", "tint": "#DDEBE5", "accentDark": "#5CC4A4", "ti
 
 def esc(s) -> str:
     return html.escape("" if s is None else str(s))
+
+
+SITE_MARK_SVG = (
+    '<svg viewBox="0 0 40 40" role="img" aria-hidden="true">'
+    '<rect width="40" height="40" rx="10" fill="#1D2130"/>'
+    '<g fill="none" stroke="#7C9BFF" stroke-width="1.9" stroke-linecap="round" '
+    'stroke-linejoin="round" opacity=".62">'
+    '<path d="M9 27.5 20 32l11-4.5"/><path d="M9 23.5 20 28l11-4.5"/>'
+    '</g>'
+    '<path d="M12 12.5v10.1h3.2v-6.2l4.8 3.8 4.8-3.8v6.2H28V12.5h-3.1L20 16.4l-4.9-3.9z" '
+    'fill="#F7F4EE"/>'
+    '</svg>'
+)
+
+
+def _nav_item(label: str, href: str = "", active: bool = False, link_active: bool = False) -> str:
+    if active and not link_active:
+        return f'<span class="nav-item is-active" aria-current="page">{label}</span>'
+    cls = "nav-item is-active" if active else "nav-item"
+    current = ' aria-current="page"' if active else ""
+    return f'<a class="{cls}" href="{esc(href)}" data-site-link{current}>{label}</a>'
+
+
+def topbar(kind: str, home: str = "index.html", year: str = "", course: str = "",
+           pdf: bool = False, excel: str = "", toc: bool = False) -> str:
+    """Fixed site bar shared by the landing, year, plan and lesson pages."""
+    if kind == "year":
+        nav = (_nav_item("Курсы", home) + '<span class="nav-sep" aria-hidden="true">›</span>'
+               + _nav_item("Предметы", active=True))
+    elif kind == "course":
+        nav = (_nav_item("Курсы", home) + '<span class="nav-sep" aria-hidden="true">›</span>'
+               + _nav_item("Предметы", year) + '<span class="nav-sep" aria-hidden="true">›</span>'
+               + _nav_item("Занятия", active=True))
+    elif kind == "lesson":
+        nav = (_nav_item("Курсы", home) + '<span class="nav-sep" aria-hidden="true">›</span>'
+               + _nav_item("Предметы", year) + '<span class="nav-sep" aria-hidden="true">›</span>'
+               + _nav_item("Занятия", course, active=True, link_active=True))
+    else:
+        nav = _nav_item("Курсы", active=True)
+
+    tools = ""
+    if pdf:
+        tools += ('<button type="button" class="topbar-btn" data-pdf title="Экспорт в PDF" '
+                  'aria-label="Экспорт в PDF, откроется окно печати">'
+                  + RAIL_PDF_SVG + '<span>PDF</span></button>')
+    if excel:
+        tools += (f'<a class="topbar-btn" href="{esc(excel)}" download title="Скачать план в Excel" '
+                  f'aria-label="Скачать учебный план в Excel">'
+                  + RAIL_EXCEL_SVG + '<span>Excel</span></a>')
+    tools += ('<button type="button" class="topbar-btn topbar-theme" data-theme-toggle '
+              'aria-pressed="false" title="Смена темы" aria-label="Смена темы">'
+              + RAIL_THEME_SVG + '</button>')
+
+    toc_btn = ""
+    if toc:
+        toc_btn = ('<button type="button" class="toc-toggle" data-toc-toggle '
+                   'aria-controls="lessonToc" aria-expanded="false" '
+                   'aria-label="Открыть содержание занятия">'
+                   '<span></span><span></span><span></span></button>')
+
+    return (
+        '<header class="site-topbar">'
+        f'<div class="topbar-left">{toc_btn}'
+        f'<a class="site-brand" href="{esc(home)}" data-site-link aria-label="Material, на главную">'
+        f'<span class="site-mark">{SITE_MARK_SVG}</span>'
+        '<span class="site-name">Material</span></a></div>'
+        f'<nav class="site-nav" aria-label="Разделы сайта">{nav}</nav>'
+        f'<div class="topbar-tools">{tools}</div>'
+        '</header>'
+        '<button type="button" class="to-top" data-to-top title="К началу страницы" '
+        'aria-label="К началу страницы">' + RAIL_TOP_SVG + '</button>'
+    )
 
 
 def rail(back: str = "", pdf: bool = False, excel: str = "", warn: bool = False) -> str:
@@ -284,7 +383,7 @@ def page(title: str, body: str, style_vars: str = "", extra_css: str = "", scrip
 </head>
 <body>
 {body}
-<script>{THEME_SCRIPT}{TO_TOP_SCRIPT}{SLIDER_SCRIPT}{script}</script>
+<script>{THEME_SCRIPT}{TO_TOP_SCRIPT}{SIDEBAR_SCRIPT}{SLIDER_SCRIPT}{script}</script>
 </body>
 </html>
 """

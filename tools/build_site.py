@@ -34,7 +34,7 @@ KS = HERE / "ks" / "scripts"
 ASSETS = HERE / "ks" / "assets"
 sys.path.insert(0, str(KS))
 
-from _pages import code_class, esc, is_cards, lesson_slots, load_course, page, plural_lessons, plural_sections, rail  # noqa: E402
+from _pages import code_class, esc, is_cards, lesson_slots, load_course, page, plural_lessons, plural_sections, topbar  # noqa: E402
 
 SITE = ROOT / "docs"
 COURSES = ROOT / "courses"
@@ -275,9 +275,8 @@ def discipline_card(c: dict) -> str:
 def year_page(y: dict, courses: list):
     yid = str(y["id"])
     courses = sorted(courses, key=lambda c: (c.get("status") != "available", code_key(c), str(c.get("code", ""))))
-    body = (f'<main class="catalog">{rail(back="../index.html")}'
-            f'<div class="crumbs"><a href="../index.html">Все курсы</a><span>/</span>'
-            f'<span>{esc(y.get("title", yid))}</span></div>'
+    body = (f'{topbar("year", home="../index.html")}'
+            f'<main class="catalog">'
             f'<header class="hero"><div class="badges"><span class="pill dark">'
             f'{esc(y.get("title", yid))}</span></div>'
             f'<h1 style="max-width:100%">{esc(y.get("title", yid))}</h1>'
@@ -338,7 +337,8 @@ def landing(site: dict, by_year: dict):
             f'<span>{esc(specialty.get("title", specialty.get("id", "")))}</span>'
             f'<span class="spec-count">{len(years)} {plural_streams(len(years))}</span>'
             f'</summary>{body}</details>')
-    body = (f'<main class="catalog">{rail()}<header class="hero hero-glass">'
+    body = (f'{topbar("home")}'
+            f'<main class="catalog"><header class="hero hero-glass">'
             f'<h1>{esc(site.get("title", "Материалы"))}</h1></header>'
             f'{materials_intro(site)}'
             f'<div class="specialties">{"".join(blocks)}</div></main>')

@@ -31,7 +31,7 @@ import yaml
 from pygments.formatters import HtmlFormatter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _pages import accent_vars, esc, find_course_json, is_cards, load_course, page, rail, FALLBACK, ASSETS  # noqa: E402
+from _pages import accent_vars, esc, find_course_json, is_cards, load_course, page, topbar, FALLBACK, ASSETS  # noqa: E402
 from availability import is_open, load_availability  # noqa: E402
 
 SHADER_JS = (ASSETS / "shader.js").read_text(encoding="utf-8")
@@ -213,7 +213,7 @@ GATE_SCRIPT = r"""
   });
   syncPager();
   window.dispatchEvent(new Event('resize'));
-  document.querySelectorAll('.toc a[href^="#"], .prose a[href^="#"]').forEach(function(a){
+  document.querySelectorAll('.side-toc a[href^="#"], .toc a[href^="#"], .prose a[href^="#"]').forEach(function(a){
     a.addEventListener('click', openAll);
   });
   if(location.hash) openAll();
@@ -227,30 +227,67 @@ QUIZ_NOSCRIPT = ('<noscript><style>.quiz-q[hidden]{display:block!important}'
                  '.quiz-actions{display:none!important}</style></noscript>')
 
 
-READ_PROGRESS_HTML = ('<div class="read-progress" role="progressbar" aria-label="Прогресс чтения" '
-                      'aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>')
+READ_PROGRESS_HTML = (
+    '<div class="lesson-progress read-progress" role="progressbar" aria-label="Прогресс чтения" '
+    'aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">'
+    '<div class="lesson-progress-head"><b>Прогресс</b><span data-progress-value>0%</span></div>'
+    '<div class="lesson-progress-track"><span data-progress-fill></span></div></div>'
+)
 
 READ_SCRIPT = r"""
 (function(){
-  var bar=document.querySelector('.read-progress'); if(!bar) return;
-  var fill=bar.querySelector('span'), ticking=false;
-  function scrollPct(){
-    var max=document.documentElement.scrollHeight-window.innerHeight;
-    return max>0?Math.min(100,Math.max(0,window.scrollY/max*100)):100;
+  var bar=document.querySelector('.lesson-progress');
+  var links=[].slice.call(document.querySelectorAll('.side-toc a'));
+  var heads=links.map(function(a){
+    var id=a.getAttribute('href')||''; return id.charAt(0)==='#'?document.getElementById(id.slice(1)):null;
+  });
+  if(!bar && !links.length) return;
+  var fill=bar?bar.querySelector('[data-progress-fill]'):null;
+  var value=bar?bar.querySelector('[data-progress-value]'):null;
+  var ticking=false, maxPct=0, total=heads.length;
+  function topOffset(){
+    return (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'))||64)+42;
   }
-  var maxPct=0;
+  function visible(i){
+    var h=heads[i];
+    return !!(h && h.offsetParent!==null && h.getBoundingClientRect().height>0);
+  }
+  function sectionStats(){
+    var y=window.scrollY+topOffset(), passed=0, current=-1;
+    for(var i=0;i<heads.length;i++){
+      if(!visible(i)) continue;
+      var at=heads[i].getBoundingClientRect().top+window.scrollY;
+      if(at<=y){ passed++; current=i; }
+    }
+    if(current<0){
+      for(var j=0;j<heads.length;j++){
+        if(visible(j)){ current=j; break; }
+      }
+    }
+    return {passed:passed,current:current};
+  }
   function update(){
-    var pct=scrollPct();
+    if(!bar) return;
+    var st=sectionStats();
+    var pct=total?Math.min(100,st.passed/total*100):0;
     if(pct>maxPct) maxPct=pct;
     fill.style.width=maxPct.toFixed(2)+'%';
+    value.textContent=Math.round(maxPct)+'%';
     bar.setAttribute('aria-valuenow', String(Math.round(maxPct)));
   }
+  function active(){
+    if(!links.length) return;
+    var st=sectionStats();
+    if(st.current<0) return;
+    links.forEach(function(a,i){ a.classList.toggle('is-active', i===st.current); });
+  }
   function onScroll(){ if(ticking) return; ticking=true;
-    requestAnimationFrame(function(){update();ticking=false;}); }
+    requestAnimationFrame(function(){update();active();ticking=false;}); }
   addEventListener('scroll',onScroll,{passive:true});
   addEventListener('resize',onScroll);
   window.__readProgress = update;
   update();
+  active();
 })();
 """
 
@@ -305,10 +342,6 @@ REVEAL_SCRIPT = r"""
   });
 })();
 """
-
-def lesson_tools(warn: bool, back: str = "") -> str:
-    """Lesson controls: back to the plan, PDF export and (on lectures) warning."""
-    return rail(back=back, pdf=True, warn=warn)
 
 QUIZ_MODALS_HTML = r"""
 <div class="modal" data-modal="warn" hidden>
@@ -1028,21 +1061,24 @@ def main():
 <div class="hero-panel"><h1>{esc(fm.get('title', src_path.stem))}</h1><p class="dek">{esc(fm.get('dek', ''))}</p></div>
 <div class="glyph" aria-hidden="true">{esc(glyph)}</div></header>"""
 
-    crumbs = ""
-    if cj:
-        crumbs = (f'<nav class="crumbs"><a href="index.html">{esc(course.get("title", "Course"))}</a>'
-                  f'<span>/</span><span>{esc(fm.get("title", ""))}</span></nav>')
-
     outcomes = ""
     if fm.get("outcomes"):
         outcomes_title = "Что вы разберёте в этом разделе" if cards else "После этого занятия вы сможете"
         outcomes = f'<section class="outcomes"><b>{outcomes_title}</b><ul>' + "".join(
             f"<li>{md(str(o))[3:-4]}</li>" for o in fm["outcomes"]) + "</ul></section>"
-    toc_html = ""
-    if len(toc) >= 4:
-        toc_title = "Содержание раздела" if cards else "Содержание занятия"
-        toc_html = f'<nav class="toc"><b>{toc_title}</b><ol>' + "".join(
-            f'<li><a href="#{h}">{esc(t)}</a></li>' for h, t in toc) + "</ol></nav>"
+    toc_title = "Содержание раздела" if cards else "Содержание занятия"
+    has_toc = len(toc) >= 2
+    sidebar = ""
+    backdrop = ""
+    if has_toc:
+        sidebar = (
+            '<aside class="lesson-sidebar" id="lessonToc" aria-label="Содержание занятия">'
+            f'<div class="lesson-sidebar-head"><span>{toc_title}</span></div>'
+            '<nav class="side-toc"><ol>'
+            + "".join(f'<li><a href="#{h}">{esc(t)}</a></li>' for h, t in toc)
+            + '</ol></nav></aside>'
+        )
+        backdrop = '<div class="toc-backdrop" aria-hidden="true"></div>'
 
     pager = ""
     back_href = ""
@@ -1091,8 +1127,16 @@ def main():
     modals = QUIZ_MODALS_HTML if has_quiz else ""
     gate_noscript = GATE_NOSCRIPT if has_gate else ""
     quiz_noscript = QUIZ_NOSCRIPT if has_quiz else ""
-    body_html = (f'{READ_PROGRESS_HTML}<main class="page">{crumbs}{lesson_tools(has_quiz, back_href)}{hero}{outcomes}{toc_html}'
-                 f'<article class="prose">{html_body}</article>{pager}</main>{modals}{gate_noscript}{quiz_noscript}')
+    if cj:
+        home_href, year_href, course_href = "../../index.html", "../index.html", "index.html"
+    else:
+        home_href, year_href, course_href = "index.html", "index.html", "index.html"
+    top = topbar("lesson", home=home_href, year=year_href, course=course_href, pdf=True, toc=has_toc)
+    layout_cls = "lesson-layout" if has_toc else "lesson-layout no-toc"
+    body_html = (f'{top}{backdrop}{READ_PROGRESS_HTML}<div class="{layout_cls}">{sidebar}'
+                 f'<main class="page lesson-page">{hero}{outcomes}'
+                 f'<article class="prose">{html_body}</article>{pager}</main></div>'
+                 f'{modals}{gate_noscript}{quiz_noscript}')
     out.write_text(page(fm.get("title", "Занятие"), body_html, accent_vars(course), code_css,
                         script), encoding="utf-8")
     if bad:

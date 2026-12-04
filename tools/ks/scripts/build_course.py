@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _pages import accent_vars, code_class, esc, is_cards, lesson_slots, load_course, page, plural_lessons, plural_sections, rail, ASSETS  # noqa: E402
+from _pages import accent_vars, code_class, esc, is_cards, lesson_slots, load_course, page, plural_lessons, plural_sections, topbar, ASSETS  # noqa: E402
 from availability import is_open, load_availability, summary  # noqa: E402
 from plan_xlsx import plan_filename, write_plan_xlsx  # noqa: E402
 
@@ -249,13 +249,16 @@ def build_course(root: Path) -> Path:
     availability = load_availability(root)
     cards = is_cards(c)
     items, written = [], 0
+    side_items = []
     slot = 1
     for ch in c.get("chapters", []):
         dirname = chapter_dir(ch)
         if cards:
-            lesson = f'{int(ch.get("n") or len(items) + 1):02d}'
+            lesson_plain = f'{int(ch.get("n") or len(items) + 1):02d}'
+            lesson = lesson_plain
         else:
             pairs = max(1, round(int(ch.get("minutes") or 90) / 90))
+            lesson_plain = str(slot) if pairs == 1 else f"{slot}-{slot + pairs - 1}"
             lesson = f"{slot}" if pairs == 1 else f"{slot}<br>-<br>{slot + pairs - 1}"
             slot += pairs
         d = root / "chapters" / dirname
@@ -300,6 +303,17 @@ def build_course(root: Path) -> Path:
         card = (f'<a class="lesson-card" href="{link}">{inner}</a>' if link
                 else f'<div class="lesson-card lesson-card-static">{inner}</div>')
         items.append(f'<li{cls}>{card}</li>')
+        side_cls = " is-locked" if locked else ("" if link else " is-planned")
+        if link:
+            side_items.append(
+                f'<li><a href="{link}"><span class="side-num">{lesson_plain}</span>'
+                f'<span>{title}</span></a></li>'
+            )
+        else:
+            side_items.append(
+                f'<li><span class="side-item{side_cls}"><span class="side-num">{lesson_plain}</span>'
+                f'<span>{title}</span></span></li>'
+            )
 
     n_ch = len(c.get("chapters", []))
     slots = lesson_slots(c.get("chapters", []))
@@ -343,7 +357,16 @@ def build_course(root: Path) -> Path:
     else:
         plan_heading = "Учебный план"
         plan_intro = ""
-    body = f"""<main class="page">{rail(back="#year", excel=plan_name)}
+    plan_side_title = "Разделы" if cards else "Занятия"
+    plan_side = (
+        f'<aside class="lesson-sidebar plan-sidebar" id="lessonToc" aria-label="{plan_side_title}">'
+        f'<div class="lesson-sidebar-head"><span>{plan_side_title}</span>'
+        f'<span>{len(items)}</span></div>'
+        '<nav class="side-toc"><ol>' + "".join(side_items) + '</ol></nav></aside>'
+    )
+    body = f"""{topbar("course", home="../../index.html", year="../index.html", excel=plan_name, toc=True)}
+<div class="toc-backdrop" aria-hidden="true"></div>
+<div class="plan-layout">{plan_side}<main class="page plan-page">
 <header class="hero hero-course" data-shader data-accent="{esc(accent)}" data-seed="{seed:.3f}">
 <canvas class="shader-bg" width="820" height="300" aria-hidden="true" style="background:linear-gradient(135deg,#08090D,{esc(accent)} 58%,#08090D)"></canvas>
 <div class="badges">{price_pill}</div><div class="meta">{esc(meta)}</div>
@@ -352,7 +375,7 @@ def build_course(root: Path) -> Path:
     {outcomes}{prereq}
 <article class="prose"><h2 class="nonum" style="margin-top:36px">{plan_heading}</h2></article>
 {plan_intro}
-<ol class="syllabus">{''.join(items)}</ol></main>"""
+<ol class="syllabus">{''.join(items)}</ol></main></div>"""
     out = dist / "index.html"
     out.write_text(page(c["title"], body, accent_vars(c), "", SHADER_JS), encoding="utf-8")
     print(f"wrote {out}: {n_ch} chapters, {written} written")

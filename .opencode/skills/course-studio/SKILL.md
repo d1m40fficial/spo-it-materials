@@ -319,14 +319,15 @@ plan) -> chapter/lesson pages. The 09.02.07 row opens years 2, 3 and 4; 09.02.12
   questions are shown, never the correct options or explanations. A required name field
   limits each name to two attempts per lecture and remembers the best score in
   localStorage. Questions and options are shuffled on every load, and a reload clears
-  the answers. The lesson pager stays hidden until the result card appears. The shared
-  left-edge rail
-  carries the back arrow, PDF export, the progress warning and the dark-theme toggle;
-  you must not rebuild these elements inside a chapter. The same rail is used by the
-  discipline plan and year pages: the plan exports its syllabus to Excel as
-  `Учебный_план_<discipline title>.xlsx` instead of PDF, and the back arrow appears on
-  every page except the landing with the label «Вернуться обратно». There is no home
-  button.
+  the answers. The lesson pager stays hidden until the result card appears. A fixed
+  site topbar is shared by every page: the site mark and `Material` on the left, the
+  contextual `Курсы`, `Предметы`, `Занятия` sections in the centre, and export plus the
+  dark-theme toggle on the right. Lessons show a PDF export, the discipline plan shows
+  Excel as `Учебный_план_<discipline title>.xlsx`, and the landing and year pages show
+  no export. A back-to-top button appears under the bar on the right after scrolling.
+  Lessons also get a left table of contents with the current section highlighted and
+  the reading progress at its bottom; on phones the contents open from a three-line
+  button left of the site mark. Do not rebuild these elements inside a chapter.
 - The figure is an Anatomy figure that passes Anatomy's own verification, not a diagram
   of boxes, and it shows exactly the moments the text refers to with the same numbers.
 - Visualise diagrams follow the design system and stay readable at 390 px.
