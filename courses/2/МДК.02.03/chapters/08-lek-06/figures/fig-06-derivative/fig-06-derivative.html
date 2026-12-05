@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Производная и касательная</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .wrap { display:grid; grid-template-columns:1.4fr 1fr; gap:10px; }
+  svg { display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line); border-radius:7px; }
+  .side { display:flex; flex-direction:column; gap:6px; }
+  .card { border:1px solid var(--line); border-radius:7px; background:#fff; padding:7px 9px; font:11px/1.45 Consolas, monospace; color:var(--muted); }
+  .card b { display:block; color:var(--ink); font:600 10px/1.3 "Segoe UI", sans-serif; margin-bottom:2px; }
+  .card span { color:var(--accent); font-size:13px; }
+  .card.sec span { color:var(--warn); }
+  label { font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  .readout { margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) { .wrap { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Производная · секущая стремится к касательной</p>
+  <div class="wrap">
+    <svg viewBox="0 0 520 320" role="img" aria-label="Касательная и секущая к графику функции">
+      <g id="grid"></g>
+      <line x1="45" y1="270" x2="500" y2="270" stroke="#2D3142" stroke-width="1.5"/>
+      <line x1="45" y1="270" x2="45" y2="25" stroke="#2D3142" stroke-width="1.5"/>
+      <path id="curve" fill="none" stroke="#0F8A63" stroke-width="2.5"/>
+      <line id="secant" stroke="#A33A2B" stroke-width="1.5"/>
+      <line id="tangent" stroke="#2D3142" stroke-width="1.5" stroke-dasharray="6 4"/>
+      <circle id="p1" r="4.5" fill="#0F8A63" stroke="#fff" stroke-width="1.5"/>
+      <circle id="p2" r="4.5" fill="#A33A2B" stroke="#fff" stroke-width="1.5"/>
+      <text x="492" y="290" font-family="Consolas, monospace" font-size="11" fill="#5B5560">x</text>
+      <text x="26" y="30" font-family="Consolas, monospace" font-size="11" fill="#5B5560">y</text>
+    </svg>
+    <div class="side">
+      <label>Точка x = <b id="xlab">4.0</b>
+        <input id="xr" type="range" min="1" max="15" step="0.1" value="4">
+      </label>
+      <label>Приращение h = <b id="hlab">2.0</b>
+        <input id="hr" type="range" min="0.4" max="3" step="0.1" value="2">
+      </label>
+      <div class="card sec"><b>Секущая: Δy / h</b><span id="sec">3.50</span></div>
+      <div class="card"><b>Производная в точке</b><span id="der">2.00</span></div>
+      <div class="card"><b>Смысл</b><span id="mean">при h → 0 секущая становится касательной</span></div>
+    </div>
+  </div>
+  <div class="readout">функция: <b>y = 3x - x² / 8</b> · максимум в точке <b>x = 12</b></div>
+</div>
+
+<script>
+  const W = 520, H = 320, ox = 45, oy = 270, xmax = 18, ymax = 26;
+  const f = x => 3 * x - (x * x) / 8;
+  const d = x => 3 - x / 4;
+  const px = x => ox + (x / xmax) * (W - ox - 20);
+  const py = y => oy - (y / ymax) * (oy - 25);
+  const grid = document.getElementById("grid");
+  let g = "";
+  for (let i = 1; i <= 5; i++) {
+    g += `<line x1="${px(i * 3)}" y1="25" x2="${px(i * 3)}" y2="270" stroke="rgba(45,49,66,.10)"/>`;
+    g += `<text x="${px(i * 3)}" y="288" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#5B5560">${i * 3}</text>`;
+    g += `<line x1="45" y1="${py(i * 5)}" x2="500" y2="${py(i * 5)}" stroke="rgba(45,49,66,.10)"/>`;
+  }
+  grid.innerHTML = g;
+
+  let path = "";
+  for (let x = 0; x <= xmax; x += 0.05) path += (x === 0 ? "M" : "L") + px(x).toFixed(1) + " " + py(f(x)).toFixed(1) + " ";
+  document.getElementById("curve").setAttribute("d", path);
+
+  const xr = document.getElementById("xr"), hr = document.getElementById("hr");
+  const xlab = document.getElementById("xlab"), hlab = document.getElementById("hlab");
+  const sec = document.getElementById("sec"), der = document.getElementById("der"), mean = document.getElementById("mean");
+  const secLine = document.getElementById("secant"), tanLine = document.getElementById("tangent");
+  const p1 = document.getElementById("p1"), p2 = document.getElementById("p2");
+  function render() {
+    const x = Number(xr.value), h = Number(hr.value), y = f(x), y2 = f(x + h);
+    const k = (y2 - y) / h, kt = d(x);
+    p1.setAttribute("cx", px(x)); p1.setAttribute("cy", py(y));
+    p2.setAttribute("cx", px(x + h)); p2.setAttribute("cy", py(y2));
+    secLine.setAttribute("x1", px(Math.max(0, x - 2))); secLine.setAttribute("y1", py(y - k * Math.min(2, x)));
+    secLine.setAttribute("x2", px(Math.min(xmax, x + h + 2))); secLine.setAttribute("y2", py(y + k * (Math.min(xmax, x + h + 2) - x)));
+    const t1 = Math.max(0, x - 3), t2 = Math.min(xmax, x + 3);
+    tanLine.setAttribute("x1", px(t1)); tanLine.setAttribute("y1", py(y + kt * (t1 - x)));
+    tanLine.setAttribute("x2", px(t2)); tanLine.setAttribute("y2", py(y + kt * (t2 - x)));
+    xlab.textContent = x.toFixed(1); hlab.textContent = h.toFixed(1);
+    sec.textContent = k.toFixed(2); der.textContent = kt.toFixed(2);
+    mean.textContent = h < 1 ? "при малом h секущая почти касательная" : "чем меньше h, тем ближе секущая к касательной";
+  }
+  xr.addEventListener("input", render); hr.addEventListener("input", render);
+  render();
+</script>
+</body>
+</html>

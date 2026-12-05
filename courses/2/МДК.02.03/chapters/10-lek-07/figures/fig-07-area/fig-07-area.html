@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сумма прямоугольников</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:flex; gap:5px; margin-bottom:7px; flex-wrap:wrap; }
+  .switch button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:5px 8px; font:10px/1.3 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  canvas { display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line); border-radius:7px; }
+  .readout { margin-top:7px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Интеграл · сумма малых вкладов</p>
+  <div class="switch" role="group" aria-label="Число шагов">
+    <button data-n="4" aria-pressed="true">4 шага</button>
+    <button data-n="8" aria-pressed="false">8</button>
+    <button data-n="16" aria-pressed="false">16</button>
+    <button data-n="32" aria-pressed="false">32</button>
+    <button data-n="64" aria-pressed="false">64</button>
+  </div>
+  <canvas id="cv" width="1360" height="620" role="img" aria-label="Площадь под графиком, разбитая на прямоугольники"></canvas>
+  <div class="readout">сумма: <b id="sum">21.33</b> · точное значение: <b>21.33</b> · шаг: <span id="h">2.00</span></div>
+</div>
+
+<script>
+  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height, padL = 80, padB = 90, padT = 40;
+  const a = 0, b = 8, ymax = 4.2;
+  const f = x => 4 - 0.25 * (x - 4) * (x - 4);
+  const exact = 64 / 3;
+  const px = x => padL + (x / b) * (W - padL - 40);
+  const py = y => H - padB - (y / ymax) * (H - padB - padT);
+  function draw(n) {
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = "#2D3142"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(padL, H - padB); ctx.lineTo(W - 30, H - padB); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(padL, H - padB); ctx.lineTo(padL, padT); ctx.stroke();
+
+    const h = (b - a) / n;
+    let sum = 0;
+    for (let i = 0; i < n; i++) {
+      const xm = a + (i + 0.5) * h, yv = f(xm);
+      sum += yv * h;
+      ctx.fillStyle = "rgba(15,138,99,.14)";
+      ctx.fillRect(px(a + i * h), py(yv), px(a + (i + 1) * h) - px(a + i * h), py(0) - py(yv));
+      ctx.strokeStyle = "rgba(15,138,99,.55)"; ctx.lineWidth = 1.4;
+      ctx.strokeRect(px(a + i * h), py(yv), px(a + (i + 1) * h) - px(a + i * h), py(0) - py(yv));
+    }
+    ctx.strokeStyle = "#0F8A63"; ctx.lineWidth = 3.5; ctx.beginPath();
+    for (let x = a; x <= b; x += 0.02) {
+      const X = px(x), Y = py(f(x));
+      if (x === a) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+    }
+    ctx.stroke();
+    ctx.fillStyle = "#5B5560"; ctx.font = "20px Consolas"; ctx.textAlign = "center";
+    ctx.fillText("x", W - 25, H - padB + 28);
+    ctx.fillText("0", padL - 14, H - padB + 28);
+    ctx.fillText("8", px(8), H - padB + 28);
+    document.getElementById("sum").textContent = sum.toFixed(2);
+    document.getElementById("h").textContent = h.toFixed(2);
+    [...document.querySelectorAll(".switch button")].forEach(x => x.setAttribute("aria-pressed", Number(x.dataset.n) === n ? "true" : "false"));
+  }
+  document.querySelectorAll(".switch button").forEach(x => x.addEventListener("click", () => draw(Number(x.dataset.n))));
+  draw(4);
+</script>
+</body>
+</html>

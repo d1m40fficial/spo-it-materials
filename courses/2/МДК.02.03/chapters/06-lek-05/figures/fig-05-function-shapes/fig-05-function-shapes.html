@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Формы функций</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:flex; gap:5px; margin-bottom:7px; flex-wrap:wrap; }
+  .switch button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:5px 7px; font:10px/1.3 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  canvas { display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line); border-radius:7px; }
+  .readout { margin-top:7px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Функция · форма связи</p>
+  <div class="switch" role="group" aria-label="Тип функции">
+    <button data-f="linear" aria-pressed="true">Линейная</button>
+    <button data-f="exp" aria-pressed="false">Экспонента</button>
+    <button data-f="logistic" aria-pressed="false">Насыщение</button>
+    <button data-f="break" aria-pressed="false">Разрыв</button>
+  </div>
+  <canvas id="cv" width="1360" height="520" role="img" aria-label="График выбранной функции: рост, насыщение, спад или разрыв"></canvas>
+  <div class="readout">функция: <b id="name">линейная</b> · <span id="hint">постоянная скорость роста</span></div>
+</div>
+
+<script>
+  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height, pad = 70;
+  const curves = {
+    linear: { f:x => 0.6*x, name:"линейная", hint:"постоянная скорость роста" },
+    exp: { f:x => 2*Math.exp(x/25), name:"экспонента", hint:"рост ускоряется" },
+    logistic: { f:x => 10/(1+Math.exp(-(x-25)/6)), name:"насыщение", hint:"рост замедляется и упирается в предел" },
+    break: { f:x => x < 30 ? 0.6*x : 18, name:"разрыв", hint:"значение меняется скачком" }
+  };
+  function draw(key) {
+    const c = curves[key];
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = "#2D3142"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(pad, 20); ctx.lineTo(pad, H-40); ctx.lineTo(W-30, H-40); ctx.stroke();
+    ctx.strokeStyle = "#0F8A63"; ctx.lineWidth = 3; ctx.beginPath();
+    let started = false;
+    for (let x = 0; x <= 50; x += 0.5) {
+      const y = c.f(x);
+      const px = pad + (x/50)*(W-pad-40);
+      const py = H-40 - (y/25)*(H-80);
+      if (y > 25 || y < 0) { started = false; continue; }
+      if (!started) { ctx.moveTo(px, py); started = true; } else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+    ctx.fillStyle = "#5B5560"; ctx.font = "22px Consolas";
+    ctx.fillText("x", W-45, H-15); ctx.fillText("y", 30, 35);
+    document.getElementById("name").textContent = c.name;
+    document.getElementById("hint").textContent = c.hint;
+    [...document.querySelectorAll(".switch button")].forEach(b => b.setAttribute("aria-pressed", b.dataset.f === key ? "true" : "false"));
+  }
+  document.querySelectorAll(".switch button").forEach(b => b.addEventListener("click", () => draw(b.dataset.f)));
+  draw("linear");
+</script>
+</body>
+</html>

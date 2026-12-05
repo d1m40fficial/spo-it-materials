@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Критические точки</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:flex; gap:5px; margin-bottom:7px; flex-wrap:wrap; }
+  .switch button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:5px 7px; font:10px/1.3 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  canvas { display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line); border-radius:7px; }
+  .readout { margin-top:7px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Экстремум · где производная меняет знак</p>
+  <div class="switch" role="group" aria-label="Функция">
+    <button data-f="max" aria-pressed="true">Максимум</button>
+    <button data-f="min" aria-pressed="false">Минимум</button>
+    <button data-f="cubic" aria-pressed="false">Две точки</button>
+    <button data-f="mono" aria-pressed="false">Без экстремума</button>
+  </div>
+  <canvas id="cv" width="1360" height="600" role="img" aria-label="График функции с отмеченными критическими точками"></canvas>
+  <div class="readout">критические точки: <b id="pts">x = 4</b> · <span id="kind">максимум</span> · знак производной: <span id="sign">+ до точки, − после</span></div>
+</div>
+
+<script>
+  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height, padL = 80, padB = 80, padT = 56;
+  const sets = {
+    max: {
+      x0: 0, x1: 8, y0: 0, y1: 18,
+      f: x => -x * x + 8 * x,
+      crit: [4], kinds: ["максимум"], sign: "+ до точки, − после", pts: "x = 4"
+    },
+    min: {
+      x0: 0, x1: 6, y0: -6, y1: 8,
+      f: x => x * x - 6 * x + 5,
+      crit: [3], kinds: ["минимум"], sign: "− до точки, + после", pts: "x = 3"
+    },
+    cubic: {
+      x0: 0, x1: 4.6, y0: -2, y1: 8,
+      f: x => x * x * x - 6 * x * x + 9 * x,
+      crit: [1, 3], kinds: ["максимум", "минимум"], sign: "+ затем −, потом снова +", pts: "x = 1 и x = 3"
+    },
+    mono: {
+      x0: 0, x1: 8, y0: 0, y1: 8,
+      f: x => 0.6 * x + 1,
+      crit: [], kinds: [], sign: "всюду +", pts: "нет"
+    }
+  };
+  const px = (x, s) => padL + ((x - s.x0) / (s.x1 - s.x0)) * (W - padL - 40);
+  const py = (y, s) => H - padB - ((y - s.y0) / (s.y1 - s.y0)) * (H - padB - padT);
+  function draw(key) {
+    const s = sets[key];
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = "rgba(45,49,66,.18)"; ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+      const x = s.x0 + (s.x1 - s.x0) * i / 4;
+      ctx.beginPath(); ctx.moveTo(px(x, s), padT); ctx.lineTo(px(x, s), H - padB); ctx.stroke();
+    }
+    ctx.strokeStyle = "#2D3142"; ctx.lineWidth = 2;
+    const yZero = Math.max(s.y0, Math.min(s.y1, 0));
+    ctx.beginPath(); ctx.moveTo(padL, py(yZero, s)); ctx.lineTo(W - 30, py(yZero, s)); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(padL, H - padB); ctx.lineTo(padL, padT); ctx.stroke();
+
+    ctx.strokeStyle = "#0F8A63"; ctx.lineWidth = 3; ctx.beginPath();
+    for (let x = s.x0; x <= s.x1; x += 0.02) {
+      const X = px(x, s), Y = py(s.f(x), s);
+      if (x === s.x0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+    }
+    ctx.stroke();
+
+    s.crit.forEach((x, i) => {
+      const X = px(x, s), Y = py(s.f(x), s);
+      ctx.fillStyle = "#A33A2B"; ctx.beginPath(); ctx.arc(X, Y, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(X, Y, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#2D3142"; ctx.font = "600 26px Consolas"; ctx.textAlign = "center";
+      ctx.fillText("x = " + x, X, Y - 22);
+    });
+    ctx.fillStyle = "#5B5560"; ctx.font = "20px Consolas"; ctx.textAlign = "center";
+    ctx.fillText("x", W - 25, H - padB + 26); ctx.fillText("y", padL - 20, padT + 6);
+    document.getElementById("pts").textContent = s.pts;
+    document.getElementById("kind").textContent = s.kinds.join(", ") || "нет";
+    document.getElementById("sign").textContent = s.sign;
+    [...document.querySelectorAll(".switch button")].forEach(b => b.setAttribute("aria-pressed", b.dataset.f === key ? "true" : "false"));
+  }
+  document.querySelectorAll(".switch button").forEach(b => b.addEventListener("click", () => draw(b.dataset.f)));
+  draw("max");
+</script>
+</body>
+</html>
