@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Формы распределений</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:flex; gap:5px; margin-bottom:7px; flex-wrap:wrap; }
+  .switch button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:5px 8px; font:10px/1.3 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  canvas { display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line); border-radius:7px; }
+  .readout { margin-top:7px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Распределение · форма и параметры</p>
+  <div class="switch" role="group" aria-label="Распределение">
+    <button data-d="normal" aria-pressed="true">Нормальное</button>
+    <button data-d="uniform" aria-pressed="false">Равномерное</button>
+    <button data-d="binomial" aria-pressed="false">Биномиальное</button>
+  </div>
+  <canvas id="cv" width="1360" height="560" role="img" aria-label="График выбранного распределения"></canvas>
+  <div class="readout">среднее: <b id="mean">5,0</b> · стандартное отклонение: <b id="sd">1,5</b> · <span id="shape">симметричный колокол</span></div>
+</div>
+
+<script>
+  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height, padL = 90, padB = 90, padT = 40;
+  const xmin = 0, xmax = 10, ymax = 0.45;
+  const px = x => padL + ((x - xmin) / (xmax - xmin)) * (W - padL - 50);
+  const py = y => H - padB - (y / ymax) * (H - padB - padT);
+  function axes() {
+    ctx.strokeStyle = "#2D3142"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(padL, H - padB); ctx.lineTo(W - 30, H - padB); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(padL, H - padB); ctx.lineTo(padL, padT); ctx.stroke();
+    ctx.fillStyle = "#5B5560"; ctx.font = "22px Consolas"; ctx.textAlign = "center";
+    for (let x = 0; x <= 10; x += 2) ctx.fillText(String(x), px(x), H - padB + 30);
+    ctx.fillText("x", W - 25, H - padB + 30);
+    ctx.fillText("частота", padL - 4, padT + 10);
+  }
+  function normalCurve() {
+    const mu = 5, sd = 1.5;
+    ctx.strokeStyle = "#0F8A63"; ctx.lineWidth = 3.5; ctx.beginPath();
+    for (let x = xmin; x <= xmax; x += 0.02) {
+      const y = Math.exp(-((x - mu) ** 2) / (2 * sd * sd)) / (sd * Math.sqrt(2 * Math.PI));
+      const X = px(x), Y = py(y);
+      if (x === xmin) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+    }
+    ctx.stroke();
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = "#A33A2B"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(px(mu), H - padB); ctx.lineTo(px(mu), py(0.27)); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  function uniformCurve() {
+    ctx.fillStyle = "rgba(15,138,99,.18)";
+    ctx.fillRect(px(0), py(0.1), px(10) - px(0), py(0) - py(0.1));
+    ctx.strokeStyle = "#0F8A63"; ctx.lineWidth = 3;
+    ctx.strokeRect(px(0), py(0.1), px(10) - px(0), py(0) - py(0.1));
+  }
+  function binomialBars() {
+    const n = 10, p = 0.5;
+    for (let k = 0; k <= n; k++) {
+      let c = 1;
+      for (let i = 0; i < k; i++) c = c * (n - i) / (i + 1);
+      const prob = c * Math.pow(p, k) * Math.pow(1 - p, n - k);
+      const x0 = px(k) - 22, x1 = px(k) + 22;
+      ctx.fillStyle = "rgba(15,138,99,.22)";
+      ctx.fillRect(x0, py(prob), x1 - x0, py(0) - py(prob));
+      ctx.strokeStyle = "#0F8A63"; ctx.lineWidth = 1.6;
+      ctx.strokeRect(x0, py(prob), x1 - x0, py(0) - py(prob));
+    }
+  }
+  const sets = {
+    normal: { mean: "5,0", sd: "1,5", shape: "симметричный колокол, хвосты уходят в обе стороны" },
+    uniform: { mean: "5,0", sd: "2,9", shape: "плоская вершина, все значения равновероятны" },
+    binomial: { mean: "5,0", sd: "1,6", shape: "столбцы для числа успехов, симметрия при p = 0,5" }
+  };
+  function draw(key) {
+    ctx.clearRect(0, 0, W, H);
+    axes();
+    if (key === "normal") normalCurve();
+    else if (key === "uniform") uniformCurve();
+    else binomialBars();
+    const s = sets[key];
+    document.getElementById("mean").textContent = s.mean;
+    document.getElementById("sd").textContent = s.sd;
+    document.getElementById("shape").textContent = s.shape;
+    [...document.querySelectorAll(".switch button")].forEach(b => b.setAttribute("aria-pressed", b.dataset.d === key ? "true" : "false"));
+  }
+  document.querySelectorAll(".switch button").forEach(b => b.addEventListener("click", () => draw(b.dataset.d)));
+  draw("normal");
+</script>
+</body>
+</html>

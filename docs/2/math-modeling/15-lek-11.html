@@ -1,0 +1,1963 @@
+<!doctype html>
+<html lang="ru" style="--course-accent:#9A7300;--course-tint:#EDE5D2;--course-accent-dark:#D6A520;--course-tint-dark:#2E2814;">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Регрессия: прямая и остатки</title>
+<script>(function(){try{var t=localStorage.getItem("mdk-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* course-studio: chapter, notes and course pages.
+   Course-catalog look: warm paper, heavy grotesk display type,
+   mono metadata, one accent per course. Anatomy figures sit in their own
+   frames and keep their own monochrome craft styling. */
+
+:root {
+  --paper: #F0EBE3; --card: #F9F7F2; --ink: #1A1916; --ink-2: #4A4740; --ink-3: #8A857B;
+  --rule: #DDD6CA; --rule-2: #E8E2D8; --code-bg: #F3EFE7;
+  --ok: #2E8B57; --bad: #C0392B; --warn: #B07A00;
+  --accent: var(--course-accent, #D04A28); --tint: var(--course-tint, #F4E1D8);
+  --quiz-card: #FFFFFF; --quiz-line: #EAEAEA; --quiz-ink: #1E1E1E;
+  --quiz-num-bg: #F0F0F0; --quiz-num-ink: #666666; --quiz-hover: #F7F7F7;
+  --quiz-ok: #22C55E; --quiz-ok-bg: #F4FBF7; --quiz-bad: #EF4444; --quiz-bad-bg: #FEF5F5;
+  --quiz-accent: #FF6B00;
+  --font-display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --radius: 18px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1E1E1E; --card: #2A2A2A; --ink: #E0E0E0; --ink-2: #A0A0A0; --ink-3: #7A7A7A;
+    --rule: #3A3A3A; --rule-2: #333333; --code-bg: #252525; --ok: #4CC38A; --bad: #F2685A; --warn: #E0A93A;
+    --accent: #FF6B00; --tint: #2A2A2A;
+    --quiz-card: #2A2A2A; --quiz-line: #3A3A3A; --quiz-ink: #E0E0E0;
+    --quiz-num-bg: #363636; --quiz-num-ink: #A0A0A0; --quiz-hover: #333333;
+    --quiz-ok: #22C55E; --quiz-ok-bg: #1F3528; --quiz-bad: #EF4444; --quiz-bad-bg: #3A2323;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1E1E1E; --card: #2A2A2A; --ink: #E0E0E0; --ink-2: #A0A0A0; --ink-3: #7A7A7A;
+  --rule: #3A3A3A; --rule-2: #333333; --code-bg: #252525; --ok: #4CC38A; --bad: #F2685A; --warn: #E0A93A;
+  --accent: #FF6B00; --tint: #2A2A2A;
+  --quiz-card: #2A2A2A; --quiz-line: #3A3A3A; --quiz-ink: #E0E0E0;
+  --quiz-num-bg: #363636; --quiz-num-ink: #A0A0A0; --quiz-hover: #333333;
+  --quiz-ok: #22C55E; --quiz-ok-bg: #1F3528; --quiz-bad: #EF4444; --quiz-bad-bg: #3A2323;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scrollbar-gutter: stable both-edges; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16.5px/1.7 var(--font-body); -webkit-font-smoothing: antialiased; padding-top: var(--topbar-h); }
+:root { --topbar-h: 64px; }
+a { color: var(--accent); text-underline-offset: 3px; }
+
+/* ---------- scrollbars ---------- */
+/* Chrome, Safari, Edge */
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0);
+  border-radius: 999px;
+  transition: background-color .2s ease;
+}
+/* the thumb appears as soon as the pointer is anywhere on the page */
+:root:hover::-webkit-scrollbar-thumb,
+:root:hover ::-webkit-scrollbar-thumb { background-color: rgba(0, 0, 0, 0.34); }
+:root:hover::-webkit-scrollbar-thumb:hover,
+:root:hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(0, 0, 0, 0.58); }
+/* Firefox: same behaviour through scrollbar-color */
+* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+:root:hover,
+:root:hover * { scrollbar-color: rgba(0, 0, 0, 0.34) transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):hover::-webkit-scrollbar-thumb,
+  :root:not([data-theme="light"]):hover ::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.38); }
+  :root:not([data-theme="light"]):hover::-webkit-scrollbar-thumb:hover,
+  :root:not([data-theme="light"]):hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.62); }
+  :root:not([data-theme="light"]):hover,
+  :root:not([data-theme="light"]):hover * { scrollbar-color: rgba(255, 255, 255, 0.38) transparent; }
+}
+:root[data-theme="dark"]:hover::-webkit-scrollbar-thumb,
+:root[data-theme="dark"]:hover ::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.38); }
+:root[data-theme="dark"]:hover::-webkit-scrollbar-thumb:hover,
+:root[data-theme="dark"]:hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.62); }
+:root[data-theme="dark"]:hover,
+:root[data-theme="dark"]:hover * { scrollbar-color: rgba(255, 255, 255, 0.38) transparent; }
+
+/* ---------- chapter page ---------- */
+.page { max-width: 820px; margin: 0 auto; padding: 28px 16px 96px; }
+.crumbs { font: 12px var(--font-mono); color: var(--ink-3); margin-bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+.crumbs a { color: var(--ink-3); text-decoration: none; } .crumbs a:hover { color: var(--accent); }
+
+/* ---------- lesson reading aids ---------- */
+.read-progress { position: static; height: auto; background: none; }
+.lesson-tools { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.lesson-tools-right { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.nav-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); text-decoration: none; }
+.nav-btn::before { content: "←"; margin-right: 6px; color: var(--accent); }
+.nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+.nav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pdf-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.pdf-btn:hover { border-color: var(--accent); color: var(--accent); }
+.pdf-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+.theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 640px) { .lesson-tools-right { width: 100%; justify-content: flex-end; } }
+
+/* ---------- left-edge navigation rail ---------- */
+.edge-rail {
+  position: fixed; left: 6px; top: 50%;
+  transform: translateY(-50%); z-index: 90;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.rail-btn {
+  position: relative; display: grid; place-items: center;
+  width: 40px; height: 40px; padding: 0; border-radius: 50%;
+  -webkit-appearance: none; appearance: none;
+  border: 1px solid var(--rule); background: color-mix(in srgb, var(--card) 84%, transparent);
+  color: var(--ink); text-decoration: none; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .12);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: transform .15s, border-color .15s, color .15s, background .15s;
+}
+.rail-btn svg { display: block; }
+.rail-btn:hover, .rail-btn:focus-visible { border-color: var(--accent); color: var(--accent); transform: scale(1.06); }
+.rail-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rail-warn { color: var(--bad); }
+.rail-warn:hover, .rail-warn:focus-visible { border-color: var(--bad); color: var(--bad); }
+.rail-grow { flex: 1 1 auto; }
+
+/* hover tooltips on the rail icons */
+[data-tip]::before {
+  content: ""; position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%);
+  border: 6px solid transparent; border-right-color: var(--ink); opacity: 0;
+  pointer-events: none; transition: opacity .15s; z-index: 121;
+}
+[data-tip]::after {
+  content: attr(data-tip); position: absolute; left: calc(100% + 16px); top: 50%;
+  transform: translateY(-50%); white-space: nowrap;
+  background: var(--ink); color: var(--paper); padding: 6px 10px; border-radius: 8px;
+  font: 600 12px/1.35 var(--font-body); letter-spacing: .01em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .18); opacity: 0; pointer-events: none;
+  transition: opacity .15s; z-index: 122;
+}
+[data-tip]:hover::before, [data-tip]:focus-visible::before,
+[data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; }
+@media (hover: none) { [data-tip]::before, [data-tip]::after { display: none; } }
+
+/* icon theme button in the rail: moon in light, sun in dark */
+.theme-ico { display: grid; place-items: center; transform-origin: center; }
+.theme-ico.is-spinning { animation: theme-spin .5s cubic-bezier(.16, 1, .3, 1); }
+@keyframes theme-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .theme-ico.is-spinning { animation: none; } }
+.theme-ico .ico-sun { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .theme-ico .ico-sun { display: block; }
+  :root:not([data-theme=light]) .theme-ico .ico-moon { display: none; }
+}
+:root[data-theme=dark] .theme-ico .ico-sun { display: block; }
+:root[data-theme=dark] .theme-ico .ico-moon { display: none; }
+@media (max-width: 920px) {
+  .page { padding-left: 16px; }
+}
+@media (max-width: 640px) {
+  .edge-rail { left: 4px; gap: 6px; }
+  .rail-btn { width: 34px; height: 34px; }
+  .page { padding-left: 16px; }
+}
+.syllabus > li.locked { opacity: .6; }
+.syllabus > li.locked h3 { color: var(--ink-3); }
+.syllabus > li.locked .mins { color: var(--bad); }
+
+
+.hero {
+  position: relative; overflow: hidden; border-radius: var(--radius); background: var(--tint);
+  border: 1px solid var(--rule); padding: 22px 24px 0; min-height: 230px; margin-bottom: 36px;
+}
+.hero .badges { display: flex; gap: 8px; flex-wrap: wrap; position: relative; z-index: 1; }
+.pill { font: 600 11px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; padding: 7px 10px; border-radius: 999px; background: var(--card); color: var(--ink); }
+.pill.dark { background: var(--ink); color: var(--paper); }
+.hero .meta { position: absolute; top: 24px; right: 24px; font: 12px var(--font-mono); color: var(--ink-2); z-index: 1; }
+.hero h1 { font: 800 clamp(30px, 5vw, 46px)/1.05 var(--font-display); letter-spacing: -.02em; margin: 26px 0 8px; max-width: 64%; position: relative; z-index: 1; }
+.hero .dek { color: var(--ink-2); max-width: 54%; margin: 0 0 28px; position: relative; z-index: 1; }
+.hero .glyph { position: absolute; right: -8px; bottom: -.2em; font: 900 clamp(110px, 17vw, 180px)/.8 var(--font-display); letter-spacing: -.06em; color: var(--accent); pointer-events: none; user-select: none; }
+.hero .glyph.code-md { font-size: clamp(80px, 12vw, 130px); }
+.hero .glyph.code-lg { font-size: clamp(48px, 7.5vw, 88px); right: 4px; bottom: 0; letter-spacing: -.04em; }
+.hero .glyph.code-xl { font-size: clamp(36px, 5.5vw, 64px); right: 6px; bottom: 2px; letter-spacing: -.03em; }
+@media (max-width: 640px) { .hero h1, .hero .dek { max-width: 100%; } .hero .glyph { opacity: .2; } .hero .meta { position: relative; top: auto; right: auto; margin-top: 10px; z-index: 1; } }
+
+/* shader hero on course and lesson pages */
+.hero[data-shader] { background: #08090D; color: #fff; border-color: rgba(255,255,255,.16); isolation: isolate; padding: 22px 24px 26px; }
+.hero[data-shader] .shader-bg { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; pointer-events: none; background: linear-gradient(135deg,#08090D,var(--accent) 58%,#08090D); }
+.hero[data-shader] .badges { position: relative; z-index: 2; }
+.hero[data-shader] .hero-panel { position: relative; z-index: 2; display: block; width: 100%; max-width: none; margin-top: 18px; padding: 18px 20px; border: 1px solid rgba(255,255,255,.2); border-radius: 18px; background: rgba(8,9,13,.46); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 20px 50px -30px rgba(0,0,0,.85); }
+.hero[data-shader] .hero-panel h1 { margin: 0 0 8px; }
+.hero[data-shader] h1 { color: #fff; max-width: 100%; text-shadow: 0 2px 18px rgba(0,0,0,.55); }
+.hero[data-shader] .dek { color: rgba(255,255,255,.8); max-width: 100%; text-shadow: 0 1px 12px rgba(0,0,0,.6); }
+.hero[data-shader] .pill { background: rgba(8,9,13,.55); color: #fff; border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(10px); }
+.hero[data-shader] .pill.dark { background: color-mix(in srgb,var(--accent) 72%,#08090D); border-color: color-mix(in srgb,var(--accent) 55%,#fff); color: #fff; }
+.hero[data-shader] .glyph { z-index: 0; color: var(--accent); opacity: .34; text-shadow: 0 2px 20px rgba(0,0,0,.7); }
+.hero.hero-course h1 { margin: 26px 0 8px; }
+.hero.hero-course .dek { margin: 0; max-width: 76%; }
+.hero.hero-course .meta { position: absolute; top: 24px; right: 24px; color: rgba(255,255,255,.86); background: none; border: 0; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.hero.hero-lesson .glyph { top: 6px; right: 16px; bottom: auto; font-size: clamp(40px, 6vw, 72px); line-height: 1; letter-spacing: -.03em; color: rgba(255,255,255,.4); opacity: 1; }
+@media (max-width: 760px) {
+  .hero.hero-course .meta { position: relative; top: auto; right: auto; display: block; margin-top: 10px; color: rgba(255,255,255,.8); }
+  .hero.hero-course .dek { max-width: 100%; }
+  .hero.hero-lesson .glyph { top: 8px; right: 12px; font-size: 40px; color: rgba(255,255,255,.34); }
+}
+
+/* apple liquid glass hero on the landing */
+.hero.hero-glass { min-height: 236px; display: grid; place-items: center; text-align: center; background: linear-gradient(135deg,rgba(255,255,255,.62),rgba(255,255,255,.2)); backdrop-filter: blur(40px) saturate(160%); -webkit-backdrop-filter: blur(40px) saturate(160%); border: 1px solid rgba(255,255,255,.7); border-radius: 28px; box-shadow: 0 26px 70px -42px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.85); }
+.hero.hero-glass::before { content: ""; position: absolute; inset: -2px; border-radius: 30px; padding: 2px; background: conic-gradient(from 210deg,#ff6b6b,#ffd93d,#4ecdc4,#6c5ce7,#ff6b6b); -webkit-mask: linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: .55; pointer-events: none; }
+.hero.hero-glass h1 { max-width: 100%; margin: 0; font-size: clamp(46px,8vw,86px); letter-spacing: -.045em; background: linear-gradient(110deg,var(--ink),var(--accent) 52%,var(--ink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .hero.hero-glass { background: linear-gradient(135deg,rgba(42,42,42,.66),rgba(42,42,42,.3)); border-color: rgba(255,255,255,.14); box-shadow: 0 26px 70px -42px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.12); }
+  :root:not([data-theme=light]) .hero.hero-glass h1 { background: linear-gradient(110deg,#E0E0E0,var(--accent) 52%,#E0E0E0); -webkit-background-clip: text; background-clip: text; }
+}
+:root[data-theme=dark] .hero.hero-glass { background: linear-gradient(135deg,rgba(42,42,42,.66),rgba(42,42,42,.3)); border-color: rgba(255,255,255,.14); box-shadow: 0 26px 70px -42px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.12); }
+:root[data-theme=dark] .hero.hero-glass h1 { background: linear-gradient(110deg,#E0E0E0,var(--accent) 52%,#E0E0E0); -webkit-background-clip: text; background-clip: text; }
+@media (max-width: 640px) { .hero.hero-glass { min-height: 170px; } }
+
+.outcomes { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 14px 18px; margin-bottom: 28px; }
+.outcomes b, .toc b { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.outcomes ul { margin: 6px 0 0; padding-left: 20px; }
+.toc { border: 1px solid var(--rule); border-radius: 14px; padding: 14px 18px; margin-bottom: 8px; }
+.toc ol { margin: 6px 0 0; padding-left: 20px; columns: 2; column-gap: 32px; font-size: 14px; }
+.toc li { break-inside: avoid; }
+@media (max-width: 640px) { .toc ol { columns: 1; } }
+
+.prose h2 { font: 800 28px/1.15 var(--font-display); letter-spacing: -.015em; margin: 56px 0 14px; scroll-margin-top: 16px; }
+.prose h2 .num { font: 600 13px var(--font-mono); color: var(--accent); margin-right: 12px; vertical-align: 4px; }
+.prose h3 { font: 700 19px/1.3 var(--font-display); margin: 32px 0 8px; }
+.prose p.lede, .prose .lede { font-size: 18.5px; color: var(--ink-2); }
+.prose a.lesson-ref { color: var(--accent); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; border-radius: 3px; padding: 0 1px; }
+.prose a.lesson-ref:hover { animation: lesson-ref-blink .8s steps(2, end) infinite; background: var(--tint); }
+.prose a.lesson-ref:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes lesson-ref-blink { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .prose a.lesson-ref:hover { animation: none; } }
+.prose p, .prose li { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.prose strong { font-weight: 650; }
+.prose hr { border: 0; border-top: 1px solid var(--rule); margin: 40px 0; }
+.prose img { max-width: 100%; border-radius: 12px; }
+.prose li { margin: 3px 0; }
+.prose :not(pre) > code { font: .87em var(--font-mono); background: var(--code-bg); border: 1px solid var(--rule-2); padding: .1em .35em; border-radius: 6px; overflow-wrap: anywhere; }
+.prose pre { font: 13.5px/1.6 var(--font-mono); background: var(--code-bg); border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px; overflow-x: auto; }
+.prose .codehilite { background: transparent; }
+.prose .codehilite[data-lang] { position: relative; }
+.prose .codehilite[data-lang]::before {
+  content: attr(data-lang); position: absolute; top: 8px; right: 10px;
+  font: 600 10px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-3); background: var(--card); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 3px 6px; pointer-events: none;
+}
+.prose .codehilite[data-lang] pre { padding-top: 34px; }
+
+/* self-check questions without answers: visible, but not copyable by selection */
+.selfcheck { border: 1px solid var(--rule); background: var(--card); border-radius: 14px; padding: 16px 20px; margin: 18px 0; }
+.selfcheck ol { margin: 0; padding-left: 22px; }
+.selfcheck li { margin: 8px 0; }
+.no-copy, .no-copy * { -webkit-user-select: none; user-select: none; }
+
+.prose table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 18px 0; display: block; overflow-x: auto; }
+.prose th { font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); text-align: left; }
+.prose th, .prose td { padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+
+/* callouts: > [!INTUITION] etc. */
+.callout { border: 1px solid var(--rule); background: var(--card); border-radius: 14px; padding: 14px 18px; margin: 22px 0; border-left: 4px solid var(--accent); }
+.callout > .label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.callout > :nth-child(2) { margin-top: 0; } .callout > :last-child { margin-bottom: 0; }
+.callout.pitfall { border-left-color: var(--bad); } .callout.pitfall > .label { color: var(--bad); }
+.callout.interview { border-left-color: var(--ink); } .callout.interview > .label { color: var(--ink); }
+.callout.intuition { border-left-color: var(--ok); } .callout.intuition > .label { color: var(--ok); }
+.callout.tradeoff { border-left-color: var(--warn); } .callout.tradeoff > .label { color: var(--warn); }
+
+/* self-checks: > [!CHECK] question */
+.check { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); margin: 10px 0; }
+.check summary { cursor: pointer; padding: 12px 16px; font-weight: 600; list-style: none; display: flex; gap: 10px; }
+.check summary::-webkit-details-marker { display: none; }
+.check summary::before { content: "Q"; font: 700 12px var(--font-mono); color: var(--accent); padding-top: 4px; }
+.check[open] summary { border-bottom: 1px solid var(--rule-2); }
+.check > div { padding: 12px 16px 14px; color: var(--ink-2); }
+.check > div > :first-child { margin-top: 0; } .check > div > :last-child { margin-bottom: 0; }
+
+/* recap: > [!RECAP] */
+.recap { background: var(--ink); color: var(--paper); border-radius: var(--radius); padding: 22px 24px; margin-top: 48px; }
+.recap > .label { font: 800 24px var(--font-display); display: block; margin-bottom: 6px; }
+.recap li, .recap p { color: var(--paper); } .recap code { background: transparent !important; border-color: var(--ink-2) !important; color: var(--paper); }
+
+/* anatomy figure slot */
+.figure { margin: 30px -8px; }
+.figure iframe { display: block; width: 100%; border: 0; background: transparent; color-scheme: normal; min-height: 200px; }
+.figure figcaption { font-size: 14px; color: var(--ink-2); padding: 8px 12px 0; }
+.figure figcaption .fig-no { font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; margin-right: 8px; }
+.figure.pending { border: 1.5px dashed var(--rule); border-radius: var(--radius); padding: 18px 20px; background: var(--card); margin: 30px 0; }
+.figure.pending .fig-no { font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+.figure.pending p { margin: 6px 0 0; color: var(--ink-2); font-size: 14.5px; }
+.video-figure { margin: 34px -8px; }
+.video-frame { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--rule); background: #000; box-shadow: 0 24px 50px rgba(20, 18, 12, .12); }
+.video-frame video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
+.video-frame iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #000; }
+.video-figure figcaption { display: flex; gap: 10px; align-items: baseline; font-size: 14px; color: var(--ink-2); padding: 10px 12px 0; }
+.video-figure figcaption .fig-no { flex: none; font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 14px; }
+.pager a { text-decoration: none; color: var(--ink); max-width: 48%; }
+.pager span { display: block; font: 11px var(--font-mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+/* while a lecture is split by gates, the visible page ends at the next-part button:
+   the lesson pager would be read as another part, so it waits until every gate is open */
+html.gated .pager { display: none; }
+/* on a lecture with a test, the pager also waits until the result card appears */
+html.quiz-pending .pager { display: none; }
+
+/* ---------- course catalog + syllabus ---------- */
+.catalog { max-width: 1240px; margin: 0 auto; padding: 32px 16px 80px; }
+/* the rail sits at the viewport edge, so keep catalog content clear of it */
+@media (max-width: 1320px) { main.catalog { padding-left: 56px; } }
+@media (max-width: 640px) { main.catalog { padding-left: 48px; } }
+.catalog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; gap: 12px; flex-wrap: wrap; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.filters button { font: 500 13px var(--font-body); padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.count { font: 12px var(--font-mono); color: var(--ink-2); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.course-card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; text-decoration: none; color: var(--ink); transition: transform .22s cubic-bezier(.16,1,.3,1), box-shadow .22s cubic-bezier(.16,1,.3,1), opacity .22s; }
+.course-card:hover { transform: translateY(-5px) scale(1.018); box-shadow: 0 26px 58px -32px rgba(0,0,0,.55); }
+.course-card .art { position: relative; height: 205px; background: var(--c-tint); overflow: hidden; }
+.course-card .art .glyph { position: absolute; right: -6px; bottom: -22px; font: 900 128px/1 var(--font-display); letter-spacing: -.06em; color: var(--c-accent); }
+.course-card .art .pill { position: absolute; top: 16px; left: 16px; }
+.course-card .art .ch { position: absolute; top: 18px; right: 16px; font: 12px var(--font-mono); color: var(--ink-2); }
+.course-card .body { padding: 18px 22px 20px; display: flex; flex-direction: column; flex: 1; }
+.course-card h3 { font: 700 22px/1.2 var(--font-display); margin: 0 0 8px; }
+.course-card p { margin: 0 0 10px; color: var(--ink-2); font-size: 15px; }
+.course-card .spec { font: 12px/1.6 var(--font-mono); color: var(--ink-2); }
+.course-card .foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: center; }
+.course-card .price { font: 700 19px var(--font-display); }
+.btn { font: 600 13px var(--font-body); padding: 9px 14px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
+.btn.primary { background: var(--c-accent, var(--accent)); color: #fff; border-color: transparent; }
+
+.syllabus { list-style: none; padding: 0; margin: 0; counter-reset: ch; }
+.syllabus > li { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; margin-bottom: 12px; padding: 0; overflow: hidden; transition: transform .2s cubic-bezier(.16,1,.3,1), box-shadow .2s cubic-bezier(.16,1,.3,1); }
+.syllabus > li:hover { transform: scale(1.012); box-shadow: 0 16px 34px -26px rgba(0,0,0,.45); z-index: 1; position: relative; }
+.syllabus > li.pinned { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.syllabus > li.pinned .n { color: var(--accent); }
+.syllabus .lesson-card { --n-w: 82px; display: grid; grid-template-columns: minmax(0, 1fr) 66px; grid-template-rows: auto auto 1fr; gap: 4px 14px; padding: 16px 20px 16px var(--n-w); color: inherit; text-decoration: none; border-radius: inherit; position: relative; }
+.syllabus .lesson-card-static { cursor: default; }
+.syllabus .lesson-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.syllabus .n { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: var(--n-w); text-align: center; font: 800 26px/1 var(--font-display); color: var(--accent); }
+.syllabus h3 { grid-column: 1; grid-row: 1; min-width: 0; margin: 0; font: 700 18px var(--font-display); overflow-wrap: anywhere; }
+.syllabus h3 a { color: var(--ink); text-decoration: none; } .syllabus h3 a:hover { color: var(--accent); }
+.syllabus .mins { grid-column: 1; grid-row: 2; font: 12px var(--font-mono); color: var(--ink-3); white-space: nowrap; }
+.syllabus p { grid-column: 1; grid-row: 3; margin: 0; color: var(--ink-2); font-size: 14.5px; }
+.syllabus .card-art { grid-column: 2; grid-row: 1 / span 3; align-self: center; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 10px; background: var(--tint); background: linear-gradient(145deg, color-mix(in srgb, var(--course-accent, var(--accent)) 13%, transparent), transparent 72%); }
+.syllabus .card-art svg { width: 100%; height: auto; max-height: 56px; display: block; }
+@media (max-width: 700px) {
+  .syllabus .lesson-card { --n-w: 58px; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px 10px; padding: 14px 14px 14px var(--n-w); }
+}
+@media (max-width: 520px) {
+  .syllabus .lesson-card { --n-w: 48px; grid-template-columns: minmax(0, 1fr) 32px; }
+  .syllabus .card-art svg { max-height: 28px; }
+}
+
+/* ---------- lecture reveal gates (::gate) ---------- */
+.gate-step { margin: 34px 0 0; }
+.gate-step[hidden] { display: none; }
+.gate-action { display: flex; justify-content: center; margin: 30px 0 0; }
+.gate-btn { display: inline-flex; align-items: center; gap: 11px; max-width: min(680px, 100%); padding: 14px 21px; border: 1px solid var(--accent); border-radius: 14px; background: var(--card); color: var(--ink); font: 600 16px/1.45 var(--font-body); text-align: left; cursor: pointer; box-shadow: 0 14px 34px -26px color-mix(in srgb, var(--accent) 70%, transparent); }
+.gate-btn[hidden] { display: none; }
+.gate-btn:hover { background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
+.gate-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.gate-q { display: grid; place-items: center; flex: none; width: 27px; height: 27px; border-radius: 50%; background: var(--accent); color: #fff; font: 800 15px/1 var(--font-mono); }
+.gate-content { margin-top: 28px; animation: gate-in .28s ease both; }
+@keyframes gate-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gate-content { animation: none; } }
+@media (max-width: 560px) { .gate-btn { width: 100%; } }
+
+/* ---------- interactive test (::quiz) ---------- */
+.quiz { margin: 24px 0; }
+.quiz[data-quiz-guard] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.quiz[data-quiz-guard] input { -webkit-user-select: text; user-select: text; }
+.quiz-q {
+  background-color: var(--quiz-card);
+  border-radius: 12px;
+  padding: 24px 32px;
+  border: 1px solid var(--quiz-line);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .02);
+  margin: 0 0 24px;
+  color: var(--quiz-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.quiz-q[hidden] { display: none; }
+.quiz-p { font-size: 18px; font-weight: 600; color: var(--quiz-ink); margin: 0 0 20px; display: flex; align-items: flex-start; gap: 12px; overflow-wrap: anywhere; }
+.quiz-no { flex: none; background-color: var(--quiz-num-bg); color: var(--quiz-num-ink); font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 10px; margin-top: 2px; font-family: var(--font-mono); }
+.quiz .opts { display: flex; flex-direction: column; gap: 8px; }
+.quiz .opt {
+  display: flex; align-items: center; padding: 12px 16px; border-radius: 8px;
+  background-color: transparent; border: 1px solid transparent; cursor: pointer;
+  transition: background-color .2s, border-color .2s; font-size: 16px; color: var(--quiz-ink);
+}
+.quiz .opt:hover { background-color: var(--quiz-hover); }
+.quiz .opt span { overflow-wrap: anywhere; min-width: 0; }
+.quiz .opt input[type="radio"], .quiz .opt input[type="checkbox"] {
+  margin-right: 12px; width: 20px; height: 20px; accent-color: var(--quiz-accent); cursor: pointer; flex: none;
+}
+.quiz .opt.correct { border-left: 4px solid var(--quiz-ok); border-radius: 4px 8px 8px 4px; padding-left: 12px; }
+.quiz-q.ok .opt.correct, .quiz-q.bad .opt.picked.correct { background-color: var(--quiz-ok-bg); }
+.quiz-q.bad .opt.correct:not(.picked) { background-color: transparent; }
+.quiz-q.bad .opt.picked:not(.correct) { background-color: var(--quiz-bad-bg); border-left: 4px solid var(--quiz-bad); border-radius: 4px 8px 8px 4px; padding-left: 12px; }
+.quiz-why { margin: 12px 0 2px; padding: 9px 13px; border-left: 3px solid var(--quiz-bad); border-radius: 0 9px 9px 0; background: var(--quiz-bad-bg); color: var(--ink-2); font-size: 13.5px; line-height: 1.5; text-align: left; }
+.quiz-why[hidden] { display: none; }
+.quiz-why::before { content: "Почему неверно: "; font-weight: 700; color: var(--quiz-bad); }
+.quiz-q.ok .quiz-why { border-left-color: var(--quiz-ok); background: var(--quiz-ok-bg); }
+.quiz-q.ok .quiz-why::before { content: "Почему верно: "; color: var(--quiz-ok); }
+.quiz-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.quiz-actions button { -webkit-appearance: none; appearance: none; font: 600 13px var(--font-body); padding: 9px 15px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); background-color: var(--paper); color: var(--ink); cursor: pointer; }
+.quiz-actions button[data-answer], .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: transparent; }
+.quiz-actions button:hover { filter: brightness(.96); }
+.quiz-actions button:disabled { opacity: .45; cursor: default; filter: none; }
+.quiz-actions button:focus-visible { outline: 2px solid var(--quiz-accent); outline-offset: 2px; }
+.quiz-note { font-size: 13px; color: var(--bad); }
+.quiz .short-answer { width: 100%; font: 16px var(--font-body); padding: 12px 16px; border: 1px solid var(--quiz-line); border-radius: 8px; background: transparent; color: var(--quiz-ink); }
+.quiz .short-answer:focus { outline: 2px solid var(--quiz-accent); outline-offset: 1px; border-color: transparent; }
+.quiz-q.ok .short-answer { border-color: var(--quiz-ok); background: var(--quiz-ok-bg); }
+.quiz-q.bad .short-answer { border-color: var(--quiz-bad); background: var(--quiz-bad-bg); }
+.quiz-who { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 16px; }
+.quiz-who-label { display: flex; align-items: center; gap: 10px; font: 600 13px var(--font-body); color: var(--ink-2); }
+.quiz-who-label input { font: 15px var(--font-body); padding: 10px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--card); color: var(--quiz-ink); min-width: 220px; max-width: 100%; }
+.quiz-who-label input:focus { outline: 2px solid var(--quiz-accent); outline-offset: 1px; border-color: transparent; }
+.quiz-attempts { font: 12px var(--font-mono); color: var(--ink-3); }
+.quiz-attempts.limit { color: var(--quiz-bad); font-weight: 600; }
+.modal-name-line { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
+.quiz-q.missing { outline: 2px solid var(--quiz-bad); outline-offset: 2px; }
+.quiz-note[hidden] { display: none; }
+.quiz-submit-note { margin: 14px 0 0; }
+.quiz-result { margin-top: 22px; padding: 20px 22px; border: 1px solid var(--quiz-line); border-radius: 12px; background: var(--quiz-card); box-shadow: 0 2px 8px rgba(0,0,0,.02); color: var(--quiz-ink); }
+.quiz-result[hidden] { display: none; }
+.quiz-result > .label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+.quiz-result h3 { margin: 0 0 14px; font: 800 24px/1.2 var(--font-display); }
+.quiz-result .modal-result { margin: 0 0 14px; }
+.quiz-result [data-modal-wrong] { margin-top: -6px; font-size: 14px; font-weight: 400; color: var(--quiz-ink); }
+.quiz-result .modal-times { margin-bottom: 0; }
+@media (max-width: 560px) {
+  .quiz-q { padding: 18px 16px; }
+  .quiz-p { font-size: 16px; gap: 10px; }
+  .quiz .opt { padding: 10px 12px; font-size: 15px; }
+  .quiz .opt.correct, .quiz-q.bad .opt.picked:not(.correct) { padding-left: 9px; }
+  .quiz-no { font-size: 11px; padding: 2px 7px; }
+  .quiz-result { padding: 16px 16px; }
+  .quiz-result h3 { font-size: 20px; }
+}
+
+/* ---------- test submission and warnings ---------- */
+.warn-btn { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--bad); color: #fff; font: 900 19px/1 var(--font-body); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.warn-btn:hover { filter: brightness(.92); }
+.warn-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+html.modal-open { overflow: hidden; }
+.modal[hidden] { display: none; }
+.modal { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(12, 11, 9, .58); }
+.modal-card { position: relative; width: min(460px, 100%); background: var(--card); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius); padding: 24px 24px 20px; box-shadow: 0 24px 80px -24px rgba(0, 0, 0, .5); }
+.modal-card h2 { font: 800 24px/1.2 var(--font-display); margin: 0 0 12px; padding-right: 30px; }
+.modal-card p { margin: 0 0 14px; color: var(--ink-2); }
+.modal-close { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); font: 700 20px/1 var(--font-body); cursor: pointer; }
+.modal-name { display: block; margin: 0 0 14px; }
+.modal-name[hidden] { display: none; }
+.modal-name span { display: block; font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+.modal-name input { width: 100%; font: 15px var(--font-body); padding: 10px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); color: var(--ink); }
+.modal-name input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.modal-student { font-weight: 600; }
+.modal-result { font: 700 18px/1.3 var(--font-display); color: var(--accent); }
+.modal-times { display: grid; gap: 8px; margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); }
+.modal-times div { display: flex; justify-content: space-between; gap: 12px; }
+.modal-times dt { font-size: 13px; color: var(--ink-2); }
+.modal-times dd { margin: 0; font: 600 13px var(--font-mono); color: var(--ink); }
+.modal-ok { width: 100%; font: 600 14px var(--font-body); padding: 11px 16px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+@media print { .modal { display: none !important; } }
+
+/* ---------- practicals: figures, screenshot slots, steps ---------- */
+.diagram { margin: 24px 0; padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); text-align: center; overflow-x: auto; }
+.diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+@media (max-width: 640px) { .diagram svg { min-width: 540px; } }
+.diagram img { max-width: 100%; height: auto; border-radius: 10px; display: block; margin: 0 auto; }
+.diagram { --paper: #F0EBE3; --card: #F9F7F2; --ink: #1A1916; --ink-2: #4A4740; --ink-3: #8A857B; --rule: #DDD6CA; --rule-2: #E8E2D8; --ok: #2E8B57; --bad: #C0392B; --warn: #B07A00; --accent: var(--course-accent, #3A5BBF); --tint: var(--course-tint, #DDE3F4); color-scheme: light; }
+.diagram figcaption { font-size: 13.5px; color: var(--ink-2); margin-top: 10px; text-align: left; }
+.shot { border: 1.5px dashed var(--accent); border-radius: 12px; padding: 16px 18px; background: color-mix(in srgb, var(--accent) 6%, var(--card)); margin: 14px 0; color: var(--ink-2); font-size: 14.5px; }
+.shot b { color: var(--accent); font-family: var(--font-mono); font-size: 12px; letter-spacing: .05em; text-transform: uppercase; display: block; margin-bottom: 4px; }
+.k-v { font: 12px var(--font-mono); color: var(--ink-2); }
+.prose h3 .lead { color: var(--accent); font: 600 12px var(--font-mono); margin-right: 8px; vertical-align: 2px; }
+
+/* ---------- downloadable materials attached to a work ---------- */
+.files { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); padding: 16px 18px 12px; margin: 20px 0; }
+.files b.label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.files a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 15px; margin: 0 8px 8px 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; }
+.files a:hover { border-color: var(--accent); color: var(--accent); }
+.files a::before { content: "\2193"; font-family: var(--font-mono); color: var(--accent); }
+.files p { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
+
+/* ---------- paper-craft buttons ---------- */
+.nav-btn, .pager a { background: #121212; color: #fff; border: 2px solid #121212; border-radius: 12px; box-shadow: 4px 4px 0 rgba(0,0,0,.18); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), background .18s; }
+.nav-btn { padding: 9px 15px; }
+.pager a { display: block; padding: 10px 14px; }
+.nav-btn:hover, .pager a:hover { color: #fff; background: #1d1d1d; border-color: #1d1d1d; transform: translate(-1px,-1px) rotate(-.35deg); box-shadow: 6px 6px 0 rgba(0,0,0,.22); }
+.nav-btn:active, .pager a:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+.nav-btn::before { color: #fff; opacity: .7; }
+.pager span { color: rgba(255,255,255,.6); }
+.pager .pager-off { display: block; max-width: 48%; padding: 10px 14px; border: 2px dashed var(--rule); border-radius: 12px; color: var(--ink-3); opacity: .58; cursor: not-allowed; font: 14px var(--font-body); text-transform: none; letter-spacing: normal; }
+.pager .pager-off > span { color: var(--ink-3); font: 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+.gate-btn { background: #121212; color: #fff; border: 2px solid #121212; box-shadow: 4px 4px 0 rgba(0,0,0,.2); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), background .18s; }
+.gate-btn:hover { background: #1d1d1d; color: #fff; border-color: #1d1d1d; transform: translate(-1px,-1px) rotate(-.3deg); box-shadow: 6px 6px 0 rgba(0,0,0,.24); }
+.gate-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+.gate-q { background: #fff; color: #121212; }
+.pdf-btn, .theme-btn, .quiz-actions button, .modal-ok, .modal-close, .filters button, .files a { background: #fdf6ee; color: #2d2d2d; border: 2px solid #e0d8cc; border-radius: 12px; box-shadow: 3px 3px 0 rgba(0,0,0,.1); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), border-color .18s, background .18s; }
+.pdf-btn:hover, .theme-btn:hover, .quiz-actions button:hover, .modal-ok:hover, .modal-close:hover, .filters button:hover, .files a:hover { color: #2d2d2d; border-color: #d3c7b6; background: #fffaf2; transform: translate(-1px,-1px) rotate(-.3deg); box-shadow: 5px 5px 0 rgba(0,0,0,.14); }
+.pdf-btn:active, .theme-btn:active, .quiz-actions button:active, .modal-ok:active, .modal-close:active, .filters button:active, .files a:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.08); }
+.quiz-actions button[data-answer], .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: 4px 4px 0 rgba(0,0,0,.18); }
+.quiz-actions button[data-answer]:hover, .quiz-actions button.quiz-answer:hover { background: #1D1D1D; background-color: #1D1D1D; color: #fff; border-color: #1D1D1D; }
+.filters button[aria-pressed="true"] { background: #121212; color: #fff; border-color: #121212; }
+.warn-btn { box-shadow: 3px 3px 0 rgba(0,0,0,.18); transition: transform .18s, box-shadow .18s; }
+.warn-btn:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 rgba(0,0,0,.22); filter: none; }
+
+/* dark theme: neutral panels instead of bright cream */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .pdf-btn, :root:not([data-theme=light]) .theme-btn,
+  :root:not([data-theme=light]) .quiz-actions button, :root:not([data-theme=light]) .modal-ok,
+  :root:not([data-theme=light]) .modal-close, :root:not([data-theme=light]) .filters button,
+  :root:not([data-theme=light]) .files a { background: #2A2A2A; color: #E0E0E0; border-color: #3A3A3A; box-shadow: 3px 3px 0 rgba(0,0,0,.3); }
+  :root:not([data-theme=light]) .pdf-btn:hover, :root:not([data-theme=light]) .theme-btn:hover,
+  :root:not([data-theme=light]) .quiz-actions button:hover, :root:not([data-theme=light]) .modal-ok:hover,
+  :root:not([data-theme=light]) .modal-close:hover, :root:not([data-theme=light]) .filters button:hover,
+  :root:not([data-theme=light]) .files a:hover { background: #333333; color: #FFFFFF; border-color: #4A4A4A; }
+  :root:not([data-theme=light]) .quiz-actions button[data-answer], :root:not([data-theme=light]) .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: none; }
+  :root:not([data-theme=light]) .quiz-actions button[data-answer]:hover, :root:not([data-theme=light]) .quiz-actions button.quiz-answer:hover { background: #262626; background-color: #262626; color: #fff; border-color: #262626; }
+  :root:not([data-theme=light]) .gate-q { background: #1E1E1E; color: #FF6B00; }
+}
+:root[data-theme=dark] .pdf-btn, :root[data-theme=dark] .theme-btn,
+:root[data-theme=dark] .quiz-actions button, :root[data-theme=dark] .modal-ok,
+:root[data-theme=dark] .modal-close, :root[data-theme=dark] .filters button,
+:root[data-theme=dark] .files a { background: #2A2A2A; color: #E0E0E0; border-color: #3A3A3A; box-shadow: 3px 3px 0 rgba(0,0,0,.3); }
+:root[data-theme=dark] .pdf-btn:hover, :root[data-theme=dark] .theme-btn:hover,
+:root[data-theme=dark] .quiz-actions button:hover, :root[data-theme=dark] .modal-ok:hover,
+:root[data-theme=dark] .modal-close:hover, :root[data-theme=dark] .filters button:hover,
+:root[data-theme=dark] .files a:hover { background: #333333; color: #FFFFFF; border-color: #4A4A4A; }
+:root[data-theme=dark] .quiz-actions button[data-answer], :root[data-theme=dark] .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: none; }
+:root[data-theme=dark] .quiz-actions button[data-answer]:hover, :root[data-theme=dark] .quiz-actions button.quiz-answer:hover { background: #262626; background-color: #262626; color: #fff; border-color: #262626; }
+:root[data-theme=dark] .gate-q { background: #1E1E1E; color: #FF6B00; }
+
+/* the whole-variant archive is the main action in a download block */
+.files a.zip { background: #121212; color: #fff; border-color: #121212; font-weight: 700; box-shadow: 4px 4px 0 rgba(0,0,0,.18); }
+.files a.zip::before { color: #fff; }
+.files a.zip:hover { background: #1D1D1D; color: #fff; border-color: #1D1D1D; box-shadow: 5px 5px 0 rgba(0,0,0,.22); }
+.files a.zip:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+
+/* ---------- practical work checklist ---------- */
+.work-checklist { width: 100%; border-collapse: collapse; margin: 14px 0 4px; }
+.work-checklist th, .work-checklist td { border: 1px solid var(--rule); padding: 9px 10px; vertical-align: top; }
+.work-checklist th { background: var(--paper); font: 600 12px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.work-checklist td:nth-child(2), .work-checklist td:nth-child(3) { width: 104px; text-align: center; }
+.work-checklist input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+@media (max-width: 560px) {
+  .work-checklist th, .work-checklist td { padding: 7px 6px; }
+  .work-checklist th { font-size: 10px; letter-spacing: 0; }
+  .work-checklist td:nth-child(2), .work-checklist td:nth-child(3) { width: 62px; }
+  .work-checklist input[type="checkbox"] { width: 16px; height: 16px; }
+}
+
+/* ---------- scroll reveal in lessons ---------- */
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s cubic-bezier(.16,1,.3,1), transform .7s cubic-bezier(.16,1,.3,1); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1 !important; transform: none !important; transition: none !important; } }
+.quiz-q { animation: quiz-in .32s cubic-bezier(.16,1,.3,1) both; }
+@keyframes quiz-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .quiz-q { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .quiz-q { animation: none; } }
+
+/* ---------- variant cards on the practice page ---------- */
+.variant { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); margin: 0 0 12px; overflow: hidden; }
+.variant > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; padding: 14px 18px; font: 700 17px/1.35 var(--font-display); }
+.variant > summary::-webkit-details-marker { display: none; }
+.variant > summary::after { content: '+'; margin-left: auto; font: 600 20px/1 var(--font-mono); color: var(--accent); }
+.variant[open] > summary::after { content: '−'; }
+.variant > summary .variant-no { font: 700 13px/1 var(--font-mono); color: var(--accent); background: var(--paper); border: 1px solid var(--rule-2); border-radius: 6px; padding: 4px 7px; }
+.variant-body { padding: 0 18px 18px; }
+.variant-body h4 { margin: 18px 0 8px; font: 700 15px/1.3 var(--font-display); }
+.variant-body table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.variant-body th, .variant-body td { border: 1px solid var(--rule-2); padding: 6px 8px; text-align: left; vertical-align: top; }
+.variant-body th { background: var(--paper); font-weight: 600; }
+.variant-body .files { margin-top: 14px; }
+.variant-body .task-list { margin: 8px 0 0; padding-left: 20px; }
+.variant-body .task-list li { margin: 0 0 8px; }
+@media (max-width: 620px) { .variant-body { overflow-x: auto; } .variant-body table { min-width: 520px; } }
+
+/* ---------- schema slider: all CREATE TABLE examples ---------- */
+.schema-slider { margin: 18px 0 24px; border: 1px solid #d8d5cc; border-radius: 14px; background: #fff; color: #1a1916; overflow: hidden; }
+.schema-slider-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; background: #f5f2ea; border-bottom: 1px solid #d8d5cc; }
+.schema-slider-bar strong { font: 700 14px/1.2 var(--font-display); color: #1a1916; }
+.schema-slider-actions { display: flex; align-items: center; gap: 8px; }
+.schema-slider-counter { min-width: 62px; text-align: center; font: 600 13px/1 var(--font-mono); color: #59544a; }
+.schema-btn { width: 34px; height: 34px; border: 1px solid #c9c4b8; border-radius: 8px; background: #fff; color: #1a1916; font: 700 18px/1 var(--font-mono); cursor: pointer; }
+.schema-btn:hover { background: #ece7dc; }
+.schema-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.schema-slide { flex: 0 0 100%; min-width: 100%; box-sizing: border-box; padding: 16px 18px 18px; scroll-snap-align: start; }
+.schema-slide h4 { margin: 0 0 10px; font: 700 16px/1.3 var(--font-display); color: #1a1916; }
+.schema-slide h4 code, .schema-slide p code { color: #1a1916; background: #f1ede4; padding: 1px 4px; border-radius: 4px; }
+.schema-slide p { margin: 0 0 10px; font-size: 14px; line-height: 1.55; color: #3a372f; }
+.schema-slide pre { margin: 0; padding: 14px 16px; overflow-x: auto; border: 1px solid #ddd8cc; border-radius: 10px; background: #fbfaf6; color: #1a1916; font: 12.5px/1.5 var(--font-mono); }
+.schema-slide code { color: inherit; background: none; padding: 0; }
+.schema-lines { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 13px; line-height: 1.45; color: #1a1916; }
+.schema-lines th, .schema-lines td { border: 1px solid #ddd8cc; padding: 6px 8px; vertical-align: top; text-align: left; }
+.schema-lines th { background: #f5f2ea; font-weight: 600; }
+.schema-lines td code { white-space: nowrap; color: #1a1916; background: #f1ede4; padding: 1px 4px; border-radius: 4px; }
+@media (max-width: 620px) { .schema-lines { font-size: 12px; } .schema-lines td code { white-space: normal; } }
+.schema-slider:focus-within { outline: 2px solid #b9a97f; outline-offset: 2px; }
+@media (max-width: 620px) { .schema-slide { padding: 12px; } .schema-slider-bar { padding: 8px 10px; } }
+
+/* ---------- print / PDF export ---------- */
+@page { margin: 16mm; }
+@media print {
+  body { background: #fff; color: #000; font-size: 11.5pt; }
+  .read-progress, .lesson-tools, .edge-rail, .crumbs, .toc, .pager, .hero .glyph, .hero .meta { display: none !important; }
+  .page { max-width: none; padding: 0; }
+  .hero { padding: 0; border: 0; background: none; }
+  .hero h1, .hero .dek { max-width: 100%; }
+  .prose p, .prose li { text-align: left; hyphens: none; }
+  a { color: #000; text-decoration: none; }
+  .callout, .check, .recap, .quiz-q, .quiz-result, .figure, .outcomes { border-color: #999; }
+  .gate-step[hidden], .gate-content[hidden], .quiz-q[hidden] { display: block !important; }
+  .gate-action, .quiz-actions, .quiz-who { display: none !important; }
+  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .recap { background: #fff; color: #000; }
+  .recap li, .recap p { color: #000; }
+  .figure { break-inside: avoid; }
+  .figure iframe { min-height: 0; }
+  .diagram { break-inside: avoid; overflow: visible; }
+  .diagram svg { min-width: 0 !important; max-width: 100% !important; }
+}
+
+/* ---------- fixed site topbar ---------- */
+.site-topbar {
+  position: fixed; inset: 0 0 auto 0; z-index: 80;
+  height: var(--topbar-h);
+  display: flex; align-items: center; gap: 14px;
+  padding: 0 20px;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  border-bottom: 1px solid var(--rule);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.topbar-left { display: flex; align-items: center; gap: 10px; flex: none; min-width: 0; }
+.site-brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; min-width: 0; }
+.site-mark { width: 32px; height: 32px; flex: none; display: grid; place-items: center; }
+.site-mark svg { display: block; width: 32px; height: 32px; }
+.site-name { font: 800 19px/1 var(--font-display); letter-spacing: -.035em; white-space: nowrap; }
+.site-nav { display: flex; align-items: center; gap: 2px; margin: 0 auto; min-width: 0; }
+.nav-item {
+  display: inline-flex; align-items: center; height: 34px; padding: 0 12px;
+  border-radius: 8px; color: var(--ink-2); text-decoration: none;
+  font: 600 14px/1 var(--font-body); letter-spacing: -.01em; white-space: nowrap;
+}
+.nav-item:hover { background: var(--rule-2); color: var(--ink); }
+.nav-item.is-active {
+  background: none; color: var(--accent); font-weight: 650;
+  text-decoration: underline; text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+}
+.nav-item.is-active:hover { background: none; color: var(--accent); }
+.nav-sep { color: var(--ink-3); font: 400 15px/1 var(--font-body); padding: 0 1px; }
+@media (min-width: 761px) {
+  .site-nav { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; }
+}
+.topbar-tools { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+.topbar-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 36px; padding: 0 11px; border: 1px solid var(--rule); border-radius: 9px;
+  background: var(--card); color: var(--ink); text-decoration: none; cursor: pointer;
+  font: 600 13px/1 var(--font-body); box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  transition: border-color .15s, color .15s, background .15s;
+}
+.topbar-btn:hover, .topbar-btn:focus-visible { border-color: var(--accent); color: var(--accent); }
+.topbar-btn svg { flex: none; }
+.topbar-theme { width: 36px; padding: 0; }
+.topbar-theme .theme-ico { width: 18px; height: 18px; }
+.topbar-theme .theme-ico svg { width: 18px; height: 18px; }
+.topbar-theme .theme-ico .ico-moon { display: block; }
+.topbar-theme .theme-ico .ico-sun { display: none; }
+:root[data-theme=dark] .topbar-theme .theme-ico .ico-moon { display: none; }
+:root[data-theme=dark] .topbar-theme .theme-ico .ico-sun { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .topbar-theme .theme-ico .ico-moon { display: none; }
+  :root:not([data-theme=light]) .topbar-theme .theme-ico .ico-sun { display: block; }
+}
+.toc-toggle {
+  display: none; width: 36px; height: 36px; padding: 0;
+  flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  border: 1px solid var(--rule); border-radius: 9px; background: var(--card);
+  color: var(--ink); cursor: pointer;
+}
+.toc-toggle span { display: block; width: 16px; height: 2px; border-radius: 2px; background: currentColor; }
+.to-top {
+  position: fixed; z-index: 70; top: calc(var(--topbar-h) + 14px); right: 18px;
+  width: 38px; height: 38px; padding: 0; display: grid; place-items: center;
+  border: 1px solid var(--rule); border-radius: 50%; background: var(--card);
+  color: var(--ink); cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.14);
+  opacity: 0; pointer-events: none; transform: translateY(-6px);
+  transition: opacity .18s, transform .18s, border-color .15s, color .15s;
+}
+.to-top.is-visible { opacity: 1; pointer-events: auto; transform: none; }
+.to-top:hover, .to-top:focus-visible { border-color: var(--accent); color: var(--accent); }
+
+/* ---------- lesson layout and table of contents ---------- */
+.lesson-layout, .plan-layout {
+  width: 100%; padding: 24px 16px 96px;
+}
+.lesson-page {
+  max-width: 820px; margin: 0 auto; padding: 22px 26px 42px;
+  border: 0; border-radius: 18px; background: var(--paper-raised);
+}
+.lesson-page .hero { border-radius: 13px; }
+.lesson-frame {
+  position: fixed; z-index: 60; pointer-events: none;
+  top: calc(var(--topbar-h) + 16px); bottom: 16px; left: 50%;
+  width: 820px; transform: translateX(-50%);
+  border: 1px solid var(--rule); border-radius: 18px;
+  box-shadow: 0 0 0 100vmax var(--paper);
+}
+.plan-page { max-width: 820px; margin: 0 auto; }
+.lesson-sidebar {
+  position: fixed; left: 0; top: var(--topbar-h); bottom: 0; z-index: 74;
+  width: 250px; padding: 20px 14px 96px 18px;
+  display: flex; flex-direction: column; gap: 12px;
+  background: var(--paper);
+}
+.lesson-sidebar-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font: 700 12px/1.2 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3);
+  padding: 0 8px;
+}
+.side-toc {
+  overflow-y: auto; scrollbar-width: thin; min-height: 0; flex: 1 1 auto;
+  border: 0; background: none; padding: 0 4px 0 0;
+}
+.side-toc ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.side-toc li { min-width: 0; }
+.side-toc a, .side-toc .side-item {
+  display: flex; gap: 9px; align-items: center; min-width: 0;
+  padding: 7px 9px; border-radius: 7px; color: var(--ink-2);
+  text-decoration: none; font: 500 13.5px/1.35 var(--font-body); letter-spacing: -.005em;
+}
+.side-toc a:hover { background: var(--rule-2); color: var(--ink); }
+.side-toc a.is-active {
+  background: var(--rule-2); color: var(--ink); font-weight: 500;
+  text-decoration: none;
+}
+.side-toc a.is-active:hover { background: var(--rule-2); color: var(--ink); }
+.side-toc a.is-locked { color: var(--ink-3); opacity: .55; cursor: default; }
+.side-toc a.is-locked:hover { background: none; color: var(--ink-3); }
+.side-toc .side-item.is-locked, .side-toc .side-item.is-planned { color: var(--ink-3); }
+.side-num {
+  flex: 0 0 40px; width: 40px; color: var(--ink-3); text-align: center;
+  font: 650 11px/1.35 var(--font-mono); align-self: center;
+  display: flex; align-items: center; justify-content: center;
+}
+.side-title { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.side-title-inner { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-toc a.is-active .side-num { color: var(--accent); }
+.lesson-progress {
+  position: fixed; left: 18px; bottom: 18px; z-index: 75;
+  width: 214px; flex: none; border: 1px solid var(--rule); border-radius: 12px;
+  background: var(--card); padding: 11px 13px 12px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.05);
+}
+.lesson-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+.lesson-progress-head b { font: 650 12px/1.2 var(--font-body); color: var(--ink-2); }
+.lesson-progress-head span { font: 700 12px/1.2 var(--font-mono); color: var(--accent); }
+.lesson-progress-track { height: 6px; border-radius: 3px; background: var(--rule-2); overflow: hidden; }
+.lesson-progress-track span { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--accent); transition: width .12s linear; }
+.toc-backdrop {
+  position: fixed; inset: var(--topbar-h) 0 0 0; z-index: 72;
+  background: rgba(10, 10, 12, .42); opacity: 0; pointer-events: none;
+  transition: opacity .18s;
+}
+.side-toc a, .prose h2, .prose h3 { scroll-margin-top: calc(var(--topbar-h) + 24px); }
+
+@media (max-width: 1340px) {
+  .lesson-layout, .plan-layout { display: block; max-width: 900px; margin: 0 auto; padding: 18px 16px 96px; }
+  .lesson-page { max-width: 820px; }
+  .lesson-frame { width: min(820px, calc(100% - 32px)); }
+  .lesson-sidebar {
+    left: 0; top: var(--topbar-h); bottom: 0; z-index: 74;
+    width: min(330px, 88vw); padding: 18px 16px 22px;
+    background: var(--paper); border-right: 1px solid var(--rule);
+    box-shadow: 18px 0 50px rgba(0,0,0,.18);
+    transform: translateX(-104%); transition: transform .22s cubic-bezier(.2,.7,.2,1);
+    overflow-y: auto;
+  }
+  .lesson-sidebar.is-open { transform: none; }
+  .lesson-progress { position: static; left: auto; right: auto; bottom: auto; width: auto; z-index: auto; margin-top: 2px; }
+  .toc-backdrop.is-open { opacity: 1; pointer-events: auto; }
+  .toc-toggle { display: flex; }
+}
+@media (max-width: 760px) {
+  html { scrollbar-gutter: auto; }
+  :root { --topbar-h: 104px; }
+  .site-topbar {
+    height: var(--topbar-h); padding: 8px 12px; gap: 6px 10px;
+    flex-wrap: wrap; align-content: center;
+  }
+  .topbar-left { order: 1; }
+  .topbar-tools { order: 2; margin-left: auto; }
+  .site-nav { order: 3; width: 100%; margin: 0; overflow-x: auto; justify-content: flex-start; padding-bottom: 1px; }
+  .site-name { font-size: 17px; }
+  .topbar-btn > span:not(.theme-ico) { display: none; }
+  .topbar-btn { width: 36px; padding: 0; }
+  .topbar-tools .topbar-btn:not(.topbar-theme) { width: 36px; }
+  .nav-item { height: 31px; padding: 0 10px; font-size: 13px; }
+  .to-top { top: calc(var(--topbar-h) + 10px); right: 12px; width: 36px; height: 36px; }
+  .lesson-layout, .plan-layout { padding: 12px 10px 108px; }
+  .lesson-frame { top: calc(var(--topbar-h) + 10px); bottom: 10px; width: calc(100% - 20px); border-radius: 15px; }
+  .lesson-page { padding: 16px 14px 32px; border-radius: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson-sidebar, .toc-backdrop, .to-top, .lesson-progress-track span { transition: none; }
+}
+
+@media print {
+  .site-topbar, .lesson-sidebar, .toc-backdrop, .to-top, .lesson-progress { display: none !important; }
+  body { padding-top: 0; }
+  .lesson-layout, .plan-layout { display: block; max-width: none; padding: 0; }
+  .lesson-page { border: 0; box-shadow: none; padding: 0; background: none; }
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.codehilite .hll { background-color: #ffffcc }
+.codehilite { background: #f8f8f8; }
+.codehilite .c { color: #3D7B7B; font-style: italic } /* Comment */
+.codehilite .err { border: 1px solid #F00 } /* Error */
+.codehilite .k { color: #008000; font-weight: bold } /* Keyword */
+.codehilite .o { color: #666 } /* Operator */
+.codehilite .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.codehilite .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.codehilite .cp { color: #9C6500 } /* Comment.Preproc */
+.codehilite .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.codehilite .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.codehilite .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.codehilite .gd { color: #A00000 } /* Generic.Deleted */
+.codehilite .ge { font-style: italic } /* Generic.Emph */
+.codehilite .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.codehilite .gr { color: #E40000 } /* Generic.Error */
+.codehilite .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.codehilite .gi { color: #008400 } /* Generic.Inserted */
+.codehilite .go { color: #717171 } /* Generic.Output */
+.codehilite .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.codehilite .gs { font-weight: bold } /* Generic.Strong */
+.codehilite .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.codehilite .gt { color: #04D } /* Generic.Traceback */
+.codehilite .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.codehilite .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.codehilite .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.codehilite .kp { color: #008000 } /* Keyword.Pseudo */
+.codehilite .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.codehilite .kt { color: #B00040 } /* Keyword.Type */
+.codehilite .m { color: #666 } /* Literal.Number */
+.codehilite .s { color: #BA2121 } /* Literal.String */
+.codehilite .na { color: #687822 } /* Name.Attribute */
+.codehilite .nb { color: #008000 } /* Name.Builtin */
+.codehilite .nc { color: #00F; font-weight: bold } /* Name.Class */
+.codehilite .no { color: #800 } /* Name.Constant */
+.codehilite .nd { color: #A2F } /* Name.Decorator */
+.codehilite .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.codehilite .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.codehilite .nf { color: #00F } /* Name.Function */
+.codehilite .nl { color: #767600 } /* Name.Label */
+.codehilite .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.codehilite .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.codehilite .nv { color: #19177C } /* Name.Variable */
+.codehilite .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.codehilite .w { color: #BBB } /* Text.Whitespace */
+.codehilite .mb { color: #666 } /* Literal.Number.Bin */
+.codehilite .mf { color: #666 } /* Literal.Number.Float */
+.codehilite .mh { color: #666 } /* Literal.Number.Hex */
+.codehilite .mi { color: #666 } /* Literal.Number.Integer */
+.codehilite .mo { color: #666 } /* Literal.Number.Oct */
+.codehilite .sa { color: #BA2121 } /* Literal.String.Affix */
+.codehilite .sb { color: #BA2121 } /* Literal.String.Backtick */
+.codehilite .sc { color: #BA2121 } /* Literal.String.Char */
+.codehilite .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.codehilite .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.codehilite .s2 { color: #BA2121 } /* Literal.String.Double */
+.codehilite .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.codehilite .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.codehilite .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.codehilite .sx { color: #008000 } /* Literal.String.Other */
+.codehilite .sr { color: #A45A77 } /* Literal.String.Regex */
+.codehilite .s1 { color: #BA2121 } /* Literal.String.Single */
+.codehilite .ss { color: #19177C } /* Literal.String.Symbol */
+.codehilite .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.codehilite .fm { color: #00F } /* Name.Function.Magic */
+.codehilite .vc { color: #19177C } /* Name.Variable.Class */
+.codehilite .vg { color: #19177C } /* Name.Variable.Global */
+.codehilite .vi { color: #19177C } /* Name.Variable.Instance */
+.codehilite .vm { color: #19177C } /* Name.Variable.Magic */
+.codehilite .il { color: #666 } /* Literal.Number.Integer.Long */
+pre { line-height: 125%; }
+td.linenos .normal { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+:root[data-theme=dark] .codehilite .hll { background-color: #6e7681 }
+:root[data-theme=dark] .codehilite { background: #0d1117; color: #E6EDF3 }
+:root[data-theme=dark] .codehilite .c { color: #8B949E; font-style: italic } /* Comment */
+:root[data-theme=dark] .codehilite .err { color: #F85149 } /* Error */
+:root[data-theme=dark] .codehilite .esc { color: #E6EDF3 } /* Escape */
+:root[data-theme=dark] .codehilite .g { color: #E6EDF3 } /* Generic */
+:root[data-theme=dark] .codehilite .k { color: #FF7B72 } /* Keyword */
+:root[data-theme=dark] .codehilite .l { color: #A5D6FF } /* Literal */
+:root[data-theme=dark] .codehilite .n { color: #E6EDF3 } /* Name */
+:root[data-theme=dark] .codehilite .o { color: #FF7B72; font-weight: bold } /* Operator */
+:root[data-theme=dark] .codehilite .x { color: #E6EDF3 } /* Other */
+:root[data-theme=dark] .codehilite .p { color: #E6EDF3 } /* Punctuation */
+:root[data-theme=dark] .codehilite .ch { color: #8B949E; font-style: italic } /* Comment.Hashbang */
+:root[data-theme=dark] .codehilite .cm { color: #8B949E; font-style: italic } /* Comment.Multiline */
+:root[data-theme=dark] .codehilite .cp { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Preproc */
+:root[data-theme=dark] .codehilite .cpf { color: #8B949E; font-style: italic } /* Comment.PreprocFile */
+:root[data-theme=dark] .codehilite .c1 { color: #8B949E; font-style: italic } /* Comment.Single */
+:root[data-theme=dark] .codehilite .cs { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Special */
+:root[data-theme=dark] .codehilite .gd { color: #FFA198; background-color: #490202 } /* Generic.Deleted */
+:root[data-theme=dark] .codehilite .ge { color: #E6EDF3; font-style: italic } /* Generic.Emph */
+:root[data-theme=dark] .codehilite .ges { color: #E6EDF3; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme=dark] .codehilite .gr { color: #FFA198 } /* Generic.Error */
+:root[data-theme=dark] .codehilite .gh { color: #79C0FF; font-weight: bold } /* Generic.Heading */
+:root[data-theme=dark] .codehilite .gi { color: #56D364; background-color: #0F5323 } /* Generic.Inserted */
+:root[data-theme=dark] .codehilite .go { color: #8B949E } /* Generic.Output */
+:root[data-theme=dark] .codehilite .gp { color: #8B949E } /* Generic.Prompt */
+:root[data-theme=dark] .codehilite .gs { color: #E6EDF3; font-weight: bold } /* Generic.Strong */
+:root[data-theme=dark] .codehilite .gu { color: #79C0FF } /* Generic.Subheading */
+:root[data-theme=dark] .codehilite .gt { color: #FF7B72 } /* Generic.Traceback */
+:root[data-theme=dark] .codehilite .g-Underline { color: #E6EDF3; text-decoration: underline } /* Generic.Underline */
+:root[data-theme=dark] .codehilite .kc { color: #79C0FF } /* Keyword.Constant */
+:root[data-theme=dark] .codehilite .kd { color: #FF7B72 } /* Keyword.Declaration */
+:root[data-theme=dark] .codehilite .kn { color: #FF7B72 } /* Keyword.Namespace */
+:root[data-theme=dark] .codehilite .kp { color: #79C0FF } /* Keyword.Pseudo */
+:root[data-theme=dark] .codehilite .kr { color: #FF7B72 } /* Keyword.Reserved */
+:root[data-theme=dark] .codehilite .kt { color: #FF7B72 } /* Keyword.Type */
+:root[data-theme=dark] .codehilite .ld { color: #79C0FF } /* Literal.Date */
+:root[data-theme=dark] .codehilite .m { color: #A5D6FF } /* Literal.Number */
+:root[data-theme=dark] .codehilite .s { color: #A5D6FF } /* Literal.String */
+:root[data-theme=dark] .codehilite .na { color: #E6EDF3 } /* Name.Attribute */
+:root[data-theme=dark] .codehilite .nb { color: #E6EDF3 } /* Name.Builtin */
+:root[data-theme=dark] .codehilite .nc { color: #F0883E; font-weight: bold } /* Name.Class */
+:root[data-theme=dark] .codehilite .no { color: #79C0FF; font-weight: bold } /* Name.Constant */
+:root[data-theme=dark] .codehilite .nd { color: #D2A8FF; font-weight: bold } /* Name.Decorator */
+:root[data-theme=dark] .codehilite .ni { color: #FFA657 } /* Name.Entity */
+:root[data-theme=dark] .codehilite .ne { color: #F0883E; font-weight: bold } /* Name.Exception */
+:root[data-theme=dark] .codehilite .nf { color: #D2A8FF; font-weight: bold } /* Name.Function */
+:root[data-theme=dark] .codehilite .nl { color: #79C0FF; font-weight: bold } /* Name.Label */
+:root[data-theme=dark] .codehilite .nn { color: #FF7B72 } /* Name.Namespace */
+:root[data-theme=dark] .codehilite .nx { color: #E6EDF3 } /* Name.Other */
+:root[data-theme=dark] .codehilite .py { color: #79C0FF } /* Name.Property */
+:root[data-theme=dark] .codehilite .nt { color: #7EE787 } /* Name.Tag */
+:root[data-theme=dark] .codehilite .nv { color: #79C0FF } /* Name.Variable */
+:root[data-theme=dark] .codehilite .ow { color: #FF7B72; font-weight: bold } /* Operator.Word */
+:root[data-theme=dark] .codehilite .pm { color: #E6EDF3 } /* Punctuation.Marker */
+:root[data-theme=dark] .codehilite .w { color: #6E7681 } /* Text.Whitespace */
+:root[data-theme=dark] .codehilite .mb { color: #A5D6FF } /* Literal.Number.Bin */
+:root[data-theme=dark] .codehilite .mf { color: #A5D6FF } /* Literal.Number.Float */
+:root[data-theme=dark] .codehilite .mh { color: #A5D6FF } /* Literal.Number.Hex */
+:root[data-theme=dark] .codehilite .mi { color: #A5D6FF } /* Literal.Number.Integer */
+:root[data-theme=dark] .codehilite .mo { color: #A5D6FF } /* Literal.Number.Oct */
+:root[data-theme=dark] .codehilite .sa { color: #79C0FF } /* Literal.String.Affix */
+:root[data-theme=dark] .codehilite .sb { color: #A5D6FF } /* Literal.String.Backtick */
+:root[data-theme=dark] .codehilite .sc { color: #A5D6FF } /* Literal.String.Char */
+:root[data-theme=dark] .codehilite .dl { color: #79C0FF } /* Literal.String.Delimiter */
+:root[data-theme=dark] .codehilite .sd { color: #A5D6FF } /* Literal.String.Doc */
+:root[data-theme=dark] .codehilite .s2 { color: #A5D6FF } /* Literal.String.Double */
+:root[data-theme=dark] .codehilite .se { color: #79C0FF } /* Literal.String.Escape */
+:root[data-theme=dark] .codehilite .sh { color: #79C0FF } /* Literal.String.Heredoc */
+:root[data-theme=dark] .codehilite .si { color: #A5D6FF } /* Literal.String.Interpol */
+:root[data-theme=dark] .codehilite .sx { color: #A5D6FF } /* Literal.String.Other */
+:root[data-theme=dark] .codehilite .sr { color: #79C0FF } /* Literal.String.Regex */
+:root[data-theme=dark] .codehilite .s1 { color: #A5D6FF } /* Literal.String.Single */
+:root[data-theme=dark] .codehilite .ss { color: #A5D6FF } /* Literal.String.Symbol */
+:root[data-theme=dark] .codehilite .bp { color: #E6EDF3 } /* Name.Builtin.Pseudo */
+:root[data-theme=dark] .codehilite .fm { color: #D2A8FF; font-weight: bold } /* Name.Function.Magic */
+:root[data-theme=dark] .codehilite .vc { color: #79C0FF } /* Name.Variable.Class */
+:root[data-theme=dark] .codehilite .vg { color: #79C0FF } /* Name.Variable.Global */
+:root[data-theme=dark] .codehilite .vi { color: #79C0FF } /* Name.Variable.Instance */
+:root[data-theme=dark] .codehilite .vm { color: #79C0FF } /* Name.Variable.Magic */
+:root[data-theme=dark] .codehilite .il { color: #A5D6FF } /* Literal.Number.Integer.Long */
+@media (prefers-color-scheme: dark){
+pre { line-height: 125%; }
+td.linenos .normal { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+:root:not([data-theme=light]) .codehilite .hll { background-color: #6e7681 }
+:root:not([data-theme=light]) .codehilite { background: #0d1117; color: #E6EDF3 }
+:root:not([data-theme=light]) .codehilite .c { color: #8B949E; font-style: italic } /* Comment */
+:root:not([data-theme=light]) .codehilite .err { color: #F85149 } /* Error */
+:root:not([data-theme=light]) .codehilite .esc { color: #E6EDF3 } /* Escape */
+:root:not([data-theme=light]) .codehilite .g { color: #E6EDF3 } /* Generic */
+:root:not([data-theme=light]) .codehilite .k { color: #FF7B72 } /* Keyword */
+:root:not([data-theme=light]) .codehilite .l { color: #A5D6FF } /* Literal */
+:root:not([data-theme=light]) .codehilite .n { color: #E6EDF3 } /* Name */
+:root:not([data-theme=light]) .codehilite .o { color: #FF7B72; font-weight: bold } /* Operator */
+:root:not([data-theme=light]) .codehilite .x { color: #E6EDF3 } /* Other */
+:root:not([data-theme=light]) .codehilite .p { color: #E6EDF3 } /* Punctuation */
+:root:not([data-theme=light]) .codehilite .ch { color: #8B949E; font-style: italic } /* Comment.Hashbang */
+:root:not([data-theme=light]) .codehilite .cm { color: #8B949E; font-style: italic } /* Comment.Multiline */
+:root:not([data-theme=light]) .codehilite .cp { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Preproc */
+:root:not([data-theme=light]) .codehilite .cpf { color: #8B949E; font-style: italic } /* Comment.PreprocFile */
+:root:not([data-theme=light]) .codehilite .c1 { color: #8B949E; font-style: italic } /* Comment.Single */
+:root:not([data-theme=light]) .codehilite .cs { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Special */
+:root:not([data-theme=light]) .codehilite .gd { color: #FFA198; background-color: #490202 } /* Generic.Deleted */
+:root:not([data-theme=light]) .codehilite .ge { color: #E6EDF3; font-style: italic } /* Generic.Emph */
+:root:not([data-theme=light]) .codehilite .ges { color: #E6EDF3; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme=light]) .codehilite .gr { color: #FFA198 } /* Generic.Error */
+:root:not([data-theme=light]) .codehilite .gh { color: #79C0FF; font-weight: bold } /* Generic.Heading */
+:root:not([data-theme=light]) .codehilite .gi { color: #56D364; background-color: #0F5323 } /* Generic.Inserted */
+:root:not([data-theme=light]) .codehilite .go { color: #8B949E } /* Generic.Output */
+:root:not([data-theme=light]) .codehilite .gp { color: #8B949E } /* Generic.Prompt */
+:root:not([data-theme=light]) .codehilite .gs { color: #E6EDF3; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme=light]) .codehilite .gu { color: #79C0FF } /* Generic.Subheading */
+:root:not([data-theme=light]) .codehilite .gt { color: #FF7B72 } /* Generic.Traceback */
+:root:not([data-theme=light]) .codehilite .g-Underline { color: #E6EDF3; text-decoration: underline } /* Generic.Underline */
+:root:not([data-theme=light]) .codehilite .kc { color: #79C0FF } /* Keyword.Constant */
+:root:not([data-theme=light]) .codehilite .kd { color: #FF7B72 } /* Keyword.Declaration */
+:root:not([data-theme=light]) .codehilite .kn { color: #FF7B72 } /* Keyword.Namespace */
+:root:not([data-theme=light]) .codehilite .kp { color: #79C0FF } /* Keyword.Pseudo */
+:root:not([data-theme=light]) .codehilite .kr { color: #FF7B72 } /* Keyword.Reserved */
+:root:not([data-theme=light]) .codehilite .kt { color: #FF7B72 } /* Keyword.Type */
+:root:not([data-theme=light]) .codehilite .ld { color: #79C0FF } /* Literal.Date */
+:root:not([data-theme=light]) .codehilite .m { color: #A5D6FF } /* Literal.Number */
+:root:not([data-theme=light]) .codehilite .s { color: #A5D6FF } /* Literal.String */
+:root:not([data-theme=light]) .codehilite .na { color: #E6EDF3 } /* Name.Attribute */
+:root:not([data-theme=light]) .codehilite .nb { color: #E6EDF3 } /* Name.Builtin */
+:root:not([data-theme=light]) .codehilite .nc { color: #F0883E; font-weight: bold } /* Name.Class */
+:root:not([data-theme=light]) .codehilite .no { color: #79C0FF; font-weight: bold } /* Name.Constant */
+:root:not([data-theme=light]) .codehilite .nd { color: #D2A8FF; font-weight: bold } /* Name.Decorator */
+:root:not([data-theme=light]) .codehilite .ni { color: #FFA657 } /* Name.Entity */
+:root:not([data-theme=light]) .codehilite .ne { color: #F0883E; font-weight: bold } /* Name.Exception */
+:root:not([data-theme=light]) .codehilite .nf { color: #D2A8FF; font-weight: bold } /* Name.Function */
+:root:not([data-theme=light]) .codehilite .nl { color: #79C0FF; font-weight: bold } /* Name.Label */
+:root:not([data-theme=light]) .codehilite .nn { color: #FF7B72 } /* Name.Namespace */
+:root:not([data-theme=light]) .codehilite .nx { color: #E6EDF3 } /* Name.Other */
+:root:not([data-theme=light]) .codehilite .py { color: #79C0FF } /* Name.Property */
+:root:not([data-theme=light]) .codehilite .nt { color: #7EE787 } /* Name.Tag */
+:root:not([data-theme=light]) .codehilite .nv { color: #79C0FF } /* Name.Variable */
+:root:not([data-theme=light]) .codehilite .ow { color: #FF7B72; font-weight: bold } /* Operator.Word */
+:root:not([data-theme=light]) .codehilite .pm { color: #E6EDF3 } /* Punctuation.Marker */
+:root:not([data-theme=light]) .codehilite .w { color: #6E7681 } /* Text.Whitespace */
+:root:not([data-theme=light]) .codehilite .mb { color: #A5D6FF } /* Literal.Number.Bin */
+:root:not([data-theme=light]) .codehilite .mf { color: #A5D6FF } /* Literal.Number.Float */
+:root:not([data-theme=light]) .codehilite .mh { color: #A5D6FF } /* Literal.Number.Hex */
+:root:not([data-theme=light]) .codehilite .mi { color: #A5D6FF } /* Literal.Number.Integer */
+:root:not([data-theme=light]) .codehilite .mo { color: #A5D6FF } /* Literal.Number.Oct */
+:root:not([data-theme=light]) .codehilite .sa { color: #79C0FF } /* Literal.String.Affix */
+:root:not([data-theme=light]) .codehilite .sb { color: #A5D6FF } /* Literal.String.Backtick */
+:root:not([data-theme=light]) .codehilite .sc { color: #A5D6FF } /* Literal.String.Char */
+:root:not([data-theme=light]) .codehilite .dl { color: #79C0FF } /* Literal.String.Delimiter */
+:root:not([data-theme=light]) .codehilite .sd { color: #A5D6FF } /* Literal.String.Doc */
+:root:not([data-theme=light]) .codehilite .s2 { color: #A5D6FF } /* Literal.String.Double */
+:root:not([data-theme=light]) .codehilite .se { color: #79C0FF } /* Literal.String.Escape */
+:root:not([data-theme=light]) .codehilite .sh { color: #79C0FF } /* Literal.String.Heredoc */
+:root:not([data-theme=light]) .codehilite .si { color: #A5D6FF } /* Literal.String.Interpol */
+:root:not([data-theme=light]) .codehilite .sx { color: #A5D6FF } /* Literal.String.Other */
+:root:not([data-theme=light]) .codehilite .sr { color: #79C0FF } /* Literal.String.Regex */
+:root:not([data-theme=light]) .codehilite .s1 { color: #A5D6FF } /* Literal.String.Single */
+:root:not([data-theme=light]) .codehilite .ss { color: #A5D6FF } /* Literal.String.Symbol */
+:root:not([data-theme=light]) .codehilite .bp { color: #E6EDF3 } /* Name.Builtin.Pseudo */
+:root:not([data-theme=light]) .codehilite .fm { color: #D2A8FF; font-weight: bold } /* Name.Function.Magic */
+:root:not([data-theme=light]) .codehilite .vc { color: #79C0FF } /* Name.Variable.Class */
+:root:not([data-theme=light]) .codehilite .vg { color: #79C0FF } /* Name.Variable.Global */
+:root:not([data-theme=light]) .codehilite .vi { color: #79C0FF } /* Name.Variable.Instance */
+:root:not([data-theme=light]) .codehilite .vm { color: #79C0FF } /* Name.Variable.Magic */
+:root:not([data-theme=light]) .codehilite .il { color: #A5D6FF } /* Literal.Number.Integer.Long */
+}
+.codehilite,.codehilite pre{background:var(--code-bg)!important}
+</style>
+</head>
+<body>
+<header class="site-topbar"><div class="topbar-left"><button type="button" class="toc-toggle" data-toc-toggle aria-controls="lessonToc" aria-expanded="false" aria-label="Открыть содержание занятия"><span></span><span></span><span></span></button><a class="site-brand" href="../../index.html" data-site-link aria-label="Material, на главную"><span class="site-mark"><svg viewBox="0 0 40 40" role="img" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#1D2130"/><g fill="none" stroke="#7C9BFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity=".62"><path d="M9 27.5 20 32l11-4.5"/><path d="M9 23.5 20 28l11-4.5"/></g><path d="M12 12.5v10.1h3.2v-6.2l4.8 3.8 4.8-3.8v6.2H28V12.5h-3.1L20 16.4l-4.9-3.9z" fill="#F7F4EE"/></svg></span><span class="site-name">Material</span></a></div><nav class="site-nav" aria-label="Разделы сайта"><a class="nav-item" href="../../index.html" data-site-link>Курсы</a><span class="nav-sep" aria-hidden="true">›</span><a class="nav-item" href="../index.html" data-site-link>Предметы</a><span class="nav-sep" aria-hidden="true">›</span><a class="nav-item" href="index.html" data-site-link>Занятия</a></nav><div class="topbar-tools"><button type="button" class="topbar-btn" data-pdf title="Экспорт в PDF" aria-label="Экспорт в PDF, откроется окно печати"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg><span>PDF</span></button><button type="button" class="topbar-btn topbar-theme" data-theme-toggle aria-pressed="false" title="Смена темы" aria-label="Смена темы"><span class="theme-ico" aria-hidden="true"><svg class="ico-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ico-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span></button></div></header><button type="button" class="to-top" data-to-top title="К началу страницы" aria-label="К началу страницы"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button><div class="toc-backdrop" aria-hidden="true"></div><div class="lesson-frame" aria-hidden="true"></div><div class="lesson-layout"><aside class="lesson-sidebar" id="lessonToc" aria-label="Содержание занятия"><div class="lesson-sidebar-head"><span>Содержание занятия</span></div><nav class="side-toc"><ol><li><a href="#облако-точек-и-вопрос-о-связи" class="is-active">Облако точек и вопрос о связи</a></li><li><a href="#диаграмма-рассеяния" class="is-locked" aria-disabled="true" tabindex="-1">Диаграмма рассеяния</a></li><li><a href="#прямая-как-модель" class="is-locked" aria-disabled="true" tabindex="-1">Прямая как модель</a></li><li><a href="#метод-наименьших-квадратов" class="is-locked" aria-disabled="true" tabindex="-1">Метод наименьших квадратов</a></li><li><a href="#наклон-и-свободный-член" class="is-locked" aria-disabled="true" tabindex="-1">Наклон и свободный член</a></li><li><a href="#предсказание-по-прямой" class="is-locked" aria-disabled="true" tabindex="-1">Предсказание по прямой</a></li><li><a href="#остатки-что-осталось-от-данных" class="is-locked" aria-disabled="true" tabindex="-1">Остатки: что осталось от данных</a></li><li><a href="#коэффициент-детерминации" class="is-locked" aria-disabled="true" tabindex="-1">Коэффициент детерминации</a></li><li><a href="#где-линейная-модель-ломается" class="is-locked" aria-disabled="true" tabindex="-1">Где линейная модель ломается</a></li><li><a href="#итоги" class="is-locked" aria-disabled="true" tabindex="-1">Итоги</a></li><li><a href="#источники" class="is-locked" aria-disabled="true" tabindex="-1">Источники</a></li><li><a href="#тест" class="is-locked" aria-disabled="true" tabindex="-1">Тест</a></li></ol></nav><div class="lesson-progress read-progress" role="progressbar" aria-label="Прогресс чтения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="lesson-progress-head"><b>Прогресс</b><span data-progress-value>0%</span></div><div class="lesson-progress-track"><span data-progress-fill></span></div></div></aside><main class="page lesson-page"><header class="hero hero-lesson" data-shader data-accent="#9A7300" data-seed="0.588">
+<canvas class="shader-bg" width="820" height="300" aria-hidden="true" style="background:linear-gradient(135deg,#08090D,#9A7300 58%,#08090D)"></canvas>
+<div class="badges"><span class="pill dark">Занятие 17</span><span class="pill">Математическое моделирование</span></div>
+<div class="hero-panel"><h1>Регрессия: прямая и остатки</h1><p class="dek">Прямая подгоняется под облако точек так, чтобы сумма квадратов отклонений была наименьшей; остатки показывают, где модель ошибается и где ей нельзя верить.</p></div>
+<div class="glyph" aria-hidden="true">Л11</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Читать диаграмму рассеяния и оценивать направление связи</li><li>Находить коэффициенты парной регрессии методом наименьших квадратов</li><li>Считать и интерпретировать остатки и коэффициент детерминации</li><li>Называть границы применимости линейной модели</li></ul></section><article class="prose"><h2 id="облако-точек-и-вопрос-о-связи"><span class="num">01</span>Облако точек и вопрос о связи</h2>
+<p>Служба доставки ведёт журнал поездок: для каждого маршрута известны расстояние в километрах и время в пути в минутах. В журнале сорок записей, расстояния от двух до восемнадцати километров, время от двенадцати до пятидесяти минут. Диспетчеру нужно ответить на простой вопрос: сколько времени займёт поездка на двенадцать километров, чтобы предупредить клиента.</p>
+<p>Среднее время по всем поездкам здесь плохой ответ: оно смешивает короткие и длинные маршруты. Брать время последней похожей поездки тоже рискованно, потому что на дороге бывают пробки, светофоры и погрузка. Нужна модель, которая связывает две измеренные величины и даёт оценку для любого расстояния внутри изученного диапазона.</p>
+<p>Две величины, которые меняются согласованно, называют связанными. Связь бывает функциональной, когда одному значению <code>x</code> строго соответствует одно значение <code>y</code>, и статистической, когда при одном и том же <code>x</code> наблюдаются разные <code>y</code>. Время поездки относится ко второму типу: даже на одинаковом расстоянии оно колеблется из-за условий. Регрессия описывает не отдельную поездку, а среднее поведение величины при заданном <code>x</code>.</p>
+<p>В парной регрессии участвуют две переменные. Ту, которой объясняют, обозначают <code>x</code> и называют объясняющей, независимой или предиктором. Ту, которую объясняют, обозначают <code>y</code> и называют зависимой или откликом. Слова «независимая» и «зависимая» не утверждают причинности, они лишь фиксируют, какую величину модель берётся предсказывать.</p>
+<h2 id="диаграмма-рассеяния"><span class="num">02</span>Диаграмма рассеяния</h2>
+<p>Первое, что делают с парой величин, это строят диаграмму рассеяния. Каждое наблюдение становится точкой с координатами <code>(x; y)</code>. По горизонтали откладывают объясняющую переменную, по вертикали отклик, обе оси подписывают с единицами. Сорок поездок дают сорок точек, и уже по картинке видно, чего ждать от модели.</p>
+<p>Диаграмма отвечает на три вопроса. Первый: направление связи. Если точки в целом идут снизу слева вверх направо, связь положительная: с ростом <code>x</code> растёт <code>y</code>. Если сверху слева вниз направо, связь отрицательная. Второй: форма. Облако может тяготеть к прямой, к дуге, к двум отдельным сгусткам. Третий: сила. Узкая полоса означает, что точки близки к некоторой линии, широкая говорит о большом случайном разбросе.</p>
+<p>Отдельно ищут точки, которые выбиваются из общего рисунка. Одна поездка на два километра могла занять сорок минут из-за аварии, и её точка окажется далеко вверху. Такое наблюдение называют выбросом. Выброс может быть ошибкой ввода, редким событием или ценным сигналом о том, что модель не учитывает важный фактор. Удалять его автоматически нельзя, сначала нужно понять причину.</p>
+<p>Диаграмма рассеяния защищает от грубой ошибки: она показывает, есть ли вообще смысл подгонять прямую. Если точки лежат вдоль дуги или распадаются на две группы, прямая замаскирует эту структуру. Численные критерии этого не заметят: коэффициент может оказаться высоким, а модель будет систематически ошибаться на краях. Поэтому график строят до расчёта, а не после.</p>
+<p>Полезно сразу оценить диапазон <code>x</code>. Данные охватывают расстояние от двух до восемнадцати километров; всё, что лежит внутри, называют областью интерполяции, всё, что снаружи, областью экстраполяции. Для прогноза внутри диапазона у модели есть опора в виде соседних наблюдений, для прогноза снаружи такой опоры нет.</p>
+<p>Качество вывода зависит не только от формулы, но и от того, как собраны данные. Если журнал ведут только по будням, модель не узнает о субботних пробках. Если дальние поездки поручают самым опытным водителям, расстояние и время смешиваются с опытом, и наклон получается смещённым. Наблюдения должны быть сопоставимы: одна и та же методика измерения, один период, отсутствие отбора по значению отклика. Об этом стоит думать до того, как считать коэффициенты, потому что никакая математика не исправит неправильно собранную выборку.</p>
+<h2 id="прямая-как-модель"><span class="num">03</span>Прямая как модель</h2>
+<p>Прямую записывают уравнением <code>ŷ = a + b·x</code>. Символ <code>ŷ</code> читается «игрек с крышкой» и означает предсказанное значение, а не фактическое. Коэффициент <code>a</code> называют свободным членом, коэффициент <code>b</code> наклоном. Вместе они задают положение прямой на плоскости: <code>a</code> отвечает за высоту, <code>b</code> за поворот.</p>
+<p>Наклон <code>b</code> показывает, на сколько единиц меняется предсказанное <code>y</code> при увеличении <code>x</code> на одну единицу. Свободный член <code>a</code> показывает значение <code>ŷ</code> при <code>x = 0</code>. В примере с доставкой наклон измеряется в минутах на километр, свободный член в минутах. Если <code>b = 2,5</code>, то каждый следующий километр добавляет к прогнозу две с половиной минуты. Если <code>a = 8</code>, то при нулевом расстоянии модель предсказывает восемь минут: это погрузка, оформление и выезд со склада.</p>
+<p>Свободный член не всегда имеет физический смысл. Нуль расстояния может лежать вне данных, и тогда <code>a</code> это лишь число, которое сдвигает прямую по вертикали. Опасно объявлять его «базовым временем», если наблюдений вблизи нуля нет. Другое дело, когда ноль достижим и осмыслен: тогда <code>a</code> читается как начальный уровень.</p>
+<p>Знак наклона задаёт направление связи. Положительный наклон означает рост <code>y</code> вместе с <code>x</code>, отрицательный означает спад. В примере с продажами горячих напитков наклон относительно температуры будет отрицательным: чем теплее на улице, тем меньше продаж. Модуль наклона говорит о крутизне, но сравнивать наклоны разных задач можно только с учётом единиц.</p>
+<p>Прямая не обязана проходить через начало координат. Требование <code>a = 0</code> было бы сильным допущением: оно утверждает, что при <code>x = 0</code> отклик тоже равен нулю. Иногда это разумно, например при расчёте массы по объёму для однородного материала. Часто нет: у любого процесса есть накладные расходы, задержка или фоновый уровень.</p>
+<figure class="figure" data-fig="fig-11-fit" data-one="H4sIAAAAAAAC/51Y647bxhX+76eYcl1A8ooSqZvX1KWxnV0kQNIWaAqjWBgwRY60A1MkMaTWUo0FbOdHCjRInqBI0ydInBhxfAvQJ6BeoU/S78yQErW70sb5scu5nMt3zpzLjPq/+/BPdz/7258P2Uk6DYbX+vRhgRtOBoacGbTAXR+fKU9d5p24MuHpwJilY/PAKJZDd8oHxqngj+JIpgbzojDlIcgeCT89Gfj8VHjcVJMaE6FIhRuYiecGfGCTkFSkAR9m3yyfLL/O3mTfLb9m2Uu2fLr8HDPMWfYqe559l/24fILNZ9m77Hm/oZmu9ZN0QV/GHBlFKXvMTDN2Yy6dvaPbR92jVg8LInzo7DU/bNntJk2ns5T7zl7nTqfTtWjB9Tzgdfaso4PbXcWRRGPMD+2jzuEhzQMRckdORm6l3am1b9W63Vrd7lZp65ErQ2fvdqt1u3mnx86A5AZQjKK5mYi/i3DijCLpc2liRW+Ti2sg8Begm7pyIkIHMEau93Aio1noO6l0wyR2JUD14M0gks6pKyvKEOgcw7/m2J2KYOEYf+GTiLO/fmzUWLJIUj41ZwJDCDATLsVY66yPJQ6JcK21aJHKWRCqUTp2PGdJFAif6W0yfLVrStcXs8SxmzFsiV3fJ/vsNnjsLv1T60ofX/CRjB6VLGQWu0XbhN7pWmrWsOtNdjcKodFNamwahRHs9niPBTxNoZBmpAPO5tMeS/k8NZV3xpGcOrMY2D034ZteUudbzYE8km4MFL5I4sBdOBMp/B6j/yZ8haWUm+CdTUOYVe+MJbPHEgRu7NhWYU1yOimJGAWR97DHVDyDyPp9j51wMTlJHXeWRhsHuTcej9/PtTdXHkyEz0taxwEn5+G/6QvJvVREoaORa7jdgjNwRzwAp3K0bSsvty/38javiTCepcfpIuYDOHvC70Nc2V6dMGaZXS8VXvdc6asseE/LL/iuCDIKr4NV+NDRwKoW2wj/UsxvDQcFbHTxNFdRSdG8PSwvtVhHuJlGsbNKgNEsTaPwPV3QvcoFZZy/xQXeTCZYjCOBCi3LSJ2T6JTLFd7Lj1Yv7ll3Onfb7dyhEv0hmqWrRFduuLk+qd8UfyupdFJbo+yDKfeFyypTd667i4N6Hs+r4CnSfkuiU4qfQUa/kbePfiPvc1SW8fHFKfOANhkYqnIa1GH6cbGWVzdjmP07e5H9gL70Au3qafYSreu/P7HsF/SoH7PvMUfHAsUblr3F4FX2GhtvdXcDwfPsZfZDvxEr4SWVBF5pxDLVHuEPjDiI0Fqpyd6J5gODymmnabFW0zKYjNBKDTGdGMyVwjVVBRgY2X+yd8svoPUlacx+KfXX5VOGvadoptRQXwHbm+ylMYQ/Tie54hIeKkU5Hmwo6cPsW8B/BxvJ0rfLf2Y/M+h6DWPfstH/nj1hA9YfKeQCDMbQrln9xqgQAjGqxmgCaTBVawxVbAw2FSEsxNeFpW2Doa3FWKjbcIAbzEBor+E0NJ5z6P5VcjfgPF3DSRQcq9bZiifZiQddYo3I6qwgWVjfBqrkSypAiJtvd1xuNo+Gbjs58gSnYDdrbQLeb0DoDgXf0MEgyuhsf6L/uZATpD62N8IRMNTwOam8KDyvZcQ94kmqhWuEFMLLZ8svARnx9QzxrGQtv0RIfL78ahV0NIFgJSiPr0LFelAyIs9/Y0ge0THsMAo4WIR0IoVkwfdQ9RXiD0EH1T+r3HsNXV8s/6GvkaWYd4oAIBuo/BrDBaLCrjVbbJ9ZtQNrXjI9/+B+6UkRp4QP19okZXGagOv42K6xZt2+X2PHzRpr1S0atWjUpFG7xtr1Lo06NdbRa10aHdDoZo3d1BwHNOrev99byb8H6UjsGvsIgxYNojlGuHayiPA2b2I0RyRifKvGFvloLSCmOf6GxLjPKnPWUPRV3Esr95hJyyZrWtUSCwleKJYF9ioLsCwKFrXU7JTJUYrA4EfebIpqXJ/w9DDgNLyz+Niv6FJVohdyFzWyv4rOtZMGGVmWh+TaKZEynGReQacqQUku8usw2MmABIRcSqFdZCrFlNzxLFQXNUYxdyTSCnqTin6tMIQUxFM94OEkPemVdqbzfEtyf+bxSgV9M67SCSU40/iYgseq4phC9NPFblp7Ras14GrNwtkUTAgunxMIS++QEFysD13vpFI5niO67is5jxX9/oCCyQQ2FRcUFtMFWjGJ2Ni7wfDMOquW7RnZ0EJCGkSO14+F+ZREYOcG2DSx5OlMhux4BGQjW2XFWdmNeBHhcnLOi0rWH2fTEXaErKtyXK1plflyUiyvPYCzXBtOC3RVwIph6CX4gVVoXVCR6OHTH7ADfPf3C/VM88D2B30qKGxuD4zrj+N5RVTPDLbArIn+MG9urKpZtDijJiKjh9RlNt+V1kHVaAwf9C7ooNcPm28I07JwzE0LU/U8ckPvJJIDYyp8P0DzKr0WB8Ylt7CcAo9V6qvocmMR4PKQP4+N4fXH4gzPbYguMJ1tOkhVpR4+2kELAtu8wkfRPHcQbFlUFmSLdtM9VZtWfio2f42rNKyr1CnPX6pr40zynwuKBX2/1M1/pfA9VOnVpg6I99FBDlbSLwaZVS37cGStnYjNW9WyD5Ei+zrTbpW9mf/gcR5A8zwAP1JNr0iNrWUiP/G8S6AcgWmtGoRS9RlT7RXxTYkIJ0pQyGJNKbwkr+bVLWGz2issJg0bpuofaC76em297yb4fUu6SJMWa5VTcA3HE9ILOPPmZaXeogwIqdehK2KeRvkZr6M0r0HUJOsiDLn86LNPP4FfdDTpw95XKjUhdbM6pd9d/bOa8mk9jY7EnPsVu4qyj9cN6r5RxwvQqBm5guQSPnvF19zOR13wHCPWfoVGfe7HI1W9Ub5JY9H3NMXWlrm6k1XPaX5A1eX641HJ5Mugn8FlRLXbwLN5fgjUoS/4hvUJNaITD40O+wMzdlySDeYQx1Bx7G/heI576WvcS1+VuT5105O6O0ooJ9H9kLaQYuGBDPb1o5Cuty/yuy8ut8Ro0KsSN9tn9JZb3bbpGWEUfXKne+Fa/JBweIrFTwTeL4i8iuEFwnsI71RKCVwco+7BFw+x6LHnA7HHktJO+SR6q8atkKr/kHIRjnqDAY4m1xKvprrGSvLxhM1v7LjN68d8Q/+2/X8/Gzai7BYAAA=="><iframe title="Figure 1: fig-11-fit" scrolling="no"></iframe><figcaption>Двигайте прямую: карточка показывает сумму квадратов остатков и наклон.</figcaption></figure>
+
+<p>Прямых, которые проходят через облако, бесконечно много. На рисунке прямую можно двигать: менять наклон и сдвиг. Карточка сразу показывает сумму квадратов остатков. Пока прямая далека от точек, эта сумма велика. Когда прямая проходит через середину облака, сумма падает. Но у каждой наклонной прямой есть своя лучшая позиция по высоте, поэтому подбор состоит из двух связанных решений: выбрать наклон и подобрать к нему сдвиг. Кнопка оптимума ставит прямую в найденное положение, и рядом видно, что сумма квадратов в этой точке наименьшая из возможных.</p>
+<p>Двигать прямую вручную полезно, чтобы почувствовать критерий. Проведите её слишком круто, и на левом краю она окажется ниже точек, а на правом выше; квадраты ошибок сложатся в большое число. Сделайте её слишком пологой, и картина перевернётся. Минимум достигается где-то между этими крайностями, и его положение зависит от всех точек сразу.</p>
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Почему из всех возможных прямых выбирают ту, у которой сумма квадратов отклонений минимальна, и как найти её коэффициенты?</span></button></p>
+<div class="gate-content" hidden><h2 id="метод-наименьших-квадратов"><span class="num">04</span>Метод наименьших квадратов</h2>
+<p>Пусть есть <code>n</code> наблюдений <code>(x[i]; y[i])</code>. Для любой прямой с коэффициентами <code>a</code> и <code>b</code> можно посчитать предсказание <code>ŷ[i] = a + b·x[i]</code> и остаток <code>e[i] = y[i] - ŷ[i]</code>. Остаток это вертикальное расстояние от точки до прямой: насколько модель промахнулась именно на этом наблюдении. Нужен один числовой критерий, который сведёт все промахи к одному числу, чтобы сравнивать прямые.</p>
+<p>Сумма остатков не годится: положительные и отрицательные промахи гасят друг друга, и прямая, которая завышает на одних точках и занижает на других, получит обманчиво хорошую оценку. Сумма модулей уже лучше, она не даёт взаимной компенсации, но её минимум ищется сложнее и может достигаться не в одной точке. Метод наименьших квадратов берёт сумму квадратов:</p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>S(a, b) = Σ (y[i] - a - b·x[i])^2
+</code></pre></div>
+
+<p>Квадрат делает все вклады положительными и сильнее наказывает крупные промахи: ошибка в десять единиц весит в сто раз больше ошибки в одну. Именно это обычно и нужно, если крупный промах дороже мелкого. Кроме того, квадратичная функция гладкая, у неё есть производные, а значит, минимум можно найти формулой, без перебора.</p>
+<p>Формулу минимума получают дифференцированием. Берут частные производные <code>S</code> по <code>a</code> и по <code>b</code>, приравнивают их нулю и решают получившуюся систему из двух уравнений. Условия называют нормальными уравнениями:</p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>Σ y[i] = n·a + b·Σ x[i]
+Σ x[i]·y[i] = a·Σ x[i] + b·Σ x[i]^2
+</code></pre></div>
+
+<p>Решение системы удобнее записать через отклонения от средних. Обозначим средние <code>x̄</code> и <code>ȳ</code>, а суммы квадратов и произведений отклонений так:</p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>Sxx = Σ (x[i] - x̄)^2
+Sxy = Σ (x[i] - x̄)·(y[i] - ȳ)
+b = Sxy / Sxx
+a = ȳ - b·x̄
+</code></pre></div>
+
+<p>Величина <code>Sxx</code> измеряет разброс <code>x</code> вокруг своего среднего, <code>Sxy</code> измеряет совместный разброс: растут ли <code>x</code> и <code>y</code> согласованно. Если при больших <code>x</code> значения <code>y</code> в среднем тоже большие, произведения отклонений положительны и <code>Sxy</code> положительна, значит, наклон положителен. Если <code>y</code> при больших <code>x</code> падает, произведения отрицательны.</p>
+<p>Деление на <code>Sxx</code> объясняет, почему наклон чувствителен к разбросу предиктора. Чем шире диапазон <code>x</code>, тем больше <code>Sxx</code> и тем точнее определяется наклон при том же числе точек. Если все <code>x</code> почти одинаковы, знаменатель близок к нулю, и небольшое изменение <code>y</code> сильно поворачивает прямую. Именно поэтому в эксперименте выгодно охватывать широкий диапазон входа, а не измерять сто раз одно и то же значение.</p>
+<p>Вторая формула показывает важное свойство: прямая наименьших квадратов всегда проходит через точку средних <code>(x̄; ȳ)</code>. Поэтому после выбора наклона свободный член уже не свободен, он однозначно подстраивается так, чтобы линия прошла через центр облака. Это объясняет, почему на рисунке прямую можно вращать вокруг центра, и минимум ищется по одному параметру, наклону.</p>
+<p>У метода есть статистическое обоснование. Если ошибки независимы, имеют нулевое среднее и одинаковую дисперсию, оценки наименьших квадратов являются наилучшими среди линейных несмещённых. При дополнительном допущении о нормальном распределении ошибок они совпадают с оценками максимального правдоподобия. Поэтому метод не просто удобен, а оптимален в рамках определённой модели шума.</p>
+<p>Обратная сторона: квадраты чувствительны к выбросам. Одна точка с большим остатком может заметно потянуть прямую на себя, потому что её вклад растёт квадратично. Если данные содержат сбои, применяют робастные варианты, например метод наименьших модулей, который минимизирует сумму <code>|e[i]|</code>. Он устойчивее к отдельным выбросам, но даёт другой компромисс и требует численного решения.</p>
+<p>Есть и вычислительная причина популярности. Для парной регрессии коэффициенты считаются по замкнутым формулам за один проход по данным, без итераций и начальных приближений. В таблице это несколько функций, в Python одна строка. Это делает метод удобным для быстрых расчётов и для объяснения: видно, откуда берётся каждое число.</p>
+<h2 id="наклон-и-свободный-член"><span class="num">05</span>Наклон и свободный член</h2>
+<p>Разберём расчёт на маленьком наборе. Пять маршрутов, число остановок <code>x</code> и время в пути <code>y</code> в минутах. Предиктором здесь будет число остановок, а не расстояние: так удобнее показать арифметику, а смысл коэффициентов остаётся прежним:</p>
+<table>
+<thead>
+<tr>
+<th>x</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>y</td>
+<td>20</td>
+<td>40</td>
+<td>50</td>
+<td>40</td>
+<td>50</td>
+</tr>
+</tbody>
+</table>
+<p>Средние равны <code>x̄ = 3</code> и <code>ȳ = 40</code>. Отклонения <code>x</code> от среднего: минус два, минус один, ноль, один, два. Отклонения <code>y</code>: минус двадцать, ноль, десять, ноль, десять. Сумма квадратов отклонений <code>x</code> равна <code>4 + 1 + 0 + 1 + 4 = 10</code>. Сумма произведений: <code>(-2)·(-20) + (-1)·0 + 0·10 + 1·0 + 2·10 = 40 + 0 + 0 + 0 + 20 = 60</code>. Значит, наклон равен <code>60 / 10 = 6</code>, а свободный член <code>40 - 6·3 = 22</code>.</p>
+<p>Уравнение принимает вид <code>ŷ = 22 + 6·x</code>. Каждая остановка добавляет к прогнозу шесть минут, а базовое время составляет двадцать две минуты. Подставим наблюдения: при одной остановке прогноз 28 минут, при двух 34, при трёх 40, при четырёх 46, при пяти 52. Сравнение с фактическими значениями даёт остатки: минус восемь, шесть, десять, минус шесть, минус два.</p>
+<table>
+<thead>
+<tr>
+<th>x</th>
+<th>y</th>
+<th>ŷ</th>
+<th>e</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>20</td>
+<td>28</td>
+<td>-8</td>
+</tr>
+<tr>
+<td>2</td>
+<td>40</td>
+<td>34</td>
+<td>6</td>
+</tr>
+<tr>
+<td>3</td>
+<td>50</td>
+<td>40</td>
+<td>10</td>
+</tr>
+<tr>
+<td>4</td>
+<td>40</td>
+<td>46</td>
+<td>-6</td>
+</tr>
+<tr>
+<td>5</td>
+<td>50</td>
+<td>52</td>
+<td>-2</td>
+</tr>
+</tbody>
+</table>
+<p>Сумма остатков равна <code>-8 + 6 + 10 - 6 - 2 = 0</code>, как и должно быть. Сумма квадратов равна <code>64 + 36 + 100 + 36 + 4 = 240</code>. Ни одна другая прямая не даст меньшего значения этой суммы, в этом и состоит свойство минимума.</p>
+<p>Расчёт полезно проверять по нормальному уравнению. Сумма <code>y</code> равна 200, правая часть <code>n·a + b·Σx</code> равна <code>5·22 + 6·15 = 110 + 90 = 200</code>. Совпадение подтверждает, что коэффициенты найдены верно, а не просто похожи на правдоподобные. Вторая проверка состоит в том, что среднее остатков равно нулю, а прямая в точке <code>x = 3</code> даёт ровно 40, то есть среднее наблюдённое время.</p>
+<p>Проверим смысл коэффициентов. Наклон шесть минут на остановку означает, что при добавлении одной остановки время растёт в среднем на шесть минут, если остальные условия не меняются. Свободный член равен двадцати двум минутам и описывает гипотетический маршрут без остановок. Значение 22 попадает между фактическими значениями времени, но самая короткая поездка в наборе имела одну остановку, поэтому к числу 22 стоит относиться как к оценке, а не как к точному факту.</p>
+<p>Единицы коэффициентов не менее важны, чем числа. Наклон всегда имеет размерность <code>y</code> на единицу <code>x</code>: минуты на остановку, литры на километр, рубли на час. Свободный член имеет размерность <code>y</code>. Если поменять единицы <code>x</code>, например считать не остановки, а десятки остановок, наклон умножится на десять, а свободный член не изменится. Поэтому нельзя сравнивать наклоны, не глядя на единицы.</p>
+<p>Оценки коэффициентов это случайные величины. По другой выборке из той же генеральной совокупности получились бы другие <code>a</code> и <code>b</code>. Для наклона можно посчитать стандартную ошибку и доверительный интервал; если интервал накрывает ноль, данные не позволяют уверенно утверждать, что связь вообще есть. В учебном наборе из пяти точек такой вывод был бы очень шатким, и это нормально: маленькая выборка даёт широкие интервалы.</p>
+<p>Наконец, полезно помнить, что наклон не равен коэффициенту корреляции. Корреляция безразмерна и лежит от минус единицы до единицы, она измеряет силу линейной связи. Наклон измеряется в единицах отклика на единицу предиктора и может быть любым по модулю. Один и тот же наклон при разном разбросе <code>x</code> даёт разную корреляцию, и наоборот.</p>
+<h2 id="предсказание-по-прямой"><span class="num">06</span>Предсказание по прямой</h2>
+<p>После того как уравнение найдено, прогноз для нового <code>x</code> получается подстановкой. Для маршрута с восемью остановками модель даёт <code>22 + 6·8 = 70</code> минут. Это точечный прогноз, то есть одно число, вокруг которого возможны отклонения.</p>
+<p>В таблице и в коде одна и та же операция выглядит по-разному, но смысл сохраняется. В Excel наклон даёт функция <code>НАКЛОН</code>, свободный член <code>ОТРЕЗОК</code>, а <code>ЛИНЕЙН</code> возвращает сразу несколько характеристик, включая <code>R²</code>. В Python функция <code>scipy.stats.linregress</code> принимает два массива и возвращает наклон, свободный член, коэффициент корреляции и стандартную ошибку наклона. Полезно уметь получить числа обоими способами и сверить их: расхождение обычно означает, что перепутаны строки и столбцы или пропущены пустые ячейки.</p>
+<p>Точность прогноза зависит от двух вещей: насколько велик случайный разброс вокруг прямой и как далеко новый <code>x</code> от центра данных. Внутри диапазона и вблизи среднего прогноз устойчивее, на краях диапазона хуже, за пределами данных совсем ненадёжен. Формулы интервала предсказания учитывают обе составляющие, поэтому он шире для далёких точек.</p>
+<p>Различают интервал для среднего отклика и интервал для отдельного наблюдения. Первый отвечает на вопрос, каково среднее время поездок с восемью остановками. Второй отвечает, сколько займёт конкретная поездка. Второй всегда шире, потому что к неопределённости средней линии добавляется индивидуальный разброс.</p>
+<p>Оценку типичной ошибки даёт корень из остаточной дисперсии. Для нашего набора сумма квадратов остатков равна 240, число степеней свободы равно трём, поэтому остаточная дисперсия равна 80, а стандартная ошибка около 8,9 минуты. Это значит, что отдельные поездки отклоняются от прямой в среднем на девять минут, и прогноз 70 минут без указания этой погрешности выглядит точнее, чем есть на самом деле.</p>
+<p>Аккуратность требует называть диапазон <code>x</code>, на котором построена модель. Фраза «модель предсказывает время поездки» без этого уточнения вводит в заблуждение: для двадцати остановок формула формально что-то посчитает, но опыта таких поездок в данных нет. Экстраполяция опасна тем, что связь за границей наблюдений может измениться: на длинных маршрутах появляются перерывы, смены водителей и другие факторы.</p>
+<p>Есть ещё эффект возврата к среднему. Если выбрать поездку с необычно большим временем и построить прогноз для похожих условий, прогноз окажется ближе к среднему, чем исходное наблюдение. Это не ошибка модели, а следствие того, что крайние значения содержат большую случайную составляющую. Путать прогноз с повторением рекорда не стоит.</p></div>
+</div>
+
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Что расскажут остатки и как измерить, насколько хорошо прямая описывает данные?</span></button></p>
+<div class="gate-content" hidden><h2 id="остатки-что-осталось-от-данных"><span class="num">07</span>Остатки: что осталось от данных</h2>
+<p>Остаток это разность между фактическим и предсказанным значением: <code>e[i] = y[i] - ŷ[i]</code>. Знак показывает направление промаха. Положительный остаток означает, что точка лежит выше прямой, модель занизила значение. Отрицательный означает, что точка ниже прямой, модель завысила. Модуль показывает величину промаха в единицах <code>y</code>.</p>
+<p>У остатков наименьших квадратов есть три алгебраических свойства. Первое: их сумма равна нулю, если в модели есть свободный член. Второе: сумма произведений <code>e[i]·x[i]</code> тоже равна нулю, то есть остатки не коррелируют с предиктором. Третье: прямая проходит через точку средних. Эти свойства означают, что остатки уже не содержат линейной информации об <code>x</code>; всё линейное модель забрала себе.</p>
+<p>Но из этого не следует, что остатки бесполезны. Наоборот, они показывают, что осталось за пределами линейной части. Строят график остатков: по горизонтали <code>x</code>, по вертикали <code>e</code>. Если модель подходит, точки ложатся в горизонтальную полосу без формы, примерно поровну выше и ниже нуля. Любая структура на этом графике это сигнал, что модель что-то не учла.</p>
+<p>Типичных структур несколько. Дуга или волна означает нелинейность: зависимость изогнута, а прямая не может её повторить. Воронка, когда разброс остатков растёт вместе с <code>x</code>, означает непостоянную дисперсию: мелкие значения предсказываются точно, крупные с большим разбросом. Отдельные далёкие точки означают выбросы. Полоса, сдвинутая вверх или вниз на части диапазона, означает, что свободный член или наклон подобраны не для всех групп.</p>
+<figure class="figure" data-fig="fig-11-residuals" data-one="H4sIAAAAAAAC/51Y627byBX+n6eY0ihAxtSFukWmJBd21sYG2KLBJkVQGP5BkSOZMEWy5MgWGxjIBYtdoIvmb4GiBdonyLVJthsX2Ceg3qjfmaGulnedArY4nDnzne+cOefMDLu/+uJ3dx/+4f4BOxGjYPdWlx4scMJhT0vGGnVwx8NjxIXD3BMnSbnoaWMxKLW1WXfojHhPO/P5eRwlQmNuFAoeQuzc98RJz+NnvstL8sVkfugL3wlKqesEvGcRiPBFwHfzf0yfTp/lL/H/Q/6B0d8PePs2fyf7X+eX3YqSvNVNRUZPxuwkigR7zEql2Il5Ym8d7h22DusddPjhqb1V+6JuNWr0OhoL7tlbzf1ms1WlDsd1QdLeqh6291pyRhoN8H5gHTYPDug98ENuJ8O+ozeaZmPHbLXMstUyaOjcSUJ7a69e36vtd9gFmNwGi340KaX+n/xwaPejxONJCT1qmPxqQsDLIDdykqEf2qDRd9zTYRKNQ88WiROmsZOAVAcuDKLEPnMSXRoCnQM4tTRwRn6Q2doDPow4+/09zWRplgo+Ko19NAFQSnniD5TO8iDByhCvhRYFKZ0FUMXStuIJS6PA95gaJsPno6XE8fxxalu1GLbEjueRfVYDc6wW/ch+qY9nvJ9E50sWsirboWFib7eq8q1ilWvsbhRCo5OabBSFEex2eYcFXAgopDfSAWfzUYcJPhEl6Z1BlIzscQzurpPyVS/J9TUKIum5L9wT8PD8NA6czB4EHCyGTmw3iY6ih9URIhrZdyRDSJTOE0jQzypOfwy5UC7wzf3VItQlz28NBoOF/0CDteeesarSLfXNbtlkpjtOUnTGkY9cSzbRPXIS3ynFCU9T7vU0kYy5djy3obQMqlLB6FwNFEoJY8Zgq7rfvNtoKGWuE5456ZKL+0HknnaYTHMYVP11h51wf3gibGcsog2u+Bxn3pnHWIJ6FI3FPMZKIoqLFZSetKQnGzf35ApqH7gbPXNxq1spqk63UtREymY8PP+MudCU9jSZcBoVpm486yuSQlsvcD+9Z/mb/G3+juX/nT6Zvsh/xNALll9Ov8s/5K/ylyh8zzDjRbcSS8QlPWqhNZZEqKEaeTXWmFzvwOnzoKflf8f8V8B6wqDiZf4p/zT98/QbSQ1QRUB7jnBKgCOXO0mBsBoxu/nfwOZT/i7/iF8iOH2avwbb99PvuxWFsxk0jPw0W8ccOEFKoP8E6H+m3xOr/CObfjd9nv/483AI+DN+Hdxf8/f5Jbz5afpcevg6lt0KnCgbRfj6AHHPNBW1Pc2qt6paEbY9rdmuzlzsj4ZrDv4XnPstLaS5un7TJ/DVG/rF2j2FmWoru1xee223W1EE1he2iENt9+ufXrMenCAZJjVtt2ru3IEpuxQ3wIK/SCHtka+xvm+hkMAv89erutBhz2BS8pVl1mYwXWRFKEdOUEXgxsvVHfgVLHlPBn2QCj/RfowswKTdwpHFAxuym/ixIGuw+aeCuWdg70XueIT0KQ+5OAg4Nfeze55OHjdM5ooJhNwzGr5LR4aJ0LWapxmdOcwjJVAcHb5Ub2p5TCqlX6Fnpyqb+2i2VfMhmvXmAmUy8kN0YXAyckinhWY278yKzsZiRkwd+N9VSraZrk9YSQIZrMJ0iVO8G9j69Ud4k6Il1mguGRBnAMoI6EslsY+Hrmf4zWZgmQLL5mBLomTNEhwOXykAH8sMUVlro2LFIrXZ0ZFlslq5dmyyo5rJ6mWLWnWTNVRfg1ptajVN1lKjLWrtUOuOydqqr02t9jGaFBU2024SFhq7MCUpmfXrnNoFp4IdODXLjYJTvdyac2oXnJpKTnJqFZx2MGPBicIdOf8KT7AjTpdUT1A6L/OPJqPsAbEP+b/zd3NqsoKsUrPm7rKUojqRbM3dVZtTaxTUdsrVgppVU01ws+qQvN5hl5In+KI6/WX6DBUZbnszfb5WOajKogfib6ff0C8c/EyT+9MFhQBOR+yUU0DNCjb1DsahK3wUyoEvdFhmFNGhAoZCHJ3lgIdDcdJZGhlNiqGEe2OX6zp2ytigSE0R7/ER2Val+Ayxg2Y/L2vNZZUGYhqORyq9PC7zTI0QCE5xB457outHEyTfscR5LOW3e0zm2Wgi84CyZJRh8yWIlbHbDGf6C2PZnr4FLQRSIXEctat4HxEERm5j2oIa6qCilmLeDaiRPKknMB242wpyYsyYEM5MAITX+CVcjBN5eoTKvkVqucmSms0syBN4RSLIRb5YXlIvcc7109UVRQkAZyoER6fHyw64gs8uIEhRAeEyRUYhLSZlN0D4fM1doWMK/h6huC4NpyKJTvkDOu5QtK1fgaqG1pFyFIaPqDZT+VTT4UGmk5N92YdHF3UZz+3tmR1KR5/j8HbfESe6ocBG0Rl/GOnxRPcNsyh8cy2LgVlxLAYVVb0gf3GdCcVFcAPv2sLsaymhsF9RXLCiwl+v/gKt/xdcjS25YgF7raHqOrvB0PoNuEz0Kvk+Q5QbV7xvzcdmGWDNpdaIFRG3OZ9mQaA2SJQUkFvKqs5SkKwbpy7cm6Kv3OrcLLgmyojsqn3FCDEyNi6jwh74QXBNXF1R6yTuik6T3ZH59lvIlO/fg7m1QpJQ51G8FDar2tTXi0Ib3Xeot4bL4/y6U4zRYWov8IdUejW6wnC1WyxAH8rj1gRfECiEa81FDGIlam1jk3SmmbNTTm121NpmjUL22uMejq+GZHRXfRgCp6RWFtGhP+GeXjOwreAGiX1FK0OBZmq/BEgH2XVE9M0hrc+HlCfgK5gIYxpQc4/K5fJ8/h/HPMke8AA1NEr2sHba6u1bM47n0d+nsO+XgbYnROJDALyWLzKg2C/TRYcU4oDX67FT9humbmAMJwp1zzGM2Q7xGTTWWeD7w8EZpn7l47tRyBOcxgPfPQUFvdju1BljiVCn2Ig47cUXisWihy7GxekfFwt1Ja6or4n/A2Qg3wFeFAAA"><iframe title="Figure 2: fig-11-residuals" scrolling="no"></iframe><figcaption>Переключайте набор: карточка показывает остатки и качество подгонки.</figcaption></figure>
+
+<p>На рисунке можно переключать наборы данных. В наборе с линейной связью остатки ложатся в полосу без рисунка, и карточка показывает высокий <code>R²</code>. В наборе с сильным шумом полоса становится широкой, а качество подгонки падает. В наборе с изогнутой связью остатки идут волной: прямая проходит через середину, но систематически ошибается на краях. Сравнивайте не только величину остатков, но и их рисунок: одинаковая сумма квадратов может скрывать совершенно разные проблемы.</p>
+<p>Иногда остатки нормируют, деля на их стандартную ошибку. Нормированный остаток показывает, на сколько стандартных ошибок точка отстоит от прямой. Значения больше двух или трёх по модулю заслуживают внимания, хотя жёсткого порога нет: при большом числе наблюдений даже нормальные данные дают редкие крупные отклонения.</p>
+<p>Стандартную ошибку оценивают по формуле <code>s = √(SSE / (n - 2))</code>. Вычитание двух объясняется тем, что две степени свободы ушли на подбор наклона и свободного члена. Для учебного набора <code>s = √(240 / 3) ≈ 8,9</code> минуты. Величина измеряется в тех же единицах, что и отклик, поэтому её удобно сравнивать со средним временем поездки: ошибка около девяти минут при среднем сорок минут составляет заметную долю, и модель нельзя считать точной.</p>
+<p>График остатков нужно строить и против предсказанных значений, и против порядка наблюдений, если данные собраны во времени. В первом случае видна неоднородность по уровню отклика, во втором автокорреляция: соседние по времени остатки похожи друг на друга. Автокорреляция завышает ощущение точности, потому что наблюдения не независимы, а обычные формулы стандартных ошибок этого не учитывают.</p>
+<p>Наконец, остатки помогают найти пропущенную переменную. Если точки с высоким остатком систематически относятся к одному филиалу, одной смене или одному типу клиента, значит, есть фактор, который сильнее числа остановок. Простая парная модель его не видит, и остатки указывают, куда смотреть дальше.</p>
+<h2 id="коэффициент-детерминации"><span class="num">08</span>Коэффициент детерминации</h2>
+<p>Общий разброс отклика вокруг среднего измеряют суммой квадратов <code>SST = Σ(y[i] - ȳ)^2</code>. Если бы модель вообще ничего не знала о <code>x</code>, лучшим прогнозом было бы среднее <code>ȳ</code>, и ошибка равнялась бы <code>SST</code>. После построения прямой часть этого разброса объяснена, а часть осталась в остатках: <code>SSE = Σ(y[i] - ŷ[i])^2</code>. Разность <code>SST - SSE</code> называют суммой квадратов, объяснённой регрессией.</p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>R^2 = 1 - SSE / SST = 1 - Σ(y[i] - ŷ[i])^2 / Σ(y[i] - ȳ)^2
+</code></pre></div>
+
+<p>Коэффициент детерминации <code>R²</code> показывает долю общего разброса, которую модель объясняет. В примере с остановками <code>SST = 600</code>, <code>SSE = 240</code>, поэтому <code>R² = 1 - 240/600 = 0,6</code>. Это значит, что шестьдесят процентов различий во времени поездок связаны с числом остановок, а сорок процентов приходятся на прочие факторы и случайность.</p>
+<p>У <code>R²</code> есть несколько эквивалентных прочтений. Это квадрат коэффициента корреляции между <code>x</code> и <code>y</code> в парной регрессии. Это доля дисперсии <code>y</code>, объяснённая прямой. Это единица минус отношение остаточной суммы квадратов к общей. Все три формулировки полезны, но требуют аккуратности: корреляция измеряет силу линейной связи, а не наклон.</p>
+<p>Из равенства <code>R² = r²</code> следует, что коэффициент детерминации не различает прямую и обратную связь: при наклоне минус шесть и при наклоне плюс шесть доля объяснённого разброса одна и та же. Знак связи хранит коэффициент корреляции <code>r</code>, а не <code>R²</code>. Поэтому в отчёте рядом с <code>R²</code> полезно указывать уравнение целиком, иначе читатель не поймёт, растёт отклик вместе с предиктором или падает.</p>
+<p>Шкала <code>R²</code> от нуля до единицы для модели со свободным членом. Ноль означает, что прямая не объясняет ничего сверх среднего, единица означает идеальное совпадение. На практике значения сильно зависят от задачи: в физике встречаются 0,99, в социальных и экономических данных 0,3 уже может быть содержательным результатом. Сравнивать <code>R²</code> разных задач бессмысленно.</p>
+<p>Высокий <code>R²</code> не гарантирует правильной модели. Классический пример, квартет Анскомба, показывает четыре набора данных с одинаковыми средними, одинаковыми коэффициентами регрессии и одинаковым <code>R²</code>, но совершенно разной формой. В одном случае зависимость линейна, в другом изогнута, в третьем прямая держится на одном выбросе. Числа совпадают, а выводы разные, поэтому график обязателен.</p>
+<p>Низкий <code>R²</code> тоже не приговор. Если связь слабая, но устойчивая, модель всё равно может быть полезной для управления, а большой остаточный разброс честно показывает цену прогноза. Опасно другое: подгонять модель до высокого <code>R²</code>, добавляя переменные и отбрасывая неудобные точки. Такой результат не переносится на новые данные.</p>
+<p>При добавлении переменных <code>R²</code> не убывает механически, поэтому для сравнения моделей с разным числом параметров используют скорректированный <code>R²</code>. Он штрафует за лишние параметры. В парной регрессии этот штраф невелик, но принцип важен: сложность должна окупаться улучшением.</p>
+<p>Наконец, <code>R²</code> ничего не говорит о причинности. Высокая доля объяснённого разброса может возникнуть из-за общего скрытого фактора или обратного направления влияния. Корреляция между продажами мороженого и числом утоплений объясняется температурой, а не мороженым. Регрессия описывает совместное изменение, а причинный вывод требует отдельного обоснования.</p></div>
+</div>
+
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Где линейная модель перестаёт работать и как защитить её от выбросов?</span></button></p>
+<div class="gate-content" hidden><h2 id="где-линейная-модель-ломается"><span class="num">09</span>Где линейная модель ломается</h2>
+<p>Линейная модель опирается на несколько допущений: связь в среднем линейна, разброс ошибок примерно постоянен, наблюдения независимы, ошибки не содержат систематического сдвига, предиктор измерен без существенных ошибок. Каждое допущение можно проверить хотя бы частично, и каждое нарушение по-своему искажает вывод.</p>
+<p>Нелинейность встречается чаще, чем кажется. Рост дозы лекарства сначала ускоряет эффект, затем выходит на плато; зависимость выпуска от числа станков ограничена площадью цеха. Прямая на таком участке даст хорошее среднее и плохие края. График остатков покажет дугу, а лечение простое: перейти к другой форме модели, например к квадратичной или логарифмической, либо разбить диапазон на участки.</p>
+<p>Линейная модель не обязана быть линейной по исходным величинам. Логарифм, корень или обратная величина часто превращают изогнутую зависимость в прямую. Модель <code>y = a + b·ln x</code> линейна по коэффициентам, хотя график в исходных осях изогнут. Важно, чтобы преобразование имело смысл и не теряло его на нулях и отрицательных значениях. После перехода к логарифмам интерпретация наклона меняется: он описывает прирост при увеличении <code>x</code> в заданное число раз, а не на одну единицу.</p>
+<p>Непостоянная дисперсия, или гетероскедастичность, видна как воронка на графике остатков. Если крупные значения предсказываются с большей абсолютной ошибкой, обычные стандартные ошибки коэффициентов занижаются, и значимость связи выглядит выше, чем есть. Помогают преобразование отклика, например логарифм, или устойчивые к гетероскедастичности оценки стандартных ошибок.</p>
+<p>Выбросы действуют двумя путями. Точка с необычно большим <code>y</code>, но обычным <code>x</code>, портит свободный член и остатки. Точка с необычно большим <code>x</code>, далеко от остальных по горизонтали, обладает рычагом: она сильнее влияет на наклон. Если такая точка к тому же не ложится на общую тенденцию, её называют влиятельной. Удаление одной влиятельной точки может изменить уравнение сильнее, чем удаление десяти обычных.</p>
+<p>Проверяют влияние, пересчитывая модель без подозрительных точек и сравнивая коэффициенты. Если наклон меняется в разы, вывод неустойчив. Автоматически выбрасывать точку нельзя: она может быть единственным наблюдением в важной области. Решение принимают после проверки источника данных и смысла наблюдения.</p>
+<p>Ошибка в предикторе это отдельная проблема. Если <code>x</code> измерен с шумом, наклон в среднем занижается, эффект называют ослаблением. В отличие от ошибки в <code>y</code>, которая просто увеличивает разброс, ошибка в <code>x</code> смещает оценку. Поэтому приборы и процедуры измерения проверяют так же тщательно, как и сам расчёт.</p>
+<p>Ограничение диапазона тоже искажает картину. Если в выборку попали только крупные значения <code>x</code>, наклон может выглядеть слабым или сильным не потому, что связь такая, а потому что нет контраста. В крайнем случае все <code>x</code> почти одинаковы, и <code>Sxx</code> близка к нулю; тогда формула делит на маленькое число, и наклон становится крайне неустойчивым. Это ещё одна причина смотреть на разброс <code>x</code> до расчёта.</p>
+<p>Автокорреляция и зависимость наблюдений ломают оценку точности. Поездки в один день похожи по погоде и загрузке дорог, измерения одного пациента связаны между собой. Обычная регрессия считает такие наблюдения независимыми и ошибается в стандартных ошибках. Для временных рядов и повторных измерений нужны специальные модели.</p>
+<p>Наконец, причинность. Даже идеальная по статистике прямая не доказывает, что изменение <code>x</code> вызывает изменение <code>y</code>. Между ними может стоять третий фактор, влияние может идти в обратную сторону, а связь может быть случайной. Регрессия отвечает на вопрос «что предсказать при известном <code>x</code>», а не на вопрос «что будет, если вмешаться в <code>x</code>». Для второго нужны эксперимент или продуманный план наблюдений.</p>
+<p>Практическая защита от всех этих проблем складывается из привычек. Строить диаграмму рассеяния до расчёта. Считать коэффициенты и остатки, а не только <code>R²</code>. Смотреть на график остатков и на порядок наблюдений. Проверять модель на данных, которых она не видела. Записывать диапазон, единицы и допущения рядом с уравнением. Тогда прямая остаётся полезным инструментом, а не обманчивой картинкой.</p>
+<h2 id="итоги"><span class="num">10</span>Итоги</h2>
+<ul>
+<li>Парная регрессия описывает среднее значение <code>y</code> при заданном <code>x</code>, а не каждое отдельное наблюдение.</li>
+<li>Метод наименьших квадратов минимизирует сумму квадратов остатков; коэффициенты считаются по формулам <code>b = Sxy / Sxx</code> и <code>a = ȳ - b·x̄</code>.</li>
+<li>Наклон измеряется в единицах <code>y</code> на единицу <code>x</code>, свободный член в единицах <code>y</code>; прямая проходит через точку средних.</li>
+<li>Остаток равен <code>y - ŷ</code>; его график выявляет нелинейность, непостоянную дисперсию, выбросы и зависимость наблюдений.</li>
+<li><code>R²</code> показывает долю объяснённого разброса, но не доказывает причинность и не заменяет графики.</li>
+<li>Прогноз надёжен внутри изученного диапазона <code>x</code>; экстраполяция и выбросы требуют отдельного обоснования.</li>
+</ul>
+<h2 id="источники"><span class="num">11</span>Источники</h2>
+<ol>
+<li>NIST/SEMATECH. e-Handbook of Statistical Methods, 4.1.4.1. Linear Least Squares Regression. https://www.itl.nist.gov/div898/handbook/pmd/section1/pmd141.htm</li>
+<li>NIST/SEMATECH. e-Handbook of Statistical Methods, 4.4. Residual Analysis. https://www.itl.nist.gov/div898/handbook/pmd/section4/pmd44.htm</li>
+<li>OpenStax. Introductory Statistics 2e, Chapter 12: Linear Regression and Correlation. https://openstax.org/books/introductory-statistics-2e/pages/12-introduction</li>
+<li>Khan Academy. Linear regression. https://www.khanacademy.org/math/statistics-probability/advanced-regression-inference</li>
+<li>SciPy. scipy.stats.linregress. https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.linregress.html</li>
+<li>MIT OpenCourseWare. 18.05 Introduction to Probability and Statistics, Spring 2022. https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/</li>
+<li>Wolfram MathWorld. Least Squares Fitting. https://mathworld.wolfram.com/LeastSquaresFitting.html</li>
+<li>Wolfram MathWorld. Correlation Coefficient. https://mathworld.wolfram.com/CorrelationCoefficient.html</li>
+<li>Penn State. STAT 501: Regression Methods. https://online.stat.psu.edu/stat501/</li>
+<li>Anscombe, F. J. Graphs in Statistical Analysis. The American Statistician, 1973. https://www.jstor.org/stable/2682899</li>
+</ol>
+<h2 id="тест"><span class="num">12</span>Тест</h2>
+<div class="quiz" data-quiz data-quiz-guard><div class="quiz-who"><label class="quiz-who-label"><span>ФИО</span><input type="text" class="quiz-name" data-quiz-name maxlength="80" autocomplete="off" placeholder="Иванов Иван Иванович"></label><span class="quiz-attempts" data-quiz-attempts>две попытки на лекцию</span><span class="quiz-note" data-who-note hidden></span></div><div class="quiz-q" data-type="single" data-correct="1" data-q="1"><p class="quiz-p"><span class="quiz-no" aria-hidden="true">01</span>Что показывает воронка на графике остатков?</p><div class="opts"><label class="opt"><input type="radio" name="q153_0" value="3" autocomplete="off"><span>Наблюдения независимы</span></label><label class="opt"><input type="radio" name="q153_0" value="2" autocomplete="off"><span>Все остатки равны нулю</span></label><label class="opt"><input type="radio" name="q153_0" value="1" autocomplete="off"><span>Связь строго линейна</span></label><label class="opt"><input type="radio" name="q153_0" value="0" autocomplete="off" data-ok><span>Разброс ошибки меняется вместе с x</span></label></div><p class="quiz-why" hidden>Расширяющаяся полоса говорит о непостоянной дисперсии ошибок.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="2" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">02</span>Какие ограничения линейной модели важно учитывать?</p><div class="opts"><label class="opt"><input type="checkbox" name="q153_1" value="2" autocomplete="off" data-ok><span>Прогноз вне диапазона наблюдений ненадёжен</span></label><label class="opt"><input type="checkbox" name="q153_1" value="0" autocomplete="off" data-ok><span>Связь может быть нелинейной</span></label><label class="opt"><input type="checkbox" name="q153_1" value="4" autocomplete="off"><span>Высокий R² всегда гарантирует точный прогноз</span></label><label class="opt"><input type="checkbox" name="q153_1" value="1" autocomplete="off" data-ok><span>Выбросы искажают коэффициенты</span></label><label class="opt"><input type="checkbox" name="q153_1" value="3" autocomplete="off"><span>Прямая всегда обязана проходить через начало координат</span></label></div><p class="quiz-why" hidden>Линейность, устойчивость к выбросам и область применимости нужно проверять отдельно.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="3" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">03</span>Как называется величина y минус ŷ?</p><input type="text" class="short-answer" data-answers="[&quot;остаток&quot;, &quot;остаток регрессии&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называется величина y минус ŷ?"><p class="quiz-why" hidden>Это вертикальное отклонение фактического значения от предсказанного.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="4" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">04</span>Чему равна сумма остатков для прямой, построенной методом наименьших квадратов со свободным членом?</p><div class="opts"><label class="opt"><input type="radio" name="q153_3" value="2" autocomplete="off"><span>Среднему значению y</span></label><label class="opt"><input type="radio" name="q153_3" value="0" autocomplete="off" data-ok><span>Нулю</span></label><label class="opt"><input type="radio" name="q153_3" value="1" autocomplete="off"><span>Сумме квадратов остатков</span></label><label class="opt"><input type="radio" name="q153_3" value="3" autocomplete="off"><span>Числу наблюдений</span></label></div><p class="quiz-why" hidden>Свободный член подбирается так, чтобы положительные и отрицательные остатки уравновесились.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="5" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">05</span>Что называют экстраполяцией?</p><div class="opts"><label class="opt"><input type="radio" name="q153_4" value="1" autocomplete="off"><span>Прогноз в точке среднего значения x</span></label><label class="opt"><input type="radio" name="q153_4" value="3" autocomplete="off"><span>Пересчёт единиц измерения</span></label><label class="opt"><input type="radio" name="q153_4" value="0" autocomplete="off" data-ok><span>Прогноз за пределами изученного диапазона x</span></label><label class="opt"><input type="radio" name="q153_4" value="2" autocomplete="off"><span>Удаление выбросов из выборки</span></label></div><p class="quiz-why" hidden>Экстраполяция выходит за границы наблюдений и потому ненадёжна.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="6" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">06</span>Какие признаки на графике остатков указывают на нелинейность связи?</p><div class="opts"><label class="opt"><input type="checkbox" name="q153_5" value="2" autocomplete="off" data-ok><span>Модель систематически отклоняется от точек на краях диапазона</span></label><label class="opt"><input type="checkbox" name="q153_5" value="3" autocomplete="off"><span>Остатки симметричны вокруг нуля</span></label><label class="opt"><input type="checkbox" name="q153_5" value="0" autocomplete="off" data-ok><span>Изогнутая полоса точек</span></label><label class="opt"><input type="checkbox" name="q153_5" value="1" autocomplete="off" data-ok><span>Средние остатки в группах x систематически отличаются от нуля</span></label><label class="opt"><input type="checkbox" name="q153_5" value="4" autocomplete="off"><span>Сумма остатков равна нулю</span></label></div><p class="quiz-why" hidden>Дуга и систематические сдвиги говорят о том, что прямая не описывает форму зависимости.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="7" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">07</span>Что означает положительный остаток?</p><div class="opts"><label class="opt"><input type="radio" name="q153_6" value="2" autocomplete="off"><span>Модель подходит идеально</span></label><label class="opt"><input type="radio" name="q153_6" value="0" autocomplete="off" data-ok><span>Фактическое значение выше предсказанного</span></label><label class="opt"><input type="radio" name="q153_6" value="3" autocomplete="off"><span>Наклон прямой отрицателен</span></label><label class="opt"><input type="radio" name="q153_6" value="1" autocomplete="off"><span>Фактическое значение ниже предсказанного</span></label></div><p class="quiz-why" hidden>Остаток считается как y минус ŷ, поэтому положительный знак означает заниженный прогноз.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="8" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">08</span>Как называется доля разброса y, которую объясняет регрессия?</p><input type="text" class="short-answer" data-answers="[&quot;коэффициент детерминации&quot;, &quot;R2&quot;, &quot;R^2&quot;, &quot;R²&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называется доля разброса y, которую объясняет регрессия?"><p class="quiz-why" hidden>Эту долю измеряет коэффициент детерминации, обозначаемый R².</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="9" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">09</span>Какую величину минимизирует метод наименьших квадратов?</p><div class="opts"><label class="opt"><input type="radio" name="q153_8" value="2" autocomplete="off"><span>Сумму модулей остатков</span></label><label class="opt"><input type="radio" name="q153_8" value="1" autocomplete="off"><span>Сумму остатков</span></label><label class="opt"><input type="radio" name="q153_8" value="0" autocomplete="off" data-ok><span>Сумму квадратов остатков</span></label><label class="opt"><input type="radio" name="q153_8" value="3" autocomplete="off"><span>Сумму предсказанных значений</span></label></div><p class="quiz-why" hidden>Критерий метода это сумма квадратов вертикальных отклонений точек от прямой.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="10" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">10</span>Что означает коэффициент детерминации, равный 0,6?</p><div class="opts"><label class="opt"><input type="radio" name="q153_9" value="2" autocomplete="off"><span>Наклон прямой равен 0,6</span></label><label class="opt"><input type="radio" name="q153_9" value="3" autocomplete="off"><span>Остатки составляют 60 процентов отклика</span></label><label class="opt"><input type="radio" name="q153_9" value="1" autocomplete="off"><span>Модель ошибается в 60 процентах наблюдений</span></label><label class="opt"><input type="radio" name="q153_9" value="0" autocomplete="off" data-ok><span>Модель объясняет 60 процентов разброса отклика</span></label></div><p class="quiz-why" hidden>R² это доля общего разброса, которую объясняет регрессия.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="11" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">11</span>Какие свойства верны для остатков прямой со свободным членом, построенной методом наименьших квадратов?</p><div class="opts"><label class="opt"><input type="checkbox" name="q153_10" value="0" autocomplete="off" data-ok><span>Сумма остатков равна нулю</span></label><label class="opt"><input type="checkbox" name="q153_10" value="2" autocomplete="off" data-ok><span>Прямая проходит через точку средних значений</span></label><label class="opt"><input type="checkbox" name="q153_10" value="4" autocomplete="off"><span>Все остатки положительны</span></label><label class="opt"><input type="checkbox" name="q153_10" value="1" autocomplete="off" data-ok><span>Сумма произведений остатков на x равна нулю</span></label><label class="opt"><input type="checkbox" name="q153_10" value="3" autocomplete="off"><span>Каждый остаток равен нулю</span></label></div><p class="quiz-why" hidden>Свойства следуют из нормальных уравнений, но отдельные остатки не обязаны быть нулевыми.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="12" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">12</span>Зачем строят диаграмму рассеяния до расчёта регрессии?</p><div class="opts"><label class="opt"><input type="radio" name="q153_11" value="3" autocomplete="off"><span>Чтобы доказать причинность</span></label><label class="opt"><input type="radio" name="q153_11" value="2" autocomplete="off"><span>Чтобы вычислить среднее значение y</span></label><label class="opt"><input type="radio" name="q153_11" value="0" autocomplete="off" data-ok><span>Чтобы увидеть направление, форму связи и выбросы</span></label><label class="opt"><input type="radio" name="q153_11" value="1" autocomplete="off"><span>Чтобы сразу получить коэффициент детерминации</span></label></div><p class="quiz-why" hidden>График показывает структуру данных, которую числа могут замаскировать.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="13" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">13</span>Чему равен наклон прямой, если при росте x на две единицы y в среднем растёт на десять?</p><input type="text" class="short-answer" data-answers="[&quot;5&quot;, &quot;пять&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Чему равен наклон прямой, если при росте x на две единицы y в среднем растёт на десять?"><p class="quiz-why" hidden>Наклон равен изменению y, делённому на изменение x, то есть 10 / 2 = 5.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="14" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">14</span>Что показывает наклон прямой в парной регрессии?</p><div class="opts"><label class="opt"><input type="radio" name="q153_13" value="2" autocomplete="off"><span>Долю разброса y, объяснённую моделью</span></label><label class="opt"><input type="radio" name="q153_13" value="1" autocomplete="off"><span>Значение y при нулевом x</span></label><label class="opt"><input type="radio" name="q153_13" value="3" autocomplete="off"><span>Насколько тесно точки прилегают к прямой</span></label><label class="opt"><input type="radio" name="q153_13" value="0" autocomplete="off" data-ok><span>На сколько единиц меняется предсказанное y при росте x на одну единицу</span></label></div><p class="quiz-why" hidden>Наклон задаёт скорость изменения отклика, а значение при нулевом x задаёт свободный член.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="15" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">15</span>Чем опасна точка с большим рычагом?</p><div class="opts"><label class="opt"><input type="radio" name="q153_14" value="3" autocomplete="off"><span>Она делает R² равным единице</span></label><label class="opt"><input type="radio" name="q153_14" value="2" autocomplete="off"><span>Она не влияет на коэффициенты</span></label><label class="opt"><input type="radio" name="q153_14" value="0" autocomplete="off" data-ok><span>Она может сильно изменить наклон прямой</span></label><label class="opt"><input type="radio" name="q153_14" value="1" autocomplete="off"><span>Она всегда уменьшает сумму квадратов</span></label></div><p class="quiz-why" hidden>Большое отклонение по x даёт точке повышенное влияние на оценку наклона.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><p class="quiz-note quiz-submit-note" data-quiz-note hidden></p><div class="quiz-result" data-quiz-result hidden aria-live="polite"><span class="label">Результат теста</span><h3>Тест завершён</h3><p class="modal-name-line">ФИО: <b data-student-name></b></p><p class="modal-result" data-modal-result></p><p class="modal-result" data-modal-wrong></p><dl class="modal-times"><div><dt>Время выполнения теста</dt><dd data-test-time>00:00</dd></div><div><dt>Время просмотра лекции</dt><dd data-view-time>00:00</dd></div></dl></div></div></div>
+</div></article><nav class="pager"><a class="" href="14-prakt-04.html"><span>← Предыдущее занятие</span>Практика 4. Вероятности и сводка выборки в Excel</a><span></span></nav></main></div>
+<div class="modal" data-modal="warn" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="warn-title">
+    <button type="button" class="modal-close" data-modal-close aria-label="Закрыть">×</button>
+    <h2 id="warn-title">Внимание</h2>
+    <p>Если обновить страницу, прогресс прохождения обнулится: отвеченные вопросы сбросятся, таймеры начнутся заново.</p>
+    <button type="button" class="modal-ok" data-modal-close>Понятно</button>
+  </div>
+</div>
+<noscript><style>.gate-step[hidden],.gate-content[hidden]{display:block!important}.gate-btn{display:none!important}</style></noscript><noscript><style>.quiz-q[hidden]{display:block!important}.quiz-actions{display:none!important}</style></noscript>
+<script>
+(function(){
+  var root = document.documentElement;
+  var media = matchMedia('(prefers-color-scheme: dark)');
+  function current(){
+    var t = root.dataset.theme;
+    if(t === 'dark' || t === 'light') return t;
+    return media.matches ? 'dark' : 'light';
+  }
+  function label(btn){
+    var t = current();
+    var ico = btn.querySelector('.theme-ico');
+    if(ico){
+      btn.setAttribute('aria-label', t === 'dark' ? 'Светлая тема' : 'Тёмная тема');
+    } else {
+      btn.textContent = t === 'dark' ? 'Светлая тема' : 'Тёмная тема';
+    }
+    btn.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
+  }
+  function refresh(){
+    document.querySelectorAll('[data-theme-toggle]').forEach(label);
+    window.dispatchEvent(new Event('themechange'));
+  }
+  function apply(t){
+    if(t === 'dark' || t === 'light'){
+      root.dataset.theme = t;
+      try{ localStorage.setItem('mdk-theme', t); }catch(e){}
+    } else {
+      delete root.dataset.theme;
+      try{ localStorage.removeItem('mdk-theme'); }catch(e){}
+    }
+    refresh();
+  }
+  document.querySelectorAll('[data-theme-toggle]').forEach(function(btn){
+    label(btn);
+    btn.addEventListener('click', function(){
+      apply(current() === 'dark' ? 'light' : 'dark');
+      var ico = btn.querySelector('.theme-ico');
+      if(!ico) return;
+      ico.classList.remove('is-spinning');
+      void ico.offsetWidth;
+      ico.classList.add('is-spinning');
+      var stop = function(){ ico.classList.remove('is-spinning'); };
+      ico.addEventListener('animationend', stop, {once: true});
+      setTimeout(stop, 700);
+    });
+  });
+  media.addEventListener('change', function(){ if(!root.dataset.theme) refresh(); });
+})();
+
+(function(){
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-to-top]'));
+  if(!buttons.length) return;
+  function toggle(){
+    var on = window.scrollY > 400;
+    buttons.forEach(function(btn){ btn.classList.toggle('is-visible', on); });
+  }
+  buttons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({top: 0, behavior: reduce ? 'auto' : 'smooth'});
+    });
+  });
+  addEventListener('scroll', toggle, {passive: true});
+  toggle();
+})();
+
+(function(){
+  var toggle = document.querySelector('[data-toc-toggle]');
+  var side = document.getElementById('lessonToc');
+  var backdrop = document.querySelector('.toc-backdrop');
+  if(!toggle || !side) return;
+  function drawer(open){
+    side.classList.toggle('is-open', open);
+    if(backdrop) backdrop.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+  toggle.addEventListener('click', function(){ drawer(!side.classList.contains('is-open')); });
+  if(backdrop) backdrop.addEventListener('click', function(){ drawer(false); });
+  side.querySelectorAll('a').forEach(function(a){ a.addEventListener('click', function(){ drawer(false); }); });
+  addEventListener('keydown', function(e){ if(e.key === 'Escape') drawer(false); });
+})();
+
+(function(){
+  document.querySelectorAll('[data-slider]').forEach(function(slider){
+    var track = slider.querySelector('[data-slider-track]');
+    var slides = track ? Array.prototype.slice.call(track.children) : [];
+    var counter = slider.querySelector('[data-slider-counter]');
+    var prev = slider.querySelector('[data-slider-prev]');
+    var next = slider.querySelector('[data-slider-next]');
+    if(!track || slides.length < 2) return;
+    function current(){
+      var best = 0, dist = Infinity;
+      slides.forEach(function(slide, i){
+        var d = Math.abs(slide.offsetLeft - track.scrollLeft);
+        if(d < dist){ dist = d; best = i; }
+      });
+      return best;
+    }
+    function update(){
+      if(counter) counter.textContent = (current() + 1) + ' / ' + slides.length;
+    }
+    function go(delta){
+      var i = Math.max(0, Math.min(slides.length - 1, current() + delta));
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track.scrollTo({left: slides[i].offsetLeft, behavior: reduce ? 'auto' : 'smooth'});
+    }
+    if(prev) prev.addEventListener('click', function(){ go(-1); });
+    if(next) next.addEventListener('click', function(){ go(1); });
+    track.addEventListener('scroll', function(){
+      clearTimeout(track._sliderTimer);
+      track._sliderTimer = setTimeout(update, 80);
+    }, {passive: true});
+    update();
+  });
+})();
+(function(){
+  var cards = [].slice.call(document.querySelectorAll('[data-shader]'));
+  if(!cards.length) return;
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var vsrc = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  var fsrc = `precision highp float;uniform vec2 u_res;uniform float u_time;
+  uniform vec3 u_c1;uniform vec3 u_c2;uniform vec3 u_c3;uniform float u_seed;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+  float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p*=2.03;a*=.5;}return v;}
+  void main(){
+    vec2 uv=(gl_FragCoord.xy*2.-u_res)/min(u_res.x,u_res.y);
+    uv += vec2(u_seed*1.7,u_seed*1.1);
+    float t=u_time*.05+u_seed*3.0;
+    vec2 q=vec2(fbm(uv*1.15+t*.7),fbm(uv*1.15-t*.5));
+    float r=fbm(uv*1.4+q*1.9+vec2(t*.6,0.));
+    vec3 col=vec3(.031,.035,.051);
+    col=mix(col,u_c1,smoothstep(.30,.82,r)*.95);
+    col=mix(col,u_c2,smoothstep(.50,.90,fbm(uv*2.1-q*1.6+t*.4))*.45);
+    col=mix(col,u_c3,smoothstep(.60,.95,r+q.x*.3)*.5);
+    col*=.82+.50*q.y;
+    gl_FragColor=vec4(col,1.);
+  }`;
+  function hexRgb(hex){
+    hex = String(hex||'#7C5CFF').replace('#','');
+    if(hex.length === 3) hex = hex.split('').map(function(c){ return c+c; }).join('');
+    var n = parseInt(hex,16);
+    if(isNaN(n)) return [.486,.361,1];
+    return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255];
+  }
+  function rgbHsl(c){
+    var r=c[0],g=c[1],b=c[2],max=Math.max(r,g,b),min=Math.min(r,g,b),h=0,s=0,l=(max+min)/2,d=max-min;
+    if(d){ s=l>.5?d/(2-max-min):d/(max+min);
+      if(max===r) h=(g-b)/d+(g<b?6:0);
+      else if(max===g) h=(b-r)/d+2;
+      else h=(r-g)/d+4;
+      h/=6; }
+    return [h,s,l];
+  }
+  function hue(h,s,l){
+    function f(n){var k=(n+h*12)%12;return l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,Math.min(9-k,1)));}
+    return [f(0),f(8),f(4)];
+  }
+  function palette(hex, seed){
+    var hsl=rgbHsl(hexRgb(hex));
+    var h=(hsl[0]+(seed-.5)*.75+1)%1, s=Math.max(.62,hsl[1]);
+    return [hue(h,s,.55),hue((h+.34)%1,.82,.53),hue((h+.67)%1,.78,.58)];
+  }
+  function shader(gl,type,src){
+    var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s;
+  }
+  function init(card,index){
+    var cv=card.querySelector('canvas.shader-bg'); if(!cv) return;
+    var gl=null;
+    try { gl=cv.getContext('webgl',{antialias:false,alpha:false,powerPreference:'low-power'}) || cv.getContext('experimental-webgl'); } catch(e) {}
+    if(!gl){ return; }
+    var pr=gl.createProgram();
+    gl.attachShader(pr,shader(gl,gl.VERTEX_SHADER,vsrc));
+    gl.attachShader(pr,shader(gl,gl.FRAGMENT_SHADER,fsrc));
+    gl.linkProgram(pr); gl.useProgram(pr);
+    var buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,-1,1,1,-1,1]),gl.STATIC_DRAW);
+    var loc=gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    var uRes=gl.getUniformLocation(pr,'u_res'),uT=gl.getUniformLocation(pr,'u_time');
+    var uC1=gl.getUniformLocation(pr,'u_c1'),uC2=gl.getUniformLocation(pr,'u_c2'),uC3=gl.getUniformLocation(pr,'u_c3');
+    var uSeed=gl.getUniformLocation(pr,'u_seed');
+    var seed=parseFloat(card.getAttribute('data-seed'))||0;
+    var colors=palette(card.getAttribute('data-accent'),seed);
+    gl.uniform3f(uC1,colors[0][0],colors[0][1],colors[0][2]);
+    gl.uniform3f(uC2,colors[1][0],colors[1][1],colors[1][2]);
+    gl.uniform3f(uC3,colors[2][0],colors[2][1],colors[2][2]);
+    gl.uniform1f(uSeed,seed);
+    function size(){
+      var dpr=Math.min(window.devicePixelRatio||1,2);
+      var w=cv.clientWidth||card.clientWidth||640, h=cv.clientHeight||card.clientHeight||360;
+      cv.width=Math.max(1,Math.round(w*dpr)); cv.height=Math.max(1,Math.round(h*dpr));
+      gl.viewport(0,0,cv.width,cv.height);
+    }
+    function draw(now){
+      gl.uniform2f(uRes,cv.width,cv.height);
+      gl.uniform1f(uT,(now/1000)+seed*4.0);
+      gl.drawArrays(gl.TRIANGLES,0,6);
+    }
+    size();
+    if(reduced){ draw(42000); return; }
+    if(!('IntersectionObserver' in window)){ draw(42000); return; }
+    var running=false, raf=0;
+    function frame(now){ draw(now); raf=requestAnimationFrame(frame); }
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting && !running){ running=true; raf=requestAnimationFrame(frame); }
+        else if(!en.isIntersecting && running){ running=false; cancelAnimationFrame(raf); }
+      });
+    },{threshold:.02});
+    io.observe(cv);
+    window.addEventListener('resize',function(){ size(); if(!running) draw(performance.now()); });
+  }
+  cards.forEach(init);
+})();
+
+(function(){
+  var steps = [].slice.call(document.querySelectorAll('.gate-step'));
+  if(!steps.length) return;
+  function syncPager(){
+    var done = steps.every(function(step){ return !step.hidden; });
+    document.documentElement.classList.toggle('gated', !done);
+  }
+  function open(step){
+    var button = step.querySelector('.gate-btn');
+    var body = step.querySelector('.gate-content');
+    if(button){ button.hidden = true; button.setAttribute('aria-expanded', 'true'); }
+    if(body) body.hidden = false;
+    step.classList.add('open');
+    var next = steps[steps.indexOf(step) + 1];
+    if(next) next.hidden = false;
+    syncPager();
+    if(window.__readProgress) window.__readProgress();
+    window.dispatchEvent(new Event('resize'));
+    return next;
+  }
+  function openAll(){
+    steps.forEach(function(step){ step.hidden = false; open(step); });
+  }
+  steps.forEach(function(step, i){
+    step.hidden = i > 0;
+    var button = step.querySelector('.gate-btn');
+    if(button) button.addEventListener('click', function(){ open(step); });
+  });
+  syncPager();
+  window.dispatchEvent(new Event('resize'));
+  document.querySelectorAll('.toc a[href^="#"], .prose a[href^="#"]').forEach(function(a){
+    a.addEventListener('click', openAll);
+  });
+  if(location.hash) openAll();
+})();
+
+(function(){
+  var bar=document.querySelector('.lesson-progress');
+  var links=[].slice.call(document.querySelectorAll('.side-toc a'));
+  var heads=links.map(function(a){
+    var id=a.getAttribute('href')||''; return id.charAt(0)==='#'?document.getElementById(id.slice(1)):null;
+  });
+  if(!bar && !links.length) return;
+  var fill=bar?bar.querySelector('[data-progress-fill]'):null;
+  var value=bar?bar.querySelector('[data-progress-value]'):null;
+  var ticking=false, maxPct=0, total=heads.length;
+  function setLocks(current){
+    links.forEach(function(a,i){
+      var locked = i > current;
+      a.classList.toggle('is-locked', locked);
+      if(locked){
+        a.setAttribute('aria-disabled','true');
+        a.setAttribute('tabindex','-1');
+      } else {
+        a.removeAttribute('aria-disabled');
+        a.removeAttribute('tabindex');
+      }
+    });
+  }
+  links.forEach(function(a){
+    a.addEventListener('click', function(e){
+      if(!a.classList.contains('is-locked')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true);
+  });
+  function topOffset(){
+    return (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'))||64)+42;
+  }
+  function visible(i){
+    var h=heads[i];
+    return !!(h && h.offsetParent!==null && h.getBoundingClientRect().height>0);
+  }
+  function sectionStats(){
+    var y=window.scrollY+topOffset(), passed=0, current=-1, reached=-1;
+    var viewBottom=window.scrollY+window.innerHeight-40;
+    for(var i=0;i<heads.length;i++){
+      if(!visible(i)) continue;
+      var at=heads[i].getBoundingClientRect().top+window.scrollY;
+      if(at<=y){ passed++; current=i; }
+      if(at<=viewBottom) reached=i;
+    }
+    if(current<0){
+      for(var j=0;j<heads.length;j++){
+        if(visible(j)){ current=j; break; }
+      }
+    }
+    var max=document.documentElement.scrollHeight-window.innerHeight;
+    if(max>0 && window.scrollY>=max-2){
+      var allVisible=true;
+      for(var k=0;k<heads.length;k++){ if(!visible(k)){ allVisible=false; break; } }
+      if(allVisible) return {passed:total,current:total-1,reached:total-1};
+    }
+    return {passed:passed,current:current,reached:reached};
+  }
+  function update(){
+    if(!bar) return;
+    var st=sectionStats();
+    var pct=total?Math.min(100,st.passed/total*100):0;
+    if(pct>maxPct) maxPct=pct;
+    fill.style.width=maxPct.toFixed(2)+'%';
+    value.textContent=Math.round(maxPct)+'%';
+    bar.setAttribute('aria-valuenow', String(Math.round(maxPct)));
+  }
+  function active(){
+    if(!links.length) return;
+    var st=sectionStats();
+    if(st.current<0) return;
+    setLocks(Math.max(st.reached, st.current));
+    links.forEach(function(a,i){ a.classList.toggle('is-active', i===st.current); });
+  }
+  function onScroll(){ if(ticking) return; ticking=true;
+    requestAnimationFrame(function(){update();active();ticking=false;}); }
+  addEventListener('scroll',onScroll,{passive:true});
+  addEventListener('resize',onScroll);
+  window.__readProgress = update;
+  update();
+  active();
+})();
+
+(function(){
+  if(!('IntersectionObserver' in window)) return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var prose = document.querySelector('article.prose');
+  if(!prose) return;
+  var vh = window.innerHeight || 800;
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  }, {threshold: .06, rootMargin: '0px 0px -4% 0px'});
+  function add(el){
+    if(!el || el.nodeType !== 1) return;
+    if(el.classList.contains('gate-step') || el.classList.contains('gate-action')) return;
+    if(el.classList.contains('quiz')) return;
+    var hidden = el.closest('[hidden]');
+    if(!hidden && el.getBoundingClientRect().top < vh * .82) return;
+    el.classList.add('reveal');
+    io.observe(el);
+  }
+  [].slice.call(prose.children).forEach(add);
+  prose.querySelectorAll('.gate-content > *').forEach(function(el){
+    var step = el.closest('.gate-step');
+    if(step && !step.hidden) return;
+    add(el);
+  });
+})();
+
+(function(){
+  document.querySelectorAll('[data-pdf]').forEach(function(button){
+    button.addEventListener('click',function(){ window.print(); });
+  });
+})();
+
+(function(){
+  document.querySelectorAll('.work-checklist input[type="checkbox"]').forEach(function(cb){
+    cb.addEventListener('change', function(){
+      if(!cb.checked) return;
+      var row = cb.closest('tr');
+      row.querySelectorAll('input[type="checkbox"]').forEach(function(other){
+        if(other !== cb) other.checked = false;
+      });
+    });
+  });
+})();
+
+(function(){
+  var FIX = "<style>html{color-scheme:__T__!important}html,body{background:transparent!important;margin:0!important}.iso-page{margin:6px auto 4px!important}<\/style><script>window.__errs=[];addEventListener('error',function(e){__errs.push(String(e.message))});<\/script>";
+  function size(f){ try{ var d=f.contentDocument; if(!d||!d.body) return;
+    f.style.height = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight) + 'px'; }catch(e){} }
+  function load(fig){
+    var t='light'; if(fig.dataset.loaded===t) return; fig.dataset.loaded=t;
+    var f=fig.querySelector('iframe'), one=fig.getAttribute('data-one');
+    var b=atob(one || fig.getAttribute('data-light')), bytes=Uint8Array.from(b, function(c){return c.charCodeAt(0)});
+    f.style.colorScheme = 'light';
+    new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(function(html){
+      if (one) html = html.split('data-theme="dark"').join('data-theme="light"');
+      html = html.replace('</head>', FIX.split('__T__').join('light') + '</head>');
+      f.srcdoc = html;
+    });
+    f.onload=function(){ size(f); setTimeout(function(){size(f)},300); setTimeout(function(){size(f)},1200);
+      try{ new ResizeObserver(function(){size(f)}).observe(f.contentDocument.body); }catch(e){} };
+  }
+  var figs=[].slice.call(document.querySelectorAll('figure.figure'));
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ load(e.target); io.unobserve(e.target);} }); }, {rootMargin:'600px'}) : null;
+  figs.forEach(function(f){ io ? io.observe(f) : load(f); });
+  addEventListener('resize', function(){ figs.forEach(function(f){ var i=f.querySelector('iframe'); if(f.dataset.loaded) size(i); }); });
+})();
+
+(function(){
+  var activeMs = 0, lastTick = performance.now(), visible = !document.hidden;
+  function tick(){ var now = performance.now(); if(visible) activeMs += now - lastTick; lastTick = now; }
+  document.addEventListener('visibilitychange', function(){ tick(); visible = !document.hidden; lastTick = performance.now(); });
+  function viewingMs(){ tick(); return activeMs; }
+  function fmt(ms){ var s = Math.max(0, Math.round(ms/1000)); var h = Math.floor(s/3600), m = Math.floor(s%3600/60), r = s%60;
+    return (h ? h + ':' : '') + String(m).padStart(2,'0') + ':' + String(r).padStart(2,'0'); }
+  function norm(s){ return String(s||'').trim().toLowerCase().replace(/\u0451/g,'\u0435').replace(/\s+/g,' '); }
+  var warnModal = document.querySelector('[data-modal="warn"]');
+
+  function openModal(modal){ if(!modal) return; modal.hidden = false; document.documentElement.classList.add('modal-open');
+    var field = modal.querySelector('input'); if(field) setTimeout(function(){ field.focus(); }, 30); }
+  function closeModal(modal){ if(!modal) return; modal.hidden = true;
+    if(!document.querySelector('.modal:not([hidden])')) document.documentElement.classList.remove('modal-open'); }
+  document.querySelectorAll('[data-modal-close]').forEach(function(b){ b.addEventListener('click', function(){ closeModal(b.closest('.modal')); }); });
+  document.querySelectorAll('.modal').forEach(function(m){ m.addEventListener('mousedown', function(e){ if(e.target === m) closeModal(m); }); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ document.querySelectorAll('.modal:not([hidden])').forEach(closeModal); } });
+  document.querySelectorAll('[data-warn]').forEach(function(b){ b.addEventListener('click', function(){ openModal(warnModal); }); });
+
+  function questionCorrect(q){
+    if(q.dataset.type === 'short'){
+      var input = q.querySelector('.short-answer'); if(!input) return false;
+      var answers = []; try { answers = JSON.parse(input.getAttribute('data-answers') || '[]'); } catch(e) {}
+      var value = norm(input.value); if(!value) return false;
+      return answers.some(function(a){ return norm(a) === value; });
+    }
+    if(q.dataset.type === 'multi'){
+      var chosen = q.querySelectorAll('input[type=checkbox]:checked');
+      var need = Number(q.dataset.correct || 0);
+      if(!need || chosen.length !== need) return false;
+      return Array.prototype.every.call(chosen, function(i){ return i.hasAttribute('data-ok'); });
+    }
+    var chosen = q.querySelector('input[type=radio]:checked');
+    return !!(chosen && chosen.hasAttribute('data-ok'));
+  }
+
+  function hasAnswer(q){
+    if(q.dataset.type === 'short'){ var input = q.querySelector('.short-answer'); return !!(input && input.value.trim()); }
+    return q.querySelectorAll('input[type=radio]:checked,input[type=checkbox]:checked').length > 0;
+  }
+  function paintPicked(q){
+    q.querySelectorAll('.opt').forEach(function(o){
+      var i = o.querySelector('input');
+      o.classList.toggle('picked', !!(i && i.checked));
+    });
+  }
+  function paintChoices(q){
+    q.querySelectorAll('.opt').forEach(function(o){
+      var i = o.querySelector('input');
+      o.classList.toggle('picked', !!(i && i.checked));
+      o.classList.toggle('correct', !!(i && i.hasAttribute('data-ok')));
+    });
+  }
+  function lock(q){
+    q.querySelectorAll('input').forEach(function(i){ i.disabled = true; });
+  }
+
+  function resetQuiz(quiz){
+    quiz.querySelectorAll('input').forEach(function(i){
+      if(i.type === 'checkbox' || i.type === 'radio') i.checked = false;
+      else i.value = '';
+      i.disabled = false;
+    });
+    quiz.querySelectorAll('.opt').forEach(function(o){ o.classList.remove('picked', 'correct'); });
+    quiz.querySelectorAll('.quiz-q').forEach(function(q){
+      q.classList.remove('ok', 'bad', 'missing');
+      delete q.dataset.answered;
+    });
+    quiz.querySelectorAll('.quiz-why').forEach(function(w){ w.hidden = true; });
+    quiz.querySelectorAll('[data-note]').forEach(function(n){ n.hidden = true; n.textContent = ''; });
+    quiz.querySelectorAll('[data-answer]').forEach(function(b){ b.hidden = false; b.disabled = false; });
+    var note = quiz.querySelector('[data-quiz-note]');
+    if(note){ note.hidden = true; note.textContent = ''; }
+    var card = quiz.querySelector('[data-quiz-result]');
+    if(card) card.hidden = true;
+    document.documentElement.classList.add('quiz-pending');
+  }
+
+  function shuffleQuestions(quiz){
+    var list = [].slice.call(quiz.querySelectorAll('.quiz-q'));
+    var anchor = quiz.querySelector('[data-quiz-note]') || null;
+    for(var i = list.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+    }
+    list.forEach(function(q, idx){
+      var no = q.querySelector('.quiz-no');
+      if(no) no.textContent = String(idx + 1).padStart(2, '0');
+      if(anchor) quiz.insertBefore(q, anchor); else quiz.appendChild(q);
+    });
+  }
+
+  addEventListener('pageshow', function(e){ if(e.persisted) location.reload(); });
+
+  function quizStoreKey(){ return 'mdk-quiz:' + location.pathname; }
+  function readAttempts(name){
+    try { var raw = localStorage.getItem(quizStoreKey() + ':' + encodeURIComponent(name)); return raw ? JSON.parse(raw) : null; }
+    catch(e){ return null; }
+  }
+  function writeAttempts(name, data){
+    try { localStorage.setItem(quizStoreKey() + ':' + encodeURIComponent(name), JSON.stringify(data)); } catch(e){}
+  }
+  function shuffleOptions(quiz){
+    quiz.querySelectorAll('.quiz-q .opts').forEach(function(box){
+      var list = [].slice.call(box.children);
+      for(var i = list.length - 1; i > 0; i--){
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+      }
+      list.forEach(function(o){ box.appendChild(o); });
+    });
+  }
+
+  document.querySelectorAll('[data-quiz]').forEach(function(quiz){
+    resetQuiz(quiz);
+    shuffleQuestions(quiz);
+    shuffleOptions(quiz);
+    var qs = [].slice.call(quiz.querySelectorAll('.quiz-q'));
+    if(!qs.length) return;
+    var last = qs.length - 1;
+    var nameInput = quiz.querySelector('[data-quiz-name]');
+    var whoNote = quiz.querySelector('[data-who-note]');
+    var attemptsLabel = quiz.querySelector('[data-quiz-attempts]');
+    var right = 0, submitted = false, blocked = false, firstAt = null, lastAt = null;
+    function mark(){ var now = performance.now(); if(firstAt === null) firstAt = now; lastAt = now; }
+    qs.forEach(function(q, i){
+      var b = q.querySelector('[data-answer]');
+      if(b) b.textContent = i === last ? 'Завершить тест' : 'Ответить';
+      q.hidden = i > 0;
+    });
+
+    function updateAttempts(){
+      if(!nameInput) return false;
+      var name = norm(nameInput.value);
+      if(!name){
+        blocked = false;
+        if(attemptsLabel){ attemptsLabel.textContent = 'две попытки на лекцию'; attemptsLabel.classList.remove('limit'); }
+        return false;
+      }
+      var data = readAttempts(name);
+      var count = data && data.count ? data.count : 0;
+      blocked = count >= 2;
+      if(attemptsLabel){
+        attemptsLabel.textContent = 'Попыток: ' + count + ' из 2' + (data && data.best != null ? ' · лучший ' + data.best + ' из ' + qs.length : '');
+        attemptsLabel.classList.toggle('limit', blocked);
+      }
+      if(whoNote){
+        whoNote.hidden = !blocked;
+        whoNote.textContent = blocked ? 'Для этого ФИО попытки закончились: 2 из 2.' : '';
+      }
+      qs.forEach(function(q){
+        var b = q.querySelector('[data-answer]');
+        if(b && !submitted) b.disabled = blocked;
+      });
+      return blocked;
+    }
+    if(nameInput){
+      nameInput.addEventListener('input', updateAttempts);
+      nameInput.addEventListener('change', updateAttempts);
+    }
+
+    qs.forEach(function(q, idx){
+      q.addEventListener('input', function(e){ if(e.target.matches('input')){ mark(); q.classList.remove('missing'); } });
+      q.addEventListener('change', function(e){ if(e.target.matches('input')){ mark(); paintPicked(q); q.classList.remove('missing'); } });
+      var short = q.querySelector('.short-answer');
+      if(short) short.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); mark(); } });
+      var answerBtn = q.querySelector('[data-answer]');
+      if(answerBtn) answerBtn.addEventListener('click', function(){ answer(q, idx); });
+    });
+
+    function answer(q, idx){
+      if(submitted) return;
+      if(nameInput && !norm(nameInput.value)){
+        if(whoNote){ whoNote.hidden = false; whoNote.textContent = 'Укажите ФИО перед началом теста.'; }
+        nameInput.focus();
+        return;
+      }
+      if(whoNote) whoNote.hidden = true;
+      if(updateAttempts()){
+        if(whoNote){ whoNote.hidden = false; whoNote.textContent = 'Для этого ФИО попытки закончились: 2 из 2.'; }
+        return;
+      }
+      var note = q.querySelector('[data-note]');
+      if(!hasAnswer(q)){
+        if(note){ note.hidden = false; note.textContent = q.dataset.type === 'short' ? 'Введите ответ.' : 'Выберите вариант.'; }
+        return;
+      }
+      if(note) note.hidden = true;
+      mark();
+      var btn = q.querySelector('[data-answer]');
+      if(btn){ btn.disabled = true; btn.hidden = true; }
+      if(idx === last){ finish(); }
+      else { qs[idx + 1].hidden = false; if(window.__readProgress) window.__readProgress(); }
+    }
+
+    function finish(){
+      if(submitted) return;
+      var note = quiz.querySelector('[data-quiz-note]');
+      var missing = qs.filter(function(q){ return !hasAnswer(q); });
+      if(missing.length){
+        qs.forEach(function(q){ q.classList.toggle('missing', !hasAnswer(q)); });
+        if(note){ note.hidden = false; note.textContent = 'Без ответа осталось вопросов: ' + missing.length + '. Ответьте на все и завершите тест снова.'; }
+        missing[0].scrollIntoView({block:'center', behavior:'smooth'});
+        return;
+      }
+      submitted = true;
+      if(note) note.hidden = true;
+      mark();
+      var wrong = [];
+      qs.forEach(function(q, i){
+        q.classList.remove('missing');
+        var ok = questionCorrect(q);
+        q.classList.add(ok ? 'ok' : 'bad');
+        paintPicked(q);
+        lock(q);
+        var btn = q.querySelector('[data-answer]'); if(btn) btn.hidden = true;
+        if(ok) right++; else wrong.push(i + 1);
+      });
+      var name = nameInput ? nameInput.value.trim() : '';
+      var nameKey = norm(name);
+      if(nameKey){
+        var data = readAttempts(nameKey) || {count: 0, best: 0};
+        data.count = (data.count || 0) + 1;
+        data.best = Math.max(data.best || 0, right);
+        writeAttempts(nameKey, data);
+      }
+      updateAttempts();
+      var card = quiz.querySelector('[data-quiz-result]');
+      if(!card) return;
+      var total = qs.length, pct = total ? Math.round(right / total * 100) : 0;
+      var testMs = (firstAt !== null && lastAt !== null) ? Math.max(0, lastAt - firstAt) : 0;
+      card.querySelector('[data-student-name]').textContent = name || 'не указано';
+      card.querySelector('[data-modal-result]').textContent = 'Правильных ответов: ' + right + ' из ' + total + ' (' + pct + '%)';
+      card.querySelector('[data-modal-wrong]').textContent = wrong.length
+        ? 'Вопросы с ошибками: ' + wrong.join(', ') + '. Повторите эти разделы лекции.'
+        : 'Ошибок нет.';
+      card.querySelector('[data-test-time]').textContent = fmt(testMs);
+      card.querySelector('[data-view-time]').textContent = fmt(viewingMs());
+      card.hidden = false;
+      document.documentElement.classList.remove('quiz-pending');
+      if(window.__readProgress) window.__readProgress();
+      window.dispatchEvent(new Event('resize'));
+    }
+  });
+
+  document.querySelectorAll('[data-quiz-guard]').forEach(function(quiz){
+    ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart'].forEach(function(type){
+      quiz.addEventListener(type, function(e){
+        if(e.target && e.target.closest && e.target.closest('input, textarea')) return;
+        e.preventDefault();
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>События и вероятности</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:8px; }
+  .switch button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:5px 8px; font:10px/1.3 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .space { display:grid; grid-template-columns:repeat(10, 1fr); gap:4px; margin-bottom:8px; }
+  .out { border:1px solid var(--line); border-radius:5px; background:#fff; padding:5px 0; text-align:center; font:10px/1.2 Consolas, monospace; color:var(--muted); }
+  .out.on { border-color:var(--accent); background:var(--soft); color:#0B5C44; font-weight:700; }
+  .readout { font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:520px) { .space { grid-template-columns:repeat(5, 1fr); } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Вероятность · исходы и события</p>
+  <div class="switch" role="group" aria-label="Событие">
+    <button data-e="A" aria-pressed="true">A: кратно 3</button>
+    <button data-e="B" aria-pressed="false">B: чётное</button>
+    <button data-e="union" aria-pressed="false">A или B</button>
+    <button data-e="inter" aria-pressed="false">A и B</button>
+    <button data-e="notA" aria-pressed="false">не A</button>
+  </div>
+  <div class="space" id="space"></div>
+  <div class="readout"><span id="desc">A: выпало число, кратное 3</span> · исходов: <b id="count">6</b> из 20 · вероятность: <b id="prob">0,30</b></div>
+</div>
+
+<script>
+  const outcomes = Array.from({ length: 20 }, (_, i) => i + 1);
+  const A = new Set([3, 6, 9, 12, 15, 18]);
+  const B = new Set(outcomes.filter(x => x % 2 === 0));
+  const sets = {
+    A: { set: A, desc: "A: выпало число, кратное 3" },
+    B: { set: B, desc: "B: выпало чётное число" },
+    union: { set: new Set([...A, ...B]), desc: "A или B: число кратно 3 или чётное" },
+    inter: { set: new Set([...A].filter(x => B.has(x))), desc: "A и B: число одновременно кратно 3 и чётное" },
+    notA: { set: new Set(outcomes.filter(x => !A.has(x))), desc: "не A: число не кратно 3" }
+  };
+  const space = document.getElementById("space");
+  space.innerHTML = outcomes.map(x => `<div class="out" data-x="${x}">${x}</div>`).join("");
+  const cells = [...space.querySelectorAll(".out")];
+  const count = document.getElementById("count"), prob = document.getElementById("prob"), desc = document.getElementById("desc");
+  function render(key) {
+    const item = sets[key];
+    cells.forEach(c => c.classList.toggle("on", item.set.has(Number(c.dataset.x))));
+    count.textContent = String(item.set.size);
+    prob.textContent = (item.set.size / 20).toFixed(2).replace(".", ",");
+    desc.textContent = item.desc;
+    [...document.querySelectorAll(".switch button")].forEach(b => b.setAttribute("aria-pressed", b.dataset.e === key ? "true" : "false"));
+  }
+  document.querySelectorAll(".switch button").forEach(b => b.addEventListener("click", () => render(b.dataset.e)));
+  render("A");
+</script>
+</body>
+</html>

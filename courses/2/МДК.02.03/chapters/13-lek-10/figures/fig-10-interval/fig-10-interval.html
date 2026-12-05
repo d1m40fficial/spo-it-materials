@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вероятность интервала</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line); border-radius:7px; }
+  .sliders { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
+  label { font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  .readout { margin-top:7px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) { .sliders { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Интервал · площадь под кривой</p>
+  <svg viewBox="0 0 520 290" role="img" aria-label="Нормальная кривая и закрашенная вероятность между границами">
+    <path id="area" fill="rgba(15,138,99,.20)"/>
+    <path id="curve" fill="none" stroke="#0F8A63" stroke-width="2.5"/>
+    <line x1="45" y1="240" x2="500" y2="240" stroke="#2D3142" stroke-width="1.5"/>
+    <line x1="45" y1="240" x2="45" y2="25" stroke="#2D3142" stroke-width="1.5"/>
+    <line id="la" y1="30" y2="240" stroke="#A33A2B" stroke-width="1.4" stroke-dasharray="4 4"/>
+    <line id="lb" y1="30" y2="240" stroke="#A33A2B" stroke-width="1.4" stroke-dasharray="4 4"/>
+    <text x="490" y="262" font-family="Consolas, monospace" font-size="11" fill="#5B5560">x</text>
+    <text x="28" y="32" font-family="Consolas, monospace" font-size="11" fill="#5B5560">f</text>
+  </svg>
+  <div class="sliders">
+    <label>Левая граница a = <b id="alab">85</b>
+      <input id="ar" type="range" min="40" max="160" step="1" value="85">
+    </label>
+    <label>Правая граница b = <b id="blab">115</b>
+      <input id="br" type="range" min="40" max="160" step="1" value="115">
+    </label>
+  </div>
+  <div class="readout">P(a &lt; X &lt; b) = <b id="pval">0,6827</b> · z: <span id="zval">−1,00 и +1,00</span></div>
+</div>
+
+<script>
+  const mu = 100, sd = 15, xmin = 40, xmax = 160;
+  const W = 520, H = 290, ox = 45, oy = 240, ymax = 0.028;
+  const px = x => ox + ((x - xmin) / (xmax - xmin)) * (W - ox - 20);
+  const py = y => oy - (y / ymax) * (oy - 25);
+  const f = x => Math.exp(-((x - mu) ** 2) / (2 * sd * sd)) / (sd * Math.sqrt(2 * Math.PI));
+  let path = "";
+  for (let x = xmin; x <= xmax; x += 0.2) path += (x === xmin ? "M" : "L") + px(x).toFixed(1) + " " + py(f(x)).toFixed(1) + " ";
+  document.getElementById("curve").setAttribute("d", path);
+
+  function erf(x) {
+    const s = Math.sign(x); x = Math.abs(x);
+    const t = 1 / (1 + 0.3275911 * x);
+    const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x);
+    return s * y;
+  }
+  function cdf(x) { return 0.5 * (1 + erf((x - mu) / (sd * Math.SQRT2))); }
+
+  const ar = document.getElementById("ar"), br = document.getElementById("br");
+  const alab = document.getElementById("alab"), blab = document.getElementById("blab");
+  const pval = document.getElementById("pval"), zval = document.getElementById("zval");
+  const area = document.getElementById("area"), la = document.getElementById("la"), lb = document.getElementById("lb");
+  function render() {
+    let a = Number(ar.value), b = Number(br.value);
+    if (a > b) [a, b] = [b, a];
+    let d = `M ${px(a)} ${py(0)} `;
+    for (let x = a; x <= b; x += 0.2) d += `L ${px(x).toFixed(1)} ${py(f(x)).toFixed(1)} `;
+    d += `L ${px(b)} ${py(0)} Z`;
+    area.setAttribute("d", d);
+    la.setAttribute("x1", px(a)); la.setAttribute("x2", px(a));
+    lb.setAttribute("x1", px(b)); lb.setAttribute("x2", px(b));
+    alab.textContent = a; blab.textContent = b;
+    const p = cdf(b) - cdf(a);
+    pval.textContent = p.toFixed(4).replace(".", ",");
+    zval.textContent = `${((a - mu) / sd).toFixed(2).replace(".", ",")} и ${((b - mu) / sd).toFixed(2).replace(".", ",")}`;
+  }
+  ar.addEventListener("input", render); br.addEventListener("input", render);
+  render();
+</script>
+</body>
+</html>
