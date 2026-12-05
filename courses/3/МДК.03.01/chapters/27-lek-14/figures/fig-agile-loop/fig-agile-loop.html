@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Цикл итерации: что обновляется, а что остаётся стабильным</title>
+<style>
+  :root { --paper:#DDE3F4; --card:#FFFFFF; --ink:#1E2440; --muted:#5B6488; --rule:#B9C4E2; --accent:#3A5BBF; --soft:#EEF2FC; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; }
+  .ring { fill:none; stroke:var(--rule); stroke-width:1.2; stroke-dasharray:4 7; }
+  .node { cursor:pointer; outline:none; }
+  .node rect { fill:var(--card); stroke:var(--rule); stroke-width:1.2; transition:fill .15s, stroke .15s; }
+  .node:hover rect { stroke:var(--accent); }
+  .node:focus-visible rect { stroke:var(--accent); stroke-width:2.4; }
+  .node.on rect { fill:var(--accent); stroke:var(--accent); }
+  .node .t { fill:var(--ink); font:700 17px/1 "Segoe UI",system-ui,sans-serif; }
+  .node .s { fill:var(--muted); font:500 11.5px/1 Consolas,monospace; letter-spacing:.02em; }
+  .node.on .t, .node.on .s { fill:#FFFFFF; }
+  .node.on .s { opacity:.86; }
+  .arrow { fill:var(--accent); opacity:.85; }
+  .detail { margin-top:10px; padding:10px 12px; border-radius:9px; background:var(--soft); border:1px solid var(--rule); }
+  .detail h4 { margin:0 0 6px; font-size:13px; color:var(--accent); }
+  .detail p { margin:0 0 4px; font-size:12px; line-height:1.45; }
+  .detail b { color:var(--ink); }
+  .detail .risk { color:var(--ink); }
+  .readout { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; padding:8px 10px; border-radius:8px; background:var(--card); border:1px solid var(--rule); font-size:10.5px; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:700; }
+  .note { margin:8px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  @media (max-width:560px) { .frame { padding:10px; } .detail p { font-size:11.5px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Agile · одна итерация</p>
+  <h3>Модель меняется вместе с инкрементом</h3>
+  <p class="sub">Нажмите этап: увидите, какие артефакты обновляются, какие остаются стабильными и где возникает риск.</p>
+
+  <svg viewBox="0 0 680 360" role="group" aria-label="Цикл итерации из семи этапов">
+    <ellipse class="ring" cx="340" cy="175" rx="240" ry="120"></ellipse>
+
+    <path class="arrow" d="M0 -5 L8 0 L0 5 Z" transform="translate(444.2 66.9) rotate(13.6)"></path>
+    <path class="arrow" d="M0 -5 L8 0 L0 5 Z" transform="translate(574 148.3) rotate(65.5)"></path>
+    <path class="arrow" d="M0 -5 L8 0 L0 5 Z" transform="translate(527.5 249.8) rotate(158.2)"></path>
+    <path class="arrow" d="M0 -5 L8 0 L0 5 Z" transform="translate(340 295) rotate(180)"></path>
+    <path class="arrow" d="M0 -5 L8 0 L0 5 Z" transform="translate(152.5 249.8) rotate(-158.2)"></path>
+    <path class="arrow" d="M0 -5 L8 0 L0 5 Z" transform="translate(106 148.3) rotate(-65.5)"></path>
+    <path class="arrow" d="M0 -5 L8 0 L0 5 Z" transform="translate(235.8 66.9) rotate(-13.6)"></path>
+
+    <g class="node on" data-k="backlog" role="button" tabindex="0" aria-pressed="true">
+      <rect x="278" y="32" width="124" height="46" rx="10"></rect>
+      <text class="t" x="340" y="52" text-anchor="middle">Backlog</text>
+      <text class="s" x="340" y="68" text-anchor="middle">01 · приоритеты</text>
+    </g>
+    <g class="node" data-k="story" role="button" tabindex="0" aria-pressed="false">
+      <rect x="465.6" y="77.2" width="124" height="46" rx="10"></rect>
+      <text class="t" x="527.6" y="97.2" text-anchor="middle">Story</text>
+      <text class="s" x="527.6" y="113.2" text-anchor="middle">02 · критерии</text>
+    </g>
+    <g class="node" data-k="model" role="button" tabindex="0" aria-pressed="false">
+      <rect x="512" y="178.7" width="124" height="46" rx="10"></rect>
+      <text class="t" x="574" y="198.7" text-anchor="middle">Модель</text>
+      <text class="s" x="574" y="214.7" text-anchor="middle">03 · ER и API</text>
+    </g>
+    <g class="node" data-k="code" role="button" tabindex="0" aria-pressed="false">
+      <rect x="382.1" y="260.1" width="124" height="46" rx="10"></rect>
+      <text class="t" x="444.1" y="280.1" text-anchor="middle">Код</text>
+      <text class="s" x="444.1" y="296.1" text-anchor="middle">04 · миграции</text>
+    </g>
+    <g class="node" data-k="test" role="button" tabindex="0" aria-pressed="false">
+      <rect x="173.9" y="260.1" width="124" height="46" rx="10"></rect>
+      <text class="t" x="235.9" y="280.1" text-anchor="middle">Тест</text>
+      <text class="s" x="235.9" y="296.1" text-anchor="middle">05 · проверки</text>
+    </g>
+    <g class="node" data-k="review" role="button" tabindex="0" aria-pressed="false">
+      <rect x="44" y="178.7" width="124" height="46" rx="10"></rect>
+      <text class="t" x="106" y="198.7" text-anchor="middle">Ревью</text>
+      <text class="s" x="106" y="214.7" text-anchor="middle">06 · ADR</text>
+    </g>
+    <g class="node" data-k="increment" role="button" tabindex="0" aria-pressed="false">
+      <rect x="90.4" y="77.2" width="124" height="46" rx="10"></rect>
+      <text class="t" x="152.4" y="97.2" text-anchor="middle">Инкремент</text>
+      <text class="s" x="152.4" y="113.2" text-anchor="middle">07 · README</text>
+    </g>
+  </svg>
+
+  <div class="detail" id="ag-detail" aria-live="polite">
+    <h4 id="ag-name">Backlog</h4>
+    <p><b>Обновляется:</b> <span id="ag-updated"></span></p>
+    <p><b>Остаётся стабильным:</b> <span id="ag-stable"></span></p>
+    <p class="risk"><b>Риск этапа:</b> <span id="ag-risk"></span></p>
+  </div>
+  <div class="readout">
+    <span>Этап: <b id="ag-picked">backlog</b></span>
+    <span>Артефактов: <b id="ag-count">2</b></span>
+    <span>Риск: <b id="ag-level">средний</b></span>
+  </div>
+  <p class="note">Стабильные артефакты не переписывают каждую итерацию. Их меняют, когда меняется сама рамка: границы продукта, внешняя система или принятое решение.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    backlog: {
+      name: 'Backlog',
+      updated: 'приоритеты, оценки, критерии приёмки, вопросы к заказчику',
+      stable: 'цель продукта, глоссарий, границы системы',
+      risk: 'задача попала в спринт без проверяемого критерия приёмки',
+      level: 'средний'
+    },
+    story: {
+      name: 'Story',
+      updated: 'формулировка истории, критерии приёмки, сценарии отказа',
+      stable: 'роли, границы системы, единый язык',
+      risk: 'история описывает готовое решение вместо потребности',
+      level: 'средний'
+    },
+    model: {
+      name: 'Модель',
+      updated: 'ER-изменения, компоненты C4, OpenAPI, схема ответа',
+      stable: 'C4-контекст и контейнеры, принятые ADR',
+      risk: 'модель правят в draw.io, а схему базы и код не трогают',
+      level: 'высокий'
+    },
+    code: {
+      name: 'Код',
+      updated: 'модули, миграции, обработка ошибок, конфигурация',
+      stable: 'контракт API в пределах версии, схема данных',
+      risk: 'код ушёл вперёд, а OpenAPI и README остались старыми',
+      level: 'высокий'
+    },
+    test: {
+      name: 'Тест',
+      updated: 'модульные и интеграционные тесты, коллекция Postman',
+      stable: 'критерии приёмки, тестовые данные',
+      risk: 'тест зелёный, но проверяет только успешный путь',
+      level: 'высокий'
+    },
+    review: {
+      name: 'Ревью',
+      updated: 'замечания, решения, ADR, чек-лист качества',
+      stable: 'definition of done, правила проекта',
+      risk: 'ревью смотрит стиль и пропускает расхождение модели с кодом',
+      level: 'средний'
+    },
+    increment: {
+      name: 'Инкремент',
+      updated: 'README, changelog, известные ограничения, демонстрация',
+      stable: 'принятые ADR, версия контракта, глоссарий',
+      risk: 'инкремент показан без документации и без проверки на чистой среде',
+      level: 'средний'
+    }
+  };
+  var nodes = [].slice.call(document.querySelectorAll('.node'));
+  var name = document.getElementById('ag-name');
+  var updated = document.getElementById('ag-updated');
+  var stable = document.getElementById('ag-stable');
+  var risk = document.getElementById('ag-risk');
+  var picked = document.getElementById('ag-picked');
+  var count = document.getElementById('ag-count');
+  var level = document.getElementById('ag-level');
+
+  function apply(key) {
+    var d = data[key];
+    nodes.forEach(function (n) {
+      var on = n.getAttribute('data-k') === key;
+      n.classList.toggle('on', on);
+      n.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    name.textContent = d.name;
+    updated.textContent = d.updated;
+    stable.textContent = d.stable;
+    risk.textContent = d.risk;
+    picked.textContent = key;
+    count.textContent = d.updated.split(',').length;
+    level.textContent = d.level;
+  }
+
+  nodes.forEach(function (n) {
+    n.addEventListener('click', function () { apply(n.getAttribute('data-k')); });
+    n.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        apply(n.getAttribute('data-k'));
+      }
+    });
+  });
+  apply('backlog');
+})();
+</script>
+</body>
+</html>

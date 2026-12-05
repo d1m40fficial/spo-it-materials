@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Преобразование строки базы в JSON</title>
+<style>
+  :root { --paper:#DDE3F4; --card:#FFFFFF; --ink:#1E2440; --muted:#5B6488; --rule:#B9C4E2; --accent:#3A5BBF; --soft:#EEF2FC; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  svg { display:block; width:100%; height:auto; }
+  .readout { min-height:58px; margin-top:8px; padding:9px 12px; border-radius:9px; background:var(--card); border:1px solid var(--rule); font-size:12.5px; line-height:1.45; }
+  .readout b { color:var(--accent); }
+  .readout code { font-family:Consolas,monospace; font-size:11.5px; background:var(--soft); padding:1px 4px; border-radius:4px; }
+  .note { margin:8px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  @media (max-width:560px) { .frame { padding:10px; } .readout { font-size:12px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Интеграция · преобразование</p>
+  <svg viewBox="0 0 680 430" role="img" aria-labelledby="jm-title jm-desc">
+    <title id="jm-title">Строка базы превращается в объект JSON по шести правилам</title>
+    <desc id="jm-desc">Слева строка таблицы bookings в snake_case, в центре шесть правил, справа объект ответа в camelCase. Пароль остаётся за границей ответа.</desc>
+
+    <text x="16" y="21" font-family="Segoe UI,system-ui,sans-serif" font-size="14" font-weight="700" fill="#1E2440">Одна строка, три состояния</text>
+    <text x="16" y="39" font-family="Segoe UI,system-ui,sans-serif" font-size="11.5" fill="#5B6488">База говорит snake_case, ответ говорит camelCase, а пароль не говорит ничего</text>
+
+    <rect x="16" y="56" width="204" height="322" rx="9" fill="#FFFFFF" stroke="#B9C4E2" stroke-width="1.2"/>
+    <text x="28" y="78" font-size="11.5" font-weight="700" fill="#1E2440">1 · Строка базы</text>
+    <text x="28" y="94" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">bookings · snake_case</text>
+
+    <rect x="26" y="104" width="184" height="26" rx="5" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="32" y="121" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">id</text>
+    <text x="126" y="121" font-family="Consolas,monospace" font-size="9.5" fill="#1E2440">117</text>
+
+    <rect x="26" y="134" width="184" height="26" rx="5" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="32" y="151" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">slot_id</text>
+    <text x="126" y="151" font-family="Consolas,monospace" font-size="9.5" fill="#1E2440">42</text>
+
+    <rect x="26" y="164" width="184" height="26" rx="5" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="32" y="181" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">student_id</text>
+    <text x="126" y="181" font-family="Consolas,monospace" font-size="9.5" fill="#1E2440">15</text>
+
+    <rect x="26" y="194" width="184" height="26" rx="5" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="32" y="211" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">status</text>
+    <text x="126" y="211" font-family="Consolas,monospace" font-size="9.5" fill="#1E2440">active</text>
+
+    <rect x="26" y="224" width="184" height="26" rx="5" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="32" y="241" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">created_at</text>
+    <text x="112" y="241" font-family="Consolas,monospace" font-size="9" fill="#1E2440">2026-03-12 09:14:00</text>
+
+    <rect x="26" y="254" width="184" height="26" rx="5" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="32" y="271" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">cancelled_at</text>
+    <text x="126" y="271" font-family="Consolas,monospace" font-size="9.5" fill="#1E2440">NULL</text>
+
+    <rect x="26" y="284" width="184" height="26" rx="5" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="32" y="301" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">teacher_name</text>
+    <text x="124" y="301" font-family="Consolas,monospace" font-size="9" fill="#1E2440">Иванова А. П.</text>
+
+    <rect x="26" y="314" width="184" height="26" rx="5" fill="#EEF2FC" stroke="#B9C4E2"/>
+    <text x="32" y="331" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">password_hash</text>
+    <text x="124" y="331" font-family="Consolas,monospace" font-size="9" fill="#1E2440">$2b$12$...</text>
+    <line x1="30" y1="337" x2="200" y2="337" stroke="#3A5BBF" stroke-width="1.6"/>
+
+    <text x="28" y="360" font-family="Consolas,monospace" font-size="9" fill="#5B6488">8 КОЛОНОК, ИЗ НИХ 7 РАЗРЕШЕНЫ</text>
+
+    <rect x="236" y="56" width="186" height="322" rx="9" fill="#EEF2FC" stroke="#B9C4E2" stroke-width="1.2"/>
+    <text x="248" y="78" font-size="11.5" font-weight="700" fill="#1E2440">2 · Правила</text>
+    <text x="248" y="94" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">что меняется</text>
+
+    <rect x="246" y="104" width="166" height="32" rx="6" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="256" y="124" font-size="10" font-weight="600" fill="#1E2440">snake_case → camelCase</text>
+
+    <rect x="246" y="144" width="166" height="32" rx="6" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="256" y="164" font-size="10" font-weight="600" fill="#1E2440">дата → ISO 8601</text>
+
+    <rect x="246" y="184" width="166" height="32" rx="6" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="256" y="204" font-size="10" font-weight="600" fill="#1E2440">NULL → null</text>
+
+    <rect x="246" y="224" width="166" height="32" rx="6" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="256" y="244" font-size="10" font-weight="600" fill="#1E2440">id остаётся числом</text>
+
+    <rect x="246" y="264" width="166" height="32" rx="6" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="256" y="284" font-size="10" font-weight="600" fill="#1E2440">teacher вложенный</text>
+
+    <rect x="246" y="304" width="166" height="32" rx="6" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="256" y="324" font-size="10" font-weight="600" fill="#1E2440">password_hash запрещён</text>
+
+    <text x="248" y="360" font-family="Consolas,monospace" font-size="9" fill="#5B6488">ШЕСТЬ ПРАВИЛ</text>
+
+    <rect x="438" y="56" width="226" height="322" rx="9" fill="#FFFFFF" stroke="#B9C4E2" stroke-width="1.2"/>
+    <text x="450" y="78" font-size="11.5" font-weight="700" fill="#1E2440">3 · Ответ API</text>
+    <text x="450" y="94" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">booking · camelCase</text>
+
+    <rect x="448" y="104" width="206" height="26" rx="5" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="454" y="121" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">id</text>
+    <text x="548" y="121" font-family="Consolas,monospace" font-size="9.5" fill="#1E2440">117</text>
+
+    <rect x="448" y="134" width="206" height="26" rx="5" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="454" y="151" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">slotId</text>
+    <text x="548" y="151" font-family="Consolas,monospace" font-size="9.5" fill="#1E2440">42</text>
+
+    <rect x="448" y="164" width="206" height="26" rx="5" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="454" y="181" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">studentId</text>
+    <text x="548" y="181" font-family="Consolas,monospace" font-size="9.5" fill="#1E2440">15</text>
+
+    <rect x="448" y="194" width="206" height="26" rx="5" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="454" y="211" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">status</text>
+    <text x="548" y="211" font-family="Consolas,monospace" font-size="9.5" fill="#1E2440">"active"</text>
+
+    <rect x="448" y="224" width="206" height="26" rx="5" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="454" y="241" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">createdAt</text>
+    <text x="522" y="241" font-family="Consolas,monospace" font-size="8.5" fill="#1E2440">"2026-03-12T09:14:00Z"</text>
+
+    <rect x="448" y="254" width="206" height="26" rx="5" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="454" y="271" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">cancelledAt</text>
+    <text x="544" y="271" font-family="Consolas,monospace" font-size="9.5" fill="#1E2440">null</text>
+
+    <rect x="448" y="284" width="206" height="26" rx="5" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="454" y="301" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">teacher:</text>
+    <text x="508" y="301" font-family="Consolas,monospace" font-size="8.5" fill="#1E2440">{id: 7, name: "Иванова"}</text>
+
+    <rect x="448" y="314" width="206" height="26" rx="5" fill="#EEF2FC" stroke="#B9C4E2"/>
+    <text x="454" y="331" font-family="Consolas,monospace" font-size="9" fill="#5B6488">поля password_hash нет</text>
+
+    <text x="450" y="360" font-family="Consolas,monospace" font-size="9" fill="#5B6488">7 ПОЛЕЙ, ПАРОЛЬ ЗА ГРАНИЦЕЙ</text>
+  </svg>
+
+  <div class="readout"><b>Шесть правил.</b> Меняются имена, формат даты, пустое значение, тип числа, вложенность и состав полей. <code>password_hash</code> не пересекает границу ответа.</div>
+  <p class="note">Преобразование это не копирование строки. Каждое правило меняет либо имя, либо формат, либо состав ответа.</p>
+</div>
+</body>
+</html>

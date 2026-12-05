@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта артефактов проекта</title>
+<style>
+  :root { --paper:#DDE3F4; --card:#FFFFFF; --ink:#1E2440; --muted:#5B6488; --rule:#B9C4E2; --accent:#3A5BBF; --soft:#EEF2FC; }
+  * { box-sizing:border-box; }
+  html { color-scheme:light; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.45; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; }
+  .strip { margin:0 0 10px; }
+  .map { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .art { position:relative; display:flex; flex-direction:column; gap:4px; min-height:76px; padding:9px 9px 8px; border:1px solid var(--rule); border-radius:9px; background:var(--card); color:var(--ink); font:600 12.5px/1.25 "Segoe UI",system-ui,sans-serif; text-align:left; cursor:pointer; transition:border-color .15s, background .15s, box-shadow .15s; }
+  .art:hover { border-color:var(--accent); }
+  .art:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .art.on { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .art.on .tag, .art.on .role { color:#DDE3F4; }
+  .art.rel { border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+  .art.on.rel { box-shadow:none; }
+  .art .top { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+  .art .tag { font:700 9px/1 Consolas,monospace; letter-spacing:.1em; color:var(--muted); }
+  .art .ico { width:18px; height:18px; flex:0 0 auto; }
+  .art.on .ico { filter:brightness(0) invert(1); }
+  .art .role { font:500 10.5px/1.3 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  .detail { margin-top:10px; padding:10px 12px; border-radius:9px; background:var(--soft); border:1px solid var(--rule); }
+  .detail h4 { margin:0 0 6px; font-size:13px; color:var(--accent); }
+  .row { display:grid; grid-template-columns:72px 1fr; gap:6px; margin:0 0 5px; font-size:11.5px; line-height:1.45; }
+  .row .k { font:700 9.5px/1.6 Consolas,monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .row .v { margin:0; }
+  .links { display:flex; flex-wrap:wrap; gap:5px; margin-top:3px; }
+  .chip { padding:3px 7px; border-radius:20px; border:1px solid var(--rule); background:var(--card); color:var(--ink); font:500 10.5px/1.2 "Segoe UI",system-ui,sans-serif; cursor:pointer; }
+  .chip:hover { border-color:var(--accent); color:var(--accent); }
+  .chip:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .readout { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; padding:8px 10px; border-radius:8px; background:var(--card); border:1px solid var(--rule); font-size:10.5px; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:700; }
+  .note { margin:8px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:10px; }
+    .map { gap:6px; }
+    .art { min-height:82px; padding:7px 6px; font-size:11px; }
+    .art .role { font-size:9.5px; }
+    .row { grid-template-columns:62px 1fr; font-size:11px; }
+    .detail { padding:9px; }
+    .note { font-size:11px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Документация · карта артефактов</p>
+  <h3>Девять артефактов, девять разных вопросов</h3>
+  <p class="sub">Выберите артефакт. Связанные артефакты подсветятся: с ними нужно сверять каждое изменение.</p>
+
+  <svg class="strip" viewBox="0 0 680 38" role="img" aria-label="Путь от вопроса к доказательству">
+    <rect x="1" y="4" width="148" height="30" rx="7" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="75" y="23" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="14" font-weight="600" fill="#1E2440">вопрос</text>
+    <path d="M153 19 h16" stroke="#3A5BBF" stroke-width="1.8"/>
+    <path d="M169 19 l-6 -4 v8 z" fill="#3A5BBF"/>
+    <rect x="174" y="4" width="148" height="30" rx="7" fill="#EEF2FC" stroke="#3A5BBF" stroke-width="1.4"/>
+    <text x="248" y="23" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="14" font-weight="600" fill="#1E2440">артефакт</text>
+    <path d="M326 19 h16" stroke="#3A5BBF" stroke-width="1.8"/>
+    <path d="M342 19 l-6 -4 v8 z" fill="#3A5BBF"/>
+    <rect x="347" y="4" width="148" height="30" rx="7" fill="#EEF2FC" stroke="#3A5BBF" stroke-width="1.4"/>
+    <text x="421" y="23" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="14" font-weight="600" fill="#1E2440">согласование</text>
+    <path d="M499 19 h16" stroke="#3A5BBF" stroke-width="1.8"/>
+    <path d="M515 19 l-6 -4 v8 z" fill="#3A5BBF"/>
+    <rect x="520" y="4" width="159" height="30" rx="7" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <text x="599" y="23" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="14" font-weight="600" fill="#1E2440">доказательство</text>
+  </svg>
+
+  <div class="map" id="dm-map">
+    <button class="art on" data-k="req" aria-pressed="true">
+      <span class="top"><span class="tag">BR</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="#3A5BBF" stroke-width="1.7"/><path d="M8 8 h8 M8 12 h8 M8 16 h5" stroke="#3A5BBF" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+      Требования<span class="role">что и зачем</span>
+    </button>
+    <button class="art" data-k="uc" aria-pressed="false">
+      <span class="top"><span class="tag">UC</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3" fill="none" stroke="#3A5BBF" stroke-width="1.7"/><path d="M6 20 v-5 a6 6 0 0 1 12 0 v5" fill="none" stroke="#3A5BBF" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+      Прецеденты<span class="role">кто и как</span>
+    </button>
+    <button class="art" data-k="er" aria-pressed="false">
+      <span class="top"><span class="tag">ER</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7" height="6" rx="1.5" fill="none" stroke="#3A5BBF" stroke-width="1.6"/><rect x="14" y="14" width="7" height="6" rx="1.5" fill="none" stroke="#3A5BBF" stroke-width="1.6"/><path d="M10 7 h4 v7 h0 M14 17 h0" fill="none" stroke="#3A5BBF" stroke-width="1.6"/></svg></span>
+      ER-модель<span class="role">какие данные</span>
+    </button>
+    <button class="art" data-k="c4" aria-pressed="false">
+      <span class="top"><span class="tag">C4</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.5" fill="none" stroke="#3A5BBF" stroke-width="1.6"/><rect x="13" y="13" width="8" height="8" rx="1.5" fill="none" stroke="#3A5BBF" stroke-width="1.6"/><path d="M11 7 h5 v6 M7 11 v6 h6" fill="none" stroke="#3A5BBF" stroke-width="1.6"/></svg></span>
+      C4<span class="role">из каких частей</span>
+    </button>
+    <button class="art" data-k="api" aria-pressed="false">
+      <span class="top"><span class="tag">API</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6 l-5 6 5 6 M16 6 l5 6 -5 6" fill="none" stroke="#3A5BBF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      OpenAPI<span class="role">какой контракт</span>
+    </button>
+    <button class="art" data-k="adr" aria-pressed="false">
+      <span class="top"><span class="tag">ADR</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3 h9 l4 4 v14 H6 z" fill="none" stroke="#3A5BBF" stroke-width="1.6" stroke-linejoin="round"/><path d="M15 3 v5 h4 M9 12 h7 M9 16 h5" fill="none" stroke="#3A5BBF" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+      ADR<span class="role">почему так</span>
+    </button>
+    <button class="art" data-k="test" aria-pressed="false">
+      <span class="top"><span class="tag">T</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4 h14 M12 4 v6 l5 9 H7 l5 -9" fill="none" stroke="#3A5BBF" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
+      Тесты<span class="role">что проверено</span>
+    </button>
+    <button class="art" data-k="readme" aria-pressed="false">
+      <span class="top"><span class="tag">RM</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2" fill="none" stroke="#3A5BBF" stroke-width="1.6"/><path d="M8 8 h8 M8 12 h8 M8 16 h5" stroke="#3A5BBF" stroke-width="1.6" stroke-linecap="round"/></svg></span>
+      README<span class="role">как запустить</span>
+    </button>
+    <button class="art" data-k="report" aria-pressed="false">
+      <span class="top"><span class="tag">RPT</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 V10 M10 20 V4 M16 20 v-7 M22 20 H2" fill="none" stroke="#3A5BBF" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+      Отчёт<span class="role">что доказано</span>
+    </button>
+  </div>
+
+  <div class="detail" id="dm-detail" aria-live="polite"></div>
+  <div class="readout">
+    <span>Артефакт: <b id="dm-picked">требования</b></span>
+    <span>Аудитория: <b id="dm-aud">заказчик, аналитик, тестировщик</b></span>
+    <span>Связей: <b id="dm-count">3</b></span>
+  </div>
+  <p class="note">Связь означает обязанность сверить: изменение в одном артефакте требует проверки другого. Артефакт без аудитории и вопроса становится архивом.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    req: {
+      name: 'Требования', tag: 'BR',
+      audience: 'заказчик, аналитик, тестировщик',
+      question: 'Что система должна делать и при каких условиях это считается выполненным?',
+      input: 'цели, ограничения, интервью, правила предметной области',
+      links: ['uc', 'test', 'report']
+    },
+    uc: {
+      name: 'Прецеденты', tag: 'UC',
+      audience: 'аналитик, разработчик, тестировщик',
+      question: 'Кто и зачем взаимодействует с системой и какие шаги проходит сценарий?',
+      input: 'требования, акторы, правила',
+      links: ['req', 'er', 'api']
+    },
+    er: {
+      name: 'ER-модель', tag: 'ER',
+      audience: 'проектировщик базы, разработчик',
+      question: 'Какие сущности, атрибуты, ключи и связи хранит система?',
+      input: 'прецеденты, глоссарий, правила целостности',
+      links: ['uc', 'api', 'test']
+    },
+    c4: {
+      name: 'C4', tag: 'C4',
+      audience: 'архитектор, разработчик, сопровождение',
+      question: 'Из каких контейнеров и компонентов состоит система и кто с кем общается?',
+      input: 'требования, ограничения, ADR',
+      links: ['adr', 'api', 'readme']
+    },
+    api: {
+      name: 'OpenAPI', tag: 'API',
+      audience: 'клиентский разработчик, тестировщик, интегратор',
+      question: 'Какие запросы принимает API, что возвращает и какие ошибки возможны?',
+      input: 'прецеденты, ER-модель, C4',
+      links: ['uc', 'er', 'c4', 'test', 'readme']
+    },
+    adr: {
+      name: 'ADR', tag: 'ADR',
+      audience: 'архитектор, команда, будущий сопровождающий',
+      question: 'Почему выбрано это решение, какие варианты отвергнуты и чем за них платят?',
+      input: 'контекст, варианты, ограничения, дата',
+      links: ['c4', 'readme', 'report']
+    },
+    test: {
+      name: 'Тесты', tag: 'T',
+      audience: 'разработчик, тестировщик, владелец продукта',
+      question: 'Какое поведение проверено, на какой версии и с каким результатом?',
+      input: 'требования, прецеденты, контракт API',
+      links: ['req', 'er', 'api', 'report']
+    },
+    readme: {
+      name: 'README', tag: 'RM',
+      audience: 'новый разработчик, сопровождение',
+      question: 'Как запустить, настроить и какие ограничения уже известны?',
+      input: 'C4, ADR, OpenAPI, схема базы',
+      links: ['c4', 'adr', 'api', 'report']
+    },
+    report: {
+      name: 'Отчёт', tag: 'RPT',
+      audience: 'заказчик, преподаватель, приёмка',
+      question: 'Что сделано, чем доказано и что осталось за границами?',
+      input: 'все артефакты и журналы прогонов',
+      links: ['req', 'adr', 'test', 'readme']
+    }
+  };
+  var buttons = [].slice.call(document.querySelectorAll('#dm-map .art'));
+  var detail = document.getElementById('dm-detail');
+  var picked = document.getElementById('dm-picked');
+  var aud = document.getElementById('dm-aud');
+  var count = document.getElementById('dm-count');
+
+  function apply(key) {
+    var d = data[key];
+    buttons.forEach(function (b) {
+      var on = b.dataset.k === key;
+      var rel = d.links.indexOf(b.dataset.k) >= 0;
+      b.classList.toggle('on', on);
+      b.classList.toggle('rel', rel);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var chips = d.links.map(function (k) {
+      return '<button class="chip" data-go="' + k + '">' + data[k].name + '</button>';
+    }).join('');
+    detail.innerHTML = '<h4>' + d.name + ' <span style="font:600 10px Consolas,monospace;color:#5B6488">' + d.tag + '</span></h4>' +
+      '<div class="row"><span class="k">Вопрос</span><p class="v">' + d.question + '</p></div>' +
+      '<div class="row"><span class="k">Вход</span><p class="v">' + d.input + '</p></div>' +
+      '<div class="row"><span class="k">Сверить</span><div class="links">' + chips + '</div></div>';
+    picked.textContent = d.name.toLowerCase();
+    aud.textContent = d.audience;
+    count.textContent = d.links.length;
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.k); }); });
+  detail.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-go]');
+    if (t) apply(t.dataset.go);
+  });
+  apply('req');
+})();
+</script>
+</body>
+</html>

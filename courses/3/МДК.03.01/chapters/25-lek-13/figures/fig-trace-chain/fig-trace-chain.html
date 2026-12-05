@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Цепочка трассируемости требования</title>
+<style>
+  :root { --paper:#DDE3F4; --card:#FFFFFF; --ink:#1E2440; --muted:#5B6488; --rule:#B9C4E2; --accent:#3A5BBF; --soft:#EEF2FC; }
+  * { box-sizing:border-box; }
+  html { color-scheme:light; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.45; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
+  .tab { padding:6px 9px; border:1px solid var(--rule); border-radius:7px; background:var(--card); color:var(--ink); font:600 10.5px/1.2 "Segoe UI",system-ui,sans-serif; cursor:pointer; text-align:left; }
+  .tab:hover { border-color:var(--accent); }
+  .tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .tab.on { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .tab b { display:block; font:700 9px/1.4 Consolas,monospace; letter-spacing:.06em; color:var(--muted); }
+  .tab.on b { color:#DDE3F4; }
+  .coverage { margin:0 0 8px; }
+  .chain { display:flex; flex-direction:column; gap:5px; }
+  .link { display:grid; grid-template-columns:24px 1fr 62px; gap:8px; align-items:start; padding:7px 8px; border:1px solid var(--rule); border-radius:8px; background:var(--card); }
+  .link .num { display:flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; background:var(--accent); color:#FFFFFF; font:700 10px/1 Consolas,monospace; }
+  .link .stage { display:block; margin:0 0 2px; font:700 9px/1.2 Consolas,monospace; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
+  .link .val { display:block; font-size:11.5px; line-height:1.4; }
+  .link .state { justify-self:end; padding:2px 6px; border-radius:20px; font:600 9.5px/1.4 "Segoe UI",system-ui,sans-serif; color:var(--accent); background:var(--soft); border:1px solid var(--rule); white-space:nowrap; }
+  .link.gap { border-style:dashed; border-color:var(--accent); background:var(--soft); }
+  .link.gap .num { background:var(--card); color:var(--accent); border:1.5px dashed var(--accent); }
+  .link.gap .state { color:var(--ink); background:var(--paper); border-color:var(--accent); }
+  .link .why { display:none; grid-column:2 / 4; margin:2px 0 0; font:10.5px/1.4 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  .link.gap .why { display:block; }
+  .readout { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:9px; padding:8px 10px; border-radius:8px; background:var(--card); border:1px solid var(--rule); font-size:10.5px; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:700; }
+  .note { margin:8px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:10px; }
+    .tab { font-size:10px; padding:5px 7px; }
+    .link { grid-template-columns:22px 1fr; gap:6px; }
+    .link .state { grid-column:2; justify-self:start; margin-top:2px; }
+    .link .why { grid-column:2; }
+    .note { font-size:11px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Трассируемость · цепочка доказательств</p>
+  <h3>Требование покрыто, когда цепочка замкнута</h3>
+  <p class="sub">Переключите требование. Пунктирная рамка означает разрыв: следующее звено не подтверждает предыдущее.</p>
+
+  <div class="tabs" id="tc-tabs" role="tablist" aria-label="Требования">
+    <button class="tab on" data-k="0" role="tab" aria-selected="true"><b>BR-01</b>Свободный слот</button>
+    <button class="tab" data-k="1" role="tab" aria-selected="false"><b>BR-02</b>Только свои записи</button>
+    <button class="tab" data-k="2" role="tab" aria-selected="false"><b>BR-05</b>Блокировка доступа</button>
+  </div>
+
+  <svg class="coverage" viewBox="0 0 680 26" role="img" aria-label="Шесть звеньев цепочки: заполненные звенья подтверждены, пустые означают разрыв">
+    <rect id="s0" x="2" y="3" width="108" height="18" rx="4" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <rect id="s1" x="115" y="3" width="108" height="18" rx="4" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <rect id="s2" x="228" y="3" width="108" height="18" rx="4" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <rect id="s3" x="341" y="3" width="108" height="18" rx="4" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <rect id="s4" x="454" y="3" width="108" height="18" rx="4" fill="#FFFFFF" stroke="#B9C4E2"/>
+    <rect id="s5" x="567" y="3" width="108" height="18" rx="4" fill="#FFFFFF" stroke="#B9C4E2"/>
+  </svg>
+
+  <div class="chain" id="tc-chain"></div>
+
+  <div class="readout">
+    <span>Требование: <b id="tc-req">BR-01</b></span>
+    <span>Покрытие: <b id="tc-cov">6 из 6</b></span>
+    <span>Разрыв: <b id="tc-gap">нет</b></span>
+  </div>
+  <p class="note">Разрыв не всегда означает пустую клетку. В BR-05 тест зелёный, но проверяет только вход; запрос со старым токеном остаётся разрешён, потому что проверка не перенесена в проверку токена.</p>
+</div>
+<script>
+(function () {
+  var reqs = [
+    {
+      id: 'BR-01',
+      label: 'Свободный слот',
+      coverage: '6 из 6',
+      gap: 'нет',
+      stages: [
+        ['Требование', 'BR-01: запись создаётся только на свободный слот'],
+        ['Прецедент', 'UC-04 «Записаться на консультацию», основной и альтернативный поток'],
+        ['Модель', 'bookings.slot_id и частичный UNIQUE по активным записям'],
+        ['Endpoint', 'POST /api/bookings, ответы 201 и 409'],
+        ['Тест', 'T-14: повторная запись на тот же слот даёт 409'],
+        ['Доказательство', 'прогон Postman 12.05.2026: 201, 409, тело ошибки']
+      ],
+      ok: [true, true, true, true, true, true],
+      why: []
+    },
+    {
+      id: 'BR-02',
+      label: 'Только свои записи',
+      coverage: '4 из 6',
+      gap: 'тест и доказательство',
+      stages: [
+        ['Требование', 'BR-02: студент видит только свои записи'],
+        ['Прецедент', 'UC-06 «Мои записи», проверка чужого идентификатора'],
+        ['Модель', 'bookings.user_id, фильтр в BookingRepository'],
+        ['Endpoint', 'GET /api/bookings, ответы 200 и 403'],
+        ['Тест', 'T-21 проверяет только 200 для владельца'],
+        ['Доказательство', 'нет прогона с запросом чужой записи']
+      ],
+      ok: [true, true, true, true, false, false],
+      why: ['Шаг 5: нет теста, где студент запрашивает чужой bookingId.', 'Шаг 6: нет журнала прогона, который подтверждает 403 на чужой идентификатор.']
+    },
+    {
+      id: 'BR-05',
+      label: 'Блокировка доступа',
+      coverage: '5 из 6',
+      gap: 'модель',
+      stages: [
+        ['Требование', 'BR-05: блокировка запрещает вход и работу по старой сессии'],
+        ['Прецедент', 'UC-09 «Заблокировать пользователя», следующий вход и запрос со старым токеном'],
+        ['Модель', 'users.is_blocked проверяется при входе, но не при проверке токена'],
+        ['Endpoint', 'PUT /api/users/<id>, POST /api/login, GET /api/bookings'],
+        ['Тест', 'T-27: вход заблокированного даёт 403'],
+        ['Доказательство', 'прогон 12.05.2026: 403 на вход, старый токен не проверялся']
+      ],
+      ok: [true, true, false, true, true, true],
+      why: ['Шаг 3: проверка стоит в обработчике входа, но не в проверке токена. Запрос со старым токеном проходит.']
+    }
+  ];
+  var tabs = [].slice.call(document.querySelectorAll('#tc-tabs .tab'));
+  var chain = document.getElementById('tc-chain');
+  var reqEl = document.getElementById('tc-req');
+  var covEl = document.getElementById('tc-cov');
+  var gapEl = document.getElementById('tc-gap');
+  var segs = [0, 1, 2, 3, 4, 5].map(function (i) { return document.getElementById('s' + i); });
+
+  function apply(k) {
+    var r = reqs[k];
+    tabs.forEach(function (t) {
+      var on = t.dataset.k === String(k);
+      t.classList.toggle('on', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    chain.innerHTML = r.stages.map(function (s, i) {
+      var ok = r.ok[i];
+      return '<div class="link' + (ok ? '' : ' gap') + '">' +
+        '<span class="num">' + (i + 1) + '</span>' +
+        '<div><span class="stage">' + s[0] + '</span><span class="val">' + s[1] + '</span>' +
+        (ok ? '' : '<p class="why">' + r.why.filter(function (w) { return w.indexOf('Шаг ' + (i + 1) + ':') === 0; }).map(function (w) { return w.slice(('Шаг ' + (i + 1) + ':').length).trim(); })[0] + '</p>') +
+        '</div>' +
+        '<span class="state">' + (ok ? 'есть' : 'разрыв') + '</span></div>';
+    }).join('');
+    r.ok.forEach(function (ok, i) {
+      segs[i].setAttribute('fill', ok ? '#3A5BBF' : '#FFFFFF');
+      segs[i].setAttribute('stroke', '#3A5BBF');
+      segs[i].setAttribute('stroke-dasharray', ok ? '0' : '4 3');
+    });
+    reqEl.textContent = r.id;
+    covEl.textContent = r.coverage;
+    gapEl.textContent = r.gap;
+  }
+  tabs.forEach(function (t) { t.addEventListener('click', function () { apply(Number(t.dataset.k)); }); });
+  apply(0);
+})();
+</script>
+</body>
+</html>

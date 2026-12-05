@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конвейер DevOps: где останавливается сбой</title>
+<style>
+  :root { --paper:#DDE3F4; --card:#FFFFFF; --ink:#1E2440; --muted:#5B6488; --rule:#B9C4E2; --accent:#3A5BBF; --soft:#EEF2FC; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 9px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; }
+  .flow { fill:none; stroke:var(--accent); stroke-width:2; }
+  .flow.blocked { stroke:var(--rule); stroke-dasharray:5 6; }
+  .stage { cursor:pointer; outline:none; }
+  .stage rect { fill:var(--card); stroke:var(--rule); stroke-width:1.2; transition:fill .15s, stroke .15s; }
+  .stage:hover rect { stroke:var(--accent); }
+  .stage:focus-visible rect { stroke:var(--accent); stroke-width:2.4; }
+  .stage.sel rect { stroke:var(--accent); stroke-width:3; }
+  .stage .t { fill:var(--ink); font:700 16px/1 "Segoe UI",system-ui,sans-serif; }
+  .stage .s { fill:var(--muted); font:500 10.5px/1 Consolas,monospace; letter-spacing:.01em; }
+  .stage.fail rect { fill:var(--ink); stroke:var(--ink); }
+  .stage.fail .t, .stage.fail .s { fill:#FFFFFF; }
+  .stage.blocked rect { fill:var(--soft); stroke:var(--rule); stroke-dasharray:4 4; }
+  .stage.blocked .t, .stage.blocked .s { fill:var(--muted); }
+  .tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+  .toggle { border:1px solid var(--accent); background:var(--card); color:var(--accent); border-radius:8px; padding:7px 11px; font:600 11.5px/1.2 "Segoe UI",system-ui,sans-serif; cursor:pointer; }
+  .toggle[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:#FFFFFF; }
+  .toggle:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { margin-top:9px; padding:10px 12px; border-radius:9px; background:var(--soft); border:1px solid var(--rule); }
+  .detail h4 { margin:0 0 6px; font-size:13px; color:var(--accent); }
+  .detail p { margin:0 0 4px; font-size:12px; line-height:1.45; }
+  .detail b { color:var(--ink); }
+  .readout { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; padding:8px 10px; border-radius:8px; background:var(--card); border:1px solid var(--rule); font-size:10.5px; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:700; }
+  .note { margin:8px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  @media (max-width:560px) { .frame { padding:10px; } .detail p { font-size:11.5px; } .toggle { font-size:11px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">DevOps · конвейер</p>
+  <h3>Сбой останавливает то, что от него зависит</h3>
+  <p class="sub">Выберите этап и включите сбой. Схема покажет, что заблокировано, что откатывается и какое действие требуется.</p>
+
+  <svg viewBox="0 0 680 300" role="group" aria-label="Конвейер из шести этапов">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 Z" fill="#3A5BBF"></path>
+      </marker>
+    </defs>
+
+    <path class="flow" data-arrow="0" d="M190 72 H260" marker-end="url(#arr)"></path>
+    <path class="flow" data-arrow="1" d="M420 72 H490" marker-end="url(#arr)"></path>
+    <path class="flow" data-arrow="2" d="M570 108 V170" marker-end="url(#arr)"></path>
+    <path class="flow" data-arrow="3" d="M490 208 H420" marker-end="url(#arr)"></path>
+    <path class="flow" data-arrow="4" d="M260 208 H190" marker-end="url(#arr)"></path>
+    <path class="flow" data-arrow="5" d="M110 170 V112" marker-end="url(#arr)"></path>
+
+    <g class="stage sel" data-k="commit" role="button" tabindex="0" aria-pressed="true">
+      <rect x="35" y="40" width="150" height="64" rx="11"></rect>
+      <text class="t" x="110" y="68" text-anchor="middle">Commit</text>
+      <text class="s" x="110" y="86" text-anchor="middle">lint · секреты</text>
+    </g>
+    <g class="stage" data-k="build" role="button" tabindex="0" aria-pressed="false">
+      <rect x="265" y="40" width="150" height="64" rx="11"></rect>
+      <text class="t" x="340" y="68" text-anchor="middle">Build</text>
+      <text class="s" x="340" y="86" text-anchor="middle">зависимости · OpenAPI</text>
+    </g>
+    <g class="stage" data-k="test" role="button" tabindex="0" aria-pressed="false">
+      <rect x="495" y="40" width="150" height="64" rx="11"></rect>
+      <text class="t" x="570" y="68" text-anchor="middle">Test</text>
+      <text class="s" x="570" y="86" text-anchor="middle">тесты · контракт</text>
+    </g>
+    <g class="stage" data-k="deploy" role="button" tabindex="0" aria-pressed="false">
+      <rect x="495" y="176" width="150" height="64" rx="11"></rect>
+      <text class="t" x="570" y="204" text-anchor="middle">Deploy</text>
+      <text class="s" x="570" y="222" text-anchor="middle">миграция · выпуск</text>
+    </g>
+    <g class="stage" data-k="monitor" role="button" tabindex="0" aria-pressed="false">
+      <rect x="265" y="176" width="150" height="64" rx="11"></rect>
+      <text class="t" x="340" y="204" text-anchor="middle">Monitor</text>
+      <text class="s" x="340" y="222" text-anchor="middle">ошибки · SLO</text>
+    </g>
+    <g class="stage" data-k="feedback" role="button" tabindex="0" aria-pressed="false">
+      <rect x="35" y="176" width="150" height="64" rx="11"></rect>
+      <text class="t" x="110" y="204" text-anchor="middle">Feedback</text>
+      <text class="s" x="110" y="222" text-anchor="middle">разбор · backlog</text>
+    </g>
+  </svg>
+
+  <div class="tools">
+    <button class="toggle" id="dp-fail" type="button" aria-pressed="false">Сбой на выбранном этапе: выключен</button>
+  </div>
+
+  <div class="detail" id="dp-detail" aria-live="polite">
+    <h4 id="dp-name">Commit</h4>
+    <p><b>Заблокировано:</b> <span id="dp-blocked"></span></p>
+    <p><b>Откат:</b> <span id="dp-rollback"></span></p>
+    <p><b>Действие:</b> <span id="dp-action"></span></p>
+  </div>
+  <div class="readout">
+    <span>Этап: <b id="dp-picked">commit</b></span>
+    <span>Статус: <b id="dp-status">норма</b></span>
+    <span>Действие: <b id="dp-readout">продолжить</b></span>
+  </div>
+  <p class="note">Конвейер не «наказывает» за сбой, а не даёт ему пройти дальше. Чем раньше этап, тем дешевле исправление и тем меньше артефактов успело испортиться.</p>
+</div>
+<script>
+(function () {
+  var order = ['commit', 'build', 'test', 'deploy', 'monitor', 'feedback'];
+  var data = {
+    commit: {
+      name: 'Commit',
+      action: 'Исправить изменение и повторить сборку.',
+      readout: 'сборка не начинается',
+      rollback: 'не требуется'
+    },
+    build: {
+      name: 'Build',
+      action: 'Исправить сборку, зависимость или описание OpenAPI.',
+      readout: 'тесты не запускаются',
+      rollback: 'не требуется'
+    },
+    test: {
+      name: 'Test',
+      action: 'Исправить код или тест; выпуск остановлен.',
+      readout: 'выпуск заблокирован',
+      rollback: 'не требуется'
+    },
+    deploy: {
+      name: 'Deploy',
+      action: 'Откатить выпуск и разобрать миграцию.',
+      readout: 'возврат версии',
+      rollback: 'предыдущая версия'
+    },
+    monitor: {
+      name: 'Monitor',
+      action: 'Поднять алерт, решить вопрос об откате по SLO.',
+      readout: 'нужен разбор',
+      rollback: 'по решению, не автоматически'
+    },
+    feedback: {
+      name: 'Feedback',
+      action: 'Провести разбор, записать ADR и добавить задачу в backlog.',
+      readout: 'новый backlog',
+      rollback: 'не требуется'
+    }
+  };
+  var nodes = [].slice.call(document.querySelectorAll('.stage'));
+  var arrows = [].slice.call(document.querySelectorAll('.flow'));
+  var failBtn = document.getElementById('dp-fail');
+  var name = document.getElementById('dp-name');
+  var blocked = document.getElementById('dp-blocked');
+  var rollback = document.getElementById('dp-rollback');
+  var action = document.getElementById('dp-action');
+  var picked = document.getElementById('dp-picked');
+  var status = document.getElementById('dp-status');
+  var readout = document.getElementById('dp-readout');
+  var selected = 'commit';
+  var failing = false;
+
+  function blockedList(idx) {
+    if (!failing) return [];
+    if (order[idx] === 'monitor' || order[idx] === 'feedback') return [];
+    return order.slice(idx + 1).filter(function (k) { return k !== 'feedback'; });
+  }
+
+  function render() {
+    var idx = order.indexOf(selected);
+    nodes.forEach(function (n) {
+      var k = n.getAttribute('data-k');
+      var i = order.indexOf(k);
+      n.classList.remove('sel', 'fail', 'blocked');
+      if (k === selected) n.classList.add('sel');
+      if (failing && i === idx) n.classList.add('fail');
+      else if (failing && blockedList(idx).indexOf(k) >= 0) n.classList.add('blocked');
+      n.setAttribute('aria-pressed', k === selected ? 'true' : 'false');
+    });
+    arrows.forEach(function (a) {
+      var i = Number(a.getAttribute('data-arrow'));
+      a.classList.toggle('blocked', failing && i >= idx && i <= 3);
+    });
+    var d = data[selected];
+    var list = blockedList(idx);
+    name.textContent = d.name;
+    blocked.textContent = list.length ? list.join(', ') : 'нет';
+    rollback.textContent = d.rollback;
+    action.textContent = d.action;
+    picked.textContent = selected;
+    status.textContent = failing ? 'сбой' : 'норма';
+    readout.textContent = failing ? d.readout : 'продолжить';
+    failBtn.textContent = 'Сбой на выбранном этапе: ' + (failing ? 'включён' : 'выключен');
+    failBtn.setAttribute('aria-pressed', failing ? 'true' : 'false');
+  }
+
+  nodes.forEach(function (n) {
+    n.addEventListener('click', function () { selected = n.getAttribute('data-k'); render(); });
+    n.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selected = n.getAttribute('data-k');
+        render();
+      }
+    });
+  });
+  failBtn.addEventListener('click', function () { failing = !failing; render(); });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -710,7 +710,8 @@ def shuffled_questions(questions: list) -> list:
     return order
 
 
-def render_quiz(block: list, n: int, kind: str = "chapter", guard: bool = False) -> tuple:
+def render_quiz(block: list, n: int, kind: str = "chapter", guard: bool = False,
+                subject_label: str = "") -> tuple:
     """Parse Q: / + / - / = lines into an interactive, self-scoring test.
 
     A question with one `+` is single-choice, several `+` lines make it
@@ -790,7 +791,8 @@ def render_quiz(block: list, n: int, kind: str = "chapter", guard: bool = False)
            '<span class="quiz-note" data-who-note hidden></span></div>')
     result = ('<div class="quiz-result" data-quiz-result hidden aria-live="polite">'
               '<span class="label">Результат теста</span><h3>Тест завершён</h3>'
-              '<p class="modal-name-line">ФИО: <b data-student-name></b></p>'
+              + (f'<p class="modal-subject">{esc(subject_label)}</p>' if subject_label else "")
+              + '<p class="modal-name-line">ФИО: <b data-student-name></b></p>'
               '<p class="modal-result" data-modal-result></p>'
               '<p class="modal-result" data-modal-wrong></p>'
               '<dl class="modal-times">'
@@ -803,7 +805,8 @@ def render_quiz(block: list, n: int, kind: str = "chapter", guard: bool = False)
     return html_block, True
 
 
-def preprocess(body: str, base: Path, figures: list, page_kind: str = "chapter", guard: bool = False):
+def preprocess(body: str, base: Path, figures: list, page_kind: str = "chapter", guard: bool = False,
+               quiz_subject: str = ""):
     """Turn callouts, figures, gates and quizzes into HTML blocks before Markdown runs."""
     out, lines, i, n_fig = [], body.split("\n"), 0, len(figures)
     n_vid = 0
@@ -834,7 +837,7 @@ def preprocess(body: str, base: Path, figures: list, page_kind: str = "chapter",
                 i += 1
             if not closed:
                 print("WARNING: ::gate was not closed with ::/gate; closing it at the end")
-            inner_pre, inner_quiz, inner_gate = preprocess("\n".join(block), base, figures, page_kind, guard)
+            inner_pre, inner_quiz, inner_gate = preprocess("\n".join(block), base, figures, page_kind, guard, quiz_subject)
             if inner_gate:
                 print("WARNING: nested gates are not supported; flatten the lecture gates")
             inner_html = md(inner_pre)
@@ -865,7 +868,7 @@ def preprocess(body: str, base: Path, figures: list, page_kind: str = "chapter",
                         block.append(""); i += 1; continue
                     break
                 block.append(lines[i]); i += 1
-            qhtml, found = render_quiz(block, i, page_kind, guard)
+            qhtml, found = render_quiz(block, i, page_kind, guard, quiz_subject)
             has_quiz = has_quiz or found
             out.append("")
             out.append(qhtml)
@@ -1061,7 +1064,10 @@ def main():
 
     figures = []
     kind = fm.get("kind", "chapter")  # chapter | notes | cheatsheet
-    pre, has_quiz, has_gate = preprocess(body, base, figures, kind, bool(fm.get("quiz_guard", True)))
+    quiz_subject = " ".join(
+        str(x).strip() for x in (course.get("code"), fm.get("chapter")) if str(x or "").strip()
+    )
+    pre, has_quiz, has_gate = preprocess(body, base, figures, kind, bool(fm.get("quiz_guard", True)), quiz_subject)
     raw_html = insert_work_checklist(md(pre))
     html_body, toc = number_headings(raw_html)
     html_body = label_code_blocks(pre, html_body)

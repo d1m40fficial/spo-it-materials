@@ -1,0 +1,160 @@
+openapi: 3.1.1
+info:
+  title: Сервис консультаций
+  version: 1.0.0
+  description: >
+    Каркас контракта для практики. Заполните разделы, отмеченные TODO,
+    и сверьте имена полей с диаграммой последовательности.
+servers:
+  - url: http://localhost:5000/api
+paths:
+  /slots:
+    get:
+      summary: Список слотов на дату
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: date
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+          example: "2026-11-18"
+        - name: teacherId
+          in: query
+          required: false
+          schema:
+            type: integer
+          example: 3
+      responses:
+        '200':
+          description: Слоты на выбранную дату
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Slot'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /bookings:
+    post:
+      summary: Создать запись на консультацию
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingRequest'
+            example:
+              slotId: 42
+              studentId: 17
+      responses:
+        '201':
+          description: Запись создана
+          headers:
+            Location:
+              schema:
+                type: string
+              example: /api/bookings/501
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          description: Слот уже занят
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error:
+                  code: slot_taken
+                  message: Слот уже занят
+                  requestId: 7f3c2a
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: opaque
+  responses:
+    BadRequest:
+      description: Неверные параметры запроса
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+    Unauthorized:
+      description: Токен отсутствует или неверен
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+  schemas:
+    Slot:
+      type: object
+      required: [id, startsAt, status]
+      properties:
+        id:
+          type: integer
+          example: 42
+        startsAt:
+          type: string
+          format: date-time
+          example: "2026-11-18T14:30:00+03:00"
+        status:
+          type: string
+          enum: [free, booked]
+          example: free
+      # TODO: добавьте teacherId, teacherName, endsAt, room и subject,
+      # если эти поля нужны интерфейсу и диаграмме последовательности
+    BookingRequest:
+      type: object
+      required: [slotId, studentId]
+      additionalProperties: false
+      properties:
+        slotId:
+          type: integer
+          minimum: 1
+          example: 42
+        studentId:
+          type: integer
+          minimum: 1
+          example: 17
+    Booking:
+      type: object
+      # TODO: опишите обязательные поля ответа 201:
+      # id, slotId, studentId, status, createdAt
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              example: slot_taken
+            message:
+              type: string
+              example: Слот уже занят
+            requestId:
+              type: string
+              example: 7f3c2a

@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конвейер качества: требование, ревью, тесты, готовность</title>
+<style>
+  :root { --paper:#DDE3F4; --card:#FFFFFF; --ink:#1E2440; --muted:#5B6488; --rule:#B9C4E2; --accent:#3A5BBF; --soft:#EEF2FC; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 8px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; }
+  .flow { display:grid; gap:0; margin-top:8px; }
+  .step { position:relative; display:grid; grid-template-columns:26px 1fr; gap:8px; padding:7px 9px 7px 0; border-bottom:1px dashed var(--rule); }
+  .step:last-child { border-bottom:0; }
+  .num { width:24px; height:24px; border-radius:50%; border:1.4px solid var(--accent); background:var(--card); color:var(--accent); font:700 11px/21px Consolas,monospace; text-align:center; }
+  .step.analysis .num { background:var(--soft); }
+  .step.review .num { background:var(--accent); color:#FFFFFF; }
+  .step.test .num { border-style:dashed; }
+  .step.defect .num { border-color:#5B6488; color:#5B6488; }
+  .step.ready .num { background:var(--ink); border-color:var(--ink); color:#FFFFFF; }
+  .body h4 { margin:0 0 2px; font-size:12.5px; line-height:1.25; }
+  .body p { margin:0; font-size:11.5px; line-height:1.4; }
+  .body p b { color:var(--accent); font-weight:600; }
+  .body p.miss { color:var(--muted); }
+  .body p.miss b { color:var(--muted); }
+  .step.defect { background:var(--card); border:1px dashed var(--rule); border-radius:8px; padding:7px 9px; margin:5px 0; }
+  .step.defect .body h4 { color:var(--muted); }
+  .step.ready { margin-top:5px; padding:8px 9px; border:1.4px solid var(--ink); border-radius:8px; background:var(--card); }
+  .return { margin:2px 0 0 34px; font:10.5px/1.4 Consolas,monospace; color:var(--muted); }
+  .compare { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:9px; }
+  .compare div { padding:8px 10px; border-radius:8px; background:var(--card); border:1px solid var(--rule); }
+  .compare h5 { margin:0 0 3px; font-size:11px; color:var(--accent); }
+  .compare p { margin:0; font-size:11px; line-height:1.4; color:var(--muted); }
+  .note { margin:8px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:10px; }
+    .body h4 { font-size:12px; }
+    .body p, .compare p { font-size:11px; }
+    .compare { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Качество · конвейер проверок</p>
+  <h3>Каждый этап ловит свой класс дефектов</h3>
+  <p class="sub">Дефект возвращается туда, где исправление дешевле. Готовность это не последний тест, а решение по остаточным рискам.</p>
+
+  <svg viewBox="0 0 680 92" role="img" aria-labelledby="rt-title rt-desc">
+    <title id="rt-title">Цепочка от требования до решения о готовности с возвратом дефекта</title>
+    <desc id="rt-desc">Требование, модель, код, ревью, тесты и решение о готовности. Найденный дефект возвращается на этап, где его дешевле исправить.</desc>
+    <rect x="2" y="10" width="90" height="28" rx="7" fill="#EEF2FC" stroke="#B9C4E2"/>
+    <text x="47" y="28" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10" fill="#1E2440">Требование</text>
+    <rect x="100" y="10" width="82" height="28" rx="7" fill="#EEF2FC" stroke="#B9C4E2"/>
+    <text x="141" y="28" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10" fill="#1E2440">Модель</text>
+    <rect x="190" y="10" width="70" height="28" rx="7" fill="#EEF2FC" stroke="#B9C4E2"/>
+    <text x="225" y="28" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10" fill="#1E2440">Код</text>
+    <rect x="268" y="10" width="84" height="28" rx="7" fill="#3A5BBF" stroke="#3A5BBF"/>
+    <text x="310" y="28" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10" fill="#FFFFFF">Ревью</text>
+    <rect x="360" y="10" width="92" height="28" rx="7" fill="#FFFFFF" stroke="#3A5BBF" stroke-dasharray="4 3"/>
+    <text x="406" y="28" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10" fill="#1E2440">Тесты</text>
+    <rect x="460" y="10" width="102" height="28" rx="7" fill="#1E2440" stroke="#1E2440"/>
+    <text x="511" y="28" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10" fill="#FFFFFF">Готовность</text>
+    <line x1="92" y1="24" x2="100" y2="24" stroke="#5B6488" stroke-width="1.3"/>
+    <line x1="182" y1="24" x2="190" y2="24" stroke="#5B6488" stroke-width="1.3"/>
+    <line x1="260" y1="24" x2="268" y2="24" stroke="#5B6488" stroke-width="1.3"/>
+    <line x1="352" y1="24" x2="360" y2="24" stroke="#5B6488" stroke-width="1.3"/>
+    <line x1="452" y1="24" x2="460" y2="24" stroke="#5B6488" stroke-width="1.3"/>
+    <path d="M406 38 v18 H225 v-18" fill="none" stroke="#5B6488" stroke-width="1.2" stroke-dasharray="4 3"/>
+    <path d="M225 38 l-4 6 h8 z" fill="#5B6488"/>
+    <text x="272" y="71" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">ДЕФЕКТ ВОЗВРАЩАЕТСЯ К ПРИЧИНЕ, А НЕ К ПОСЛЕДНЕМУ УПАВШЕМУ ТЕСТУ</text>
+  </svg>
+
+  <div class="flow">
+    <div class="step analysis">
+      <div class="num">1</div>
+      <div class="body">
+        <h4>Требование</h4>
+        <p><b>Ловит:</b> неверную задачу, пропущенный сценарий, противоречие между правилами.</p>
+        <p class="miss"><b>Пропускает:</b> всё, что относится к реализации и среде.</p>
+      </div>
+    </div>
+    <div class="step analysis">
+      <div class="num">2</div>
+      <div class="body">
+        <h4>Модель</h4>
+        <p><b>Ловит:</b> пропавшую сущность, связь, ветку, границу и несовместимость двух требований.</p>
+        <p class="miss"><b>Пропускает:</b> дефекты кода и настройки.</p>
+      </div>
+    </div>
+    <div class="step analysis">
+      <div class="num">3</div>
+      <div class="body">
+        <h4>Код</h4>
+        <p><b>Ловит:</b> синтаксис, очевидную логическую ошибку, нарушение соглашения проекта.</p>
+        <p class="miss"><b>Пропускает:</b> неверное требование, которое код честно реализует.</p>
+      </div>
+    </div>
+    <div class="step review">
+      <div class="num">4</div>
+      <div class="body">
+        <h4>Ревью</h4>
+        <p><b>Ловит:</b> опасное допущение, обход прав, гонку, дублирование, отсутствие теста и документации.</p>
+        <p class="miss"><b>Пропускает:</b> поведение под нагрузкой, редкие комбинации, всё, что нужно выполнить.</p>
+      </div>
+    </div>
+    <div class="step test">
+      <div class="num">5</div>
+      <div class="body">
+        <h4>Модульные тесты</h4>
+        <p><b>Ловит:</b> неверную ветку, границу, преобразование, исключение в одной функции.</p>
+        <p class="miss"><b>Пропускает:</b> интеграцию, транзакции, права и формат API.</p>
+      </div>
+    </div>
+    <div class="step test">
+      <div class="num">6</div>
+      <div class="body">
+        <h4>Интеграционные тесты</h4>
+        <p><b>Ловит:</b> SQL, транзакцию, уникальность, статус ответа, формат JSON, связь с базой.</p>
+        <p class="miss"><b>Пропускает:</b> интерфейс, конфигурацию среды, редкую конкурентность.</p>
+      </div>
+    </div>
+    <div class="step test">
+      <div class="num">7</div>
+      <div class="body">
+        <h4>Системные тесты</h4>
+        <p><b>Ловит:</b> сценарий целиком, роли, конфигурацию, совместимость с браузером.</p>
+        <p class="miss"><b>Пропускает:</b> требования, которые не попали в сценарий, и неизвестные риски.</p>
+      </div>
+    </div>
+    <div class="step defect">
+      <div class="num">!</div>
+      <div class="body">
+        <h4>Дефект</h4>
+        <p><b>Фиксируется:</b> место, серьёзность, доказательство, предложение. <b>Возвращается:</b> на этап, где причина, а не туда, где упал тест.</p>
+      </div>
+    </div>
+    <div class="step ready">
+      <div class="num">8</div>
+      <div class="body">
+        <h4>Решение о готовности</h4>
+        <p><b>Собирает:</b> закрытые блокеры, пройденные критичные сценарии, пороги, известные дефекты и остаточный риск с владельцем.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="compare">
+    <div>
+      <h5>Ревью видит замысел</h5>
+      <p>То ли требование записано, та ли проверка прав, есть ли транзакция, поймёт ли следующий инженер решение.</p>
+    </div>
+    <div>
+      <h5>Тесты видят выполнение</h5>
+      <p>Что код действительно делает на конкретном входе, возвращает ли статус, сохраняет ли строку, падает ли на границе.</p>
+    </div>
+  </div>
+
+  <p class="note">Тест проверяет, что код делает записанное. Ревью проверяет, что записано верное. Поэтому зелёный тест не отменяет чтение кода, а чтение кода не отменяет запуск.</p>
+</div>
+</body>
+</html>

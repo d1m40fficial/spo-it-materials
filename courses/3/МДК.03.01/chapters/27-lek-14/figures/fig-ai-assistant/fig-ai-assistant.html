@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Работа с ИИ-ассистентом: черновик и проверка человеком</title>
+<style>
+  :root { --paper:#DDE3F4; --card:#FFFFFF; --ink:#1E2440; --muted:#5B6488; --rule:#B9C4E2; --accent:#3A5BBF; --soft:#EEF2FC; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 9px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; }
+  .flow { fill:none; stroke:var(--accent); stroke-width:2; }
+  .stage { cursor:pointer; outline:none; }
+  .stage rect { fill:var(--card); stroke:var(--rule); stroke-width:1.2; transition:fill .15s, stroke .15s; }
+  .stage:hover rect { stroke:var(--accent); }
+  .stage:focus-visible rect { stroke:var(--accent); stroke-width:2.4; }
+  .stage.sel rect { stroke:var(--accent); stroke-width:3; }
+  .stage .t { fill:var(--ink); font:700 16px/1 "Segoe UI",system-ui,sans-serif; }
+  .stage .s { fill:var(--muted); font:500 10.5px/1 Consolas,monospace; letter-spacing:.01em; }
+  .stage.risk rect { fill:var(--ink); stroke:var(--ink); }
+  .stage.risk .t, .stage.risk .s { fill:#FFFFFF; }
+  .stage.checked rect { stroke:var(--accent); stroke-width:2; }
+  .mark { display:none; }
+  .stage.checked .mark { display:block; }
+  .mark circle { fill:var(--accent); }
+  .mark path { fill:none; stroke:#FFFFFF; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px; }
+  .toggle { border:1px solid var(--accent); background:var(--card); color:var(--accent); border-radius:8px; padding:7px 11px; font:600 11.5px/1.2 "Segoe UI",system-ui,sans-serif; cursor:pointer; }
+  .toggle[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .toggle[aria-pressed="false"] { background:var(--ink); border-color:var(--ink); color:#FFFFFF; }
+  .toggle:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { margin-top:9px; padding:10px 12px; border-radius:9px; background:var(--soft); border:1px solid var(--rule); }
+  .detail h4 { margin:0 0 6px; font-size:13px; color:var(--accent); }
+  .detail p { margin:0 0 4px; font-size:12px; line-height:1.45; }
+  .detail b { color:var(--ink); }
+  .readout { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; padding:8px 10px; border-radius:8px; background:var(--card); border:1px solid var(--rule); font-size:10.5px; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:700; }
+  .readout b.hot { color:var(--ink); }
+  .note { margin:8px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  @media (max-width:560px) { .frame { padding:10px; } .detail p { font-size:11.5px; } .toggle { font-size:11px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">ИИ · черновик и проверка</p>
+  <h3>Ассистент ускоряет, человек отвечает</h3>
+  <p class="sub">Выберите шаг. Выключите проверку человеком: зоны риска подсветятся, а владелец результата изменится.</p>
+
+  <svg viewBox="0 0 680 300" role="group" aria-label="Рабочий процесс с ИИ-ассистентом из шести шагов">
+    <defs>
+      <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 Z" fill="#3A5BBF"></path>
+      </marker>
+    </defs>
+
+    <path class="flow" d="M190 72 H260" marker-end="url(#arr2)"></path>
+    <path class="flow" d="M420 72 H490" marker-end="url(#arr2)"></path>
+    <path class="flow" d="M570 108 V170" marker-end="url(#arr2)"></path>
+    <path class="flow" d="M490 208 H420" marker-end="url(#arr2)"></path>
+    <path class="flow" d="M260 208 H190" marker-end="url(#arr2)"></path>
+
+    <g class="stage sel" data-k="prompt" role="button" tabindex="0" aria-pressed="true">
+      <rect x="35" y="40" width="150" height="64" rx="11"></rect>
+      <text class="t" x="110" y="67" text-anchor="middle">Запрос</text>
+      <text class="s" x="110" y="85" text-anchor="middle">контекст · границы</text>
+    </g>
+    <g class="stage risk checked" data-k="draft" role="button" tabindex="0" aria-pressed="false">
+      <rect x="265" y="40" width="150" height="64" rx="11"></rect>
+      <text class="t" x="340" y="67" text-anchor="middle">Черновик</text>
+      <text class="s" x="340" y="85" text-anchor="middle">требования · код</text>
+      <g class="mark" transform="translate(399 49)"><circle cx="0" cy="0" r="8"></circle><path d="M-3.5 0 l2.4 2.4 l4.6 -5"></path></g>
+    </g>
+    <g class="stage risk checked" data-k="source" role="button" tabindex="0" aria-pressed="false">
+      <rect x="495" y="40" width="150" height="64" rx="11"></rect>
+      <text class="t" x="570" y="67" text-anchor="middle">Источники</text>
+      <text class="s" x="570" y="85" text-anchor="middle">факты · ссылки</text>
+      <g class="mark" transform="translate(629 49)"><circle cx="0" cy="0" r="8"></circle><path d="M-3.5 0 l2.4 2.4 l4.6 -5"></path></g>
+    </g>
+    <g class="stage risk checked" data-k="security" role="button" tabindex="0" aria-pressed="false">
+      <rect x="495" y="176" width="150" height="64" rx="11"></rect>
+      <text class="t" x="570" y="203" text-anchor="middle">Безопасность</text>
+      <text class="s" x="570" y="221" text-anchor="middle">права · лицензии</text>
+      <g class="mark" transform="translate(629 185)"><circle cx="0" cy="0" r="8"></circle><path d="M-3.5 0 l2.4 2.4 l4.6 -5"></path></g>
+    </g>
+    <g class="stage risk checked" data-k="decision" role="button" tabindex="0" aria-pressed="false">
+      <rect x="265" y="176" width="150" height="64" rx="11"></rect>
+      <text class="t" x="340" y="203" text-anchor="middle">Решение</text>
+      <text class="s" x="340" y="221" text-anchor="middle">принять · отклонить</text>
+      <g class="mark" transform="translate(399 185)"><circle cx="0" cy="0" r="8"></circle><path d="M-3.5 0 l2.4 2.4 l4.6 -5"></path></g>
+    </g>
+    <g class="stage" data-k="responsibility" role="button" tabindex="0" aria-pressed="false">
+      <rect x="35" y="176" width="150" height="64" rx="11"></rect>
+      <text class="t" x="110" y="203" text-anchor="middle">Ответственность</text>
+      <text class="s" x="110" y="221" text-anchor="middle">автор результата</text>
+    </g>
+  </svg>
+
+  <div class="tools">
+    <button class="toggle" id="ai-check" type="button" aria-pressed="true">Проверка человеком: включена</button>
+  </div>
+
+  <div class="detail" id="ai-detail" aria-live="polite">
+    <h4 id="ai-name">Запрос</h4>
+    <p><b>Риск шага:</b> <span id="ai-risk"></span></p>
+    <p><b>Что проверяют:</b> <span id="ai-check-text"></span></p>
+    <p><b>Кто отвечает:</b> <span id="ai-owner">автор</span></p>
+  </div>
+  <div class="readout">
+    <span>Риск: <b id="ai-level" class="hot">низкий</b></span>
+    <span>Проверено: <b id="ai-count">4 из 4</b></span>
+    <span>Отвечает: <b id="ai-who">автор</b></span>
+  </div>
+  <p class="note">Инструмент создаёт черновик, но не подтверждает факт, не проверяет лицензию и не принимает риск. Ответственность остаётся у человека, который включает результат в проект.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    prompt: {
+      name: 'Запрос',
+      risk: 'в запрос попали секрет, пароль или реальные персональные данные',
+      check: 'контекст без лишних данных, синтетический пример вместо реального',
+      owner: 'автор запроса'
+    },
+    draft: {
+      name: 'Черновик',
+      risk: 'ассистент выдумал требование, поле, таблицу или зависимость',
+      check: 'сверка с предметной областью, ограничениями и текущей моделью',
+      owner: 'автор решения'
+    },
+    source: {
+      name: 'Источники',
+      risk: 'несуществующая ссылка, старая версия стандарта, перепутанный факт',
+      check: 'первичный источник открыт, дата и версия совпадают',
+      owner: 'автор документа'
+    },
+    security: {
+      name: 'Безопасность',
+      risk: 'SQL-инъекция, обход прав, небезопасная зависимость, чужая лицензия',
+      check: 'проверка кода, прав, зависимостей и лицензий',
+      owner: 'автор кода'
+    },
+    decision: {
+      name: 'Решение',
+      risk: 'черновик принят без чтения, потому что выглядит уверенно',
+      check: 'человек читает, запускает и сравнивает с критериями',
+      owner: 'автор проекта'
+    },
+    responsibility: {
+      name: 'Ответственность',
+      risk: 'ответственность размыта между инструментом и человеком',
+      check: 'автор подписывает результат и объясняет, что проверено',
+      owner: 'автор'
+    }
+  };
+  var nodes = [].slice.call(document.querySelectorAll('.stage'));
+  var checkBtn = document.getElementById('ai-check');
+  var name = document.getElementById('ai-name');
+  var risk = document.getElementById('ai-risk');
+  var checkText = document.getElementById('ai-check-text');
+  var owner = document.getElementById('ai-owner');
+  var level = document.getElementById('ai-level');
+  var count = document.getElementById('ai-count');
+  var who = document.getElementById('ai-who');
+  var selected = 'prompt';
+  var human = true;
+
+  function render() {
+    nodes.forEach(function (n) {
+      var k = n.getAttribute('data-k');
+      n.classList.toggle('sel', k === selected);
+      n.setAttribute('aria-pressed', k === selected ? 'true' : 'false');
+      n.classList.toggle('risk', !human && k !== 'prompt');
+      n.classList.toggle('checked', human && k !== 'prompt' && k !== 'responsibility');
+    });
+    var d = data[selected];
+    name.textContent = d.name;
+    risk.textContent = d.risk;
+    checkText.textContent = human ? d.check : 'проверка отключена, риск не закрыт';
+    owner.textContent = human ? d.owner : 'никто';
+    level.textContent = human ? 'низкий' : 'высокий';
+    level.classList.toggle('hot', !human);
+    count.textContent = human ? '4 из 4' : '0 из 4';
+    who.textContent = human ? 'автор' : 'никто';
+    who.classList.toggle('hot', !human);
+    checkBtn.textContent = 'Проверка человеком: ' + (human ? 'включена' : 'выключена');
+    checkBtn.setAttribute('aria-pressed', human ? 'true' : 'false');
+  }
+
+  nodes.forEach(function (n) {
+    n.addEventListener('click', function () { selected = n.getAttribute('data-k'); render(); });
+    n.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        selected = n.getAttribute('data-k');
+        render();
+      }
+    });
+  });
+  checkBtn.addEventListener('click', function () { human = !human; render(); });
+  render();
+})();
+</script>
+</body>
+</html>

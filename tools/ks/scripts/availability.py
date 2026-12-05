@@ -77,8 +77,13 @@ def limits_for(course: dict, table: dict):
 
 
 def chapter_kind(chapter: dict) -> str:
-    word = f'{chapter.get("dir", "")} {chapter.get("slug", "")} {chapter.get("title", "")}'.lower()
-    return "prakt" if ("prakt" in word or "практ" in word) else "lek"
+    marker = f'{chapter.get("dir", "")} {chapter.get("slug", "")}'.lower()
+    if "prakt" in marker or "практ" in marker:
+        return "prakt"
+    if "lek" in marker or "лек" in marker:
+        return "lek"
+    title = str(chapter.get("title", "")).lower().lstrip()
+    return "prakt" if title.startswith("практика") else "lek"
 
 
 def chapter_ordinal(course: dict, dirname: str):

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Путь GET-запроса и точки отказа</title>
+<style>
+  :root { --paper:#DDE3F4; --card:#FFFFFF; --ink:#1E2440; --muted:#5B6488; --rule:#B9C4E2; --accent:#3A5BBF; --soft:#EEF2FC; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  svg { display:block; width:100%; height:auto; }
+  .stage .box { fill:var(--card); stroke:var(--rule); stroke-width:1.2; transition:fill .15s, stroke .15s; }
+  .stage.done .box { fill:var(--soft); }
+  .stage.bad .box { fill:var(--soft); stroke:var(--accent); stroke-width:2; }
+  .stage.skip { opacity:.4; }
+  .stage .num { fill:var(--card); stroke:var(--rule); stroke-width:1.2; }
+  .stage.done .num { fill:var(--paper); stroke:var(--accent); }
+  .stage.bad .num { fill:var(--accent); stroke:var(--accent); }
+  .stage .numtxt { fill:var(--muted); font:700 10px Consolas,monospace; }
+  .stage.done .numtxt, .stage.bad .numtxt { fill:var(--accent); }
+  .stage.bad .numtxt { fill:#FFFFFF; }
+  .stage .badge rect { fill:var(--card); stroke:var(--rule); stroke-width:1; }
+  .stage.done .badge rect { fill:var(--paper); }
+  .stage.bad .badge rect { fill:var(--accent); stroke:var(--accent); }
+  .stage.skip .badge rect { fill:none; stroke-dasharray:3 2; }
+  .stage .badge text { fill:var(--muted); font:700 9.5px "Segoe UI",system-ui,sans-serif; }
+  .stage.done .badge text { fill:var(--accent); }
+  .stage.bad .badge text { fill:#FFFFFF; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 0; }
+  button { font:600 12px/1.1 "Segoe UI",system-ui,sans-serif; padding:8px 10px; border-radius:8px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.on { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-top:8px; }
+  .stat { padding:8px 10px; border-radius:9px; background:var(--soft); border:1px solid var(--rule); }
+  .stat span { display:block; font:9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .stat b { display:block; margin-top:3px; font-size:15px; color:var(--accent); }
+  .why { min-height:62px; margin-top:8px; padding:9px 12px; border-radius:9px; background:var(--card); border:1px solid var(--rule); font-size:12.5px; line-height:1.45; }
+  .why b { color:var(--accent); }
+  .note { margin:8px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  @media (max-width:560px) { .frame { padding:10px; } button { font-size:11px; padding:9px 8px; } .stat b { font-size:13px; } .why { font-size:12px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Интеграция · путь запроса</p>
+  <svg viewBox="0 0 680 498" role="img" aria-labelledby="rp-title rp-desc">
+    <title id="rp-title">Восемь шагов GET-запроса от Postman до статуса ответа</title>
+    <desc id="rp-desc">Цепочка: Postman, маршрут, валидация, служба, SQL, преобразование, JSON, статус. Сценарии успеха, отсутствующего параметра и сбоя базы показывают разные точки отказа.</desc>
+
+    <text x="16" y="21" font-family="Segoe UI,system-ui,sans-serif" font-size="14" font-weight="700" fill="#1E2440">Один маршрут, разные точки отказа</text>
+    <text x="16" y="39" font-family="Segoe UI,system-ui,sans-serif" font-size="11.5" fill="#5B6488">Сценарий меняет не путь, а шаг, на котором он обрывается</text>
+
+    <g class="stage done" id="st-1">
+      <rect class="box" x="16" y="54" width="648" height="44" rx="8"/>
+      <circle class="num" cx="42" cy="76" r="11"/>
+      <text class="numtxt" x="42" y="80" text-anchor="middle">1</text>
+      <text x="62" y="72" font-size="12" font-weight="700" fill="#1E2440">Postman</text>
+      <text x="62" y="88" font-family="Consolas,monospace" font-size="10.5" fill="#5B6488">GET /v1/slots?date=2026-03-12&amp;teacherId=7</text>
+      <g class="badge"><rect x="538" y="66" width="116" height="20" rx="6"/><text x="596" y="80" text-anchor="middle">OK</text></g>
+    </g>
+    <g class="stage done" id="st-2">
+      <rect class="box" x="16" y="102" width="648" height="44" rx="8"/>
+      <circle class="num" cx="42" cy="124" r="11"/>
+      <text class="numtxt" x="42" y="128" text-anchor="middle">2</text>
+      <text x="62" y="120" font-size="12" font-weight="700" fill="#1E2440">Маршрут</text>
+      <text x="62" y="136" font-family="Consolas,monospace" font-size="10.5" fill="#5B6488">GET /v1/slots  →  list_slots()</text>
+      <g class="badge"><rect x="538" y="114" width="116" height="20" rx="6"/><text x="596" y="128" text-anchor="middle">OK</text></g>
+    </g>
+    <g class="stage done" id="st-3">
+      <rect class="box" x="16" y="150" width="648" height="44" rx="8"/>
+      <circle class="num" cx="42" cy="172" r="11"/>
+      <text class="numtxt" x="42" y="176" text-anchor="middle">3</text>
+      <text x="62" y="168" font-size="12" font-weight="700" fill="#1E2440">Валидация</text>
+      <text x="62" y="184" font-family="Consolas,monospace" font-size="10.5" fill="#5B6488">date обязателен, формат YYYY-MM-DD, limit 1..50</text>
+      <g class="badge"><rect x="538" y="162" width="116" height="20" rx="6"/><text x="596" y="176" text-anchor="middle">OK</text></g>
+    </g>
+    <g class="stage done" id="st-4">
+      <rect class="box" x="16" y="198" width="648" height="44" rx="8"/>
+      <circle class="num" cx="42" cy="220" r="11"/>
+      <text class="numtxt" x="42" y="224" text-anchor="middle">4</text>
+      <text x="62" y="216" font-size="12" font-weight="700" fill="#1E2440">Служба</text>
+      <text x="62" y="232" font-family="Consolas,monospace" font-size="10.5" fill="#5B6488">проверка токена, роли и правил выборки</text>
+      <g class="badge"><rect x="538" y="210" width="116" height="20" rx="6"/><text x="596" y="224" text-anchor="middle">OK</text></g>
+    </g>
+    <g class="stage done" id="st-5">
+      <rect class="box" x="16" y="246" width="648" height="44" rx="8"/>
+      <circle class="num" cx="42" cy="268" r="11"/>
+      <text class="numtxt" x="42" y="272" text-anchor="middle">5</text>
+      <text x="62" y="264" font-size="12" font-weight="700" fill="#1E2440">SQL</text>
+      <text x="62" y="280" font-family="Consolas,monospace" font-size="10.5" fill="#5B6488">SELECT ... FROM slots JOIN teachers WHERE date = ?</text>
+      <g class="badge"><rect x="538" y="258" width="116" height="20" rx="6"/><text x="596" y="272" text-anchor="middle">OK</text></g>
+    </g>
+    <g class="stage done" id="st-6">
+      <rect class="box" x="16" y="294" width="648" height="44" rx="8"/>
+      <circle class="num" cx="42" cy="316" r="11"/>
+      <text class="numtxt" x="42" y="320" text-anchor="middle">6</text>
+      <text x="62" y="312" font-size="12" font-weight="700" fill="#1E2440">Преобразование</text>
+      <text x="62" y="328" font-family="Consolas,monospace" font-size="10.5" fill="#5B6488">snake_case → camelCase, время → ISO 8601, NULL → null</text>
+      <g class="badge"><rect x="538" y="306" width="116" height="20" rx="6"/><text x="596" y="320" text-anchor="middle">OK</text></g>
+    </g>
+    <g class="stage done" id="st-7">
+      <rect class="box" x="16" y="342" width="648" height="44" rx="8"/>
+      <circle class="num" cx="42" cy="364" r="11"/>
+      <text class="numtxt" x="42" y="368" text-anchor="middle">7</text>
+      <text x="62" y="360" font-size="12" font-weight="700" fill="#1E2440">JSON</text>
+      <text x="62" y="376" font-family="Consolas,monospace" font-size="10.5" fill="#5B6488">[{"id": 42, "startsAt": "2026-03-12T09:00:00Z"}]</text>
+      <g class="badge"><rect x="538" y="354" width="116" height="20" rx="6"/><text x="596" y="368" text-anchor="middle">OK</text></g>
+    </g>
+    <g class="stage done" id="st-8">
+      <rect class="box" x="16" y="390" width="648" height="44" rx="8"/>
+      <circle class="num" cx="42" cy="412" r="11"/>
+      <text class="numtxt" x="42" y="416" text-anchor="middle">8</text>
+      <text x="62" y="408" font-size="12" font-weight="700" fill="#1E2440">Статус</text>
+      <text x="62" y="424" font-family="Consolas,monospace" font-size="10.5" fill="#5B6488">200 OK, Content-Type, X-Total-Count</text>
+      <g class="badge"><rect x="538" y="402" width="116" height="20" rx="6"/><text x="596" y="416" text-anchor="middle">200</text></g>
+    </g>
+
+    <text x="16" y="458" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">СТАТУС ВОЗНИКАЕТ В КОНЦЕ, НО РЕШЕНИЕ ПРИНИМАЕТСЯ НА КОНКРЕТНОМ ШАГЕ</text>
+    <text x="16" y="476" font-size="10.5" fill="#5B6488">400 останавливает запрос до SQL, 500 не даёт преобразовать данные, 200 проходит все шаги.</text>
+  </svg>
+
+  <div class="tabs" id="rp-tabs">
+    <button type="button" data-k="ok" class="on">Успех</button>
+    <button type="button" data-k="missing">Нет параметра</button>
+    <button type="button" data-k="db">Сбой базы</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><span>Статус</span><b id="rp-status">200 OK</b></div>
+    <div class="stat"><span>Строк</span><b id="rp-rows">3</b></div>
+    <div class="stat"><span>Время</span><b id="rp-time">41 мс</b></div>
+  </div>
+  <div class="why" id="rp-why"></div>
+  <p class="note">Запрос один и тот же по форме. Меняется состояние данных и базы, а не устройство маршрута.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    ok: {
+      done: [1, 2, 3, 4, 5, 6, 7, 8], bad: [], skip: [],
+      badges: ['OK', 'OK', 'OK', 'OK', 'OK', 'OK', 'OK', '200'],
+      status: '200 OK', rows: '3', time: '41 мс',
+      why: '<b>Все восемь шагов пройдены.</b> Строки нашлись, преобразование их не потеряло, клиент получил массив и код 200. Время 41 мс это полный путь, а не только SQL.'
+    },
+    missing: {
+      done: [1, 2], bad: [3, 8], skip: [4, 5, 6, 7],
+      badges: ['OK', 'OK', '400', 'пропуск', 'пропуск', 'пропуск', 'пропуск', '400'],
+      status: '400 Bad Request', rows: '0', time: '2 мс',
+      why: '<b>Обрыв на валидации.</b> Параметра date нет, поэтому служба и SQL не запускаются. Клиент получает 400 и тело ошибки с именем поля. Это ошибка клиента, а не сбой сервера.'
+    },
+    db: {
+      done: [1, 2, 3, 4], bad: [5, 8], skip: [6, 7],
+      badges: ['OK', 'OK', 'OK', 'OK', '500', 'пропуск', 'пропуск', '500'],
+      status: '500 Internal Server Error', rows: '0', time: '5008 мс',
+      why: '<b>Обрыв на SQL.</b> Соединение с базой не установлено, преобразовывать нечего. Клиент получает 500 без текста исключения, а идентификатор запроса позволяет найти причину в журнале.'
+    }
+  };
+  var stages = [];
+  for (var i = 1; i <= 8; i += 1) stages.push(document.getElementById('st-' + i));
+  var buttons = document.querySelectorAll('#rp-tabs button');
+  var status = document.getElementById('rp-status');
+  var rows = document.getElementById('rp-rows');
+  var time = document.getElementById('rp-time');
+  var why = document.getElementById('rp-why');
+
+  function apply(key) {
+    var d = data[key];
+    stages.forEach(function (node, idx) {
+      var n = idx + 1;
+      node.classList.toggle('done', d.done.indexOf(n) >= 0);
+      node.classList.toggle('bad', d.bad.indexOf(n) >= 0);
+      node.classList.toggle('skip', d.skip.indexOf(n) >= 0);
+      node.querySelector('.badge text').textContent = d.badges[idx];
+    });
+    buttons.forEach(function (b) { b.classList.toggle('on', b.dataset.k === key); });
+    status.textContent = d.status;
+    rows.textContent = d.rows;
+    time.textContent = d.time;
+    why.innerHTML = d.why;
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.k); }); });
+  apply('ok');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Метрики: связность, зацепление, сложность</title>
+<style>
+  :root { --paper:#DDE3F4; --card:#FFFFFF; --ink:#1E2440; --muted:#5B6488; --rule:#B9C4E2; --accent:#3A5BBF; --soft:#EEF2FC; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 2px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 6px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; }
+  .sliders { display:grid; gap:6px; margin-top:8px; }
+  .row { display:grid; grid-template-columns:150px 1fr 46px; align-items:center; gap:8px; }
+  .row label { font-size:11.5px; color:var(--ink); }
+  .row output { font:700 12px/1 Consolas,monospace; color:var(--accent); text-align:right; }
+  input[type=range] { width:100%; accent-color:var(--accent); height:22px; }
+  .formulas { margin:7px 0 0; padding:7px 9px; border-radius:8px; background:var(--card); border:1px solid var(--rule); font:10.5px/1.55 Consolas,monospace; color:var(--muted); }
+  .formulas b { color:var(--accent); }
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:8px; }
+  .stat { padding:7px 8px; border-radius:9px; background:var(--soft); border:1px solid var(--rule); }
+  .stat span { display:block; font:9px/1.2 Consolas,monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .stat b { display:block; margin-top:3px; font-size:15px; color:var(--accent); }
+  .stat i { display:block; margin-top:1px; font:9.5px/1.25 "Segoe UI",system-ui,sans-serif; font-style:normal; color:var(--muted); }
+  .why { margin-top:8px; padding:9px 12px; border-radius:9px; background:var(--card); border:1px solid var(--rule); font-size:12px; line-height:1.45; }
+  .why b { color:var(--accent); }
+  .note { margin:8px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:10px; }
+    .row { grid-template-columns:110px 1fr 40px; gap:6px; }
+    .row label { font-size:10.5px; }
+    .stats { grid-template-columns:1fr 1fr; }
+    .stat b { font-size:14px; }
+    .why { font-size:11.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Качество · метрики кода</p>
+  <h3>Три ползунка, четыре метрики</h3>
+  <p class="sub">Меняйте модули, зависимости и ветвления. Граф и числа пересчитываются сразу.</p>
+
+  <svg viewBox="0 0 680 340" role="img" aria-labelledby="fm-title fm-desc">
+    <title id="fm-title">Граф зависимостей модулей и метрики связности, зацепления и сложности</title>
+    <desc id="fm-desc">Вверху граф модулей, стрелка означает зависимость. Число модулей, зависимостей и ветвлений задаётся ползунками, метрики пересчитываются.</desc>
+    <defs>
+      <marker id="fm-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0 0 L10 5 L0 10 z" fill="#5B6488"/>
+      </marker>
+    </defs>
+
+    <text x="16" y="24" font-family="Segoe UI,system-ui,sans-serif" font-size="14" font-weight="700" fill="#1E2440">Граф зависимостей</text>
+    <text x="16" y="42" font-family="Segoe UI,system-ui,sans-serif" font-size="11.5" fill="#5B6488">Стрелка показывает, что модуль зависит от другого</text>
+    <text x="470" y="24" font-family="Consolas,monospace" font-size="10" fill="#5B6488">МОДУЛЕЙ: <tspan id="fm-n" font-weight="700" fill="#3A5BBF">6</tspan></text>
+    <text x="470" y="42" font-family="Consolas,monospace" font-size="10" fill="#5B6488">ЗАВИСИМОСТЕЙ: <tspan id="fm-d" font-weight="700" fill="#3A5BBF">8</tspan></text>
+
+    <g id="fm-edges"></g>
+    <g id="fm-nodes"></g>
+
+    <text x="16" y="326" font-family="Consolas,monospace" font-size="9.5" fill="#5B6488">ПОЛЗУНОК МЕНЯЕТ МОДЕЛЬ, А НЕ ПРОЕКТ: МЕТРИКА ОТВЕЧАЕТ НА ВОПРОС, А НЕ ВЫНОСИТ ПРИГОВОР</text>
+  </svg>
+
+  <div class="sliders">
+    <div class="row">
+      <label for="fm-modules">Модули</label>
+      <input id="fm-modules" type="range" min="3" max="9" step="1" value="6">
+      <output id="fm-modules-v">6</output>
+    </div>
+    <div class="row">
+      <label for="fm-deps">Зависимости</label>
+      <input id="fm-deps" type="range" min="0" max="12" step="1" value="8">
+      <output id="fm-deps-v">8</output>
+    </div>
+    <div class="row">
+      <label for="fm-branches">Ветвления в функции</label>
+      <input id="fm-branches" type="range" min="0" max="6" step="1" value="3">
+      <output id="fm-branches-v">3</output>
+    </div>
+  </div>
+
+  <p class="formulas"><b>LCOM</b> = max(0, P − Q) · <b>I</b> = Ce / (Ce + Ca) · <b>M</b> = E − N + 2P = d + 1 · <b>fan-out</b> = D / N</p>
+
+  <div class="stats">
+    <div class="stat"><span>Связность LCOM</span><b id="fm-lcom">6,3</b><i>средний по модулям, меньше лучше</i></div>
+    <div class="stat"><span>Зацепление</span><b id="fm-fanout">1,33</b><i>средний fan-out</i></div>
+    <div class="stat"><span>Нестабильность I</span><b id="fm-inst">0,47</b><i>средняя по модулям</i></div>
+    <div class="stat"><span>Сложность M</span><b id="fm-cc">24</b><i>сумма, максимум <span id="fm-ccmax">4</span></i></div>
+  </div>
+
+  <div class="why" id="fm-why"></div>
+  <p class="note">Учебная модель: у каждого модуля одна функция, в классе 2 + ветвления методов и 2 + исходящие зависимости полей, метод читает одно поле по кругу. Формулы настоящие, входные данные синтетические. Изолированный модуль получает I = 0: это не стабильность, а отсутствие связей.</p>
+</div>
+<script>
+(function () {
+  var modules = document.getElementById('fm-modules');
+  var deps = document.getElementById('fm-deps');
+  var branches = document.getElementById('fm-branches');
+  var modulesV = document.getElementById('fm-modules-v');
+  var depsV = document.getElementById('fm-deps-v');
+  var branchesV = document.getElementById('fm-branches-v');
+  var edgesG = document.getElementById('fm-edges');
+  var nodesG = document.getElementById('fm-nodes');
+  var nOut = document.getElementById('fm-n');
+  var dOut = document.getElementById('fm-d');
+  var lcomOut = document.getElementById('fm-lcom');
+  var fanoutOut = document.getElementById('fm-fanout');
+  var instOut = document.getElementById('fm-inst');
+  var ccOut = document.getElementById('fm-cc');
+  var ccMaxOut = document.getElementById('fm-ccmax');
+  var why = document.getElementById('fm-why');
+
+  function fmt(x) { return String(x).replace('.', ','); }
+
+  function buildEdges(n, d) {
+    var out = [], seen = {};
+    for (var step = 1; step < n && out.length < d; step++) {
+      var limit = step === 1 ? n - 1 : n;
+      for (var i = 0; i < limit && out.length < d; i++) {
+        var j = (i + step) % n;
+        var key = i + '>' + j;
+        if (!seen[key]) { seen[key] = 1; out.push([i, j]); }
+      }
+    }
+    return out;
+  }
+
+  function lcom(m, f) {
+    var use = [], P = 0, Q = 0, i, j;
+    for (i = 0; i < m; i++) use.push(i % f);
+    for (i = 0; i < m; i++) {
+      for (j = i + 1; j < m; j++) {
+        if (use[i] === use[j]) Q++; else P++;
+      }
+    }
+    return Math.max(0, P - Q);
+  }
+
+  function draw(n, d) {
+    var W = 680, cx = 200, cy = 190, rx = 155, ry = 112;
+    var pos = [], i;
+    for (i = 0; i < n; i++) {
+      var a = -Math.PI / 2 + (2 * Math.PI * i) / n;
+      pos.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]);
+    }
+    var edges = buildEdges(n, d);
+    var edgeOut = [], nodeOut = [], degOut = [], degIn = [];
+    for (i = 0; i < n; i++) { degOut.push(0); degIn.push(0); }
+    edges.forEach(function (e) {
+      var x1 = pos[e[0]][0], y1 = pos[e[0]][1], x2 = pos[e[1]][0], y2 = pos[e[1]][1];
+      var dx = x2 - x1, dy = y2 - y1, len = Math.sqrt(dx * dx + dy * dy) || 1;
+      var ux = dx / len, uy = dy / len;
+      var sx = x1 + ux * 17, sy = y1 + uy * 17;
+      var ex = x2 - ux * 19, ey = y2 - uy * 19;
+      edgeOut.push('<line x1="' + sx.toFixed(1) + '" y1="' + sy.toFixed(1) + '" x2="' + ex.toFixed(1) + '" y2="' + ey.toFixed(1) + '" stroke="#5B6488" stroke-width="1.15" marker-end="url(#fm-arrow)" opacity="0.85"/>');
+      degOut[e[0]]++; degIn[e[1]]++;
+    });
+    for (i = 0; i < n; i++) {
+      nodeOut.push('<circle cx="' + pos[i][0].toFixed(1) + '" cy="' + pos[i][1].toFixed(1) + '" r="16" fill="#FFFFFF" stroke="#3A5BBF" stroke-width="1.6"/>');
+      nodeOut.push('<text x="' + pos[i][0].toFixed(1) + '" y="' + (pos[i][1] + 4).toFixed(1) + '" text-anchor="middle" font-family="Consolas,monospace" font-size="10.5" font-weight="700" fill="#1E2440">M' + (i + 1) + '</text>');
+    }
+    edgesG.innerHTML = edgeOut.join('');
+    nodesG.innerHTML = nodeOut.join('');
+
+    var sumLcom = 0, sumI = 0, b = parseInt(branches.value, 10);
+    for (i = 0; i < n; i++) {
+      var ce = degOut[i], ca = degIn[i];
+      sumI += (ce + ca) ? ce / (ce + ca) : 0;
+      sumLcom += lcom(2 + b, 2 + ce);
+    }
+    var avgLcom = sumLcom / n;
+    var avgI = sumI / n;
+    var totalM = n * (b + 1);
+
+    lcomOut.textContent = fmt(avgLcom.toFixed(1));
+    fanoutOut.textContent = fmt((d / n).toFixed(2));
+    instOut.textContent = fmt(avgI.toFixed(2));
+    ccOut.textContent = totalM;
+    ccMaxOut.textContent = b + 1;
+    nOut.textContent = n;
+    dOut.textContent = d;
+
+    var msg;
+    if (avgLcom >= 12 && b >= 5) {
+      msg = '<b>LCOM вырос вместе с числом методов.</b> Сравнивать связность можно только у классов похожего размера: большой класс почти всегда получит больше несвязанных пар.';
+    } else if (d >= 2 * n - 1) {
+      msg = '<b>Зацепление почти максимальное.</b> Метрика видит число стрелок, но не видит циклы, силу контракта и направление изменения.';
+    } else if (avgI > 0.45 && avgI < 0.55) {
+      msg = '<b>Средняя I около 0,5.</b> По такому значению нельзя отличить критичный модуль от декоративного: важность определяется сценарием, а не балансом стрелок.';
+    } else if (b >= 5) {
+      msg = '<b>Сложность высокая.</b> M считает ветки, но не считает комбинации данных, блокировки и внешние вызовы.';
+    } else if (d <= n - 1) {
+      msg = '<b>Граф стал разреженным.</b> Низкое зацепление здесь означает слабую связность системы, а не высокое качество: модули почти не образуют целое.';
+    } else {
+      msg = '<b>Метрики меняются в разные стороны.</b> Связность, зацепление и сложность отвечают на разные вопросы: одна цифра не заменяет другую.';
+    }
+    why.innerHTML = msg;
+  }
+
+  function sync() {
+    var n = parseInt(modules.value, 10);
+    deps.max = 2 * n;
+    if (parseInt(deps.value, 10) > 2 * n) deps.value = 2 * n;
+    modulesV.textContent = n;
+    depsV.textContent = deps.value;
+    branchesV.textContent = branches.value;
+    draw(n, parseInt(deps.value, 10));
+  }
+
+  modules.addEventListener('input', sync);
+  deps.addEventListener('input', sync);
+  branches.addEventListener('input', sync);
+  sync();
+})();
+</script>
+</body>
+</html>
