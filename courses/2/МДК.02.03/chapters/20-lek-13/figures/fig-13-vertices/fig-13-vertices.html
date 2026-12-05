@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Целевая прямая и вершины</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:7px; }
+  .switch button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:5px 7px; font:10px/1.3 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  svg { display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line); border-radius:7px; }
+  label { display:block; margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  .readout { margin-top:7px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Оптимум · лучшая вершина</p>
+  <div class="switch" role="group" aria-label="Целевая функция">
+    <button data-z="0" aria-pressed="true">z = 3x + 2y</button>
+    <button data-z="1" aria-pressed="false">z = 2x + 5y</button>
+    <button data-z="2" aria-pressed="false">z = x + 2y</button>
+  </div>
+  <svg viewBox="0 0 520 330" role="img" aria-label="Допустимая область, целевая прямая и вершины">
+    <defs><clipPath id="plot"><rect x="55" y="25" width="440" height="245"/></clipPath></defs>
+    <g clip-path="url(#plot)">
+      <polygon points="55,270 275,270 187,172 55,148" fill="rgba(15,138,99,.18)" stroke="#0F8A63" stroke-width="2"/>
+      <line id="obj" x1="0" y1="0" x2="0" y2="0" stroke="#A33A2B" stroke-width="2" stroke-dasharray="6 4"/>
+    </g>
+    <g id="dots"></g>
+    <line x1="55" y1="270" x2="495" y2="270" stroke="#2D3142" stroke-width="1.5"/>
+    <line x1="55" y1="270" x2="55" y2="25" stroke="#2D3142" stroke-width="1.5"/>
+    <text x="487" y="290" font-family="Consolas, monospace" font-size="11" fill="#5B5560">x</text>
+    <text x="35" y="32" font-family="Consolas, monospace" font-size="11" fill="#5B5560">y</text>
+  </svg>
+  <label>Уровень цели c = <b id="clab">17</b>
+    <input id="cr" type="range" min="0" max="30" step="0.5" value="17">
+  </label>
+  <div class="readout" id="out">лучшая вершина: <b>(3;4)</b> · значение: <b>17</b> · вторая вершина: 15</div>
+</div>
+
+<script>
+  const verts = [[0, 5], [3, 4], [5, 0]];
+  const objectives = [
+    { a: 3, b: 2, text: "3x + 2y" },
+    { a: 2, b: 5, text: "2x + 5y" },
+    { a: 1, b: 2, text: "x + 2y" }
+  ];
+  const ox = 55, oy = 270, xmax = 10, ymax = 10;
+  const px = x => ox + (x / xmax) * 440;
+  const py = y => oy - (y / ymax) * 245;
+  const dots = document.getElementById("dots");
+  let dotsHtml = "";
+  verts.forEach(([x, y]) => {
+    dotsHtml += `<circle cx="${px(x)}" cy="${py(y)}" r="5" fill="#0F8A63" stroke="#fff" stroke-width="1.5"/>`;
+    dotsHtml += `<text x="${px(x) + 8}" y="${py(y) - 8}" font-family="Consolas, monospace" font-size="10" fill="#2D3142">(${x};${y})</text>`;
+  });
+  dots.innerHTML = dotsHtml;
+
+  const cr = document.getElementById("cr"), clab = document.getElementById("clab"), out = document.getElementById("out"), obj = document.getElementById("obj");
+  let zIndex = 0;
+  function render() {
+    const z = objectives[zIndex];
+    const c = Number(cr.value);
+    const vals = verts.map(([x, y]) => ({ x, y, v: z.a * x + z.b * y }));
+    const best = vals.reduce((p, q) => q.v > p.v ? q : p);
+    const sorted = [...vals].sort((p, q) => q.v - p.v);
+    const x1 = 0, y1 = c / z.b, x2 = c / z.a, y2 = 0;
+    obj.setAttribute("x1", px(x1)); obj.setAttribute("y1", py(y1));
+    obj.setAttribute("x2", px(x2)); obj.setAttribute("y2", py(y2));
+    clab.textContent = c.toFixed(1).replace(".", ",");
+    out.innerHTML = `лучшая вершина: <b>(${best.x};${best.y})</b> · значения: ${sorted.map(v => `(${v.x};${v.y}) ${v.v}`).join(" · ")}`;
+    [...document.querySelectorAll(".switch button")].forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.z) === zIndex ? "true" : "false"));
+  }
+  document.querySelectorAll(".switch button").forEach(b => b.addEventListener("click", () => { zIndex = Number(b.dataset.z); render(); }));
+  cr.addEventListener("input", render);
+  render();
+</script>
+</body>
+</html>

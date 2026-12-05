@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Допустимая область</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:7px; }
+  .switch button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:5px 7px; font:10px/1.3 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  svg { display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line); border-radius:7px; }
+  .readout { margin-top:7px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Допустимая область · пересечение полуплоскостей</p>
+  <div class="switch" role="group" aria-label="Ограничения">
+    <button data-c="A" aria-pressed="true">x + y ≤ 8</button>
+    <button data-c="B" aria-pressed="true">2x + y ≤ 10</button>
+    <button data-c="C" aria-pressed="true">x + 3y ≤ 15</button>
+  </div>
+  <svg viewBox="0 0 520 330" role="img" aria-label="Допустимая область и её вершины">
+    <g id="grid"></g>
+    <polygon id="region" fill="rgba(15,138,99,.18)" stroke="#0F8A63" stroke-width="2"/>
+    <g id="lines"></g>
+    <g id="dots"></g>
+    <line x1="55" y1="270" x2="495" y2="270" stroke="#2D3142" stroke-width="1.5"/>
+    <line x1="55" y1="270" x2="55" y2="25" stroke="#2D3142" stroke-width="1.5"/>
+    <text x="487" y="290" font-family="Consolas, monospace" font-size="11" fill="#5B5560">x</text>
+    <text x="35" y="32" font-family="Consolas, monospace" font-size="11" fill="#5B5560">y</text>
+  </svg>
+  <div class="readout">вершины: <b id="verts">(0;5), (3;4), (5;0)</b> · площадь многоугольника: <span id="area">7,5</span></div>
+</div>
+
+<script>
+  const W = 520, H = 330, ox = 55, oy = 270, xmax = 10, ymax = 10;
+  const px = x => ox + (x / xmax) * (495 - ox);
+  const py = y => oy - (y / ymax) * (oy - 25);
+  const on = { A: true, B: true, C: true };
+  const cons = {
+    A: { a: 1, b: 1, c: 8, label: "x + y <= 8" },
+    B: { a: 2, b: 1, c: 10, label: "2x + y <= 10" },
+    C: { a: 1, b: 3, c: 15, label: "x + 3y <= 15" }
+  };
+  function clip(poly, a, b, c) {
+    const out = [];
+    const inside = p => a * p[0] + b * p[1] <= c + 1e-9;
+    for (let i = 0; i < poly.length; i++) {
+      const p1 = poly[i], p2 = poly[(i + 1) % poly.length];
+      const in1 = inside(p1), in2 = inside(p2);
+      if (in1) out.push(p1);
+      if (in1 !== in2) {
+        const dx = p2[0] - p1[0], dy = p2[1] - p1[1];
+        const den = a * dx + b * dy;
+        if (Math.abs(den) > 1e-12) {
+          const t = (c - a * p1[0] - b * p1[1]) / den;
+          out.push([p1[0] + t * dx, p1[1] + t * dy]);
+        }
+      }
+    }
+    return out;
+  }
+  function dedupe(poly) {
+    const out = [];
+    poly.forEach(p => {
+      if (!out.some(q => Math.abs(q[0] - p[0]) < 1e-6 && Math.abs(q[1] - p[1]) < 1e-6)) out.push(p);
+    });
+    return out;
+  }
+  function area(poly) {
+    let s = 0;
+    for (let i = 0; i < poly.length; i++) {
+      const p = poly[i], q = poly[(i + 1) % poly.length];
+      s += p[0] * q[1] - q[0] * p[1];
+    }
+    return Math.abs(s) / 2;
+  }
+  const grid = document.getElementById("grid");
+  let g = "";
+  for (let i = 1; i <= 5; i++) {
+    g += `<line x1="${px(i * 2)}" y1="25" x2="${px(i * 2)}" y2="270" stroke="rgba(45,49,66,.10)"/>`;
+    g += `<line x1="55" y1="${py(i * 2)}" x2="495" y2="${py(i * 2)}" stroke="rgba(45,49,66,.10)"/>`;
+    g += `<text x="${px(i * 2)}" y="288" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#5B5560">${i * 2}</text>`;
+    g += `<text x="42" y="${py(i * 2) + 4}" text-anchor="end" font-family="Consolas, monospace" font-size="10" fill="#5B5560">${i * 2}</text>`;
+  }
+  grid.innerHTML = g;
+
+  function render() {
+    let poly = [[0, 0], [10, 0], [10, 10], [0, 10]];
+    Object.keys(cons).forEach(k => {
+      if (on[k]) poly = clip(poly, cons[k].a, cons[k].b, cons[k].c);
+    });
+    poly = dedupe(poly);
+    document.getElementById("region").setAttribute("points", poly.map(p => `${px(p[0])},${py(p[1])}`).join(" "));
+
+    let lines = "";
+    Object.keys(cons).forEach(k => {
+      const c = cons[k];
+      const x1 = 0, y1 = c.c / c.b;
+      const x2 = c.c / c.a, y2 = 0;
+      const active = on[k];
+      lines += `<line x1="${px(x1)}" y1="${py(y1)}" x2="${px(Math.min(10, x2))}" y2="${py(Math.max(0, y2))}" stroke="${active ? '#A33A2B' : 'rgba(45,49,66,.22)'}" stroke-width="${active ? 1.8 : 1.2}" stroke-dasharray="${active ? '' : '5 4'}"/>`;
+    });
+    document.getElementById("lines").innerHTML = lines;
+
+    let dots = "";
+    poly.forEach(p => {
+      dots += `<circle cx="${px(p[0])}" cy="${py(p[1])}" r="4.5" fill="#0F8A63" stroke="#fff" stroke-width="1.5"/>`;
+    });
+    document.getElementById("dots").innerHTML = dots;
+
+    const num = n => String(Number(n.toFixed(1))).replace(".", ",");
+    const fmt = p => `(${num(p[0])};${num(p[1])})`;
+    document.getElementById("verts").textContent = poly.length ? poly.map(fmt).join(", ") : "область пуста";
+    document.getElementById("area").textContent = area(poly).toFixed(1).replace(".", ",");
+    [...document.querySelectorAll(".switch button")].forEach(b => b.setAttribute("aria-pressed", on[b.dataset.c] ? "true" : "false"));
+  }
+  document.querySelectorAll(".switch button").forEach(b => b.addEventListener("click", () => { on[b.dataset.c] = !on[b.dataset.c]; render(); }));
+  render();
+</script>
+</body>
+</html>
