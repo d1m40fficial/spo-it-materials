@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Граф состояний</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line); border-radius:7px; }
+  .readout { margin-top:8px; font:11px/1.5 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  .state { cursor:pointer; }
+  .state circle { fill:#fff; stroke:#5B5560; stroke-width:2; }
+  .state text { font:600 13px Consolas, monospace; fill:#2D3142; text-anchor:middle; dominant-baseline:middle; }
+  .state.on circle { fill:#E1F5EE; stroke:#0F8A63; stroke-width:3; }
+  .edge { stroke:#B9B2A8; stroke-width:1.8; fill:none; }
+  .edge.on { stroke:#0F8A63; stroke-width:2.8; }
+  .edge-label { font:9px Consolas, monospace; fill:#5B5560; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Состояния · переходы и выходы</p>
+  <svg viewBox="0 0 520 320" role="img" aria-label="Граф состояний очереди">
+    <defs>
+      <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5B5560"/></marker>
+      <marker id="ar-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0F8A63"/></marker>
+    </defs>
+    <path class="edge" data-e="0-1" d="M78,238 L152,192" marker-end="url(#ar)"/>
+    <path class="edge" data-e="1-0" d="M160,202 Q110,245 72,252" marker-end="url(#ar)"/>
+    <path class="edge" data-e="1-2" d="M188,170 L262,125" marker-end="url(#ar)"/>
+    <path class="edge" data-e="2-1" d="M270,137 Q222,185 190,190" marker-end="url(#ar)"/>
+    <path class="edge" data-e="2-3" d="M298,125 L372,170" marker-end="url(#ar)"/>
+    <path class="edge" data-e="3-2" d="M380,190 Q332,185 290,137" marker-end="url(#ar)"/>
+    <path class="edge" data-e="3-4" d="M408,192 L452,236" marker-end="url(#ar)"/>
+    <path class="edge" data-e="4-4" d="M478,244 C500,215 520,270 486,262" marker-end="url(#ar)"/>
+
+    <g class="state" data-s="0"><circle cx="60" cy="250" r="18"/><text x="60" y="250">0</text></g>
+    <g class="state" data-s="1"><circle cx="170" cy="180" r="18"/><text x="170" y="180">1</text></g>
+    <g class="state" data-s="2"><circle cx="280" cy="110" r="18"/><text x="280" y="110">2</text></g>
+    <g class="state" data-s="3"><circle cx="390" cy="180" r="18"/><text x="390" y="180">3</text></g>
+    <g class="state" data-s="4"><circle cx="470" cy="250" r="18"/><text x="470" y="250">4</text></g>
+
+    <text class="edge-label" x="90" y="208">приход</text>
+    <text class="edge-label" x="95" y="238">обслужен</text>
+    <text class="edge-label" x="210" y="140">+1</text>
+    <text class="edge-label" x="225" y="178">−1</text>
+    <text class="edge-label" x="320" y="137">+1</text>
+    <text class="edge-label" x="320" y="180">−1</text>
+    <text class="edge-label" x="438" y="205">переполнение</text>
+    <text class="edge-label" x="478" y="232">отказ</text>
+  </svg>
+  <div class="readout" id="out"><b>Состояние 0.</b> Очередь пуста. Приходит заявка и переводит систему в состояние 1.</div>
+</div>
+
+<script>
+  const info = {
+    0: "Очередь пуста. Приходит заявка и переводит систему в состояние 1.",
+    1: "В системе одна заявка. Она может быть обслужена и вернуть систему в 0, либо приход второй заявки переводит в 2.",
+    2: "В очереди две заявки. Обслуживание уменьшает номер, новый приход увеличивает его.",
+    3: "Очередь почти полна. Следующий приход переполняет систему и переводит в 4.",
+    4: "Состояние отказа. Новые заявки получают отказ, выхода из состояния нет. Это поглощающее состояние."
+  };
+  const out = document.getElementById("out");
+  const edges = [...document.querySelectorAll(".edge")];
+  const states = [...document.querySelectorAll(".state")];
+  function render(s) {
+    edges.forEach(e => {
+      const [a, b] = e.dataset.e.split("-");
+      const on = Number(a) === s || Number(b) === s;
+      e.classList.toggle("on", on);
+      e.setAttribute("marker-end", on ? "url(#ar-on)" : "url(#ar)");
+    });
+    states.forEach(x => x.classList.toggle("on", Number(x.dataset.s) === s));
+    out.innerHTML = `<b>Состояние ${s}.</b> ${info[s]}`;
+  }
+  states.forEach(x => x.addEventListener("click", () => render(Number(x.dataset.s))));
+  render(0);
+</script>
+</body>
+</html>

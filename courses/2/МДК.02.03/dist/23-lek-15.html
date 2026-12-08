@@ -1,0 +1,2046 @@
+<!doctype html>
+<html lang="ru" style="--course-accent:#9A7300;--course-tint:#EDE5D2;--course-accent-dark:#D6A520;--course-tint-dark:#2E2814;">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Имитационное моделирование: Монте-Карло</title>
+<script>(function(){try{var t=localStorage.getItem("mdk-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* course-studio: chapter, notes and course pages.
+   Course-catalog look: warm paper, heavy grotesk display type,
+   mono metadata, one accent per course. Anatomy figures sit in their own
+   frames and keep their own monochrome craft styling. */
+
+:root {
+  --paper: #F0EBE3; --card: #F9F7F2; --ink: #1A1916; --ink-2: #4A4740; --ink-3: #8A857B;
+  --rule: #DDD6CA; --rule-2: #E8E2D8; --code-bg: #F3EFE7;
+  --ok: #2E8B57; --bad: #C0392B; --warn: #B07A00;
+  --accent: var(--course-accent, #D04A28); --tint: var(--course-tint, #F4E1D8);
+  --quiz-card: #FFFFFF; --quiz-line: #EAEAEA; --quiz-ink: #1E1E1E;
+  --quiz-num-bg: #F0F0F0; --quiz-num-ink: #666666; --quiz-hover: #F7F7F7;
+  --quiz-ok: #22C55E; --quiz-ok-bg: #F4FBF7; --quiz-bad: #EF4444; --quiz-bad-bg: #FEF5F5;
+  --quiz-accent: #FF6B00;
+  --font-display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --radius: 18px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1E1E1E; --card: #2A2A2A; --ink: #E0E0E0; --ink-2: #A0A0A0; --ink-3: #7A7A7A;
+    --rule: #3A3A3A; --rule-2: #333333; --code-bg: #252525; --ok: #4CC38A; --bad: #F2685A; --warn: #E0A93A;
+    --accent: #FF6B00; --tint: #2A2A2A;
+    --quiz-card: #2A2A2A; --quiz-line: #3A3A3A; --quiz-ink: #E0E0E0;
+    --quiz-num-bg: #363636; --quiz-num-ink: #A0A0A0; --quiz-hover: #333333;
+    --quiz-ok: #22C55E; --quiz-ok-bg: #1F3528; --quiz-bad: #EF4444; --quiz-bad-bg: #3A2323;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1E1E1E; --card: #2A2A2A; --ink: #E0E0E0; --ink-2: #A0A0A0; --ink-3: #7A7A7A;
+  --rule: #3A3A3A; --rule-2: #333333; --code-bg: #252525; --ok: #4CC38A; --bad: #F2685A; --warn: #E0A93A;
+  --accent: #FF6B00; --tint: #2A2A2A;
+  --quiz-card: #2A2A2A; --quiz-line: #3A3A3A; --quiz-ink: #E0E0E0;
+  --quiz-num-bg: #363636; --quiz-num-ink: #A0A0A0; --quiz-hover: #333333;
+  --quiz-ok: #22C55E; --quiz-ok-bg: #1F3528; --quiz-bad: #EF4444; --quiz-bad-bg: #3A2323;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scrollbar-gutter: stable both-edges; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16.5px/1.7 var(--font-body); -webkit-font-smoothing: antialiased; padding-top: var(--topbar-h); }
+:root { --topbar-h: 64px; }
+a { color: var(--accent); text-underline-offset: 3px; }
+
+/* ---------- scrollbars ---------- */
+/* Chrome, Safari, Edge */
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0);
+  border-radius: 999px;
+  transition: background-color .2s ease;
+}
+/* the thumb appears as soon as the pointer is anywhere on the page */
+:root:hover::-webkit-scrollbar-thumb,
+:root:hover ::-webkit-scrollbar-thumb { background-color: rgba(0, 0, 0, 0.34); }
+:root:hover::-webkit-scrollbar-thumb:hover,
+:root:hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(0, 0, 0, 0.58); }
+/* Firefox: same behaviour through scrollbar-color */
+* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+:root:hover,
+:root:hover * { scrollbar-color: rgba(0, 0, 0, 0.34) transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):hover::-webkit-scrollbar-thumb,
+  :root:not([data-theme="light"]):hover ::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.38); }
+  :root:not([data-theme="light"]):hover::-webkit-scrollbar-thumb:hover,
+  :root:not([data-theme="light"]):hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.62); }
+  :root:not([data-theme="light"]):hover,
+  :root:not([data-theme="light"]):hover * { scrollbar-color: rgba(255, 255, 255, 0.38) transparent; }
+}
+:root[data-theme="dark"]:hover::-webkit-scrollbar-thumb,
+:root[data-theme="dark"]:hover ::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.38); }
+:root[data-theme="dark"]:hover::-webkit-scrollbar-thumb:hover,
+:root[data-theme="dark"]:hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.62); }
+:root[data-theme="dark"]:hover,
+:root[data-theme="dark"]:hover * { scrollbar-color: rgba(255, 255, 255, 0.38) transparent; }
+
+/* ---------- chapter page ---------- */
+.page { max-width: 820px; margin: 0 auto; padding: 28px 16px 96px; }
+.crumbs { font: 12px var(--font-mono); color: var(--ink-3); margin-bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+.crumbs a { color: var(--ink-3); text-decoration: none; } .crumbs a:hover { color: var(--accent); }
+
+/* ---------- lesson reading aids ---------- */
+.read-progress { position: static; height: auto; background: none; }
+.lesson-tools { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.lesson-tools-right { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.nav-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); text-decoration: none; }
+.nav-btn::before { content: "←"; margin-right: 6px; color: var(--accent); }
+.nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+.nav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pdf-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.pdf-btn:hover { border-color: var(--accent); color: var(--accent); }
+.pdf-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+.theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 640px) { .lesson-tools-right { width: 100%; justify-content: flex-end; } }
+
+/* ---------- left-edge navigation rail ---------- */
+.edge-rail {
+  position: fixed; left: 6px; top: 50%;
+  transform: translateY(-50%); z-index: 90;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.rail-btn {
+  position: relative; display: grid; place-items: center;
+  width: 40px; height: 40px; padding: 0; border-radius: 50%;
+  -webkit-appearance: none; appearance: none;
+  border: 1px solid var(--rule); background: color-mix(in srgb, var(--card) 84%, transparent);
+  color: var(--ink); text-decoration: none; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .12);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: transform .15s, border-color .15s, color .15s, background .15s;
+}
+.rail-btn svg { display: block; }
+.rail-btn:hover, .rail-btn:focus-visible { border-color: var(--accent); color: var(--accent); transform: scale(1.06); }
+.rail-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rail-warn { color: var(--bad); }
+.rail-warn:hover, .rail-warn:focus-visible { border-color: var(--bad); color: var(--bad); }
+.rail-grow { flex: 1 1 auto; }
+
+/* hover tooltips on the rail icons */
+[data-tip]::before {
+  content: ""; position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%);
+  border: 6px solid transparent; border-right-color: var(--ink); opacity: 0;
+  pointer-events: none; transition: opacity .15s; z-index: 121;
+}
+[data-tip]::after {
+  content: attr(data-tip); position: absolute; left: calc(100% + 16px); top: 50%;
+  transform: translateY(-50%); white-space: nowrap;
+  background: var(--ink); color: var(--paper); padding: 6px 10px; border-radius: 8px;
+  font: 600 12px/1.35 var(--font-body); letter-spacing: .01em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .18); opacity: 0; pointer-events: none;
+  transition: opacity .15s; z-index: 122;
+}
+[data-tip]:hover::before, [data-tip]:focus-visible::before,
+[data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; }
+@media (hover: none) { [data-tip]::before, [data-tip]::after { display: none; } }
+
+/* icon theme button in the rail: moon in light, sun in dark */
+.theme-ico { display: grid; place-items: center; transform-origin: center; }
+.theme-ico.is-spinning { animation: theme-spin .5s cubic-bezier(.16, 1, .3, 1); }
+@keyframes theme-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .theme-ico.is-spinning { animation: none; } }
+.theme-ico .ico-sun { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .theme-ico .ico-sun { display: block; }
+  :root:not([data-theme=light]) .theme-ico .ico-moon { display: none; }
+}
+:root[data-theme=dark] .theme-ico .ico-sun { display: block; }
+:root[data-theme=dark] .theme-ico .ico-moon { display: none; }
+@media (max-width: 920px) {
+  .page { padding-left: 16px; }
+}
+@media (max-width: 640px) {
+  .edge-rail { left: 4px; gap: 6px; }
+  .rail-btn { width: 34px; height: 34px; }
+  .page { padding-left: 16px; }
+}
+.syllabus > li.locked { opacity: .6; }
+.syllabus > li.locked h3 { color: var(--ink-3); }
+.syllabus > li.locked .mins { color: var(--bad); }
+
+
+.hero {
+  position: relative; overflow: hidden; border-radius: var(--radius); background: var(--tint);
+  border: 1px solid var(--rule); padding: 22px 24px 0; min-height: 230px; margin-bottom: 36px;
+}
+.hero .badges { display: flex; gap: 8px; flex-wrap: wrap; position: relative; z-index: 1; }
+.pill { font: 600 11px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; padding: 7px 10px; border-radius: 999px; background: var(--card); color: var(--ink); }
+.pill.dark { background: var(--ink); color: var(--paper); }
+.hero .meta { position: absolute; top: 24px; right: 24px; font: 12px var(--font-mono); color: var(--ink-2); z-index: 1; }
+.hero h1 { font: 800 clamp(30px, 5vw, 46px)/1.05 var(--font-display); letter-spacing: -.02em; margin: 26px 0 8px; max-width: 64%; position: relative; z-index: 1; }
+.hero .dek { color: var(--ink-2); max-width: 54%; margin: 0 0 28px; position: relative; z-index: 1; }
+.hero .glyph { position: absolute; right: -8px; bottom: -.2em; font: 900 clamp(110px, 17vw, 180px)/.8 var(--font-display); letter-spacing: -.06em; color: var(--accent); pointer-events: none; user-select: none; }
+.hero .glyph.code-md { font-size: clamp(80px, 12vw, 130px); }
+.hero .glyph.code-lg { font-size: clamp(48px, 7.5vw, 88px); right: 4px; bottom: 0; letter-spacing: -.04em; }
+.hero .glyph.code-xl { font-size: clamp(36px, 5.5vw, 64px); right: 6px; bottom: 2px; letter-spacing: -.03em; }
+@media (max-width: 640px) { .hero h1, .hero .dek { max-width: 100%; } .hero .glyph { opacity: .2; } .hero .meta { position: relative; top: auto; right: auto; margin-top: 10px; z-index: 1; } }
+
+/* shader hero on course and lesson pages */
+.hero[data-shader] { background: #08090D; color: #fff; border-color: rgba(255,255,255,.16); isolation: isolate; padding: 22px 24px 26px; }
+.hero[data-shader] .shader-bg { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; pointer-events: none; background: linear-gradient(135deg,#08090D,var(--accent) 58%,#08090D); }
+.hero[data-shader] .badges { position: relative; z-index: 2; }
+.hero[data-shader] .hero-panel { position: relative; z-index: 2; display: block; width: 100%; max-width: none; margin-top: 18px; padding: 18px 20px; border: 1px solid rgba(255,255,255,.2); border-radius: 18px; background: rgba(8,9,13,.46); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 20px 50px -30px rgba(0,0,0,.85); }
+.hero[data-shader] .hero-panel h1 { margin: 0 0 8px; }
+.hero[data-shader] h1 { color: #fff; max-width: 100%; text-shadow: 0 2px 18px rgba(0,0,0,.55); }
+.hero[data-shader] .dek { color: rgba(255,255,255,.8); max-width: 100%; text-shadow: 0 1px 12px rgba(0,0,0,.6); }
+.hero[data-shader] .pill { background: rgba(8,9,13,.55); color: #fff; border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(10px); }
+.hero[data-shader] .pill.dark { background: color-mix(in srgb,var(--accent) 72%,#08090D); border-color: color-mix(in srgb,var(--accent) 55%,#fff); color: #fff; }
+.hero[data-shader] .glyph { z-index: 0; color: var(--accent); opacity: .34; text-shadow: 0 2px 20px rgba(0,0,0,.7); }
+.hero.hero-course h1 { margin: 26px 0 8px; }
+.hero.hero-course .dek { margin: 0; max-width: 76%; }
+.hero.hero-course .meta { position: absolute; top: 24px; right: 24px; color: rgba(255,255,255,.86); background: none; border: 0; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.hero.hero-lesson .glyph { top: 6px; right: 16px; bottom: auto; font-size: clamp(40px, 6vw, 72px); line-height: 1; letter-spacing: -.03em; color: rgba(255,255,255,.4); opacity: 1; }
+@media (max-width: 760px) {
+  .hero.hero-course .meta { position: relative; top: auto; right: auto; display: block; margin-top: 10px; color: rgba(255,255,255,.8); }
+  .hero.hero-course .dek { max-width: 100%; }
+  .hero.hero-lesson .glyph { top: 8px; right: 12px; font-size: 40px; color: rgba(255,255,255,.34); }
+}
+
+/* apple liquid glass hero on the landing */
+.hero.hero-glass { min-height: 236px; display: grid; place-items: center; text-align: center; background: linear-gradient(135deg,rgba(255,255,255,.62),rgba(255,255,255,.2)); backdrop-filter: blur(40px) saturate(160%); -webkit-backdrop-filter: blur(40px) saturate(160%); border: 1px solid rgba(255,255,255,.7); border-radius: 28px; box-shadow: 0 26px 70px -42px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.85); }
+.hero.hero-glass::before { content: ""; position: absolute; inset: -2px; border-radius: 30px; padding: 2px; background: conic-gradient(from 210deg,#ff6b6b,#ffd93d,#4ecdc4,#6c5ce7,#ff6b6b); -webkit-mask: linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: .55; pointer-events: none; }
+.hero.hero-glass h1 { max-width: 100%; margin: 0; font-size: clamp(46px,8vw,86px); letter-spacing: -.045em; background: linear-gradient(110deg,var(--ink),var(--accent) 52%,var(--ink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .hero.hero-glass { background: linear-gradient(135deg,rgba(42,42,42,.66),rgba(42,42,42,.3)); border-color: rgba(255,255,255,.14); box-shadow: 0 26px 70px -42px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.12); }
+  :root:not([data-theme=light]) .hero.hero-glass h1 { background: linear-gradient(110deg,#E0E0E0,var(--accent) 52%,#E0E0E0); -webkit-background-clip: text; background-clip: text; }
+}
+:root[data-theme=dark] .hero.hero-glass { background: linear-gradient(135deg,rgba(42,42,42,.66),rgba(42,42,42,.3)); border-color: rgba(255,255,255,.14); box-shadow: 0 26px 70px -42px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.12); }
+:root[data-theme=dark] .hero.hero-glass h1 { background: linear-gradient(110deg,#E0E0E0,var(--accent) 52%,#E0E0E0); -webkit-background-clip: text; background-clip: text; }
+@media (max-width: 640px) { .hero.hero-glass { min-height: 170px; } }
+
+.outcomes { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 14px 18px; margin-bottom: 28px; }
+.outcomes b, .toc b { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.outcomes ul { margin: 6px 0 0; padding-left: 20px; }
+.toc { border: 1px solid var(--rule); border-radius: 14px; padding: 14px 18px; margin-bottom: 8px; }
+.toc ol { margin: 6px 0 0; padding-left: 20px; columns: 2; column-gap: 32px; font-size: 14px; }
+.toc li { break-inside: avoid; }
+@media (max-width: 640px) { .toc ol { columns: 1; } }
+
+.prose h2 { font: 800 28px/1.15 var(--font-display); letter-spacing: -.015em; margin: 56px 0 14px; scroll-margin-top: 16px; }
+.prose h2 .num { font: 600 13px var(--font-mono); color: var(--accent); margin-right: 12px; vertical-align: 4px; }
+.prose h3 { font: 700 19px/1.3 var(--font-display); margin: 32px 0 8px; }
+.prose p.lede, .prose .lede { font-size: 18.5px; color: var(--ink-2); }
+.prose a.lesson-ref { color: var(--accent); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; border-radius: 3px; padding: 0 1px; }
+.prose a.lesson-ref:hover { animation: lesson-ref-blink .8s steps(2, end) infinite; background: var(--tint); }
+.prose a.lesson-ref:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes lesson-ref-blink { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .prose a.lesson-ref:hover { animation: none; } }
+.prose p, .prose li { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.prose strong { font-weight: 650; }
+.prose hr { border: 0; border-top: 1px solid var(--rule); margin: 40px 0; }
+.prose img { max-width: 100%; border-radius: 12px; }
+.prose li { margin: 3px 0; }
+.prose :not(pre) > code { font: .87em var(--font-mono); background: var(--code-bg); border: 1px solid var(--rule-2); padding: .1em .35em; border-radius: 6px; overflow-wrap: anywhere; }
+.prose pre { font: 13.5px/1.6 var(--font-mono); background: var(--code-bg); border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px; overflow-x: auto; }
+.prose .codehilite { background: transparent; }
+.prose .codehilite[data-lang] { position: relative; }
+.prose .codehilite[data-lang]::before {
+  content: attr(data-lang); position: absolute; top: 8px; right: 10px;
+  font: 600 10px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-3); background: var(--card); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 3px 6px; pointer-events: none;
+}
+.prose .codehilite[data-lang] pre { padding-top: 34px; }
+
+/* self-check questions without answers: visible, but not copyable by selection */
+.selfcheck { border: 1px solid var(--rule); background: var(--card); border-radius: 14px; padding: 16px 20px; margin: 18px 0; }
+.selfcheck ol { margin: 0; padding-left: 22px; }
+.selfcheck li { margin: 8px 0; }
+.no-copy, .no-copy * { -webkit-user-select: none; user-select: none; }
+
+.prose table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 18px 0; display: block; overflow-x: auto; }
+.prose th { font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); text-align: left; }
+.prose th, .prose td { padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+
+/* callouts: > [!INTUITION] etc. */
+.callout { border: 1px solid var(--rule); background: var(--card); border-radius: 14px; padding: 14px 18px; margin: 22px 0; border-left: 4px solid var(--accent); }
+.callout > .label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.callout > :nth-child(2) { margin-top: 0; } .callout > :last-child { margin-bottom: 0; }
+.callout.pitfall { border-left-color: var(--bad); } .callout.pitfall > .label { color: var(--bad); }
+.callout.interview { border-left-color: var(--ink); } .callout.interview > .label { color: var(--ink); }
+.callout.intuition { border-left-color: var(--ok); } .callout.intuition > .label { color: var(--ok); }
+.callout.tradeoff { border-left-color: var(--warn); } .callout.tradeoff > .label { color: var(--warn); }
+
+/* self-checks: > [!CHECK] question */
+.check { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); margin: 10px 0; }
+.check summary { cursor: pointer; padding: 12px 16px; font-weight: 600; list-style: none; display: flex; gap: 10px; }
+.check summary::-webkit-details-marker { display: none; }
+.check summary::before { content: "Q"; font: 700 12px var(--font-mono); color: var(--accent); padding-top: 4px; }
+.check[open] summary { border-bottom: 1px solid var(--rule-2); }
+.check > div { padding: 12px 16px 14px; color: var(--ink-2); }
+.check > div > :first-child { margin-top: 0; } .check > div > :last-child { margin-bottom: 0; }
+
+/* recap: > [!RECAP] */
+.recap { background: var(--ink); color: var(--paper); border-radius: var(--radius); padding: 22px 24px; margin-top: 48px; }
+.recap > .label { font: 800 24px var(--font-display); display: block; margin-bottom: 6px; }
+.recap li, .recap p { color: var(--paper); } .recap code { background: transparent !important; border-color: var(--ink-2) !important; color: var(--paper); }
+
+/* anatomy figure slot */
+.figure { margin: 30px -8px; }
+.figure iframe { display: block; width: 100%; border: 0; background: transparent; color-scheme: normal; min-height: 200px; }
+.figure figcaption { font-size: 14px; color: var(--ink-2); padding: 8px 12px 0; }
+.figure figcaption .fig-no { font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; margin-right: 8px; }
+.figure.pending { border: 1.5px dashed var(--rule); border-radius: var(--radius); padding: 18px 20px; background: var(--card); margin: 30px 0; }
+.figure.pending .fig-no { font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+.figure.pending p { margin: 6px 0 0; color: var(--ink-2); font-size: 14.5px; }
+.video-figure { margin: 34px -8px; }
+.video-frame { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--rule); background: #000; box-shadow: 0 24px 50px rgba(20, 18, 12, .12); }
+.video-frame video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
+.video-frame iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #000; }
+.video-figure figcaption { display: flex; gap: 10px; align-items: baseline; font-size: 14px; color: var(--ink-2); padding: 10px 12px 0; }
+.video-figure figcaption .fig-no { flex: none; font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 14px; }
+.pager a { text-decoration: none; color: var(--ink); max-width: 48%; }
+.pager span { display: block; font: 11px var(--font-mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+/* while a lecture is split by gates, the visible page ends at the next-part button:
+   the lesson pager would be read as another part, so it waits until every gate is open */
+html.gated .pager { display: none; }
+/* on a lecture with a test, the pager also waits until the result card appears */
+html.quiz-pending .pager { display: none; }
+
+/* ---------- course catalog + syllabus ---------- */
+.catalog { max-width: 1240px; margin: 0 auto; padding: 32px 16px 80px; }
+/* the rail sits at the viewport edge, so keep catalog content clear of it */
+@media (max-width: 1320px) { main.catalog { padding-left: 56px; } }
+@media (max-width: 640px) { main.catalog { padding-left: 48px; } }
+.catalog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; gap: 12px; flex-wrap: wrap; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.filters button { font: 500 13px var(--font-body); padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.count { font: 12px var(--font-mono); color: var(--ink-2); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.course-card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; text-decoration: none; color: var(--ink); transition: transform .22s cubic-bezier(.16,1,.3,1), box-shadow .22s cubic-bezier(.16,1,.3,1), opacity .22s; }
+.course-card:hover { transform: translateY(-5px) scale(1.018); box-shadow: 0 26px 58px -32px rgba(0,0,0,.55); }
+.course-card .art { position: relative; height: 205px; background: var(--c-tint); overflow: hidden; }
+.course-card .art .glyph { position: absolute; right: -6px; bottom: -22px; font: 900 128px/1 var(--font-display); letter-spacing: -.06em; color: var(--c-accent); }
+.course-card .art .pill { position: absolute; top: 16px; left: 16px; }
+.course-card .art .ch { position: absolute; top: 18px; right: 16px; font: 12px var(--font-mono); color: var(--ink-2); }
+.course-card .body { padding: 18px 22px 20px; display: flex; flex-direction: column; flex: 1; }
+.course-card h3 { font: 700 22px/1.2 var(--font-display); margin: 0 0 8px; }
+.course-card p { margin: 0 0 10px; color: var(--ink-2); font-size: 15px; }
+.course-card .spec { font: 12px/1.6 var(--font-mono); color: var(--ink-2); }
+.course-card .foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: center; }
+.course-card .price { font: 700 19px var(--font-display); }
+.btn { font: 600 13px var(--font-body); padding: 9px 14px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
+.btn.primary { background: var(--c-accent, var(--accent)); color: #fff; border-color: transparent; }
+
+.syllabus { list-style: none; padding: 0; margin: 0; counter-reset: ch; }
+.syllabus > li { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; margin-bottom: 12px; padding: 0; overflow: hidden; transition: transform .2s cubic-bezier(.16,1,.3,1), box-shadow .2s cubic-bezier(.16,1,.3,1); }
+.syllabus > li:hover { transform: scale(1.012); box-shadow: 0 16px 34px -26px rgba(0,0,0,.45); z-index: 1; position: relative; }
+.syllabus > li.pinned { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.syllabus > li.pinned .n { color: var(--accent); }
+.syllabus .lesson-card { --n-w: 82px; display: grid; grid-template-columns: minmax(0, 1fr) 66px; grid-template-rows: auto auto 1fr; gap: 4px 14px; padding: 16px 20px 16px var(--n-w); color: inherit; text-decoration: none; border-radius: inherit; position: relative; }
+.syllabus .lesson-card-static { cursor: default; }
+.syllabus .lesson-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.syllabus .n { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: var(--n-w); text-align: center; font: 800 26px/1 var(--font-display); color: var(--accent); }
+.syllabus h3 { grid-column: 1; grid-row: 1; min-width: 0; margin: 0; font: 700 18px var(--font-display); overflow-wrap: anywhere; }
+.syllabus h3 a { color: var(--ink); text-decoration: none; } .syllabus h3 a:hover { color: var(--accent); }
+.syllabus .mins { grid-column: 1; grid-row: 2; font: 12px var(--font-mono); color: var(--ink-3); white-space: nowrap; }
+.syllabus p { grid-column: 1; grid-row: 3; margin: 0; color: var(--ink-2); font-size: 14.5px; }
+.syllabus .card-art { grid-column: 2; grid-row: 1 / span 3; align-self: center; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 10px; background: var(--tint); background: linear-gradient(145deg, color-mix(in srgb, var(--course-accent, var(--accent)) 13%, transparent), transparent 72%); }
+.syllabus .card-art svg { width: 100%; height: auto; max-height: 56px; display: block; }
+@media (max-width: 700px) {
+  .syllabus .lesson-card { --n-w: 58px; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px 10px; padding: 14px 14px 14px var(--n-w); }
+}
+@media (max-width: 520px) {
+  .syllabus .lesson-card { --n-w: 48px; grid-template-columns: minmax(0, 1fr) 32px; }
+  .syllabus .card-art svg { max-height: 28px; }
+}
+
+/* ---------- lecture reveal gates (::gate) ---------- */
+.gate-step { margin: 34px 0 0; }
+.gate-step[hidden] { display: none; }
+.gate-action { display: flex; justify-content: center; margin: 30px 0 0; }
+.gate-btn { display: inline-flex; align-items: center; gap: 11px; max-width: min(680px, 100%); padding: 14px 21px; border: 1px solid var(--accent); border-radius: 14px; background: var(--card); color: var(--ink); font: 600 16px/1.45 var(--font-body); text-align: left; cursor: pointer; box-shadow: 0 14px 34px -26px color-mix(in srgb, var(--accent) 70%, transparent); }
+.gate-btn[hidden] { display: none; }
+.gate-btn:hover { background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
+.gate-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.gate-q { display: grid; place-items: center; flex: none; width: 27px; height: 27px; border-radius: 50%; background: var(--accent); color: #fff; font: 800 15px/1 var(--font-mono); }
+.gate-content { margin-top: 28px; animation: gate-in .28s ease both; }
+@keyframes gate-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gate-content { animation: none; } }
+@media (max-width: 560px) { .gate-btn { width: 100%; } }
+
+/* ---------- interactive test (::quiz) ---------- */
+.quiz { margin: 24px 0; }
+.quiz[data-quiz-guard] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.quiz[data-quiz-guard] input { -webkit-user-select: text; user-select: text; }
+.quiz-q {
+  background-color: var(--quiz-card);
+  border-radius: 12px;
+  padding: 24px 32px;
+  border: 1px solid var(--quiz-line);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .02);
+  margin: 0 0 24px;
+  color: var(--quiz-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.quiz-q[hidden] { display: none; }
+.quiz-p { font-size: 18px; font-weight: 600; color: var(--quiz-ink); margin: 0 0 20px; display: flex; align-items: flex-start; gap: 12px; overflow-wrap: anywhere; }
+.quiz-no { flex: none; background-color: var(--quiz-num-bg); color: var(--quiz-num-ink); font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 10px; margin-top: 2px; font-family: var(--font-mono); }
+.quiz .opts { display: flex; flex-direction: column; gap: 8px; }
+.quiz .opt {
+  display: flex; align-items: center; padding: 12px 16px; border-radius: 8px;
+  background-color: transparent; border: 1px solid transparent; cursor: pointer;
+  transition: background-color .2s, border-color .2s; font-size: 16px; color: var(--quiz-ink);
+}
+.quiz .opt:hover { background-color: var(--quiz-hover); }
+.quiz .opt span { overflow-wrap: anywhere; min-width: 0; }
+.quiz .opt input[type="radio"], .quiz .opt input[type="checkbox"] {
+  margin-right: 12px; width: 20px; height: 20px; accent-color: var(--quiz-accent); cursor: pointer; flex: none;
+}
+.quiz .opt.correct { border-left: 4px solid var(--quiz-ok); border-radius: 4px 8px 8px 4px; padding-left: 12px; }
+.quiz-q.ok .opt.correct, .quiz-q.bad .opt.picked.correct { background-color: var(--quiz-ok-bg); }
+.quiz-q.bad .opt.correct:not(.picked) { background-color: transparent; }
+.quiz-q.bad .opt.picked:not(.correct) { background-color: var(--quiz-bad-bg); border-left: 4px solid var(--quiz-bad); border-radius: 4px 8px 8px 4px; padding-left: 12px; }
+.quiz-why { margin: 12px 0 2px; padding: 9px 13px; border-left: 3px solid var(--quiz-bad); border-radius: 0 9px 9px 0; background: var(--quiz-bad-bg); color: var(--ink-2); font-size: 13.5px; line-height: 1.5; text-align: left; }
+.quiz-why[hidden] { display: none; }
+.quiz-why::before { content: "Почему неверно: "; font-weight: 700; color: var(--quiz-bad); }
+.quiz-q.ok .quiz-why { border-left-color: var(--quiz-ok); background: var(--quiz-ok-bg); }
+.quiz-q.ok .quiz-why::before { content: "Почему верно: "; color: var(--quiz-ok); }
+.quiz-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.quiz-actions button { -webkit-appearance: none; appearance: none; font: 600 13px var(--font-body); padding: 9px 15px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); background-color: var(--paper); color: var(--ink); cursor: pointer; }
+.quiz-actions button[data-answer], .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: transparent; }
+.quiz-actions button:hover { filter: brightness(.96); }
+.quiz-actions button:disabled { opacity: .45; cursor: default; filter: none; }
+.quiz-actions button:focus-visible { outline: 2px solid var(--quiz-accent); outline-offset: 2px; }
+.quiz-note { font-size: 13px; color: var(--bad); }
+.quiz .short-answer { width: 100%; font: 16px var(--font-body); padding: 12px 16px; border: 1px solid var(--quiz-line); border-radius: 8px; background: transparent; color: var(--quiz-ink); }
+.quiz .short-answer:focus { outline: 2px solid var(--quiz-accent); outline-offset: 1px; border-color: transparent; }
+.quiz-q.ok .short-answer { border-color: var(--quiz-ok); background: var(--quiz-ok-bg); }
+.quiz-q.bad .short-answer { border-color: var(--quiz-bad); background: var(--quiz-bad-bg); }
+.quiz-who { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 16px; }
+.quiz-who-label { display: flex; align-items: center; gap: 10px; font: 600 13px var(--font-body); color: var(--ink-2); }
+.quiz-who-label input { font: 15px var(--font-body); padding: 10px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--card); color: var(--quiz-ink); min-width: 220px; max-width: 100%; }
+.quiz-who-label input:focus { outline: 2px solid var(--quiz-accent); outline-offset: 1px; border-color: transparent; }
+.quiz-attempts { font: 12px var(--font-mono); color: var(--ink-3); }
+.quiz-attempts.limit { color: var(--quiz-bad); font-weight: 600; }
+.modal-name-line { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
+.modal-subject { margin: -6px 0 12px; font: 600 14px/1.4 var(--font-body); color: var(--ink-2); letter-spacing: .01em; }
+.quiz-q.missing { outline: 2px solid var(--quiz-bad); outline-offset: 2px; }
+.quiz-note[hidden] { display: none; }
+.quiz-submit-note { margin: 14px 0 0; }
+.quiz-result { margin-top: 22px; padding: 20px 22px; border: 1px solid var(--quiz-line); border-radius: 12px; background: var(--quiz-card); box-shadow: 0 2px 8px rgba(0,0,0,.02); color: var(--quiz-ink); }
+.quiz-result[hidden] { display: none; }
+.quiz-result > .label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+.quiz-result h3 { margin: 0 0 14px; font: 800 24px/1.2 var(--font-display); }
+.quiz-result .modal-result { margin: 0 0 14px; }
+.quiz-result [data-modal-wrong] { margin-top: -6px; font-size: 14px; font-weight: 400; color: var(--quiz-ink); }
+.quiz-result .modal-times { margin-bottom: 0; }
+@media (max-width: 560px) {
+  .quiz-q { padding: 18px 16px; }
+  .quiz-p { font-size: 16px; gap: 10px; }
+  .quiz .opt { padding: 10px 12px; font-size: 15px; }
+  .quiz .opt.correct, .quiz-q.bad .opt.picked:not(.correct) { padding-left: 9px; }
+  .quiz-no { font-size: 11px; padding: 2px 7px; }
+  .quiz-result { padding: 16px 16px; }
+  .quiz-result h3 { font-size: 20px; }
+}
+
+/* ---------- test submission and warnings ---------- */
+.warn-btn { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--bad); color: #fff; font: 900 19px/1 var(--font-body); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.warn-btn:hover { filter: brightness(.92); }
+.warn-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+html.modal-open { overflow: hidden; }
+.modal[hidden] { display: none; }
+.modal { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(12, 11, 9, .58); }
+.modal-card { position: relative; width: min(460px, 100%); background: var(--card); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius); padding: 24px 24px 20px; box-shadow: 0 24px 80px -24px rgba(0, 0, 0, .5); }
+.modal-card h2 { font: 800 24px/1.2 var(--font-display); margin: 0 0 12px; padding-right: 30px; }
+.modal-card p { margin: 0 0 14px; color: var(--ink-2); }
+.modal-close { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); font: 700 20px/1 var(--font-body); cursor: pointer; }
+.modal-name { display: block; margin: 0 0 14px; }
+.modal-name[hidden] { display: none; }
+.modal-name span { display: block; font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+.modal-name input { width: 100%; font: 15px var(--font-body); padding: 10px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); color: var(--ink); }
+.modal-name input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.modal-student { font-weight: 600; }
+.modal-result { font: 700 18px/1.3 var(--font-display); color: var(--accent); }
+.modal-times { display: grid; gap: 8px; margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); }
+.modal-times div { display: flex; justify-content: space-between; gap: 12px; }
+.modal-times dt { font-size: 13px; color: var(--ink-2); }
+.modal-times dd { margin: 0; font: 600 13px var(--font-mono); color: var(--ink); }
+.modal-ok { width: 100%; font: 600 14px var(--font-body); padding: 11px 16px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+@media print { .modal { display: none !important; } }
+
+/* ---------- practicals: figures, screenshot slots, steps ---------- */
+.diagram { margin: 24px 0; padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); text-align: center; overflow-x: auto; }
+.diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+@media (max-width: 640px) { .diagram svg { min-width: 540px; } }
+.diagram img { max-width: 100%; height: auto; border-radius: 10px; display: block; margin: 0 auto; }
+.diagram { --paper: #F0EBE3; --card: #F9F7F2; --ink: #1A1916; --ink-2: #4A4740; --ink-3: #8A857B; --rule: #DDD6CA; --rule-2: #E8E2D8; --ok: #2E8B57; --bad: #C0392B; --warn: #B07A00; --accent: var(--course-accent, #3A5BBF); --tint: var(--course-tint, #DDE3F4); color-scheme: light; }
+.diagram figcaption { font-size: 13.5px; color: var(--ink-2); margin-top: 10px; text-align: left; }
+.shot { border: 1.5px dashed var(--accent); border-radius: 12px; padding: 16px 18px; background: color-mix(in srgb, var(--accent) 6%, var(--card)); margin: 14px 0; color: var(--ink-2); font-size: 14.5px; }
+.shot b { color: var(--accent); font-family: var(--font-mono); font-size: 12px; letter-spacing: .05em; text-transform: uppercase; display: block; margin-bottom: 4px; }
+.k-v { font: 12px var(--font-mono); color: var(--ink-2); }
+.prose h3 .lead { color: var(--accent); font: 600 12px var(--font-mono); margin-right: 8px; vertical-align: 2px; }
+
+/* ---------- downloadable materials attached to a work ---------- */
+.files { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); padding: 16px 18px 12px; margin: 20px 0; }
+.files b.label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.files a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 15px; margin: 0 8px 8px 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; }
+.files a:hover { border-color: var(--accent); color: var(--accent); }
+.files a::before { content: "\2193"; font-family: var(--font-mono); color: var(--accent); }
+.files p { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
+
+/* ---------- paper-craft buttons ---------- */
+.nav-btn, .pager a { background: #121212; color: #fff; border: 2px solid #121212; border-radius: 12px; box-shadow: 4px 4px 0 rgba(0,0,0,.18); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), background .18s; }
+.nav-btn { padding: 9px 15px; }
+.pager a { display: block; padding: 10px 14px; }
+.nav-btn:hover, .pager a:hover { color: #fff; background: #1d1d1d; border-color: #1d1d1d; transform: translate(-1px,-1px) rotate(-.35deg); box-shadow: 6px 6px 0 rgba(0,0,0,.22); }
+.nav-btn:active, .pager a:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+.nav-btn::before { color: #fff; opacity: .7; }
+.pager span { color: rgba(255,255,255,.6); }
+.pager .pager-off { display: block; max-width: 48%; padding: 10px 14px; border: 2px dashed var(--rule); border-radius: 12px; color: var(--ink-3); opacity: .58; cursor: not-allowed; font: 14px var(--font-body); text-transform: none; letter-spacing: normal; }
+.pager .pager-off > span { color: var(--ink-3); font: 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+.gate-btn { background: #121212; color: #fff; border: 2px solid #121212; box-shadow: 4px 4px 0 rgba(0,0,0,.2); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), background .18s; }
+.gate-btn:hover { background: #1d1d1d; color: #fff; border-color: #1d1d1d; transform: translate(-1px,-1px) rotate(-.3deg); box-shadow: 6px 6px 0 rgba(0,0,0,.24); }
+.gate-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+.gate-q { background: #fff; color: #121212; }
+.pdf-btn, .theme-btn, .quiz-actions button, .modal-ok, .modal-close, .filters button, .files a { background: #fdf6ee; color: #2d2d2d; border: 2px solid #e0d8cc; border-radius: 12px; box-shadow: 3px 3px 0 rgba(0,0,0,.1); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), border-color .18s, background .18s; }
+.pdf-btn:hover, .theme-btn:hover, .quiz-actions button:hover, .modal-ok:hover, .modal-close:hover, .filters button:hover, .files a:hover { color: #2d2d2d; border-color: #d3c7b6; background: #fffaf2; transform: translate(-1px,-1px) rotate(-.3deg); box-shadow: 5px 5px 0 rgba(0,0,0,.14); }
+.pdf-btn:active, .theme-btn:active, .quiz-actions button:active, .modal-ok:active, .modal-close:active, .filters button:active, .files a:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.08); }
+.quiz-actions button[data-answer], .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: 4px 4px 0 rgba(0,0,0,.18); }
+.quiz-actions button[data-answer]:hover, .quiz-actions button.quiz-answer:hover { background: #1D1D1D; background-color: #1D1D1D; color: #fff; border-color: #1D1D1D; }
+.filters button[aria-pressed="true"] { background: #121212; color: #fff; border-color: #121212; }
+.warn-btn { box-shadow: 3px 3px 0 rgba(0,0,0,.18); transition: transform .18s, box-shadow .18s; }
+.warn-btn:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 rgba(0,0,0,.22); filter: none; }
+
+/* dark theme: neutral panels instead of bright cream */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .pdf-btn, :root:not([data-theme=light]) .theme-btn,
+  :root:not([data-theme=light]) .quiz-actions button, :root:not([data-theme=light]) .modal-ok,
+  :root:not([data-theme=light]) .modal-close, :root:not([data-theme=light]) .filters button,
+  :root:not([data-theme=light]) .files a { background: #2A2A2A; color: #E0E0E0; border-color: #3A3A3A; box-shadow: 3px 3px 0 rgba(0,0,0,.3); }
+  :root:not([data-theme=light]) .pdf-btn:hover, :root:not([data-theme=light]) .theme-btn:hover,
+  :root:not([data-theme=light]) .quiz-actions button:hover, :root:not([data-theme=light]) .modal-ok:hover,
+  :root:not([data-theme=light]) .modal-close:hover, :root:not([data-theme=light]) .filters button:hover,
+  :root:not([data-theme=light]) .files a:hover { background: #333333; color: #FFFFFF; border-color: #4A4A4A; }
+  :root:not([data-theme=light]) .quiz-actions button[data-answer], :root:not([data-theme=light]) .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: none; }
+  :root:not([data-theme=light]) .quiz-actions button[data-answer]:hover, :root:not([data-theme=light]) .quiz-actions button.quiz-answer:hover { background: #262626; background-color: #262626; color: #fff; border-color: #262626; }
+  :root:not([data-theme=light]) .gate-q { background: #1E1E1E; color: #FF6B00; }
+}
+:root[data-theme=dark] .pdf-btn, :root[data-theme=dark] .theme-btn,
+:root[data-theme=dark] .quiz-actions button, :root[data-theme=dark] .modal-ok,
+:root[data-theme=dark] .modal-close, :root[data-theme=dark] .filters button,
+:root[data-theme=dark] .files a { background: #2A2A2A; color: #E0E0E0; border-color: #3A3A3A; box-shadow: 3px 3px 0 rgba(0,0,0,.3); }
+:root[data-theme=dark] .pdf-btn:hover, :root[data-theme=dark] .theme-btn:hover,
+:root[data-theme=dark] .quiz-actions button:hover, :root[data-theme=dark] .modal-ok:hover,
+:root[data-theme=dark] .modal-close:hover, :root[data-theme=dark] .filters button:hover,
+:root[data-theme=dark] .files a:hover { background: #333333; color: #FFFFFF; border-color: #4A4A4A; }
+:root[data-theme=dark] .quiz-actions button[data-answer], :root[data-theme=dark] .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: none; }
+:root[data-theme=dark] .quiz-actions button[data-answer]:hover, :root[data-theme=dark] .quiz-actions button.quiz-answer:hover { background: #262626; background-color: #262626; color: #fff; border-color: #262626; }
+:root[data-theme=dark] .gate-q { background: #1E1E1E; color: #FF6B00; }
+
+/* the whole-variant archive is the main action in a download block */
+.files a.zip { background: #121212; color: #fff; border-color: #121212; font-weight: 700; box-shadow: 4px 4px 0 rgba(0,0,0,.18); }
+.files a.zip::before { color: #fff; }
+.files a.zip:hover { background: #1D1D1D; color: #fff; border-color: #1D1D1D; box-shadow: 5px 5px 0 rgba(0,0,0,.22); }
+.files a.zip:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+
+/* ---------- practical work checklist ---------- */
+.work-checklist { width: 100%; border-collapse: collapse; margin: 14px 0 4px; }
+.work-checklist th, .work-checklist td { border: 1px solid var(--rule); padding: 9px 10px; vertical-align: top; }
+.work-checklist th { background: var(--paper); font: 600 12px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.work-checklist td:nth-child(2), .work-checklist td:nth-child(3) { width: 104px; text-align: center; }
+.work-checklist input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+@media (max-width: 560px) {
+  .work-checklist th, .work-checklist td { padding: 7px 6px; }
+  .work-checklist th { font-size: 10px; letter-spacing: 0; }
+  .work-checklist td:nth-child(2), .work-checklist td:nth-child(3) { width: 62px; }
+  .work-checklist input[type="checkbox"] { width: 16px; height: 16px; }
+}
+
+/* ---------- scroll reveal in lessons ---------- */
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s cubic-bezier(.16,1,.3,1), transform .7s cubic-bezier(.16,1,.3,1); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1 !important; transform: none !important; transition: none !important; } }
+.quiz-q { animation: quiz-in .32s cubic-bezier(.16,1,.3,1) both; }
+@keyframes quiz-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .quiz-q { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .quiz-q { animation: none; } }
+
+/* ---------- variant cards on the practice page ---------- */
+.variant { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); margin: 0 0 12px; overflow: hidden; }
+.variant > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; padding: 14px 18px; font: 700 17px/1.35 var(--font-display); }
+.variant > summary::-webkit-details-marker { display: none; }
+.variant > summary::after { content: '+'; margin-left: auto; font: 600 20px/1 var(--font-mono); color: var(--accent); }
+.variant[open] > summary::after { content: '−'; }
+.variant > summary .variant-no { font: 700 13px/1 var(--font-mono); color: var(--accent); background: var(--paper); border: 1px solid var(--rule-2); border-radius: 6px; padding: 4px 7px; }
+.variant-body { padding: 0 18px 18px; }
+.variant-body h4 { margin: 18px 0 8px; font: 700 15px/1.3 var(--font-display); }
+.variant-body table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.variant-body th, .variant-body td { border: 1px solid var(--rule-2); padding: 6px 8px; text-align: left; vertical-align: top; }
+.variant-body th { background: var(--paper); font-weight: 600; }
+.variant-body .files { margin-top: 14px; }
+.variant-body .task-list { margin: 8px 0 0; padding-left: 20px; }
+.variant-body .task-list li { margin: 0 0 8px; }
+@media (max-width: 620px) { .variant-body { overflow-x: auto; } .variant-body table { min-width: 520px; } }
+
+/* ---------- schema slider: all CREATE TABLE examples ---------- */
+.schema-slider { margin: 18px 0 24px; border: 1px solid #d8d5cc; border-radius: 14px; background: #fff; color: #1a1916; overflow: hidden; }
+.schema-slider-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; background: #f5f2ea; border-bottom: 1px solid #d8d5cc; }
+.schema-slider-bar strong { font: 700 14px/1.2 var(--font-display); color: #1a1916; }
+.schema-slider-actions { display: flex; align-items: center; gap: 8px; }
+.schema-slider-counter { min-width: 62px; text-align: center; font: 600 13px/1 var(--font-mono); color: #59544a; }
+.schema-btn { width: 34px; height: 34px; border: 1px solid #c9c4b8; border-radius: 8px; background: #fff; color: #1a1916; font: 700 18px/1 var(--font-mono); cursor: pointer; }
+.schema-btn:hover { background: #ece7dc; }
+.schema-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.schema-slide { flex: 0 0 100%; min-width: 100%; box-sizing: border-box; padding: 16px 18px 18px; scroll-snap-align: start; }
+.schema-slide h4 { margin: 0 0 10px; font: 700 16px/1.3 var(--font-display); color: #1a1916; }
+.schema-slide h4 code, .schema-slide p code { color: #1a1916; background: #f1ede4; padding: 1px 4px; border-radius: 4px; }
+.schema-slide p { margin: 0 0 10px; font-size: 14px; line-height: 1.55; color: #3a372f; }
+.schema-slide pre { margin: 0; padding: 14px 16px; overflow-x: auto; border: 1px solid #ddd8cc; border-radius: 10px; background: #fbfaf6; color: #1a1916; font: 12.5px/1.5 var(--font-mono); }
+.schema-slide code { color: inherit; background: none; padding: 0; }
+.schema-lines { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 13px; line-height: 1.45; color: #1a1916; }
+.schema-lines th, .schema-lines td { border: 1px solid #ddd8cc; padding: 6px 8px; vertical-align: top; text-align: left; }
+.schema-lines th { background: #f5f2ea; font-weight: 600; }
+.schema-lines td code { white-space: nowrap; color: #1a1916; background: #f1ede4; padding: 1px 4px; border-radius: 4px; }
+@media (max-width: 620px) { .schema-lines { font-size: 12px; } .schema-lines td code { white-space: normal; } }
+.schema-slider:focus-within { outline: 2px solid #b9a97f; outline-offset: 2px; }
+@media (max-width: 620px) { .schema-slide { padding: 12px; } .schema-slider-bar { padding: 8px 10px; } }
+
+/* ---------- print / PDF export ---------- */
+@page { margin: 16mm; }
+@media print {
+  body { background: #fff; color: #000; font-size: 11.5pt; }
+  .read-progress, .lesson-tools, .edge-rail, .crumbs, .toc, .pager, .hero .glyph, .hero .meta { display: none !important; }
+  .page { max-width: none; padding: 0; }
+  .hero { padding: 0; border: 0; background: none; }
+  .hero h1, .hero .dek { max-width: 100%; }
+  .prose p, .prose li { text-align: left; hyphens: none; }
+  a { color: #000; text-decoration: none; }
+  .callout, .check, .recap, .quiz-q, .quiz-result, .figure, .outcomes { border-color: #999; }
+  .gate-step[hidden], .gate-content[hidden], .quiz-q[hidden] { display: block !important; }
+  .gate-action, .quiz-actions, .quiz-who { display: none !important; }
+  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .recap { background: #fff; color: #000; }
+  .recap li, .recap p { color: #000; }
+  .figure { break-inside: avoid; }
+  .figure iframe { min-height: 0; }
+  .diagram { break-inside: avoid; overflow: visible; }
+  .diagram svg { min-width: 0 !important; max-width: 100% !important; }
+}
+
+/* ---------- fixed site topbar ---------- */
+.site-topbar {
+  position: fixed; inset: 0 0 auto 0; z-index: 80;
+  height: var(--topbar-h);
+  display: flex; align-items: center; gap: 14px;
+  padding: 0 20px;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  border-bottom: 1px solid var(--rule);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.topbar-left { display: flex; align-items: center; gap: 10px; flex: none; min-width: 0; }
+.site-brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; min-width: 0; }
+.site-mark { width: 32px; height: 32px; flex: none; display: grid; place-items: center; }
+.site-mark svg { display: block; width: 32px; height: 32px; }
+.site-name { font: 800 19px/1 var(--font-display); letter-spacing: -.035em; white-space: nowrap; }
+.site-nav { display: flex; align-items: center; gap: 2px; margin: 0 auto; min-width: 0; }
+.nav-item {
+  display: inline-flex; align-items: center; height: 34px; padding: 0 12px;
+  border-radius: 8px; color: var(--ink-2); text-decoration: none;
+  font: 600 14px/1 var(--font-body); letter-spacing: -.01em; white-space: nowrap;
+}
+.nav-item:hover { background: var(--rule-2); color: var(--ink); }
+.nav-item.is-active {
+  background: none; color: var(--accent); font-weight: 650;
+  text-decoration: underline; text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+}
+.nav-item.is-active:hover { background: none; color: var(--accent); }
+.nav-sep { color: var(--ink-3); font: 400 15px/1 var(--font-body); padding: 0 1px; }
+@media (min-width: 761px) {
+  .site-nav { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; }
+}
+.topbar-tools { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+.topbar-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 36px; padding: 0 11px; border: 1px solid var(--rule); border-radius: 9px;
+  background: var(--card); color: var(--ink); text-decoration: none; cursor: pointer;
+  font: 600 13px/1 var(--font-body); box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  transition: border-color .15s, color .15s, background .15s;
+}
+.topbar-btn:hover, .topbar-btn:focus-visible { border-color: var(--accent); color: var(--accent); }
+.topbar-btn svg { flex: none; }
+.topbar-theme { width: 36px; padding: 0; }
+.topbar-theme .theme-ico { width: 18px; height: 18px; }
+.topbar-theme .theme-ico svg { width: 18px; height: 18px; }
+.topbar-theme .theme-ico .ico-moon { display: block; }
+.topbar-theme .theme-ico .ico-sun { display: none; }
+:root[data-theme=dark] .topbar-theme .theme-ico .ico-moon { display: none; }
+:root[data-theme=dark] .topbar-theme .theme-ico .ico-sun { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .topbar-theme .theme-ico .ico-moon { display: none; }
+  :root:not([data-theme=light]) .topbar-theme .theme-ico .ico-sun { display: block; }
+}
+.toc-toggle {
+  display: none; width: 36px; height: 36px; padding: 0;
+  flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  border: 1px solid var(--rule); border-radius: 9px; background: var(--card);
+  color: var(--ink); cursor: pointer;
+}
+.toc-toggle span { display: block; width: 16px; height: 2px; border-radius: 2px; background: currentColor; }
+.to-top {
+  position: fixed; z-index: 70; top: calc(var(--topbar-h) + 14px); right: 18px;
+  width: 38px; height: 38px; padding: 0; display: grid; place-items: center;
+  border: 1px solid var(--rule); border-radius: 50%; background: var(--card);
+  color: var(--ink); cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.14);
+  opacity: 0; pointer-events: none; transform: translateY(-6px);
+  transition: opacity .18s, transform .18s, border-color .15s, color .15s;
+}
+.to-top.is-visible { opacity: 1; pointer-events: auto; transform: none; }
+.to-top:hover, .to-top:focus-visible { border-color: var(--accent); color: var(--accent); }
+
+/* ---------- lesson layout and table of contents ---------- */
+.lesson-layout, .plan-layout {
+  width: 100%; padding: 24px 16px 96px;
+}
+.lesson-page {
+  max-width: 820px; margin: 0 auto; padding: 22px 26px 42px;
+  border: 0; border-radius: 18px; background: var(--paper-raised);
+}
+.lesson-page .hero { border-radius: 13px; }
+.lesson-frame {
+  position: fixed; z-index: 60; pointer-events: none;
+  top: calc(var(--topbar-h) + 16px); bottom: 16px; left: 50%;
+  width: 820px; transform: translateX(-50%);
+  border: 1px solid var(--rule); border-radius: 18px;
+  box-shadow: 0 0 0 100vmax var(--paper);
+}
+.plan-page { max-width: 820px; margin: 0 auto; }
+.lesson-sidebar {
+  position: fixed; left: 0; top: var(--topbar-h); bottom: 0; z-index: 74;
+  width: 250px; padding: 20px 14px 96px 18px;
+  display: flex; flex-direction: column; gap: 12px;
+  background: var(--paper);
+}
+.lesson-sidebar-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font: 700 12px/1.2 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3);
+  padding: 0 8px;
+}
+.side-toc {
+  overflow-y: auto; scrollbar-width: thin; min-height: 0; flex: 1 1 auto;
+  border: 0; background: none; padding: 0 4px 0 0;
+}
+.side-toc ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.side-toc li { min-width: 0; }
+.side-toc a, .side-toc .side-item {
+  display: flex; gap: 9px; align-items: center; min-width: 0;
+  padding: 7px 9px; border-radius: 7px; color: var(--ink-2);
+  text-decoration: none; font: 500 13.5px/1.35 var(--font-body); letter-spacing: -.005em;
+}
+.side-toc a:hover { background: var(--rule-2); color: var(--ink); }
+.side-toc a.is-active {
+  background: var(--rule-2); color: var(--ink); font-weight: 500;
+  text-decoration: none;
+}
+.side-toc a.is-active:hover { background: var(--rule-2); color: var(--ink); }
+.side-toc a.is-locked { color: var(--ink-3); opacity: .55; cursor: default; }
+.side-toc a.is-locked:hover { background: none; color: var(--ink-3); }
+.side-toc .side-item.is-locked, .side-toc .side-item.is-planned { color: var(--ink-3); }
+.side-num {
+  flex: 0 0 40px; width: 40px; color: var(--ink-3); text-align: center;
+  font: 650 11px/1.35 var(--font-mono); align-self: center;
+  display: flex; align-items: center; justify-content: center;
+}
+.side-title { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.side-title-inner { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-toc a.is-active .side-num { color: var(--accent); }
+.lesson-progress {
+  position: fixed; left: 18px; bottom: 18px; z-index: 75;
+  width: 214px; flex: none; border: 1px solid var(--rule); border-radius: 12px;
+  background: var(--card); padding: 11px 13px 12px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.05);
+}
+.lesson-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+.lesson-progress-head b { font: 650 12px/1.2 var(--font-body); color: var(--ink-2); }
+.lesson-progress-head span { font: 700 12px/1.2 var(--font-mono); color: var(--accent); }
+.lesson-progress-track { height: 6px; border-radius: 3px; background: var(--rule-2); overflow: hidden; }
+.lesson-progress-track span { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--accent); transition: width .12s linear; }
+.toc-backdrop {
+  position: fixed; inset: var(--topbar-h) 0 0 0; z-index: 72;
+  background: rgba(10, 10, 12, .42); opacity: 0; pointer-events: none;
+  transition: opacity .18s;
+}
+.side-toc a, .prose h2, .prose h3 { scroll-margin-top: calc(var(--topbar-h) + 24px); }
+
+@media (max-width: 1340px) {
+  .lesson-layout, .plan-layout { display: block; max-width: 900px; margin: 0 auto; padding: 18px 16px 96px; }
+  .lesson-page { max-width: 820px; }
+  .lesson-frame { width: min(820px, calc(100% - 32px)); }
+  .lesson-sidebar {
+    left: 0; top: var(--topbar-h); bottom: 0; z-index: 74;
+    width: min(330px, 88vw); padding: 18px 16px 22px;
+    background: var(--paper); border-right: 1px solid var(--rule);
+    box-shadow: 18px 0 50px rgba(0,0,0,.18);
+    transform: translateX(-104%); transition: transform .22s cubic-bezier(.2,.7,.2,1);
+    overflow-y: auto;
+  }
+  .lesson-sidebar.is-open { transform: none; }
+  .lesson-progress { position: static; left: auto; right: auto; bottom: auto; width: auto; z-index: auto; margin-top: 2px; }
+  .toc-backdrop.is-open { opacity: 1; pointer-events: auto; }
+  .toc-toggle { display: flex; }
+}
+@media (max-width: 760px) {
+  html { scrollbar-gutter: auto; }
+  :root { --topbar-h: 104px; }
+  .site-topbar {
+    height: var(--topbar-h); padding: 8px 12px; gap: 6px 10px;
+    flex-wrap: wrap; align-content: center;
+  }
+  .topbar-left { order: 1; }
+  .topbar-tools { order: 2; margin-left: auto; }
+  .site-nav { order: 3; width: 100%; margin: 0; overflow-x: auto; justify-content: flex-start; padding-bottom: 1px; }
+  .site-name { font-size: 17px; }
+  .topbar-btn > span:not(.theme-ico) { display: none; }
+  .topbar-btn { width: 36px; padding: 0; }
+  .topbar-tools .topbar-btn:not(.topbar-theme) { width: 36px; }
+  .nav-item { height: 31px; padding: 0 10px; font-size: 13px; }
+  .to-top { top: calc(var(--topbar-h) + 10px); right: 12px; width: 36px; height: 36px; }
+  .lesson-layout, .plan-layout { padding: 12px 10px 108px; }
+  .lesson-frame { top: calc(var(--topbar-h) + 10px); bottom: 10px; width: calc(100% - 20px); border-radius: 15px; }
+  .lesson-page { padding: 16px 14px 32px; border-radius: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson-sidebar, .toc-backdrop, .to-top, .lesson-progress-track span { transition: none; }
+}
+
+@media print {
+  .site-topbar, .lesson-sidebar, .toc-backdrop, .to-top, .lesson-progress { display: none !important; }
+  body { padding-top: 0; }
+  .lesson-layout, .plan-layout { display: block; max-width: none; padding: 0; }
+  .lesson-page { border: 0; box-shadow: none; padding: 0; background: none; }
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.codehilite .hll { background-color: #ffffcc }
+.codehilite { background: #f8f8f8; }
+.codehilite .c { color: #3D7B7B; font-style: italic } /* Comment */
+.codehilite .err { border: 1px solid #F00 } /* Error */
+.codehilite .k { color: #008000; font-weight: bold } /* Keyword */
+.codehilite .o { color: #666 } /* Operator */
+.codehilite .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.codehilite .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.codehilite .cp { color: #9C6500 } /* Comment.Preproc */
+.codehilite .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.codehilite .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.codehilite .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.codehilite .gd { color: #A00000 } /* Generic.Deleted */
+.codehilite .ge { font-style: italic } /* Generic.Emph */
+.codehilite .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.codehilite .gr { color: #E40000 } /* Generic.Error */
+.codehilite .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.codehilite .gi { color: #008400 } /* Generic.Inserted */
+.codehilite .go { color: #717171 } /* Generic.Output */
+.codehilite .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.codehilite .gs { font-weight: bold } /* Generic.Strong */
+.codehilite .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.codehilite .gt { color: #04D } /* Generic.Traceback */
+.codehilite .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.codehilite .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.codehilite .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.codehilite .kp { color: #008000 } /* Keyword.Pseudo */
+.codehilite .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.codehilite .kt { color: #B00040 } /* Keyword.Type */
+.codehilite .m { color: #666 } /* Literal.Number */
+.codehilite .s { color: #BA2121 } /* Literal.String */
+.codehilite .na { color: #687822 } /* Name.Attribute */
+.codehilite .nb { color: #008000 } /* Name.Builtin */
+.codehilite .nc { color: #00F; font-weight: bold } /* Name.Class */
+.codehilite .no { color: #800 } /* Name.Constant */
+.codehilite .nd { color: #A2F } /* Name.Decorator */
+.codehilite .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.codehilite .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.codehilite .nf { color: #00F } /* Name.Function */
+.codehilite .nl { color: #767600 } /* Name.Label */
+.codehilite .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.codehilite .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.codehilite .nv { color: #19177C } /* Name.Variable */
+.codehilite .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.codehilite .w { color: #BBB } /* Text.Whitespace */
+.codehilite .mb { color: #666 } /* Literal.Number.Bin */
+.codehilite .mf { color: #666 } /* Literal.Number.Float */
+.codehilite .mh { color: #666 } /* Literal.Number.Hex */
+.codehilite .mi { color: #666 } /* Literal.Number.Integer */
+.codehilite .mo { color: #666 } /* Literal.Number.Oct */
+.codehilite .sa { color: #BA2121 } /* Literal.String.Affix */
+.codehilite .sb { color: #BA2121 } /* Literal.String.Backtick */
+.codehilite .sc { color: #BA2121 } /* Literal.String.Char */
+.codehilite .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.codehilite .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.codehilite .s2 { color: #BA2121 } /* Literal.String.Double */
+.codehilite .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.codehilite .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.codehilite .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.codehilite .sx { color: #008000 } /* Literal.String.Other */
+.codehilite .sr { color: #A45A77 } /* Literal.String.Regex */
+.codehilite .s1 { color: #BA2121 } /* Literal.String.Single */
+.codehilite .ss { color: #19177C } /* Literal.String.Symbol */
+.codehilite .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.codehilite .fm { color: #00F } /* Name.Function.Magic */
+.codehilite .vc { color: #19177C } /* Name.Variable.Class */
+.codehilite .vg { color: #19177C } /* Name.Variable.Global */
+.codehilite .vi { color: #19177C } /* Name.Variable.Instance */
+.codehilite .vm { color: #19177C } /* Name.Variable.Magic */
+.codehilite .il { color: #666 } /* Literal.Number.Integer.Long */
+pre { line-height: 125%; }
+td.linenos .normal { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+:root[data-theme=dark] .codehilite .hll { background-color: #6e7681 }
+:root[data-theme=dark] .codehilite { background: #0d1117; color: #E6EDF3 }
+:root[data-theme=dark] .codehilite .c { color: #8B949E; font-style: italic } /* Comment */
+:root[data-theme=dark] .codehilite .err { color: #F85149 } /* Error */
+:root[data-theme=dark] .codehilite .esc { color: #E6EDF3 } /* Escape */
+:root[data-theme=dark] .codehilite .g { color: #E6EDF3 } /* Generic */
+:root[data-theme=dark] .codehilite .k { color: #FF7B72 } /* Keyword */
+:root[data-theme=dark] .codehilite .l { color: #A5D6FF } /* Literal */
+:root[data-theme=dark] .codehilite .n { color: #E6EDF3 } /* Name */
+:root[data-theme=dark] .codehilite .o { color: #FF7B72; font-weight: bold } /* Operator */
+:root[data-theme=dark] .codehilite .x { color: #E6EDF3 } /* Other */
+:root[data-theme=dark] .codehilite .p { color: #E6EDF3 } /* Punctuation */
+:root[data-theme=dark] .codehilite .ch { color: #8B949E; font-style: italic } /* Comment.Hashbang */
+:root[data-theme=dark] .codehilite .cm { color: #8B949E; font-style: italic } /* Comment.Multiline */
+:root[data-theme=dark] .codehilite .cp { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Preproc */
+:root[data-theme=dark] .codehilite .cpf { color: #8B949E; font-style: italic } /* Comment.PreprocFile */
+:root[data-theme=dark] .codehilite .c1 { color: #8B949E; font-style: italic } /* Comment.Single */
+:root[data-theme=dark] .codehilite .cs { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Special */
+:root[data-theme=dark] .codehilite .gd { color: #FFA198; background-color: #490202 } /* Generic.Deleted */
+:root[data-theme=dark] .codehilite .ge { color: #E6EDF3; font-style: italic } /* Generic.Emph */
+:root[data-theme=dark] .codehilite .ges { color: #E6EDF3; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme=dark] .codehilite .gr { color: #FFA198 } /* Generic.Error */
+:root[data-theme=dark] .codehilite .gh { color: #79C0FF; font-weight: bold } /* Generic.Heading */
+:root[data-theme=dark] .codehilite .gi { color: #56D364; background-color: #0F5323 } /* Generic.Inserted */
+:root[data-theme=dark] .codehilite .go { color: #8B949E } /* Generic.Output */
+:root[data-theme=dark] .codehilite .gp { color: #8B949E } /* Generic.Prompt */
+:root[data-theme=dark] .codehilite .gs { color: #E6EDF3; font-weight: bold } /* Generic.Strong */
+:root[data-theme=dark] .codehilite .gu { color: #79C0FF } /* Generic.Subheading */
+:root[data-theme=dark] .codehilite .gt { color: #FF7B72 } /* Generic.Traceback */
+:root[data-theme=dark] .codehilite .g-Underline { color: #E6EDF3; text-decoration: underline } /* Generic.Underline */
+:root[data-theme=dark] .codehilite .kc { color: #79C0FF } /* Keyword.Constant */
+:root[data-theme=dark] .codehilite .kd { color: #FF7B72 } /* Keyword.Declaration */
+:root[data-theme=dark] .codehilite .kn { color: #FF7B72 } /* Keyword.Namespace */
+:root[data-theme=dark] .codehilite .kp { color: #79C0FF } /* Keyword.Pseudo */
+:root[data-theme=dark] .codehilite .kr { color: #FF7B72 } /* Keyword.Reserved */
+:root[data-theme=dark] .codehilite .kt { color: #FF7B72 } /* Keyword.Type */
+:root[data-theme=dark] .codehilite .ld { color: #79C0FF } /* Literal.Date */
+:root[data-theme=dark] .codehilite .m { color: #A5D6FF } /* Literal.Number */
+:root[data-theme=dark] .codehilite .s { color: #A5D6FF } /* Literal.String */
+:root[data-theme=dark] .codehilite .na { color: #E6EDF3 } /* Name.Attribute */
+:root[data-theme=dark] .codehilite .nb { color: #E6EDF3 } /* Name.Builtin */
+:root[data-theme=dark] .codehilite .nc { color: #F0883E; font-weight: bold } /* Name.Class */
+:root[data-theme=dark] .codehilite .no { color: #79C0FF; font-weight: bold } /* Name.Constant */
+:root[data-theme=dark] .codehilite .nd { color: #D2A8FF; font-weight: bold } /* Name.Decorator */
+:root[data-theme=dark] .codehilite .ni { color: #FFA657 } /* Name.Entity */
+:root[data-theme=dark] .codehilite .ne { color: #F0883E; font-weight: bold } /* Name.Exception */
+:root[data-theme=dark] .codehilite .nf { color: #D2A8FF; font-weight: bold } /* Name.Function */
+:root[data-theme=dark] .codehilite .nl { color: #79C0FF; font-weight: bold } /* Name.Label */
+:root[data-theme=dark] .codehilite .nn { color: #FF7B72 } /* Name.Namespace */
+:root[data-theme=dark] .codehilite .nx { color: #E6EDF3 } /* Name.Other */
+:root[data-theme=dark] .codehilite .py { color: #79C0FF } /* Name.Property */
+:root[data-theme=dark] .codehilite .nt { color: #7EE787 } /* Name.Tag */
+:root[data-theme=dark] .codehilite .nv { color: #79C0FF } /* Name.Variable */
+:root[data-theme=dark] .codehilite .ow { color: #FF7B72; font-weight: bold } /* Operator.Word */
+:root[data-theme=dark] .codehilite .pm { color: #E6EDF3 } /* Punctuation.Marker */
+:root[data-theme=dark] .codehilite .w { color: #6E7681 } /* Text.Whitespace */
+:root[data-theme=dark] .codehilite .mb { color: #A5D6FF } /* Literal.Number.Bin */
+:root[data-theme=dark] .codehilite .mf { color: #A5D6FF } /* Literal.Number.Float */
+:root[data-theme=dark] .codehilite .mh { color: #A5D6FF } /* Literal.Number.Hex */
+:root[data-theme=dark] .codehilite .mi { color: #A5D6FF } /* Literal.Number.Integer */
+:root[data-theme=dark] .codehilite .mo { color: #A5D6FF } /* Literal.Number.Oct */
+:root[data-theme=dark] .codehilite .sa { color: #79C0FF } /* Literal.String.Affix */
+:root[data-theme=dark] .codehilite .sb { color: #A5D6FF } /* Literal.String.Backtick */
+:root[data-theme=dark] .codehilite .sc { color: #A5D6FF } /* Literal.String.Char */
+:root[data-theme=dark] .codehilite .dl { color: #79C0FF } /* Literal.String.Delimiter */
+:root[data-theme=dark] .codehilite .sd { color: #A5D6FF } /* Literal.String.Doc */
+:root[data-theme=dark] .codehilite .s2 { color: #A5D6FF } /* Literal.String.Double */
+:root[data-theme=dark] .codehilite .se { color: #79C0FF } /* Literal.String.Escape */
+:root[data-theme=dark] .codehilite .sh { color: #79C0FF } /* Literal.String.Heredoc */
+:root[data-theme=dark] .codehilite .si { color: #A5D6FF } /* Literal.String.Interpol */
+:root[data-theme=dark] .codehilite .sx { color: #A5D6FF } /* Literal.String.Other */
+:root[data-theme=dark] .codehilite .sr { color: #79C0FF } /* Literal.String.Regex */
+:root[data-theme=dark] .codehilite .s1 { color: #A5D6FF } /* Literal.String.Single */
+:root[data-theme=dark] .codehilite .ss { color: #A5D6FF } /* Literal.String.Symbol */
+:root[data-theme=dark] .codehilite .bp { color: #E6EDF3 } /* Name.Builtin.Pseudo */
+:root[data-theme=dark] .codehilite .fm { color: #D2A8FF; font-weight: bold } /* Name.Function.Magic */
+:root[data-theme=dark] .codehilite .vc { color: #79C0FF } /* Name.Variable.Class */
+:root[data-theme=dark] .codehilite .vg { color: #79C0FF } /* Name.Variable.Global */
+:root[data-theme=dark] .codehilite .vi { color: #79C0FF } /* Name.Variable.Instance */
+:root[data-theme=dark] .codehilite .vm { color: #79C0FF } /* Name.Variable.Magic */
+:root[data-theme=dark] .codehilite .il { color: #A5D6FF } /* Literal.Number.Integer.Long */
+@media (prefers-color-scheme: dark){
+pre { line-height: 125%; }
+td.linenos .normal { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+:root:not([data-theme=light]) .codehilite .hll { background-color: #6e7681 }
+:root:not([data-theme=light]) .codehilite { background: #0d1117; color: #E6EDF3 }
+:root:not([data-theme=light]) .codehilite .c { color: #8B949E; font-style: italic } /* Comment */
+:root:not([data-theme=light]) .codehilite .err { color: #F85149 } /* Error */
+:root:not([data-theme=light]) .codehilite .esc { color: #E6EDF3 } /* Escape */
+:root:not([data-theme=light]) .codehilite .g { color: #E6EDF3 } /* Generic */
+:root:not([data-theme=light]) .codehilite .k { color: #FF7B72 } /* Keyword */
+:root:not([data-theme=light]) .codehilite .l { color: #A5D6FF } /* Literal */
+:root:not([data-theme=light]) .codehilite .n { color: #E6EDF3 } /* Name */
+:root:not([data-theme=light]) .codehilite .o { color: #FF7B72; font-weight: bold } /* Operator */
+:root:not([data-theme=light]) .codehilite .x { color: #E6EDF3 } /* Other */
+:root:not([data-theme=light]) .codehilite .p { color: #E6EDF3 } /* Punctuation */
+:root:not([data-theme=light]) .codehilite .ch { color: #8B949E; font-style: italic } /* Comment.Hashbang */
+:root:not([data-theme=light]) .codehilite .cm { color: #8B949E; font-style: italic } /* Comment.Multiline */
+:root:not([data-theme=light]) .codehilite .cp { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Preproc */
+:root:not([data-theme=light]) .codehilite .cpf { color: #8B949E; font-style: italic } /* Comment.PreprocFile */
+:root:not([data-theme=light]) .codehilite .c1 { color: #8B949E; font-style: italic } /* Comment.Single */
+:root:not([data-theme=light]) .codehilite .cs { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Special */
+:root:not([data-theme=light]) .codehilite .gd { color: #FFA198; background-color: #490202 } /* Generic.Deleted */
+:root:not([data-theme=light]) .codehilite .ge { color: #E6EDF3; font-style: italic } /* Generic.Emph */
+:root:not([data-theme=light]) .codehilite .ges { color: #E6EDF3; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme=light]) .codehilite .gr { color: #FFA198 } /* Generic.Error */
+:root:not([data-theme=light]) .codehilite .gh { color: #79C0FF; font-weight: bold } /* Generic.Heading */
+:root:not([data-theme=light]) .codehilite .gi { color: #56D364; background-color: #0F5323 } /* Generic.Inserted */
+:root:not([data-theme=light]) .codehilite .go { color: #8B949E } /* Generic.Output */
+:root:not([data-theme=light]) .codehilite .gp { color: #8B949E } /* Generic.Prompt */
+:root:not([data-theme=light]) .codehilite .gs { color: #E6EDF3; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme=light]) .codehilite .gu { color: #79C0FF } /* Generic.Subheading */
+:root:not([data-theme=light]) .codehilite .gt { color: #FF7B72 } /* Generic.Traceback */
+:root:not([data-theme=light]) .codehilite .g-Underline { color: #E6EDF3; text-decoration: underline } /* Generic.Underline */
+:root:not([data-theme=light]) .codehilite .kc { color: #79C0FF } /* Keyword.Constant */
+:root:not([data-theme=light]) .codehilite .kd { color: #FF7B72 } /* Keyword.Declaration */
+:root:not([data-theme=light]) .codehilite .kn { color: #FF7B72 } /* Keyword.Namespace */
+:root:not([data-theme=light]) .codehilite .kp { color: #79C0FF } /* Keyword.Pseudo */
+:root:not([data-theme=light]) .codehilite .kr { color: #FF7B72 } /* Keyword.Reserved */
+:root:not([data-theme=light]) .codehilite .kt { color: #FF7B72 } /* Keyword.Type */
+:root:not([data-theme=light]) .codehilite .ld { color: #79C0FF } /* Literal.Date */
+:root:not([data-theme=light]) .codehilite .m { color: #A5D6FF } /* Literal.Number */
+:root:not([data-theme=light]) .codehilite .s { color: #A5D6FF } /* Literal.String */
+:root:not([data-theme=light]) .codehilite .na { color: #E6EDF3 } /* Name.Attribute */
+:root:not([data-theme=light]) .codehilite .nb { color: #E6EDF3 } /* Name.Builtin */
+:root:not([data-theme=light]) .codehilite .nc { color: #F0883E; font-weight: bold } /* Name.Class */
+:root:not([data-theme=light]) .codehilite .no { color: #79C0FF; font-weight: bold } /* Name.Constant */
+:root:not([data-theme=light]) .codehilite .nd { color: #D2A8FF; font-weight: bold } /* Name.Decorator */
+:root:not([data-theme=light]) .codehilite .ni { color: #FFA657 } /* Name.Entity */
+:root:not([data-theme=light]) .codehilite .ne { color: #F0883E; font-weight: bold } /* Name.Exception */
+:root:not([data-theme=light]) .codehilite .nf { color: #D2A8FF; font-weight: bold } /* Name.Function */
+:root:not([data-theme=light]) .codehilite .nl { color: #79C0FF; font-weight: bold } /* Name.Label */
+:root:not([data-theme=light]) .codehilite .nn { color: #FF7B72 } /* Name.Namespace */
+:root:not([data-theme=light]) .codehilite .nx { color: #E6EDF3 } /* Name.Other */
+:root:not([data-theme=light]) .codehilite .py { color: #79C0FF } /* Name.Property */
+:root:not([data-theme=light]) .codehilite .nt { color: #7EE787 } /* Name.Tag */
+:root:not([data-theme=light]) .codehilite .nv { color: #79C0FF } /* Name.Variable */
+:root:not([data-theme=light]) .codehilite .ow { color: #FF7B72; font-weight: bold } /* Operator.Word */
+:root:not([data-theme=light]) .codehilite .pm { color: #E6EDF3 } /* Punctuation.Marker */
+:root:not([data-theme=light]) .codehilite .w { color: #6E7681 } /* Text.Whitespace */
+:root:not([data-theme=light]) .codehilite .mb { color: #A5D6FF } /* Literal.Number.Bin */
+:root:not([data-theme=light]) .codehilite .mf { color: #A5D6FF } /* Literal.Number.Float */
+:root:not([data-theme=light]) .codehilite .mh { color: #A5D6FF } /* Literal.Number.Hex */
+:root:not([data-theme=light]) .codehilite .mi { color: #A5D6FF } /* Literal.Number.Integer */
+:root:not([data-theme=light]) .codehilite .mo { color: #A5D6FF } /* Literal.Number.Oct */
+:root:not([data-theme=light]) .codehilite .sa { color: #79C0FF } /* Literal.String.Affix */
+:root:not([data-theme=light]) .codehilite .sb { color: #A5D6FF } /* Literal.String.Backtick */
+:root:not([data-theme=light]) .codehilite .sc { color: #A5D6FF } /* Literal.String.Char */
+:root:not([data-theme=light]) .codehilite .dl { color: #79C0FF } /* Literal.String.Delimiter */
+:root:not([data-theme=light]) .codehilite .sd { color: #A5D6FF } /* Literal.String.Doc */
+:root:not([data-theme=light]) .codehilite .s2 { color: #A5D6FF } /* Literal.String.Double */
+:root:not([data-theme=light]) .codehilite .se { color: #79C0FF } /* Literal.String.Escape */
+:root:not([data-theme=light]) .codehilite .sh { color: #79C0FF } /* Literal.String.Heredoc */
+:root:not([data-theme=light]) .codehilite .si { color: #A5D6FF } /* Literal.String.Interpol */
+:root:not([data-theme=light]) .codehilite .sx { color: #A5D6FF } /* Literal.String.Other */
+:root:not([data-theme=light]) .codehilite .sr { color: #79C0FF } /* Literal.String.Regex */
+:root:not([data-theme=light]) .codehilite .s1 { color: #A5D6FF } /* Literal.String.Single */
+:root:not([data-theme=light]) .codehilite .ss { color: #A5D6FF } /* Literal.String.Symbol */
+:root:not([data-theme=light]) .codehilite .bp { color: #E6EDF3 } /* Name.Builtin.Pseudo */
+:root:not([data-theme=light]) .codehilite .fm { color: #D2A8FF; font-weight: bold } /* Name.Function.Magic */
+:root:not([data-theme=light]) .codehilite .vc { color: #79C0FF } /* Name.Variable.Class */
+:root:not([data-theme=light]) .codehilite .vg { color: #79C0FF } /* Name.Variable.Global */
+:root:not([data-theme=light]) .codehilite .vi { color: #79C0FF } /* Name.Variable.Instance */
+:root:not([data-theme=light]) .codehilite .vm { color: #79C0FF } /* Name.Variable.Magic */
+:root:not([data-theme=light]) .codehilite .il { color: #A5D6FF } /* Literal.Number.Integer.Long */
+}
+.codehilite,.codehilite pre{background:var(--code-bg)!important}
+</style>
+</head>
+<body>
+<header class="site-topbar"><div class="topbar-left"><button type="button" class="toc-toggle" data-toc-toggle aria-controls="lessonToc" aria-expanded="false" aria-label="Открыть содержание занятия"><span></span><span></span><span></span></button><a class="site-brand" href="../../index.html" data-site-link aria-label="Material, на главную"><span class="site-mark"><svg viewBox="0 0 40 40" role="img" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#1D2130"/><g fill="none" stroke="#7C9BFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity=".62"><path d="M9 27.5 20 32l11-4.5"/><path d="M9 23.5 20 28l11-4.5"/></g><path d="M12 12.5v10.1h3.2v-6.2l4.8 3.8 4.8-3.8v6.2H28V12.5h-3.1L20 16.4l-4.9-3.9z" fill="#F7F4EE"/></svg></span><span class="site-name">Material</span></a></div><nav class="site-nav" aria-label="Разделы сайта"><a class="nav-item" href="../../index.html" data-site-link>Курсы</a><span class="nav-sep" aria-hidden="true">›</span><a class="nav-item" href="../index.html" data-site-link>Предметы</a><span class="nav-sep" aria-hidden="true">›</span><a class="nav-item" href="index.html" data-site-link>Занятия</a></nav><div class="topbar-tools"><button type="button" class="topbar-btn" data-pdf title="Экспорт в PDF" aria-label="Экспорт в PDF, откроется окно печати"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg><span>PDF</span></button><button type="button" class="topbar-btn topbar-theme" data-theme-toggle aria-pressed="false" title="Смена темы" aria-label="Смена темы"><span class="theme-ico" aria-hidden="true"><svg class="ico-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ico-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span></button></div></header><button type="button" class="to-top" data-to-top title="К началу страницы" aria-label="К началу страницы"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button><div class="toc-backdrop" aria-hidden="true"></div><div class="lesson-frame" aria-hidden="true"></div><div class="lesson-layout"><aside class="lesson-sidebar" id="lessonToc" aria-label="Содержание занятия"><div class="lesson-sidebar-head"><span>Содержание занятия</span></div><nav class="side-toc"><ol><li><a href="#зачем-заменять-формулу-прогонами" class="is-active">Зачем заменять формулу прогонами</a></li><li><a href="#случайное-число-и-генератор" class="is-locked" aria-disabled="true" tabindex="-1">Случайное число и генератор</a></li><li><a href="#распределения-входов" class="is-locked" aria-disabled="true" tabindex="-1">Распределения входов</a></li><li><a href="#серия-прогонов" class="is-locked" aria-disabled="true" tabindex="-1">Серия прогонов</a></li><li><a href="#накопление-статистики" class="is-locked" aria-disabled="true" tabindex="-1">Накопление статистики</a></li><li><a href="#гистограмма-результатов" class="is-locked" aria-disabled="true" tabindex="-1">Гистограмма результатов</a></li><li><a href="#среднее-и-разброс" class="is-locked" aria-disabled="true" tabindex="-1">Среднее и разброс</a></li><li><a href="#число-прогонов-и-погрешность" class="is-locked" aria-disabled="true" tabindex="-1">Число прогонов и погрешность</a></li><li><a href="#вероятность-неблагоприятного-исхода" class="is-locked" aria-disabled="true" tabindex="-1">Вероятность неблагоприятного исхода</a></li><li><a href="#ограничения-метода" class="is-locked" aria-disabled="true" tabindex="-1">Ограничения метода</a></li><li><a href="#итоги" class="is-locked" aria-disabled="true" tabindex="-1">Итоги</a></li><li><a href="#источники" class="is-locked" aria-disabled="true" tabindex="-1">Источники</a></li><li><a href="#тест" class="is-locked" aria-disabled="true" tabindex="-1">Тест</a></li></ol></nav><div class="lesson-progress read-progress" role="progressbar" aria-label="Прогресс чтения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="lesson-progress-head"><b>Прогресс</b><span data-progress-value>0%</span></div><div class="lesson-progress-track"><span data-progress-fill></span></div></div></aside><main class="page lesson-page"><header class="hero hero-lesson" data-shader data-accent="#9A7300" data-seed="0.588">
+<canvas class="shader-bg" width="820" height="300" aria-hidden="true" style="background:linear-gradient(135deg,#08090D,#9A7300 58%,#08090D)"></canvas>
+<div class="badges"><span class="pill dark">Занятие 27</span><span class="pill">Математическое моделирование</span></div>
+<div class="hero-panel"><h1>Имитационное моделирование: Монте-Карло</h1><p class="dek">Когда формула результата слишком сложна, модель проигрывают много раз со случайными входами и получают не одно число, а распределение исходов, из которого видно и типичный результат, и риск.</p></div>
+<div class="glyph" aria-hidden="true">Л15</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Объяснять, когда задачу решают имитацией, а не одной формулой</li><li>Задавать случайные входы модели с нужным распределением</li><li>Проводить серию прогонов и собирать статистику результатов</li><li>Оценивать риск и погрешность оценки по числу прогонов</li></ul></section><article class="prose"><h2 id="зачем-заменять-формулу-прогонами"><span class="num">01</span>Зачем заменять формулу прогонами</h2>
+<p>Интернет-магазин закупает рюкзаки партией по 1800 рублей и продаёт по 3200. Спрос за день заранее неизвестен: в хороший день уходит сто сорок штук, в слабый едва набирается восемьдесят. Непроданный рюкзак удаётся вернуть поставщику за 1200 рублей, а обработка каждого возврата от покупателя стоит 400 рублей. Сколько рюкзаков держать на складе, чтобы прибыль была устойчивой?</p>
+<p>Прибыль зависит от закупки <code>Q</code>, спроса <code>D</code> и числа возвратов <code>R</code>:</p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>продано  = min(D; Q)
+остаток  = max(0; Q - D)
+прибыль  = 3200·продано + 1200·остаток - 1800·Q - 400·R
+</code></pre></div>
+
+<p>Функции <code>min</code> и <code>max</code> делают зависимость негладкой. Пока спрос ниже закупки, каждая дополнительная единица спроса приносит 2000 рублей: 1400 прибыли от продажи плюс 600, которые иначе потерялись бы на уценке непроданного рюкзака. Как только спрос превышает закупку, прибыль перестаёт расти вместе со спросом. Среднюю прибыль ещё можно найти интегралом, но стоит добавить колебания цены, задержку поставки и связь спроса с рекламным бюджетом, как интеграл становится многомерным и неберущимся.</p>
+<p>Имитация обходит интеграл другим путём. Вместо того чтобы выводить формулу распределения прибыли, модель запускают много раз: каждый раз разыгрывают спрос, возвраты и другие неопределённые величины, считают прибыль и записывают результат. Тысяча таких розыгрышей даёт тысячу значений прибыли, а по ним уже видно, какие исходы типичны, насколько широк разброс и как часто прибыль падает ниже опасной черты.</p>
+<p>У метода есть имя. В 1946 году Станислав Улам, работавший над расчётами движения нейтронов, предложил разыгрывать траектории частиц случайными числами вместо решения уравнений. Джон фон Нейман и Николас Метрополис перенесли идею на электронную машину ENIAC, а название «Монте-Карло» закрепилось в честь казино в Монако, где всё решает случай. С тех пор метод применяют в физике, финансах, логистике, эпидемиологии и инженерии.</p>
+<p>Имитация уместна, когда входов много, связи между ними нелинейны, а вопрос касается не только среднего, но и редких плохих исходов. Она незаменима, когда модель содержит очередь, отказ оборудования или правило, которое трудно записать уравнением. Если же задача сводится к одной формуле с двумя-тремя числами, имитация добавит шум там, где нужен точный ответ.</p>
+<p>Не всякая имитация является Монте-Карло. Имитацией называют и пошаговое воспроизведение работы системы, например склада с погрузчиками и очередью машин. В этой лекции речь идёт о статистическом варианте: модель без внутреннего времени, которую многократно пересчитывают со случайными входами. Такой вариант иногда называют имитацией по методу Монте-Карло.</p>
+<p>Главная идея формулируется коротко: <strong>распределение результата оценивают по частотам, с которыми результат появляется в случайной выборке сценариев</strong>. Чем больше сценариев, тем точнее оценка. Дальше разберём, откуда берутся случайные числа, как задать входы, как провести серию прогонов и как из неё извлечь риск и погрешность.</p>
+<h2 id="случайное-число-и-генератор"><span class="num">02</span>Случайное число и генератор</h2>
+<p>Сырьём для имитации служит случайное число <code>u</code>, равномерно распределённое на интервале от нуля до единицы. Его значения заполняют отрезок одинаково плотно: вероятность попасть в любой подинтервал пропорциональна его длине. Из одного такого числа или из нескольких можно получить значение любого распределения, поэтому генератор равномерных чисел является сердцем всей конструкции.</p>
+<p>Компьютер не бросает кости. Он считает следующее число по формуле от предыдущего, поэтому последовательность на самом деле детерминирована. Такие числа называют псевдослучайными: зная формулу и начальное значение, можно воспроизвести весь ряд, но статистически он ведёт себя похоже на случайный. Для имитации этого достаточно, для шифрования нет.</p>
+<p>Простейший генератор использует линейную конгруэнтную формулу:</p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>x[n+1] = (a·x[n] + c) mod m
+u[n]   = x[n] / m
+</code></pre></div>
+
+<p>При <code>a = 5</code>, <code>c = 3</code>, <code>m = 16</code> и начальном значении <code>x[0] = 1</code> получается ряд <code>8, 11, 10, 5, 12, 15, 14, 9, 0, 3, 2, 13, 4, 7, 6, 1</code>, после чего последовательность повторяется. Период равен шестнадцати. Такой генератор годится для демонстрации, но не для расчётов: шестнадцать значений быстро исчерпываются, а соседние числа связаны жёсткой формулой.</p>
+<p>Современные генераторы устроены сложнее. Mersenne Twister, который использует модуль <code>random</code> в Python, имеет период <code>2^19937 - 1</code> и выдаёт 32-битные слова. Генератор PCG64, принятый в NumPy по умолчанию, сочетает компактное состояние с хорошими статистическими свойствами и высокой скоростью. Оба варианта рассчитаны на равномерность и длинный период, а их качество проверяют наборами статистических тестов.</p>
+<p>Начальное значение называют зерном, или seed. Один и тот же seed даёт одну и ту же последовательность, поэтому расчёт можно повторить через месяц и получить те же цифры. Это не недостаток, а обязательное свойство научного расчёта: результат должен воспроизводиться. Зерно записывают в отчёт или в код, чтобы проверяющий мог повторить серию.</p>
+<p>В Python за это отвечают два разных инструмента. Модуль <code>random</code> использует Mersenne Twister и глобальное состояние, а <code>numpy.random.default_rng(42)</code> создаёт отдельный генератор PCG64. Второй вариант предпочтителен в расчётах: он не зависит от других вызовов и явно хранит своё состояние. Смешивать оба источника в одной модели не стоит, иначе воспроизвести серию станет трудно.</p>
+<p>Качество генератора проверяют статистическими тестами. Пакет NIST SP 800-22 содержит набор процедур, которые ищут отклонения от случайности: перекосы частот, слишком длинные серии одинаковых битов, повторы шаблонов. Для учебной задачи достаточно библиотечного генератора, но полезно помнить, что самодельный генератор с малым модулем почти наверняка испортит имитацию.</p>
+<p>Есть тонкость с младшими битами. У некоторых линейных генераторов младший бит чередуется слишком регулярно, поэтому старые программы отбрасывали часть битов или перемешивали выход. Современные библиотеки такую проблему решают внутри. Если генератор берут из надёжной библиотеки и не пересобирают вручную, вероятность нарваться на плохую последовательность мала.</p>
+<p>Отдельно стоит вопрос о настоящей случайности. Физические датчики шума, радиоактивного распада или оптических явлений дают непредсказуемые числа, но их трудно воспроизвести и проверить. Для имитации важнее повторяемость, поэтому псевдослучайный генератор с документированным зерном удобнее. Настоящая случайность нужна там, где важна непредсказуемость, например в криптографии.</p>
+<h2 id="распределения-входов"><span class="num">03</span>Распределения входов</h2>
+<p>Равномерное число на отрезке от нуля до единицы редко является входом модели напрямую. Спрос не распределён равномерно, время доставки не распределено равномерно, число возвратов тем более. Каждому входу нужно подобрать распределение и его параметры, иначе имитация будет честно считать неправильную задачу.</p>
+<p>Самый общий приём называется методом обратной функции распределения. Если известна функция распределения <code>F(x)</code>, то значение <code>x = F^(-1)(u)</code> имеет нужное распределение при равномерном <code>u</code>. Для показательного распределения с интенсивностью <code>λ</code> функция равна <code>F(x) = 1 - exp(-λ·x)</code>, поэтому <code>x = -ln(1 - u)/λ</code>. При <code>λ = 2</code> события в час и <code>u = 0,3</code> получается <code>-ln(0,7)/2 ≈ 0,178</code> часа, то есть чуть меньше пятой части часа.</p>
+<p>Нормальное распределение задают средним и стандартным отклонением. Спрос в примере можно описать как <code>N(120; 25)</code>: в среднем 120 рюкзаков, типичное отклонение 25. Значение получают функцией <code>rng.normal(120, 25)</code> или преобразованием Бокса и Мюллера, которое собирает нормальную величину из двух равномерных. Проверять параметры нужно по историческим данным, а не по интуиции.</p>
+<p>Не все величины симметричны. Время доставки и цена акции чаще описываются логнормальным распределением: величина положительна, а длинный хвост уходит вправо. Интервал между заявками в очереди описывают показательным распределением, число бракованных изделий в партии биномиальным, число событий за час пуассоновским. Для экспертных оценок, где известны минимум, наиболее вероятное значение и максимум, удобно треугольное распределение.</p>
+<p>Если данных достаточно, лучше строить эмпирическое распределение прямо по истории. Наблюдения сортируют, а затем выбирают случайный номер или интерполируют между соседними значениями. Такой подход не навязывает форму кривой и сохраняет реальные выбросы. Он требует достаточно длинного ряда и осторожности: прошлые аномалии попадут в модель наравне с обычными днями.</p>
+<p>У распределений есть ловушки. Нормальное распределение определено на всей числовой оси, поэтому при среднем 120 и отклонении 25 оно иногда выдаёт отрицательный спрос. Замена отрицательного значения нулём через <code>max(0; x)</code> смещает среднее вверх и создаёт неестественный всплеск в нуле. Правильнее использовать усечённое нормальное распределение или логнормальное, если величина принципиально положительна.</p>
+<p>Вторая ловушка это предположение о независимости. Спрос и цена, время обработки и число позиций в заказе, нагрузка и время отклика обычно связаны. Если разыгрывать их независимо, имитация покажет более узкий разброс, чем есть в жизни. Связь задают многомерным нормальным распределением с матрицей корреляций или копулой, а затем проверяют, что полученные пары похожи на исторические.</p>
+<p>Например, если цена растёт, спрос обычно падает. Корреляция минус 0,4 означает, что дорогие дни чаще бывают слабыми, и независимая имитация таких дней почти не создаст. В результате разброс прибыли окажется заниженным, а риск недооценённым. Знак и величину связи берут из данных, а не из общих соображений.</p>
+<p>Третья ловушка это единицы и диапазон. Спрос в штуках, время в часах, деньги в рублях: перед расчётом все величины приводят к согласованным единицам. Полезно сразу выписать для каждого входа источник параметров, диапазон и правило отсечения. Такая таблица занимает полстраницы, но избавляет от большинства ошибок, которые потом трудно заметить в результатах.</p>
+<table>
+<thead>
+<tr>
+<th>Вход</th>
+<th>Распределение</th>
+<th>Параметры</th>
+<th>Источник</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Дневной спрос</td>
+<td>Усечённое нормальное</td>
+<td>Среднее 120, отклонение 25, минимум 0</td>
+<td>Продажи за два года</td>
+</tr>
+<tr>
+<td>Доля возвратов</td>
+<td>Биномиальное</td>
+<td>8 процентов от продаж</td>
+<td>Отдел качества</td>
+</tr>
+<tr>
+<td>Время поставки</td>
+<td>Логнормальное</td>
+<td>Медиана 3 дня, разброс 0,4</td>
+<td>Договор с поставщиком</td>
+</tr>
+</tbody>
+</table>
+<h2 id="серия-прогонов"><span class="num">04</span>Серия прогонов</h2>
+<p>Один прогон это один полный расчёт модели при одном случайном наборе входов. Внутри прогона разыгрывают все неопределённые величины, подставляют их в формулы и получают одно значение выхода. Само по себе это значение почти бесполезно: следующий прогон даст другое. Смысл появляется, когда прогонов много и они образуют выборку.</p>
+<p>Алгоритм серии выглядит так:</p>
+<div class="codehilite" data-lang="text"><pre><span></span><code>повторить N раз:
+    D = случайный спрос
+    R = случайное число возвратов при продажах min(D; Q)
+    P = прибыль(D; R; Q)
+    записать P в список результатов
+</code></pre></div>
+
+<p>Внутри каждого прогона входы разыгрывают заново. Нельзя один раз выбрать спрос и подставлять его во все расчёты: тогда выборка будет состоять из повторов одной и той же точки. Также нельзя переиспользовать последовательность возвратов от предыдущего прогона, если только это не специальный приём с общими случайными числами для сравнения вариантов.</p>
+<p>Прогон это гипотетический сценарий, а не запись конкретного прошлого дня. Он не обязан встречаться в истории: генератор может сложить редкое сочетание высокого спроса, низкой доли возвратов и удачной поставки, которого ещё не было. Именно поэтому имитация проверяет решение на сценариях, которых нет в готовых данных, но которые допускает модель. Чем длиннее серия, тем выше шанс, что такие сочетания успеют появиться.</p>
+<p>Пять первых прогонов при <code>Q = 120</code> дают наглядную картину:</p>
+<table>
+<thead>
+<tr>
+<th>Прогон</th>
+<th>Спрос D</th>
+<th>Возвраты R</th>
+<th>Прибыль, руб.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>104</td>
+<td>9</td>
+<td>132 400</td>
+</tr>
+<tr>
+<td>2</td>
+<td>127</td>
+<td>12</td>
+<td>163 200</td>
+</tr>
+<tr>
+<td>3</td>
+<td>89</td>
+<td>6</td>
+<td>103 600</td>
+</tr>
+<tr>
+<td>4</td>
+<td>138</td>
+<td>7</td>
+<td>165 200</td>
+</tr>
+<tr>
+<td>5</td>
+<td>117</td>
+<td>11</td>
+<td>157 600</td>
+</tr>
+</tbody>
+</table>
+<p>Разброс уже виден: от ста трёх тысяч до ста шестидесяти пяти. По пяти значениям ещё нельзя судить ни о средней прибыли, ни о риске. Нужна длинная серия, в которой встретятся и редкие слабые дни, и дни с высокой закупкой.</p>
+<p>На практике серию удобно считать массивами. В NumPy одна строка <code>rng.normal(120, 25, N)</code> создаёт сразу <code>N</code> значений спроса, а векторные операции считают прибыль для всех прогонов без цикла. Векторизация ускоряет расчёт в десятки раз и позволяет поднять число прогонов там, где цикл работал бы слишком долго. Читаемость при этом не страдает, если формулы записаны теми же функциями <code>min</code> и <code>max</code>.</p>
+<figure class="figure" data-fig="fig-15-runs" data-one="H4sIAAAAAAAC/6VYS28byRG++1d0WggwYz5n+LA4fACyLSELOM4iViAEhg/DmSY18DyYnh6K2sUCWQdIDsllsbcg91y1zgpexIkD5BcM/1G+6h5KpCRrvQhsururq6u+enRVj0c/e/qrJ8e//fyQnaoknjwY0cBiP52PuSw4EYQfYkiE8llw6stcqDEv1Kyxzzfk1E/EmC8jcbbIpOIsyFIlUrCdRaE6HYdiGQWioRd1FqWRivy4kQd+LMYOCVGRisWk/Hv5w/rr8n35gZX/Wf++/FD+A79/4/d21DIsD0a5OqeRMU9mmWJfskZj4S+E9PaODo76R50hCFH62ttzn3acrkvLpFAi9PZ6j3u9fpsIfhAAnbfXPto/6OsTeTbD+tA56h0e0jqOUuHJ+dS3ur16d1Dv9+tNp2/T1pkvU2/voNM5cB8P2VdA8hAoptmqkUdfROncm2YyFLIBitkmh9bBEJ6DL/HlPEo9wJj6weu5zIo09JT003zhS4AawndxJr2lLy1tCHTO4M3GzE+i+NzjL8Q8E+w3n/E6y89zJZJGEWEKAY1cyGhmdDZnEiEhXNdajEjtLAg1KD1nsWJ5FkchM9tk+NVuQ/phVOSe4y5gy8IPQ7LP6eKM06d/NF3rE+diKrOzLQtZmw1om9B7/bZetZymy55kKTT6eZ0lWZrB7kAMWSyUgkJakQ44WyRDpsRKNbR3ZplMvGIB7IGfi10v6fjaBkjgp0s/B4wwyhexf+5N4yx4PWQ69zyn3f75kJ2KaH6qPL9Q2U4Y9maz2U9zzKON/bE/FfFtrcYXDZUtvP0rXziOdkT3bkd8zLAoXRTqpTpfiDH8MRevoG3bKJPTje3jhlSdb0pc46xQVxHSqB7dRNX7aaiupE4h9yO6R63qzo5aVSmhu4AhjJYsgKZ8zHW6crrWo8WGVqUUn5R/ozKwflNeNsq/lheoDFQi/vuOlW/Xfy6/Kz+A8s/ygmG4WH+9frP+Zv1m1FpoaVU+ROGYB0tuPDbmTqff5lUejHmPFjJDMeJRMufMl5Hf0BEd8/JbqknQjWJE8st/4Y9WdVm+W/+hfL/+CzYvNMPbW2WLT0Ytg0CD0TLvK3NszEZTDTYFL5+47faoNaWzOK0zwGxKznQmcJ0KnCVRCjNgReKvxhynMEVtWBji0o8LocnGwy2Dg6ZbIagiyScwl6z7HpAuy0tvgygRfsonKIcOQSL3a79cgO17CgrmZMMlQzzeIB7vtVGX+P2wJSUP+cTp190dGR/A/N36j+QBjzndUQuwKF30gJIfyGihCC/6Sq7Yc7iJbKyzOMPUweQ0wmQfk3RKlO6Q7qRQLBciJILb6fb6j/YHRJ8VaaCiLGUyDS0beVsxWU6/3+25PdRzTalBstMZtLuu27HZZDJhqNpSqEKmhqHFuu6gO+g/cgf9qvpofNrfOSS+fKX1ZZJZBIYwQkTERuw5hloNynVozbGCMBhMNbYz2lDVGWpWI7u5KPJTC9bXcOohs2B+A86wbWK6BhIsITLMgiLBXWzOhTqMBU0fn38WWnQf7DoL1ApMwZK2n1DbXimLuyHXooyYE8NQte9fmJW5PHXqCs8q32P6GNOBmR5j2m1fS0nlfWCQ0gBDWX8vF92KLWSUk4fxfSd01kJyHt7Pl+9YPI1SMvrKr/B/Ot3NHZGiD1i7EUxx5nmRTLGRyqYOFVSHPl5I403k8hhPIYsy1R5uHYVGyphUnLEDKf1zK53azVkUx1a74tPpXCQ6hzSB5DaRXId+cGoh0pMKC9PCXv7SV6dNFAZIghFOnWnCLM4yaYF9YxeZatuvarVhdZh01ADXrL/aQYnyAv1Gsr+yms0mqdplgcPBQ1LgtO2dPNyczX8nlaXhSxEWcIeFbrO0yYQcKa3RkRybPXzI3Dpr6wBs1KhVM4iFL38tAkWOxN8TpOXWdq5k9lq8oK4Dlbx6CvKh3qRGfkKpTFXk+sxUoCd+DnSWbfiSbCmOM4vym5K+odPbvpaBvRNQO+1bu0a9Zf9/ws0eXaQ7xZLjr6JvLfGstrdTwLicoqUvKJwa6SS2qVycGIXPMPQ26bU5ckZ5v8ugD2La3eUkByJULcoKLXZjhxmOMbhb0mEB5fNVVPTr2kE76ezXB4N603VtfpNZh3h17SEMqEBnqPc7cm/G27zr74g3Xl23z/2okht3YNuplk73zV26rsMf8/JdaM2nxJ1o96vIC/UM9Kc+iv7LXp11X31CbiWrneypsipZfUK67ujb1rUTwOqDqgJOj0iiuvRhsHlDVnvUVA7iaE6FgdO7UMgq1Fe9kTpVjOf4ko3G6OY0qVFrt68zutJ/TB3qhZL4TLCWdv06FMtPisNWnGus092E+MEtFbx8h7fLxfpPmzcMvrhOINzdkdDfryRQa9KGPjHfvlTMzY5pUjf2iNhU2VG0EqHl2CiE+G5AJeRNqOF1XkmltnXjZB7+6DmyBg0I32uHSxx6FuEtmKIpcf2EBKPpXpp308iG9E6vHlp4nJkXesv8n8D/AI9QCAAkEAAA"><iframe title="Figure 1: fig-15-runs" scrolling="no"></iframe><figcaption>Меняйте число прогонов: карточка показывает, как гистограмма и среднее стабилизируются.</figcaption></figure>
+
+<p>На карточке ползунок задаёт число прогонов. При десяти прогонах гистограмма состоит из отдельных столбиков, а среднее прыгает от запуска к запуску. При сотне форма уже угадывается, но правый край ещё рваный. При тысяче и больше гистограмма перестаёт заметно меняться, а среднее подходит к своему устойчивому значению. Проследите, что стабилизируется не отдельный результат, а его распределение.</p>
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Почему одного прогона мало и что добавляет накопленная статистика по сотням и тысячам результатов?</span></button></p>
+<div class="gate-content" hidden><h2 id="накопление-статистики"><span class="num">05</span>Накопление статистики</h2>
+<p>Результаты серии образуют выборку. Её можно хранить целиком, если прогонов немного, или накапливать сводку по мере расчёта. Во втором случае после каждого прогона обновляют сумму, сумму квадратов, минимум, максимум и счётчики попадания в интервалы. Такой подход экономит память, но требует аккуратных формул, чтобы погрешность округления не накопилась.</p>
+<p>Минимальный набор сводки включает среднее, медиану, стандартное отклонение, минимум, максимум и несколько квантилей. Среднее отвечает на вопрос о типичном результате, медиана устойчива к выбросам, квантили показывают границы, в которые попадает большая часть исходов. Для примера с рюкзаками серия из двух тысяч прогонов даёт среднюю прибыль около 144 тысяч рублей и стандартное отклонение около 50 тысяч.</p>
+<table>
+<thead>
+<tr>
+<th>Показатель</th>
+<th>Значение</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Среднее</td>
+<td>144 200 руб.</td>
+</tr>
+<tr>
+<td>Медиана</td>
+<td>164 000 руб.</td>
+</tr>
+<tr>
+<td>Стандартное отклонение</td>
+<td>49 800 руб.</td>
+</tr>
+<tr>
+<td>Минимум</td>
+<td>12 400 руб.</td>
+</tr>
+<tr>
+<td>Пятый процентиль</td>
+<td>83 000 руб.</td>
+</tr>
+<tr>
+<td>Девяносто пятый процентиль</td>
+<td>165 600 руб.</td>
+</tr>
+</tbody>
+</table>
+<p>Медиана заметно выше среднего. Так бывает, когда левый хвост длинный: редкие слабые дни тянут среднее вниз, а половина исходов собирается у потолка. Верхние квантили при этом почти совпадают, потому что при закупке в 120 штук магазин удовлетворяет спрос лишь в половине дней и прибыль упирается в потолок. Это не ошибка расчёта, а свойство выбранного плана, и его видно только по сводке целиком.</p>
+<p>Сводка из нескольких чисел удобна, но скрывает форму распределения. Два разных процесса могут иметь одинаковые среднее и разброс, но совершенно разные хвосты. Поэтому рядом со сводкой всегда строят гистограмму или график плотности. Числа отвечают на вопрос «сколько в среднем», график отвечает на вопрос «как именно распределены исходы».</p>
+<h2 id="гистограмма-результатов"><span class="num">06</span>Гистограмма результатов</h2>
+<p>Гистограмма делит диапазон результатов на интервалы и считает, сколько прогонов попало в каждый. Высота столбика может показывать число попаданий или долю от общего числа. Ширина интервала выбирается по правилу: слишком широкие интервалы скрывают форму, слишком узкие превращают график в частокол из случайных колебаний.</p>
+<p>Для двух тысяч прогонов разумно взять от пятнадцати до двадцати интервалов. Правило Стёрджеса даёт <code>k ≈ log2(N) + 1</code>, то есть около двенадцати для двух тысяч, правило Фридмана и Диакониса учитывает разброс данных и часто предлагает больше. На практике строят два-три варианта и смотрят, не исчезла ли важная особенность при огрублении.</p>
+<p>Ширину интервала удобно считать от размаха. Если прибыль лежит между двенадцатью и ста семьюдесятью тысячами, размах равен примерно ста шестидесяти тысячам, и двадцать интервалов дают шаг около восьми тысяч. При шаге в двадцать тысяч форма сглаживается и потолок перестаёт быть заметным, при шаге в две тысячи столбики становятся неровными и выдают случайные колебания выборки.</p>
+<p>Если сравнивают две серии разной длины, высоту столбиков нормируют на общее число прогонов. Иначе серия из десяти тысяч результатов будет выглядеть вдвое выше серии из пяти тысяч при той же форме распределения. Границы интервалов при сравнении берут одинаковыми: разное разбиение может создать ложное впечатление, что один вариант рискованнее другого.</p>
+<p>У распределения прибыли в нашем примере есть заметная особенность: правый край упирается в потолок. Когда спрос превышает закупку, прибыль определяется только закупкой и возвратами, поэтому справа возникает сгущение. Гистограмма показывает его как высокий столбик у верхней границы. Формула среднего об этом не говорит, а график говорит сразу.</p>
+<p>По гистограмме читают центр, ширину, асимметрию и хвосты. Симметричный колокол означает, что отклонения вверх и вниз примерно равновероятны. Хвост влево говорит о редких катастрофических исходах, хвост вправо о редких рекордах. Провал в середине может означать, что модель содержит порог или переключение режима, и это стоит объяснить, а не прятать.</p>
+<h2 id="среднее-и-разброс"><span class="num">07</span>Среднее и разброс</h2>
+<p>Среднее по серии вычисляют как сумму результатов, делённую на число прогонов. Это оценка математического ожидания выхода. Она сама является случайной величиной: при повторной серии с другим зерном получится немного другое значение. Разброс этой оценки характеризует стандартная ошибка, равная <code>s / sqrt(N)</code>, где <code>s</code> это стандартное отклонение отдельного результата.</p>
+<p>Стандартное отклонение показывает, насколько широко рассеяны отдельные исходы. В примере <code>s ≈ 50 000</code> рублей, то есть типичный день отклоняется от среднего на десятки тысяч. Коэффициент вариации, равный отношению <code>s</code> к среднему, составляет около 0,35. Это означает, что разброс сравним с самим результатом, и планировать только по средней прибыли опасно.</p>
+<p>Формула выборочной дисперсии делит сумму квадратов отклонений на <code>N - 1</code>, а не на <code>N</code>. Деление на <code>N - 1</code> компенсирует то, что отклонения считаются от выборочного среднего, которое само подстроено под данные. При тысяче прогонов разница между делителями ничтожна, при десяти заметна. Поэтому в учебных расчётах лучше сразу пользоваться библиотечной функцией, а не сокращённой формулой.</p>
+<p>Стандартное отклонение отдельного результата не путают со стандартной ошибкой среднего. Первое описывает разброс дней, второе описывает, насколько точно известен средний уровень. При <code>N = 2000</code> и <code>s = 50 000</code> стандартная ошибка равна примерно 1118 рублям, хотя отдельный день по-прежнему может отклониться на десятки тысяч. Эти две величины отвечают на разные вопросы и в отчёте должны стоять рядом с пояснением.</p>
+<p>Медиана делит выборку пополам: половина прогонов дала результат ниже неё, половина выше. Если распределение скошено, медиана и среднее расходятся, и тогда полезно указывать обе величины. В примере с потолком прибыли медиана может оказаться выше среднего, потому что левый хвост тянет среднее вниз, а медиана остаётся у сгущения справа.</p>
+<p>Квантили дают более полную картину. Пятый процентиль показывает уровень, хуже которого случается лишь пять процентов исходов, девяносто пятый показывает удачную границу. Интервал между ними содержит девяносто процентов результатов и называется центральным девяностопроцентным интервалом. Для отчёта о риске такая пара часто полезнее одного стандартного отклонения.</p>
+<p>Накопление суммы квадратов требует осторожности. Формула <code>sum(x^2) - n·mean^2</code> при больших значениях и малом разбросе теряет точность из-за вычитания близких чисел. Устойчивый алгоритм Уэлфорда обновляет среднее и дисперсию пошагово и не страдает от этой проблемы. В библиотеках он уже реализован, поэтому вручную его пишут только для учебных целей.</p>
+<p>Память тоже приходится учитывать. Миллион чисел с плавающей точкой занимает около восьми мегабайт, десять миллионов около восьмидесяти, а сложная модель может хранить ещё и промежуточные величины. Если нужна только сводка, результаты не хранят целиком, а обновляют счётчики и суммы. Гистограмму при этом строят по заранее заданным интервалам, не сохраняя исходный ряд.</p>
+<h2 id="число-прогонов-и-погрешность"><span class="num">08</span>Число прогонов и погрешность</h2>
+<p>Точность имитации растёт медленно. Стандартная ошибка среднего пропорциональна <code>1 / sqrt(N)</code>, поэтому, чтобы уменьшить её вдвое, нужно вчетверо больше прогонов. Удесятерить точность можно только стократным увеличением работы. Это главный закон метода и главный источник разочарования для тех, кто ожидает от имитации мгновенной точности.</p>
+<p>Пусть стандартное отклонение прибыли равно 50 тысячам, и нужна оценка среднего с точностью плюс-минус 2 тысячи при доверительной вероятности 95 процентов. Формула даёт <code>N = (1,96·50 000 / 2 000)^2 ≈ 2401</code>. Для точности плюс-минус тысяча потребуется уже около 9600 прогонов, а для ста рублей почти миллион.</p>
+<table>
+<thead>
+<tr>
+<th>Число прогонов</th>
+<th>Стандартная ошибка, руб.</th>
+<th>Интервал 95%, руб.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>100</td>
+<td>5 000</td>
+<td>±9 800</td>
+</tr>
+<tr>
+<td>1 000</td>
+<td>1 581</td>
+<td>±3 100</td>
+</tr>
+<tr>
+<td>10 000</td>
+<td>500</td>
+<td>±980</td>
+</tr>
+<tr>
+<td>100 000</td>
+<td>158</td>
+<td>±310</td>
+</tr>
+</tbody>
+</table>
+<p>Каждый следующий порядок числа прогонов уменьшает ошибку примерно в три раза, потому что корень из десяти равен 3,16. Сто тысяч прогонов дают точность в сотни рублей, но требуют в сто раз больше вычислений, чем тысяча. Выбор между этими вариантами зависит от того, какую ошибку ещё можно объяснить заказчику.</p>
+<p>Формула интервала опирается на центральную предельную теорему: сумма многих независимых слагаемых распределена почти нормально. Для среднего это приближение работает уже при сотнях прогонов. Для редких событий, сильно скошенных распределений и тяжёлых хвостов сходимость медленнее, и симметричный интервал может оказаться слишком узким с одной стороны.</p>
+<p>Для вероятности формула проще. Если событие случается с вероятностью <code>p</code>, то стандартная ошибка оценки равна <code>sqrt(p·(1 - p) / N)</code>. При <code>p = 0,09</code> и <code>N = 2000</code> получается около 0,0064, а доверительный интервал шириной два стандартных отклонения даёт плюс-минус 0,0125. Оценка «около девяти процентов» честно отражает эту неопределённость.</p>
+<p>Число прогонов планируют заранее, но параметры распределения выхода обычно неизвестны. Поэтому сначала проводят пилотную серию в несколько сотен прогонов, оценивают <code>s</code> или <code>p</code>, а затем считают нужный объём. Если пилот показал большой разброс, бюджет прогонов приходится увеличивать или менять постановку: сужать диапазоны входов, убирать лишние источники случайности, применять приёмы снижения дисперсии.</p>
+<p>Снижение дисперсии не меняет ответ, но уменьшает шум при том же числе прогонов. Антитетические переменные используют пары <code>u</code> и <code>1 - u</code>, которые гасят часть колебаний. Контрольные переменные вычитают известную величину с сильной корреляцией. Стратификация разбивает диапазон на слои и берёт пробы из каждого. Все приёмы требуют понимания модели и проверки, что оценка осталась несмещённой.</p></div>
+</div>
+
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Как из распределения прибыли получить вероятность неблагоприятного исхода и насколько ей можно верить?</span></button></p>
+<div class="gate-content" hidden><h2 id="вероятность-неблагоприятного-исхода"><span class="num">09</span>Вероятность неблагоприятного исхода</h2>
+<p>Средняя прибыль не отвечает на вопрос, переживёт ли магазин плохой месяц. Для этого задают порог и считают долю прогонов, в которых результат оказался хуже порога. Если из двух тысяч прогонов сто семьдесят четыре дали прибыль ниже ста тысяч рублей, оценка вероятности равна <code>174 / 2000 = 0,087</code>, то есть около девяти процентов.</p>
+<p>Формально это доля, а не точная вероятность. У неё есть стандартная ошибка <code>sqrt(0,087·0,913 / 2000) ≈ 0,0063</code> и доверительный интервал примерно от семи с половиной до десяти процентов. Такой интервал уже позволяет принимать решение, если цена ошибки невелика. Для редкого события в один процент при том же числе прогонов ширина интервала станет сравнима с самой оценкой.</p>
+<figure class="figure" data-fig="fig-15-risk" data-one="H4sIAAAAAAAC/6UY227byPU9XzEdowAZkRJJXSxRl8JJbHSBbHaxcWEUQR5G5EgamCKF4UiWWiywm2KfdoF96Ad0P8HZ1u2i7WaBfgH9Rz1nhrowdtIEhQ1zeM6Zc7/Rg189+ezx+e8/PyUzNU9GDwb4IAlLp0MqlxQBnMXwmHPFSDRjMudqSJdq4nbpFpyyOR/SleBXi0wqSqIsVTwFsisRq9kw5isRcVe/OESkQgmWuHnEEj70kYkSKuGj4ofip9uvi3+S4ufipnhd/Ku4Lv5avCl+uf0KEN/fvgL4G4QQpLv9Bl7+VlwPGub2g0GuNvgkJJRZpsgfiesu2ILL8Ojs5Kxz1uwDQKSX4VHwpOm3AnydLxWPw6P2o3a74yGARREoHh55Z92Tjr6RZxN4P/XP2qen+J6IlIdyOmZWq+20ek6n49T9jo2oKybT8Oik2TwJHvXJl6DJQ9BinK3dXPxBpNNwnMmYSxcgBo2+doAg3gDdnMmpSENQY8yiy6nMlmkcKsnSfMEkKNUHtyaZDFdMWtoQkDkBR7sTNhfJJqTP+TTj5HefUIfkm1zxubsUcAQGbs6lmBiZ9YmEaKFeeymGpXYWMDVahv5iTfIsETExaDR8h3Uli8UyD/1gAbYsWByjfX4L7vgd/KPhWh7f8LHMrg4sJB7pIRq1Dzuefmv49YA8zlKQyHKHzLM0A7sj3icJVwoE4hvKAGfzeZ8ovlau9s4kk/NwuQDdI5bzqpd0fG2jSMTSFctBjVjki4RtwnGSRZd9otMy9D3v130y42I6UyFbqqwShqPJZPJxjjne2p+wMU/uSjW+cFW2CLs7X/i+dkTrfke8yzCRLpbqhdos+BD8MeUvQdqhUSan3cPrBlTer0uo8GypdhHSWh2/rVX747TacR0D33fIHjTKmh00yi6DtQCPWKxIBJLyIdXpSrGsB4strEwpum8Z//kHgYbwY/EGGsMrAg3jGsDYOG6gR9xAK7mB5gFNZNBYaFZlMoh4SKMVNe4aUr/Z8WiZBEPaxheZQZOiYj6lhEnBXB3OIS3+rHvQK2xIKK34N/xcE9Orite334LInwj+/gI6fYVkH9fW6GjQMEpqfbXYUfGXPbOqpCEZjLU1CijpyG973qAxHoEnbv9UvK4DC2CiE8VQSUp0wlCdMZTMRTqkLl6DM1sPKZQlHKGLLMAteFyxZAn0mkSr1DA64fEgXGXUITQ/Fjeo69ZC9Nbtd3c8BFEp/l7cHPipuA63xkiRX9KR5/jGGAzy12VMfwa+31e43X6H90ZBq2r6oAHaYYbpB0yJSIqFQrVhSuWKPAPfBWBsH2uVK5JzHgOo1z3utFvNwEf4ZJlGSmQpkWls2ZDPJZHldzqtdtCGPq8hNeJ7frPntYKgaZPRaESgm0uuljI1BA3SCnqtXuc46HXKrqSVWMhsIlQOLF+81AIzSSzURgAIeAgyIM/gUauBdB1Mcy/mc5aiJr4Hwi3L6FcjlacNYkGdh+RYG0m20uqLZT6z/MADVMnIJU1whY1ke+WSDAS4ftfzHDJDhTodPKZj7TmYXyK9QGcAzgViFJeO+7vr0QqQcRYt51D29SlXpwnH46PNJ7GF1Wc7JFJrIIpWiH6My8NaWTSIqb1nc2EIyiXit+bNlKqDA+gpQLqePj7C+JnjORxb3p6Lku9TBsoClMESei8VlhjQYXaeJu+j1PlrVzOIpzAlrGoYFTB5tpyPAaFkXVea3T/Ag4cxN1J+RU6kZBsrHdv1iUgSyyvpMFegGmHMQr7A0F/OdeJUwg1JdcqimQXxGJXiiWb94lOmZnVoAcAXQug7RAMmSZZJC8i3UcVA2/bLWq1fXhYTAugBUbYRvsegArUhWZn3LyvWQH8B5YxMtrbq9ToqsSVR63qUcCa/4JGywBT4vYB4H6BzJbNL/hwnB/Ch5TpH+xqJw/gCcwSTc39nzGGufQ4iLdvQzbMVP88sTBzMJlfnjb3nAbgLXQ53sEa8Zf9/zA0OM/RetuiRXcCsFWzN9mHUdmnxFGsTCrQGLeKhDlC/QoKe1sUB3UHowsRGoE3TYJe0tym0vYIp9BaBvojeqFKijyH+DYyoZrs11TzO4REccAcjMWe3gTPaQ/KQ3xCqF2q/03TaXafVdOpNz6Yk3MLbjt/sOr2eUwd+9G2GOlPWe0fDAzrEFTSriuxq2lSklzu7lliu/vekEyxmd/n9T+HV3FeHAbHUrrR2zfOd4bkv80u178t8Q8/VU4A+YdDnX3Qc0nr5AVmr1pW8LPNVrT+gECryDmUdxp2Wn1ul2rhiIjTwYK3ebpglDufASSKmKRLg1shlGf3dgFzp2QRLSR+OA5hNnjlC80GovS+ZUo1znC3PlYRvCWtlO/tgrD4oGAeRrpGguw3ygzsiaHU3cbb7CHydIceedz8nHC7a7sfmGxrMUwZjxs1bOMs0/QZ5ZtdVdibWPLYCG3Zv+NaIuEVRHHXobqLDeIFvtdMV3H4qYLtLYeRQvRcCoZlNmnY7pvq4o5cbE2xVZjtvmH8V/BfWklt/OxAAAA=="><iframe title="Figure 2: fig-15-risk" scrolling="no"></iframe><figcaption>Двигайте порог: карточка показывает вероятность неблагоприятного исхода.</figcaption></figure>
+
+<p>Ползунок на карточке двигает порог прибыли. При высоком пороге неблагоприятным оказывается почти любой исход, и вероятность близка к единице. При низком пороге она падает к нулю. Между этими краями кривая показывает, как быстро растёт риск при повышении требований. Обратите внимание, что кривая не прямая: в области сгущения прибыли она меняется медленно, а на хвосте падает круто.</p>
+<p>Порог выбирают до расчёта и не подгоняют под полученную кривую. Если сдвигать его, пока вероятность не станет удобной, оценка теряет смысл. В отчёте фиксируют порог, обоснование и только потом показывают вероятность. Такой порядок защищает от случайной подгонки результата под желаемый вывод.</p>
+<p>Порог это не обязательно ноль. Для магазина неблагоприятным может считаться прибыль ниже плана, ниже арендной платы или ниже суммы, необходимой для выплат. Для проекта это выход за бюджет, для склада это дефицит, для сервиса это время отклика выше нормы. В каждом случае риск описывают парой: вероятность события и размер потерь при нём.</p>
+<p>Одной вероятности мало. Событие с вероятностью пять процентов и убытком в миллион рублей опаснее события с вероятностью двадцать процентов и убытком в тысячу. Поэтому в отчёт добавляют средний убыток при неблагоприятных исходах, максимальный убыток и квантиль уровня пять процентов. В финансах такой квантиль называют value at risk, а средний убыток за порогом называют ожидаемым дефицитом.</p>
+<p>Посчитаем ожидаемую потерю на примере магазина. Если средняя прибыль в неблагоприятных прогонах равна 70 тысячам, а порог равен 100 тысячам, средний недобор составляет 30 тысяч рублей. При вероятности 0,087 ожидаемая потеря за день равна примерно 2600 рублям, а за месяц около 78 тысяч. Эта сумма уже сравнима с арендой, и разговор о риске становится предметным.</p>
+<p>Редкие события требуют особого подхода. Если событие не встретилось ни разу за тысячу прогонов, нельзя утверждать, что его вероятность равна нулю. Грубая верхняя граница для 95 процентов доверия равна примерно <code>3 / N</code>, то есть 0,003 при тысяче прогонов. Для более точной оценки применяют важностное сэмплирование, которое смещает розыгрыш в сторону опасной области и затем корректирует веса.</p>
+<p>Хвосты распределений входа определяют риск сильнее, чем середина. Нормальное распределение с обрезанным хвостом может недооценить катастрофу, которая в истории случалась раз в десять лет. Если данные показывают тяжёлый хвост, лучше использовать распределение с тяжёлым хвостом или эмпирическую выборку с реальными выбросами. Проверка на исторических данных обязательна: модель риска, не прошедшая бэктест, даёт ложное спокойствие.</p></div>
+</div>
+
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Какие допущения делают оценку риска слишком оптимистичной и где имитация перестаёт помогать?</span></button></p>
+<div class="gate-content" hidden><h2 id="ограничения-метода"><span class="num">10</span>Ограничения метода</h2>
+<p>Первое ограничение это качество входов. Имитация не создаёт информацию, она только перерабатывает ту, что заложена в распределения. Если средний спрос занижен, а разброс взят наугад, результат будет аккуратным по форме и неверным по смыслу. Мусор на входе даёт мусор на выходе, и никакое число прогонов этого не исправит.</p>
+<p>Второе ограничение это стационарность. Модель предполагает, что распределения входов не меняются от прогона к прогону, а связи между ними остаются постоянными. В жизни спрос растёт, поставщик меняется, а праздники и кризисы сдвигают сразу все величины. Если игнорировать тренд и сезонность, имитация занизит разброс и покажет слишком спокойную картину.</p>
+<p>Третье ограничение это риск модели. Имитация проверяет следствия модели, но не саму модель. Если формула прибыли забывает налоги или складские расходы, тысяча прогонов всё равно даст смещённую оценку. Поэтому перед серией полезно проверить модель на простых случаях с известным ответом и сравнить её с прошлыми периодами.</p>
+<p>Проверка на истории устроена просто: берут прошлые периоды, подставляют фактические входы и смотрят, попадает ли факт в предсказанный интервал. Если модель систематически ошибается в одну сторону, смещены распределения входов или сама формула. Если факт чаще ожидаемого оказывается в хвосте, модель недооценивает риск. Такой бэктест не доказывает правильность, но ловит грубые ошибки.</p>
+<p>Дополнительно прогоняют стрессовые сценарии с экстремальными, но возможными входами: спрос падает вдвое, поставка опаздывает на неделю, доля возвратов удваивается. Это не вероятностная оценка, а проверка на устойчивость. Если при таком сценарии модель выдаёт бессмысленный результат, значит, формула плохо описана на границах диапазона.</p>
+<p>Четвёртое ограничение это скорость сходимости. Ошибка падает как <code>1 / sqrt(N)</code>, а редкие события требуют особенно много прогонов. Для тяжёлых хвостов с бесконечной дисперсией стандартная ошибка вообще перестаёт быть надёжной, и обычные доверительные интервалы теряют смысл. В таких задачах нужны специальные методы и осторожные формулировки вывода.</p>
+<p>Пятое ограничение это вычислительная стоимость. Миллион прогонов сложной модели может занять часы, а оптимизация параметров требует многократного повторения всей серии. Приёмы снижения дисперсии, распараллеливание и суррогатные модели помогают, но не отменяют бюджета. Число прогонов всегда выбирают как компромисс между точностью и доступным временем.</p>
+<p>Шестое ограничение это воспроизводимость и документирование. Результат зависит от зерна, версии библиотеки и порядка вызовов генератора. Если зерно не записано, проверяющий не сможет повторить расчёт, а спор о цифрах станет бесполезным. В отчёт включают версию среды, зерно, число прогонов и описание распределений.</p>
+<p>Наконец, имитация не является оптимизацией. Она показывает, что произойдёт при выбранном плане, но не ищет лучший план сама. Чтобы найти оптимальную закупку, серию повторяют для нескольких значений <code>Q</code> и сравнивают результаты, либо соединяют имитацию с процедурой поиска. При таком переборе важно использовать общие случайные числа, иначе разница между вариантами утонет в шуме.</p>
+<h2 id="итоги"><span class="num">11</span>Итоги</h2>
+<ul>
+<li>Имитация заменяет сложный интеграл многократным розыгрышем сценариев и даёт распределение результата, а не одно число.</li>
+<li>Случайные числа получают из псевдослучайного генератора с документированным зерном; качество генератора проверяют статистическими тестами.</li>
+<li>Каждый вход описывают распределением с параметрами из данных или экспертизы, учитывая положительность, диапазон и корреляции.</li>
+<li>Серия прогонов накапливает выборку выходов; гистограмма показывает форму, среднее и разброс сжимают её до нескольких чисел.</li>
+<li>Стандартная ошибка падает как <code>1 / sqrt(N)</code>, поэтому точность стоит квадратично растущего числа прогонов.</li>
+<li>Риск описывают вероятностью неблагоприятного исхода и размером потерь; редкие события требуют много прогонов и проверки хвостов.</li>
+<li>Метод наследует все ошибки входов и модели, поэтому результаты проверяют на истории и документируют условия расчёта.</li>
+</ul>
+<h2 id="источники"><span class="num">12</span>Источники</h2>
+<ol>
+<li>Metropolis, Nicholas, and Ulam, Stanislaw. The Monte Carlo Method. Journal of the American Statistical Association, 44(247), 1949. https://doi.org/10.1080/01621459.1949.10483310</li>
+<li>NIST. Monte Carlo Tool. https://www.nist.gov/services-resources/software/monte-carlo-tool</li>
+<li>NIST. A Statistical Test Suite for Random and Pseudorandom Number Generators for Cryptographic Applications, SP 800-22 Rev. 1a. https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nistspecialpublication800-22r1a.pdf</li>
+<li>MIT OpenCourseWare. 18.05 Introduction to Probability and Statistics, Spring 2022. https://ocw.mit.edu/courses/18-05-introduction-to-probability-and-statistics-spring-2022/</li>
+<li>Khan Academy. Statistics and probability. https://www.khanacademy.org/math/statistics-probability</li>
+<li>SciPy. Statistical functions (scipy.stats). https://docs.scipy.org/doc/scipy/reference/stats.html</li>
+<li>NumPy. Random Generator. https://numpy.org/doc/stable/reference/random/generator.html</li>
+<li>OpenStax. Introductory Statistics 2e. https://openstax.org/details/books/introductory-statistics-2e</li>
+<li>Robert, Christian P., and Casella, George. Monte Carlo Statistical Methods, 2nd ed. Springer, 2004. https://doi.org/10.1007/978-1-4757-4145-2</li>
+<li>Glasserman, Paul. Monte Carlo Methods in Financial Engineering. Springer, 2003. https://doi.org/10.1007/978-0-387-21617-1</li>
+</ol>
+<h2 id="тест"><span class="num">13</span>Тест</h2>
+<div class="quiz" data-quiz data-quiz-guard><div class="quiz-who"><label class="quiz-who-label"><span>ФИО</span><input type="text" class="quiz-name" data-quiz-name maxlength="80" autocomplete="off" placeholder="Иванов Иван Иванович"></label><span class="quiz-attempts" data-quiz-attempts>две попытки на лекцию</span><span class="quiz-note" data-who-note hidden></span></div><div class="quiz-q" data-type="single" data-correct="1" data-q="1"><p class="quiz-p"><span class="quiz-no" aria-hidden="true">01</span>Какое распределение естественно описывает время между событиями в потоке заявок?</p><div class="opts"><label class="opt"><input type="radio" name="q150_0" value="3" autocomplete="off"><span>Равномерное на отрезке от нуля до единицы</span></label><label class="opt"><input type="radio" name="q150_0" value="0" autocomplete="off" data-ok><span>Показательное</span></label><label class="opt"><input type="radio" name="q150_0" value="2" autocomplete="off"><span>Биномиальное</span></label><label class="opt"><input type="radio" name="q150_0" value="1" autocomplete="off"><span>Нормальное</span></label></div><p class="quiz-why" hidden>Показательное распределение задаёт интервалы между независимыми событиями простейшего потока.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="2" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">02</span>Как называют величину s/sqrt(N), измеряющую разброс среднего по прогонам?</p><input type="text" class="short-answer" data-answers="[&quot;стандартная ошибка&quot;, &quot;стандартная ошибка среднего&quot;, &quot;standard error&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называют величину s/sqrt(N), измеряющую разброс среднего по прогонам?"><p class="quiz-why" hidden>Эта величина показывает, насколько оценка среднего может отклониться от истинного значения при данном числе прогонов.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="3" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">03</span>Что означает оценка вероятности неблагоприятного исхода, равная 0,08?</p><div class="opts"><label class="opt"><input type="radio" name="q150_2" value="2" autocomplete="off"><span>Погрешность модели равна восьми</span></label><label class="opt"><input type="radio" name="q150_2" value="0" autocomplete="off" data-ok><span>Примерно восемь прогонов из ста дали результат хуже порога</span></label><label class="opt"><input type="radio" name="q150_2" value="1" autocomplete="off"><span>Восемь процентов входных данных оказались ошибочными</span></label><label class="opt"><input type="radio" name="q150_2" value="3" autocomplete="off"><span>Средний убыток составляет восемь рублей</span></label></div><p class="quiz-why" hidden>Доля прогонов ниже порога и есть оценка вероятности неблагоприятного события.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="4" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">04</span>Какие свойства важны для хорошего генератора случайных чисел?</p><div class="opts"><label class="opt"><input type="checkbox" name="q150_3" value="1" autocomplete="off" data-ok><span>Отсутствие коротких циклов</span></label><label class="opt"><input type="checkbox" name="q150_3" value="4" autocomplete="off"><span>Рост среднего значения с номером</span></label><label class="opt"><input type="checkbox" name="q150_3" value="3" autocomplete="off"><span>Обязательная физическая природа случайности</span></label><label class="opt"><input type="checkbox" name="q150_3" value="2" autocomplete="off" data-ok><span>Воспроизводимость при заданном зерне</span></label><label class="opt"><input type="checkbox" name="q150_3" value="0" autocomplete="off" data-ok><span>Равномерность значений на интервале</span></label></div><p class="quiz-why" hidden>Генератор должен давать равномерную и длинную последовательность, которую можно повторить по зерну.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="5" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">05</span>Чем статистическая имитация отличается от аналитической формулы?</p><div class="opts"><label class="opt"><input type="radio" name="q150_4" value="2" autocomplete="off"><span>Она не требует описания входов</span></label><label class="opt"><input type="radio" name="q150_4" value="0" autocomplete="off" data-ok><span>Она многократно считает модель на случайных входах и собирает распределение</span></label><label class="opt"><input type="radio" name="q150_4" value="1" autocomplete="off"><span>Она всегда даёт более точный ответ</span></label><label class="opt"><input type="radio" name="q150_4" value="3" autocomplete="off"><span>Она заменяет исходные данные</span></label></div><p class="quiz-why" hidden>Имитация оценивает распределение выхода по выборке сценариев, а формула даёт точное выражение.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="6" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">06</span>Что описывает распределение входа модели?</p><div class="opts"><label class="opt"><input type="radio" name="q150_5" value="2" autocomplete="off"><span>Номер прогона, в котором она появилась</span></label><label class="opt"><input type="radio" name="q150_5" value="1" autocomplete="off"><span>Только её среднее значение</span></label><label class="opt"><input type="radio" name="q150_5" value="3" autocomplete="off"><span>Способ округления результата</span></label><label class="opt"><input type="radio" name="q150_5" value="0" autocomplete="off" data-ok><span>Какие значения величина принимает и с какой частотой</span></label></div><p class="quiz-why" hidden>Распределение задаёт набор возможных значений и их вероятности или плотность.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="7" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">07</span>Как называют график, показывающий частоту попадания результатов в заданные интервалы?</p><input type="text" class="short-answer" data-answers="[&quot;гистограмма&quot;, &quot;histogram&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называют график, показывающий частоту попадания результатов в заданные интервалы?"><p class="quiz-why" hidden>Гистограмма делит диапазон на интервалы и показывает число или долю результатов в каждом.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="8" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">08</span>Во сколько раз уменьшится стандартная ошибка среднего при увеличении числа прогонов в четыре раза?</p><div class="opts"><label class="opt"><input type="radio" name="q150_7" value="2" autocomplete="off"><span>Не изменится</span></label><label class="opt"><input type="radio" name="q150_7" value="1" autocomplete="off"><span>В четыре раза</span></label><label class="opt"><input type="radio" name="q150_7" value="0" autocomplete="off" data-ok><span>Примерно в два раза</span></label><label class="opt"><input type="radio" name="q150_7" value="3" autocomplete="off"><span>Вырастет в два раза</span></label></div><p class="quiz-why" hidden>Стандартная ошибка пропорциональна единице, делённой на корень из числа прогонов.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="9" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">09</span>Какие утверждения о погрешности имитации верны?</p><div class="opts"><label class="opt"><input type="checkbox" name="q150_8" value="3" autocomplete="off"><span>Погрешность не зависит от разброса выхода</span></label><label class="opt"><input type="checkbox" name="q150_8" value="0" autocomplete="off" data-ok><span>Стандартная ошибка среднего падает как 1/sqrt(N)</span></label><label class="opt"><input type="checkbox" name="q150_8" value="1" autocomplete="off" data-ok><span>Для редкого события нужно больше прогонов</span></label><label class="opt"><input type="checkbox" name="q150_8" value="4" autocomplete="off"><span>Увеличение числа прогонов устраняет смещение модели</span></label><label class="opt"><input type="checkbox" name="q150_8" value="2" autocomplete="off" data-ok><span>Доверительный интервал сужается с ростом числа прогонов</span></label></div><p class="quiz-why" hidden>Рост числа прогонов уменьшает случайную погрешность, но не исправляет неверные входы и модель.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="10" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">10</span>Почему нормальное распределение с ненулевой вероятностью даёт отрицательный спрос?</p><div class="opts"><label class="opt"><input type="radio" name="q150_9" value="1" autocomplete="off"><span>Оно всегда симметрично относительно нуля</span></label><label class="opt"><input type="radio" name="q150_9" value="2" autocomplete="off"><span>Оно задано только на отрицательных числах</span></label><label class="opt"><input type="radio" name="q150_9" value="0" autocomplete="off" data-ok><span>У него бесконечные хвосты в обе стороны</span></label><label class="opt"><input type="radio" name="q150_9" value="3" autocomplete="off"><span>Это ошибка генератора случайных чисел</span></label></div><p class="quiz-why" hidden>Нормальная величина определена на всей оси, поэтому при большом разбросе часть значений уходит ниже нуля.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="11" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">11</span>Зачем генератору случайных чисел задают зерно?</p><div class="opts"><label class="opt"><input type="radio" name="q150_10" value="1" autocomplete="off"><span>Чтобы увеличить скорость вычислений</span></label><label class="opt"><input type="radio" name="q150_10" value="3" autocomplete="off"><span>Чтобы полностью убрать разброс результатов</span></label><label class="opt"><input type="radio" name="q150_10" value="2" autocomplete="off"><span>Чтобы получить настоящую физическую случайность</span></label><label class="opt"><input type="radio" name="q150_10" value="0" autocomplete="off" data-ok><span>Чтобы повторить ту же последовательность при повторном запуске</span></label></div><p class="quiz-why" hidden>Псевдослучайная последовательность детерминирована, и одно зерно воспроизводит её целиком.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="12" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">12</span>Какие ошибки типичны при задании входов имитации?</p><div class="opts"><label class="opt"><input type="checkbox" name="q150_11" value="0" autocomplete="off" data-ok><span>Использовать одно распределение для всех величин</span></label><label class="opt"><input type="checkbox" name="q150_11" value="3" autocomplete="off"><span>Проверять параметры по историческим данным</span></label><label class="opt"><input type="checkbox" name="q150_11" value="1" autocomplete="off" data-ok><span>Игнорировать корреляцию между входами</span></label><label class="opt"><input type="checkbox" name="q150_11" value="2" autocomplete="off" data-ok><span>Брать нормальное распределение для положительной величины без усечения</span></label><label class="opt"><input type="checkbox" name="q150_11" value="4" autocomplete="off"><span>Записывать зерно генератора в отчёт</span></label></div><p class="quiz-why" hidden>Разные величины имеют разную природу, связаны между собой и часто не могут быть отрицательными.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="13" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">13</span>Как называют генератор, который выдаёт детерминированную последовательность, статистически похожую на случайную?</p><input type="text" class="short-answer" data-answers="[&quot;псевдослучайный генератор&quot;, &quot;генератор псевдослучайных чисел&quot;, &quot;PRNG&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называют генератор, который выдаёт детерминированную последовательность, статистически похожую на случайную?"><p class="quiz-why" hidden>Такой генератор воспроизводим по зерну и используется в имитации вместо физического источника случайности.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="14" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">14</span>Что показывает гистограмма результатов серии?</p><div class="opts"><label class="opt"><input type="radio" name="q150_13" value="3" autocomplete="off"><span>Зависимость входа от выхода</span></label><label class="opt"><input type="radio" name="q150_13" value="0" autocomplete="off" data-ok><span>Распределение частот значений выхода по интервалам</span></label><label class="opt"><input type="radio" name="q150_13" value="2" autocomplete="off"><span>Номер последнего прогона</span></label><label class="opt"><input type="radio" name="q150_13" value="1" autocomplete="off"><span>Точное значение математического ожидания</span></label></div><p class="quiz-why" hidden>Гистограмма группирует результаты по интервалам и показывает, как часто встречается каждый диапазон.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="15" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">15</span>Что называют одним прогоном имитационной модели?</p><div class="opts"><label class="opt"><input type="radio" name="q150_14" value="2" autocomplete="off"><span>Проверку формулы на бумаге</span></label><label class="opt"><input type="radio" name="q150_14" value="1" autocomplete="off"><span>Полную серию из тысячи расчётов</span></label><label class="opt"><input type="radio" name="q150_14" value="0" autocomplete="off" data-ok><span>Один случайный набор входов и один расчёт выхода</span></label><label class="opt"><input type="radio" name="q150_14" value="3" autocomplete="off"><span>Построение гистограммы по результатам</span></label></div><p class="quiz-why" hidden>Прогон это единичный расчёт при одном наборе случайных входов; серия состоит из многих прогонов.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><p class="quiz-note quiz-submit-note" data-quiz-note hidden></p><div class="quiz-result" data-quiz-result hidden aria-live="polite"><span class="label">Результат теста</span><h3>Тест завершён</h3><p class="modal-subject">МДК.02.03 Лекция 15</p><p class="modal-name-line">ФИО: <b data-student-name></b></p><p class="modal-result" data-modal-result></p><p class="modal-result" data-modal-wrong></p><dl class="modal-times"><div><dt>Время выполнения теста</dt><dd data-test-time>00:00</dd></div><div><dt>Время просмотра лекции</dt><dd data-view-time>00:00</dd></div></dl></div></div></div>
+</div></article><nav class="pager"><a class="" href="22-lek-14.html"><span>← Предыдущее занятие</span>Лекция 14. Дискретные модели: графы и состояния</a><a class="next" style="text-align:right;margin-left:auto" href="24-lek-16.html"><span>Следующее занятие →</span>Лекция 16. Численные методы: корни и итерации</a></nav></main></div>
+<div class="modal" data-modal="warn" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="warn-title">
+    <button type="button" class="modal-close" data-modal-close aria-label="Закрыть">×</button>
+    <h2 id="warn-title">Внимание</h2>
+    <p>Если обновить страницу, прогресс прохождения обнулится: отвеченные вопросы сбросятся, таймеры начнутся заново.</p>
+    <button type="button" class="modal-ok" data-modal-close>Понятно</button>
+  </div>
+</div>
+<noscript><style>.gate-step[hidden],.gate-content[hidden]{display:block!important}.gate-btn{display:none!important}</style></noscript><noscript><style>.quiz-q[hidden]{display:block!important}.quiz-actions{display:none!important}</style></noscript>
+<script>
+(function(){
+  var root = document.documentElement;
+  var media = matchMedia('(prefers-color-scheme: dark)');
+  function current(){
+    var t = root.dataset.theme;
+    if(t === 'dark' || t === 'light') return t;
+    return media.matches ? 'dark' : 'light';
+  }
+  function label(btn){
+    var t = current();
+    var ico = btn.querySelector('.theme-ico');
+    if(ico){
+      btn.setAttribute('aria-label', t === 'dark' ? 'Светлая тема' : 'Тёмная тема');
+    } else {
+      btn.textContent = t === 'dark' ? 'Светлая тема' : 'Тёмная тема';
+    }
+    btn.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
+  }
+  function refresh(){
+    document.querySelectorAll('[data-theme-toggle]').forEach(label);
+    window.dispatchEvent(new Event('themechange'));
+  }
+  function apply(t){
+    if(t === 'dark' || t === 'light'){
+      root.dataset.theme = t;
+      try{ localStorage.setItem('mdk-theme', t); }catch(e){}
+    } else {
+      delete root.dataset.theme;
+      try{ localStorage.removeItem('mdk-theme'); }catch(e){}
+    }
+    refresh();
+  }
+  document.querySelectorAll('[data-theme-toggle]').forEach(function(btn){
+    label(btn);
+    btn.addEventListener('click', function(){
+      apply(current() === 'dark' ? 'light' : 'dark');
+      var ico = btn.querySelector('.theme-ico');
+      if(!ico) return;
+      ico.classList.remove('is-spinning');
+      void ico.offsetWidth;
+      ico.classList.add('is-spinning');
+      var stop = function(){ ico.classList.remove('is-spinning'); };
+      ico.addEventListener('animationend', stop, {once: true});
+      setTimeout(stop, 700);
+    });
+  });
+  media.addEventListener('change', function(){ if(!root.dataset.theme) refresh(); });
+})();
+
+(function(){
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-to-top]'));
+  if(!buttons.length) return;
+  function toggle(){
+    var on = window.scrollY > 400;
+    buttons.forEach(function(btn){ btn.classList.toggle('is-visible', on); });
+  }
+  buttons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({top: 0, behavior: reduce ? 'auto' : 'smooth'});
+    });
+  });
+  addEventListener('scroll', toggle, {passive: true});
+  toggle();
+})();
+
+(function(){
+  var toggle = document.querySelector('[data-toc-toggle]');
+  var side = document.getElementById('lessonToc');
+  var backdrop = document.querySelector('.toc-backdrop');
+  if(!toggle || !side) return;
+  function drawer(open){
+    side.classList.toggle('is-open', open);
+    if(backdrop) backdrop.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+  toggle.addEventListener('click', function(){ drawer(!side.classList.contains('is-open')); });
+  if(backdrop) backdrop.addEventListener('click', function(){ drawer(false); });
+  side.querySelectorAll('a').forEach(function(a){ a.addEventListener('click', function(){ drawer(false); }); });
+  addEventListener('keydown', function(e){ if(e.key === 'Escape') drawer(false); });
+})();
+
+(function(){
+  document.querySelectorAll('[data-slider]').forEach(function(slider){
+    var track = slider.querySelector('[data-slider-track]');
+    var slides = track ? Array.prototype.slice.call(track.children) : [];
+    var counter = slider.querySelector('[data-slider-counter]');
+    var prev = slider.querySelector('[data-slider-prev]');
+    var next = slider.querySelector('[data-slider-next]');
+    if(!track || slides.length < 2) return;
+    function current(){
+      var best = 0, dist = Infinity;
+      slides.forEach(function(slide, i){
+        var d = Math.abs(slide.offsetLeft - track.scrollLeft);
+        if(d < dist){ dist = d; best = i; }
+      });
+      return best;
+    }
+    function update(){
+      if(counter) counter.textContent = (current() + 1) + ' / ' + slides.length;
+    }
+    function go(delta){
+      var i = Math.max(0, Math.min(slides.length - 1, current() + delta));
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track.scrollTo({left: slides[i].offsetLeft, behavior: reduce ? 'auto' : 'smooth'});
+    }
+    if(prev) prev.addEventListener('click', function(){ go(-1); });
+    if(next) next.addEventListener('click', function(){ go(1); });
+    track.addEventListener('scroll', function(){
+      clearTimeout(track._sliderTimer);
+      track._sliderTimer = setTimeout(update, 80);
+    }, {passive: true});
+    update();
+  });
+})();
+(function(){
+  var cards = [].slice.call(document.querySelectorAll('[data-shader]'));
+  if(!cards.length) return;
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var vsrc = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  var fsrc = `precision highp float;uniform vec2 u_res;uniform float u_time;
+  uniform vec3 u_c1;uniform vec3 u_c2;uniform vec3 u_c3;uniform float u_seed;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+  float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p*=2.03;a*=.5;}return v;}
+  void main(){
+    vec2 uv=(gl_FragCoord.xy*2.-u_res)/min(u_res.x,u_res.y);
+    uv += vec2(u_seed*1.7,u_seed*1.1);
+    float t=u_time*.05+u_seed*3.0;
+    vec2 q=vec2(fbm(uv*1.15+t*.7),fbm(uv*1.15-t*.5));
+    float r=fbm(uv*1.4+q*1.9+vec2(t*.6,0.));
+    vec3 col=vec3(.031,.035,.051);
+    col=mix(col,u_c1,smoothstep(.30,.82,r)*.95);
+    col=mix(col,u_c2,smoothstep(.50,.90,fbm(uv*2.1-q*1.6+t*.4))*.45);
+    col=mix(col,u_c3,smoothstep(.60,.95,r+q.x*.3)*.5);
+    col*=.82+.50*q.y;
+    gl_FragColor=vec4(col,1.);
+  }`;
+  function hexRgb(hex){
+    hex = String(hex||'#7C5CFF').replace('#','');
+    if(hex.length === 3) hex = hex.split('').map(function(c){ return c+c; }).join('');
+    var n = parseInt(hex,16);
+    if(isNaN(n)) return [.486,.361,1];
+    return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255];
+  }
+  function rgbHsl(c){
+    var r=c[0],g=c[1],b=c[2],max=Math.max(r,g,b),min=Math.min(r,g,b),h=0,s=0,l=(max+min)/2,d=max-min;
+    if(d){ s=l>.5?d/(2-max-min):d/(max+min);
+      if(max===r) h=(g-b)/d+(g<b?6:0);
+      else if(max===g) h=(b-r)/d+2;
+      else h=(r-g)/d+4;
+      h/=6; }
+    return [h,s,l];
+  }
+  function hue(h,s,l){
+    function f(n){var k=(n+h*12)%12;return l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,Math.min(9-k,1)));}
+    return [f(0),f(8),f(4)];
+  }
+  function palette(hex, seed){
+    var hsl=rgbHsl(hexRgb(hex));
+    var h=(hsl[0]+(seed-.5)*.75+1)%1, s=Math.max(.62,hsl[1]);
+    return [hue(h,s,.55),hue((h+.34)%1,.82,.53),hue((h+.67)%1,.78,.58)];
+  }
+  function shader(gl,type,src){
+    var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s;
+  }
+  function init(card,index){
+    var cv=card.querySelector('canvas.shader-bg'); if(!cv) return;
+    var gl=null;
+    try { gl=cv.getContext('webgl',{antialias:false,alpha:false,powerPreference:'low-power'}) || cv.getContext('experimental-webgl'); } catch(e) {}
+    if(!gl){ return; }
+    var pr=gl.createProgram();
+    gl.attachShader(pr,shader(gl,gl.VERTEX_SHADER,vsrc));
+    gl.attachShader(pr,shader(gl,gl.FRAGMENT_SHADER,fsrc));
+    gl.linkProgram(pr); gl.useProgram(pr);
+    var buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,-1,1,1,-1,1]),gl.STATIC_DRAW);
+    var loc=gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    var uRes=gl.getUniformLocation(pr,'u_res'),uT=gl.getUniformLocation(pr,'u_time');
+    var uC1=gl.getUniformLocation(pr,'u_c1'),uC2=gl.getUniformLocation(pr,'u_c2'),uC3=gl.getUniformLocation(pr,'u_c3');
+    var uSeed=gl.getUniformLocation(pr,'u_seed');
+    var seed=parseFloat(card.getAttribute('data-seed'))||0;
+    var colors=palette(card.getAttribute('data-accent'),seed);
+    gl.uniform3f(uC1,colors[0][0],colors[0][1],colors[0][2]);
+    gl.uniform3f(uC2,colors[1][0],colors[1][1],colors[1][2]);
+    gl.uniform3f(uC3,colors[2][0],colors[2][1],colors[2][2]);
+    gl.uniform1f(uSeed,seed);
+    function size(){
+      var dpr=Math.min(window.devicePixelRatio||1,2);
+      var w=cv.clientWidth||card.clientWidth||640, h=cv.clientHeight||card.clientHeight||360;
+      cv.width=Math.max(1,Math.round(w*dpr)); cv.height=Math.max(1,Math.round(h*dpr));
+      gl.viewport(0,0,cv.width,cv.height);
+    }
+    function draw(now){
+      gl.uniform2f(uRes,cv.width,cv.height);
+      gl.uniform1f(uT,(now/1000)+seed*4.0);
+      gl.drawArrays(gl.TRIANGLES,0,6);
+    }
+    size();
+    if(reduced){ draw(42000); return; }
+    if(!('IntersectionObserver' in window)){ draw(42000); return; }
+    var running=false, raf=0;
+    function frame(now){ draw(now); raf=requestAnimationFrame(frame); }
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting && !running){ running=true; raf=requestAnimationFrame(frame); }
+        else if(!en.isIntersecting && running){ running=false; cancelAnimationFrame(raf); }
+      });
+    },{threshold:.02});
+    io.observe(cv);
+    window.addEventListener('resize',function(){ size(); if(!running) draw(performance.now()); });
+  }
+  cards.forEach(init);
+})();
+
+(function(){
+  var steps = [].slice.call(document.querySelectorAll('.gate-step'));
+  if(!steps.length) return;
+  function syncPager(){
+    var done = steps.every(function(step){ return !step.hidden; });
+    document.documentElement.classList.toggle('gated', !done);
+  }
+  function open(step){
+    var button = step.querySelector('.gate-btn');
+    var body = step.querySelector('.gate-content');
+    if(button){ button.hidden = true; button.setAttribute('aria-expanded', 'true'); }
+    if(body) body.hidden = false;
+    step.classList.add('open');
+    var next = steps[steps.indexOf(step) + 1];
+    if(next) next.hidden = false;
+    syncPager();
+    if(window.__readProgress) window.__readProgress();
+    window.dispatchEvent(new Event('resize'));
+    return next;
+  }
+  function openAll(){
+    steps.forEach(function(step){ step.hidden = false; open(step); });
+  }
+  steps.forEach(function(step, i){
+    step.hidden = i > 0;
+    var button = step.querySelector('.gate-btn');
+    if(button) button.addEventListener('click', function(){ open(step); });
+  });
+  syncPager();
+  window.dispatchEvent(new Event('resize'));
+  document.querySelectorAll('.toc a[href^="#"], .prose a[href^="#"]').forEach(function(a){
+    a.addEventListener('click', openAll);
+  });
+  if(location.hash) openAll();
+})();
+
+(function(){
+  var bar=document.querySelector('.lesson-progress');
+  var links=[].slice.call(document.querySelectorAll('.side-toc a'));
+  var heads=links.map(function(a){
+    var id=a.getAttribute('href')||''; return id.charAt(0)==='#'?document.getElementById(id.slice(1)):null;
+  });
+  if(!bar && !links.length) return;
+  var fill=bar?bar.querySelector('[data-progress-fill]'):null;
+  var value=bar?bar.querySelector('[data-progress-value]'):null;
+  var ticking=false, maxPct=0, unlocked=-1, total=heads.length;
+  function setLocks(current){
+    links.forEach(function(a,i){
+      var locked = i > current;
+      a.classList.toggle('is-locked', locked);
+      if(locked){
+        a.setAttribute('aria-disabled','true');
+        a.setAttribute('tabindex','-1');
+      } else {
+        a.removeAttribute('aria-disabled');
+        a.removeAttribute('tabindex');
+      }
+    });
+  }
+  links.forEach(function(a){
+    a.addEventListener('click', function(e){
+      if(!a.classList.contains('is-locked')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true);
+  });
+  function topOffset(){
+    return (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'))||64)+42;
+  }
+  function visible(i){
+    var h=heads[i];
+    return !!(h && h.offsetParent!==null && h.getBoundingClientRect().height>0);
+  }
+  function sectionStats(){
+    var y=window.scrollY+topOffset(), passed=0, current=-1, reached=-1;
+    var viewBottom=window.scrollY+window.innerHeight-40;
+    for(var i=0;i<heads.length;i++){
+      if(!visible(i)) continue;
+      var at=heads[i].getBoundingClientRect().top+window.scrollY;
+      if(at<=y){ passed++; current=i; }
+      if(at<=viewBottom) reached=i;
+    }
+    if(current<0){
+      for(var j=0;j<heads.length;j++){
+        if(visible(j)){ current=j; break; }
+      }
+    }
+    var max=document.documentElement.scrollHeight-window.innerHeight;
+    if(max>0 && window.scrollY>=max-2){
+      var allVisible=true;
+      for(var k=0;k<heads.length;k++){ if(!visible(k)){ allVisible=false; break; } }
+      if(allVisible) return {passed:total,current:total-1,reached:total-1};
+    }
+    return {passed:passed,current:current,reached:reached};
+  }
+  function update(){
+    if(!bar) return;
+    var st=sectionStats();
+    var pct=total?Math.min(100,st.passed/total*100):0;
+    if(pct>maxPct) maxPct=pct;
+    fill.style.width=maxPct.toFixed(2)+'%';
+    value.textContent=Math.round(maxPct)+'%';
+    bar.setAttribute('aria-valuenow', String(Math.round(maxPct)));
+  }
+  function active(){
+    if(!links.length) return;
+    var st=sectionStats();
+    if(st.current<0) return;
+    var target=Math.max(st.reached, st.current);
+    if(target>unlocked) unlocked=target;
+    setLocks(unlocked);
+    links.forEach(function(a,i){ a.classList.toggle('is-active', i===st.current); });
+  }
+  function onScroll(){ if(ticking) return; ticking=true;
+    requestAnimationFrame(function(){update();active();ticking=false;}); }
+  addEventListener('scroll',onScroll,{passive:true});
+  addEventListener('resize',onScroll);
+  window.__readProgress = update;
+  update();
+  active();
+})();
+
+(function(){
+  if(!('IntersectionObserver' in window)) return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var prose = document.querySelector('article.prose');
+  if(!prose) return;
+  var vh = window.innerHeight || 800;
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  }, {threshold: .06, rootMargin: '0px 0px -4% 0px'});
+  function add(el){
+    if(!el || el.nodeType !== 1) return;
+    if(el.classList.contains('gate-step') || el.classList.contains('gate-action')) return;
+    if(el.classList.contains('quiz')) return;
+    var hidden = el.closest('[hidden]');
+    if(!hidden && el.getBoundingClientRect().top < vh * .82) return;
+    el.classList.add('reveal');
+    io.observe(el);
+  }
+  [].slice.call(prose.children).forEach(add);
+  prose.querySelectorAll('.gate-content > *').forEach(function(el){
+    var step = el.closest('.gate-step');
+    if(step && !step.hidden) return;
+    add(el);
+  });
+})();
+
+(function(){
+  document.querySelectorAll('[data-pdf]').forEach(function(button){
+    button.addEventListener('click',function(){ window.print(); });
+  });
+})();
+
+(function(){
+  document.querySelectorAll('.work-checklist input[type="checkbox"]').forEach(function(cb){
+    cb.addEventListener('change', function(){
+      if(!cb.checked) return;
+      var row = cb.closest('tr');
+      row.querySelectorAll('input[type="checkbox"]').forEach(function(other){
+        if(other !== cb) other.checked = false;
+      });
+    });
+  });
+})();
+
+(function(){
+  var FIX = "<style>html{color-scheme:__T__!important}html,body{background:transparent!important;margin:0!important}.iso-page{margin:6px auto 4px!important}<\/style><script>window.__errs=[];addEventListener('error',function(e){__errs.push(String(e.message))});<\/script>";
+  function size(f){ try{ var d=f.contentDocument; if(!d||!d.body) return;
+    f.style.height = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight) + 'px'; }catch(e){} }
+  function load(fig){
+    var t='light'; if(fig.dataset.loaded===t) return; fig.dataset.loaded=t;
+    var f=fig.querySelector('iframe'), one=fig.getAttribute('data-one');
+    var b=atob(one || fig.getAttribute('data-light')), bytes=Uint8Array.from(b, function(c){return c.charCodeAt(0)});
+    f.style.colorScheme = 'light';
+    new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(function(html){
+      if (one) html = html.split('data-theme="dark"').join('data-theme="light"');
+      html = html.replace('</head>', FIX.split('__T__').join('light') + '</head>');
+      f.srcdoc = html;
+    });
+    f.onload=function(){ size(f); setTimeout(function(){size(f)},300); setTimeout(function(){size(f)},1200);
+      try{ new ResizeObserver(function(){size(f)}).observe(f.contentDocument.body); }catch(e){} };
+  }
+  var figs=[].slice.call(document.querySelectorAll('figure.figure'));
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ load(e.target); io.unobserve(e.target);} }); }, {rootMargin:'600px'}) : null;
+  figs.forEach(function(f){ io ? io.observe(f) : load(f); });
+  addEventListener('resize', function(){ figs.forEach(function(f){ var i=f.querySelector('iframe'); if(f.dataset.loaded) size(i); }); });
+})();
+
+(function(){
+  var activeMs = 0, lastTick = performance.now(), visible = !document.hidden;
+  function tick(){ var now = performance.now(); if(visible) activeMs += now - lastTick; lastTick = now; }
+  document.addEventListener('visibilitychange', function(){ tick(); visible = !document.hidden; lastTick = performance.now(); });
+  function viewingMs(){ tick(); return activeMs; }
+  function fmt(ms){ var s = Math.max(0, Math.round(ms/1000)); var h = Math.floor(s/3600), m = Math.floor(s%3600/60), r = s%60;
+    return (h ? h + ':' : '') + String(m).padStart(2,'0') + ':' + String(r).padStart(2,'0'); }
+  function norm(s){ return String(s||'').trim().toLowerCase().replace(/\u0451/g,'\u0435').replace(/\s+/g,' '); }
+  var warnModal = document.querySelector('[data-modal="warn"]');
+
+  function openModal(modal){ if(!modal) return; modal.hidden = false; document.documentElement.classList.add('modal-open');
+    var field = modal.querySelector('input'); if(field) setTimeout(function(){ field.focus(); }, 30); }
+  function closeModal(modal){ if(!modal) return; modal.hidden = true;
+    if(!document.querySelector('.modal:not([hidden])')) document.documentElement.classList.remove('modal-open'); }
+  document.querySelectorAll('[data-modal-close]').forEach(function(b){ b.addEventListener('click', function(){ closeModal(b.closest('.modal')); }); });
+  document.querySelectorAll('.modal').forEach(function(m){ m.addEventListener('mousedown', function(e){ if(e.target === m) closeModal(m); }); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ document.querySelectorAll('.modal:not([hidden])').forEach(closeModal); } });
+  document.querySelectorAll('[data-warn]').forEach(function(b){ b.addEventListener('click', function(){ openModal(warnModal); }); });
+
+  function questionCorrect(q){
+    if(q.dataset.type === 'short'){
+      var input = q.querySelector('.short-answer'); if(!input) return false;
+      var answers = []; try { answers = JSON.parse(input.getAttribute('data-answers') || '[]'); } catch(e) {}
+      var value = norm(input.value); if(!value) return false;
+      return answers.some(function(a){ return norm(a) === value; });
+    }
+    if(q.dataset.type === 'multi'){
+      var chosen = q.querySelectorAll('input[type=checkbox]:checked');
+      var need = Number(q.dataset.correct || 0);
+      if(!need || chosen.length !== need) return false;
+      return Array.prototype.every.call(chosen, function(i){ return i.hasAttribute('data-ok'); });
+    }
+    var chosen = q.querySelector('input[type=radio]:checked');
+    return !!(chosen && chosen.hasAttribute('data-ok'));
+  }
+
+  function hasAnswer(q){
+    if(q.dataset.type === 'short'){ var input = q.querySelector('.short-answer'); return !!(input && input.value.trim()); }
+    return q.querySelectorAll('input[type=radio]:checked,input[type=checkbox]:checked').length > 0;
+  }
+  function paintPicked(q){
+    q.querySelectorAll('.opt').forEach(function(o){
+      var i = o.querySelector('input');
+      o.classList.toggle('picked', !!(i && i.checked));
+    });
+  }
+  function paintChoices(q){
+    q.querySelectorAll('.opt').forEach(function(o){
+      var i = o.querySelector('input');
+      o.classList.toggle('picked', !!(i && i.checked));
+      o.classList.toggle('correct', !!(i && i.hasAttribute('data-ok')));
+    });
+  }
+  function lock(q){
+    q.querySelectorAll('input').forEach(function(i){ i.disabled = true; });
+  }
+
+  function resetQuiz(quiz){
+    quiz.querySelectorAll('input').forEach(function(i){
+      if(i.type === 'checkbox' || i.type === 'radio') i.checked = false;
+      else i.value = '';
+      i.disabled = false;
+    });
+    quiz.querySelectorAll('.opt').forEach(function(o){ o.classList.remove('picked', 'correct'); });
+    quiz.querySelectorAll('.quiz-q').forEach(function(q){
+      q.classList.remove('ok', 'bad', 'missing');
+      delete q.dataset.answered;
+    });
+    quiz.querySelectorAll('.quiz-why').forEach(function(w){ w.hidden = true; });
+    quiz.querySelectorAll('[data-note]').forEach(function(n){ n.hidden = true; n.textContent = ''; });
+    quiz.querySelectorAll('[data-answer]').forEach(function(b){ b.hidden = false; b.disabled = false; });
+    var note = quiz.querySelector('[data-quiz-note]');
+    if(note){ note.hidden = true; note.textContent = ''; }
+    var card = quiz.querySelector('[data-quiz-result]');
+    if(card) card.hidden = true;
+    document.documentElement.classList.add('quiz-pending');
+  }
+
+  function shuffleQuestions(quiz){
+    var list = [].slice.call(quiz.querySelectorAll('.quiz-q'));
+    var anchor = quiz.querySelector('[data-quiz-note]') || null;
+    for(var i = list.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+    }
+    list.forEach(function(q, idx){
+      var no = q.querySelector('.quiz-no');
+      if(no) no.textContent = String(idx + 1).padStart(2, '0');
+      if(anchor) quiz.insertBefore(q, anchor); else quiz.appendChild(q);
+    });
+  }
+
+  addEventListener('pageshow', function(e){ if(e.persisted) location.reload(); });
+
+  function quizStoreKey(){ return 'mdk-quiz:' + location.pathname; }
+  function readAttempts(name){
+    try { var raw = localStorage.getItem(quizStoreKey() + ':' + encodeURIComponent(name)); return raw ? JSON.parse(raw) : null; }
+    catch(e){ return null; }
+  }
+  function writeAttempts(name, data){
+    try { localStorage.setItem(quizStoreKey() + ':' + encodeURIComponent(name), JSON.stringify(data)); } catch(e){}
+  }
+  function shuffleOptions(quiz){
+    quiz.querySelectorAll('.quiz-q .opts').forEach(function(box){
+      var list = [].slice.call(box.children);
+      for(var i = list.length - 1; i > 0; i--){
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+      }
+      list.forEach(function(o){ box.appendChild(o); });
+    });
+  }
+
+  document.querySelectorAll('[data-quiz]').forEach(function(quiz){
+    resetQuiz(quiz);
+    shuffleQuestions(quiz);
+    shuffleOptions(quiz);
+    var qs = [].slice.call(quiz.querySelectorAll('.quiz-q'));
+    if(!qs.length) return;
+    var last = qs.length - 1;
+    var nameInput = quiz.querySelector('[data-quiz-name]');
+    var whoNote = quiz.querySelector('[data-who-note]');
+    var attemptsLabel = quiz.querySelector('[data-quiz-attempts]');
+    var right = 0, submitted = false, blocked = false, firstAt = null, lastAt = null;
+    function mark(){ var now = performance.now(); if(firstAt === null) firstAt = now; lastAt = now; }
+    qs.forEach(function(q, i){
+      var b = q.querySelector('[data-answer]');
+      if(b) b.textContent = i === last ? 'Завершить тест' : 'Ответить';
+      q.hidden = i > 0;
+    });
+
+    function updateAttempts(){
+      if(!nameInput) return false;
+      var name = norm(nameInput.value);
+      if(!name){
+        blocked = false;
+        if(attemptsLabel){ attemptsLabel.textContent = 'две попытки на лекцию'; attemptsLabel.classList.remove('limit'); }
+        return false;
+      }
+      var data = readAttempts(name);
+      var count = data && data.count ? data.count : 0;
+      blocked = count >= 2;
+      if(attemptsLabel){
+        attemptsLabel.textContent = 'Попыток: ' + count + ' из 2' + (data && data.best != null ? ' · лучший ' + data.best + ' из ' + qs.length : '');
+        attemptsLabel.classList.toggle('limit', blocked);
+      }
+      if(whoNote){
+        whoNote.hidden = !blocked;
+        whoNote.textContent = blocked ? 'Для этого ФИО попытки закончились: 2 из 2.' : '';
+      }
+      qs.forEach(function(q){
+        var b = q.querySelector('[data-answer]');
+        if(b && !submitted) b.disabled = blocked;
+      });
+      return blocked;
+    }
+    if(nameInput){
+      nameInput.addEventListener('input', updateAttempts);
+      nameInput.addEventListener('change', updateAttempts);
+    }
+
+    qs.forEach(function(q, idx){
+      q.addEventListener('input', function(e){ if(e.target.matches('input')){ mark(); q.classList.remove('missing'); } });
+      q.addEventListener('change', function(e){ if(e.target.matches('input')){ mark(); paintPicked(q); q.classList.remove('missing'); } });
+      var short = q.querySelector('.short-answer');
+      if(short) short.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); mark(); } });
+      var answerBtn = q.querySelector('[data-answer]');
+      if(answerBtn) answerBtn.addEventListener('click', function(){ answer(q, idx); });
+    });
+
+    function answer(q, idx){
+      if(submitted) return;
+      if(nameInput && !norm(nameInput.value)){
+        if(whoNote){ whoNote.hidden = false; whoNote.textContent = 'Укажите ФИО перед началом теста.'; }
+        nameInput.focus();
+        return;
+      }
+      if(whoNote) whoNote.hidden = true;
+      if(updateAttempts()){
+        if(whoNote){ whoNote.hidden = false; whoNote.textContent = 'Для этого ФИО попытки закончились: 2 из 2.'; }
+        return;
+      }
+      var note = q.querySelector('[data-note]');
+      if(!hasAnswer(q)){
+        if(note){ note.hidden = false; note.textContent = q.dataset.type === 'short' ? 'Введите ответ.' : 'Выберите вариант.'; }
+        return;
+      }
+      if(note) note.hidden = true;
+      mark();
+      var btn = q.querySelector('[data-answer]');
+      if(btn){ btn.disabled = true; btn.hidden = true; }
+      if(idx === last){ finish(); }
+      else { qs[idx + 1].hidden = false; if(window.__readProgress) window.__readProgress(); }
+    }
+
+    function finish(){
+      if(submitted) return;
+      var note = quiz.querySelector('[data-quiz-note]');
+      var missing = qs.filter(function(q){ return !hasAnswer(q); });
+      if(missing.length){
+        qs.forEach(function(q){ q.classList.toggle('missing', !hasAnswer(q)); });
+        if(note){ note.hidden = false; note.textContent = 'Без ответа осталось вопросов: ' + missing.length + '. Ответьте на все и завершите тест снова.'; }
+        missing[0].scrollIntoView({block:'center', behavior:'smooth'});
+        return;
+      }
+      submitted = true;
+      if(note) note.hidden = true;
+      mark();
+      var wrong = [];
+      qs.forEach(function(q, i){
+        q.classList.remove('missing');
+        var ok = questionCorrect(q);
+        q.classList.add(ok ? 'ok' : 'bad');
+        paintPicked(q);
+        lock(q);
+        var btn = q.querySelector('[data-answer]'); if(btn) btn.hidden = true;
+        if(ok) right++; else wrong.push(i + 1);
+      });
+      var name = nameInput ? nameInput.value.trim() : '';
+      var nameKey = norm(name);
+      if(nameKey){
+        var data = readAttempts(nameKey) || {count: 0, best: 0};
+        data.count = (data.count || 0) + 1;
+        data.best = Math.max(data.best || 0, right);
+        writeAttempts(nameKey, data);
+      }
+      updateAttempts();
+      var card = quiz.querySelector('[data-quiz-result]');
+      if(!card) return;
+      var total = qs.length, pct = total ? Math.round(right / total * 100) : 0;
+      var testMs = (firstAt !== null && lastAt !== null) ? Math.max(0, lastAt - firstAt) : 0;
+      card.querySelector('[data-student-name]').textContent = name || 'не указано';
+      card.querySelector('[data-modal-result]').textContent = 'Правильных ответов: ' + right + ' из ' + total + ' (' + pct + '%)';
+      card.querySelector('[data-modal-wrong]').textContent = wrong.length
+        ? 'Вопросы с ошибками: ' + wrong.join(', ') + '. Повторите эти разделы лекции.'
+        : 'Ошибок нет.';
+      card.querySelector('[data-test-time]').textContent = fmt(testMs);
+      card.querySelector('[data-view-time]').textContent = fmt(viewingMs());
+      card.hidden = false;
+      document.documentElement.classList.remove('quiz-pending');
+      if(window.__readProgress) window.__readProgress();
+      window.dispatchEvent(new Event('resize'));
+    }
+  });
+
+  document.querySelectorAll('[data-quiz-guard]').forEach(function(quiz){
+    ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart'].forEach(function(type){
+      quiz.addEventListener(type, function(e){
+        if(e.target && e.target.closest && e.target.closest('input, textarea')) return;
+        e.preventDefault();
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

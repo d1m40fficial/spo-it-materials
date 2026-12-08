@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шаги по графу</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line); border-radius:7px; }
+  .controls { display:flex; gap:6px; margin-top:8px; }
+  .controls button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:7px 10px; font:600 11px/1.3 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .controls button.primary { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .controls button:disabled { opacity:.45; cursor:default; }
+  .readout { margin-top:8px; font:11px/1.5 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  .state circle { fill:#fff; stroke:#5B5560; stroke-width:2; }
+  .state text { font:600 13px Consolas, monospace; fill:#2D3142; text-anchor:middle; dominant-baseline:middle; }
+  .state.on circle { fill:#E1F5EE; stroke:#0F8A63; stroke-width:3; }
+  .edge { stroke:#B9B2A8; stroke-width:1.8; fill:none; }
+  .edge.on { stroke:#0F8A63; stroke-width:3; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Путь · шаг за шагом</p>
+  <svg viewBox="0 0 520 320" role="img" aria-label="Путь по графу состояний">
+    <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0F8A63"/></marker></defs>
+    <path class="edge" data-s="1" d="M80,240 L150,192" marker-end="url(#a2)"/>
+    <path class="edge" data-s="2" d="M188,170 L262,125" marker-end="url(#a2)"/>
+    <path class="edge" data-s="3" d="M298,125 L372,170" marker-end="url(#a2)"/>
+    <path class="edge" data-s="4" d="M408,192 L452,236" marker-end="url(#a2)"/>
+    <g class="state" data-s="0"><circle cx="60" cy="250" r="18"/><text x="60" y="250">0</text></g>
+    <g class="state" data-s="1"><circle cx="170" cy="180" r="18"/><text x="170" y="180">1</text></g>
+    <g class="state" data-s="2"><circle cx="280" cy="110" r="18"/><text x="280" y="110">2</text></g>
+    <g class="state" data-s="3"><circle cx="390" cy="180" r="18"/><text x="390" y="180">3</text></g>
+    <g class="state" data-s="4"><circle cx="470" cy="250" r="18"/><text x="470" y="250">4</text></g>
+    <circle id="token" cx="60" cy="250" r="7" fill="#A33A2B" stroke="#fff" stroke-width="1.5"/>
+  </svg>
+  <div class="controls">
+    <button id="next" class="primary">Следующий шаг</button>
+    <button id="reset">Сброс</button>
+  </div>
+  <div class="readout" id="out">шаг 0 из 4 · состояние <b>0</b> · очередь пуста</div>
+</div>
+
+<script>
+  const path = [0, 1, 2, 3, 4];
+  const coords = { 0: [60, 250], 1: [170, 180], 2: [280, 110], 3: [390, 180], 4: [470, 250] };
+  const edges = [...document.querySelectorAll(".edge")];
+  const states = [...document.querySelectorAll(".state")];
+  const token = document.getElementById("token");
+  const out = document.getElementById("out");
+  const next = document.getElementById("next"), reset = document.getElementById("reset");
+  let step = 0;
+  function render() {
+    const s = path[step];
+    const [x, y] = coords[s];
+    token.setAttribute("cx", x); token.setAttribute("cy", y);
+    edges.forEach(e => e.classList.toggle("on", Number(e.dataset.s) <= step));
+    states.forEach(g => g.classList.toggle("on", Number(g.dataset.s) === s));
+    const tail = s === 4 ? " · процесс застрял: выхода нет" : "";
+    out.innerHTML = `шаг ${step} из 4 · состояние <b>${s}</b>${tail}`;
+    next.disabled = step === path.length - 1;
+  }
+  next.addEventListener("click", () => { if (step < path.length - 1) { step++; render(); } });
+  reset.addEventListener("click", () => { step = 0; render(); });
+  render();
+</script>
+</body>
+</html>

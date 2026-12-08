@@ -1,0 +1,2056 @@
+<!doctype html>
+<html lang="ru" style="--course-accent:#9A7300;--course-tint:#EDE5D2;--course-accent-dark:#D6A520;--course-tint-dark:#2E2814;">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Численные методы: корни и итерации</title>
+<script>(function(){try{var t=localStorage.getItem("mdk-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t;}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* course-studio: chapter, notes and course pages.
+   Course-catalog look: warm paper, heavy grotesk display type,
+   mono metadata, one accent per course. Anatomy figures sit in their own
+   frames and keep their own monochrome craft styling. */
+
+:root {
+  --paper: #F0EBE3; --card: #F9F7F2; --ink: #1A1916; --ink-2: #4A4740; --ink-3: #8A857B;
+  --rule: #DDD6CA; --rule-2: #E8E2D8; --code-bg: #F3EFE7;
+  --ok: #2E8B57; --bad: #C0392B; --warn: #B07A00;
+  --accent: var(--course-accent, #D04A28); --tint: var(--course-tint, #F4E1D8);
+  --quiz-card: #FFFFFF; --quiz-line: #EAEAEA; --quiz-ink: #1E1E1E;
+  --quiz-num-bg: #F0F0F0; --quiz-num-ink: #666666; --quiz-hover: #F7F7F7;
+  --quiz-ok: #22C55E; --quiz-ok-bg: #F4FBF7; --quiz-bad: #EF4444; --quiz-bad-bg: #FEF5F5;
+  --quiz-accent: #FF6B00;
+  --font-display: "Inter Tight", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --radius: 18px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #1E1E1E; --card: #2A2A2A; --ink: #E0E0E0; --ink-2: #A0A0A0; --ink-3: #7A7A7A;
+    --rule: #3A3A3A; --rule-2: #333333; --code-bg: #252525; --ok: #4CC38A; --bad: #F2685A; --warn: #E0A93A;
+    --accent: #FF6B00; --tint: #2A2A2A;
+    --quiz-card: #2A2A2A; --quiz-line: #3A3A3A; --quiz-ink: #E0E0E0;
+    --quiz-num-bg: #363636; --quiz-num-ink: #A0A0A0; --quiz-hover: #333333;
+    --quiz-ok: #22C55E; --quiz-ok-bg: #1F3528; --quiz-bad: #EF4444; --quiz-bad-bg: #3A2323;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #1E1E1E; --card: #2A2A2A; --ink: #E0E0E0; --ink-2: #A0A0A0; --ink-3: #7A7A7A;
+  --rule: #3A3A3A; --rule-2: #333333; --code-bg: #252525; --ok: #4CC38A; --bad: #F2685A; --warn: #E0A93A;
+  --accent: #FF6B00; --tint: #2A2A2A;
+  --quiz-card: #2A2A2A; --quiz-line: #3A3A3A; --quiz-ink: #E0E0E0;
+  --quiz-num-bg: #363636; --quiz-num-ink: #A0A0A0; --quiz-hover: #333333;
+  --quiz-ok: #22C55E; --quiz-ok-bg: #1F3528; --quiz-bad: #EF4444; --quiz-bad-bg: #3A2323;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scrollbar-gutter: stable both-edges; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 16.5px/1.7 var(--font-body); -webkit-font-smoothing: antialiased; padding-top: var(--topbar-h); }
+:root { --topbar-h: 64px; }
+a { color: var(--accent); text-underline-offset: 3px; }
+
+/* ---------- scrollbars ---------- */
+/* Chrome, Safari, Edge */
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background-color: rgba(0, 0, 0, 0);
+  border-radius: 999px;
+  transition: background-color .2s ease;
+}
+/* the thumb appears as soon as the pointer is anywhere on the page */
+:root:hover::-webkit-scrollbar-thumb,
+:root:hover ::-webkit-scrollbar-thumb { background-color: rgba(0, 0, 0, 0.34); }
+:root:hover::-webkit-scrollbar-thumb:hover,
+:root:hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(0, 0, 0, 0.58); }
+/* Firefox: same behaviour through scrollbar-color */
+* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+:root:hover,
+:root:hover * { scrollbar-color: rgba(0, 0, 0, 0.34) transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):hover::-webkit-scrollbar-thumb,
+  :root:not([data-theme="light"]):hover ::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.38); }
+  :root:not([data-theme="light"]):hover::-webkit-scrollbar-thumb:hover,
+  :root:not([data-theme="light"]):hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.62); }
+  :root:not([data-theme="light"]):hover,
+  :root:not([data-theme="light"]):hover * { scrollbar-color: rgba(255, 255, 255, 0.38) transparent; }
+}
+:root[data-theme="dark"]:hover::-webkit-scrollbar-thumb,
+:root[data-theme="dark"]:hover ::-webkit-scrollbar-thumb { background-color: rgba(255, 255, 255, 0.38); }
+:root[data-theme="dark"]:hover::-webkit-scrollbar-thumb:hover,
+:root[data-theme="dark"]:hover ::-webkit-scrollbar-thumb:hover { background-color: rgba(255, 255, 255, 0.62); }
+:root[data-theme="dark"]:hover,
+:root[data-theme="dark"]:hover * { scrollbar-color: rgba(255, 255, 255, 0.38) transparent; }
+
+/* ---------- chapter page ---------- */
+.page { max-width: 820px; margin: 0 auto; padding: 28px 16px 96px; }
+.crumbs { font: 12px var(--font-mono); color: var(--ink-3); margin-bottom: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+.crumbs a { color: var(--ink-3); text-decoration: none; } .crumbs a:hover { color: var(--accent); }
+
+/* ---------- lesson reading aids ---------- */
+.read-progress { position: static; height: auto; background: none; }
+.lesson-tools { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.lesson-tools-right { display: flex; align-items: center; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.nav-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); text-decoration: none; }
+.nav-btn::before { content: "←"; margin-right: 6px; color: var(--accent); }
+.nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+.nav-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pdf-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.pdf-btn:hover { border-color: var(--accent); color: var(--accent); }
+.pdf-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-btn { font: 600 12px var(--font-mono); letter-spacing: .04em; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+.theme-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 640px) { .lesson-tools-right { width: 100%; justify-content: flex-end; } }
+
+/* ---------- left-edge navigation rail ---------- */
+.edge-rail {
+  position: fixed; left: 6px; top: 50%;
+  transform: translateY(-50%); z-index: 90;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.rail-btn {
+  position: relative; display: grid; place-items: center;
+  width: 40px; height: 40px; padding: 0; border-radius: 50%;
+  -webkit-appearance: none; appearance: none;
+  border: 1px solid var(--rule); background: color-mix(in srgb, var(--card) 84%, transparent);
+  color: var(--ink); text-decoration: none; cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .12);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: transform .15s, border-color .15s, color .15s, background .15s;
+}
+.rail-btn svg { display: block; }
+.rail-btn:hover, .rail-btn:focus-visible { border-color: var(--accent); color: var(--accent); transform: scale(1.06); }
+.rail-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rail-warn { color: var(--bad); }
+.rail-warn:hover, .rail-warn:focus-visible { border-color: var(--bad); color: var(--bad); }
+.rail-grow { flex: 1 1 auto; }
+
+/* hover tooltips on the rail icons */
+[data-tip]::before {
+  content: ""; position: absolute; left: calc(100% + 6px); top: 50%; transform: translateY(-50%);
+  border: 6px solid transparent; border-right-color: var(--ink); opacity: 0;
+  pointer-events: none; transition: opacity .15s; z-index: 121;
+}
+[data-tip]::after {
+  content: attr(data-tip); position: absolute; left: calc(100% + 16px); top: 50%;
+  transform: translateY(-50%); white-space: nowrap;
+  background: var(--ink); color: var(--paper); padding: 6px 10px; border-radius: 8px;
+  font: 600 12px/1.35 var(--font-body); letter-spacing: .01em;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .18); opacity: 0; pointer-events: none;
+  transition: opacity .15s; z-index: 122;
+}
+[data-tip]:hover::before, [data-tip]:focus-visible::before,
+[data-tip]:hover::after, [data-tip]:focus-visible::after { opacity: 1; }
+@media (hover: none) { [data-tip]::before, [data-tip]::after { display: none; } }
+
+/* icon theme button in the rail: moon in light, sun in dark */
+.theme-ico { display: grid; place-items: center; transform-origin: center; }
+.theme-ico.is-spinning { animation: theme-spin .5s cubic-bezier(.16, 1, .3, 1); }
+@keyframes theme-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .theme-ico.is-spinning { animation: none; } }
+.theme-ico .ico-sun { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .theme-ico .ico-sun { display: block; }
+  :root:not([data-theme=light]) .theme-ico .ico-moon { display: none; }
+}
+:root[data-theme=dark] .theme-ico .ico-sun { display: block; }
+:root[data-theme=dark] .theme-ico .ico-moon { display: none; }
+@media (max-width: 920px) {
+  .page { padding-left: 16px; }
+}
+@media (max-width: 640px) {
+  .edge-rail { left: 4px; gap: 6px; }
+  .rail-btn { width: 34px; height: 34px; }
+  .page { padding-left: 16px; }
+}
+.syllabus > li.locked { opacity: .6; }
+.syllabus > li.locked h3 { color: var(--ink-3); }
+.syllabus > li.locked .mins { color: var(--bad); }
+
+
+.hero {
+  position: relative; overflow: hidden; border-radius: var(--radius); background: var(--tint);
+  border: 1px solid var(--rule); padding: 22px 24px 0; min-height: 230px; margin-bottom: 36px;
+}
+.hero .badges { display: flex; gap: 8px; flex-wrap: wrap; position: relative; z-index: 1; }
+.pill { font: 600 11px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; padding: 7px 10px; border-radius: 999px; background: var(--card); color: var(--ink); }
+.pill.dark { background: var(--ink); color: var(--paper); }
+.hero .meta { position: absolute; top: 24px; right: 24px; font: 12px var(--font-mono); color: var(--ink-2); z-index: 1; }
+.hero h1 { font: 800 clamp(30px, 5vw, 46px)/1.05 var(--font-display); letter-spacing: -.02em; margin: 26px 0 8px; max-width: 64%; position: relative; z-index: 1; }
+.hero .dek { color: var(--ink-2); max-width: 54%; margin: 0 0 28px; position: relative; z-index: 1; }
+.hero .glyph { position: absolute; right: -8px; bottom: -.2em; font: 900 clamp(110px, 17vw, 180px)/.8 var(--font-display); letter-spacing: -.06em; color: var(--accent); pointer-events: none; user-select: none; }
+.hero .glyph.code-md { font-size: clamp(80px, 12vw, 130px); }
+.hero .glyph.code-lg { font-size: clamp(48px, 7.5vw, 88px); right: 4px; bottom: 0; letter-spacing: -.04em; }
+.hero .glyph.code-xl { font-size: clamp(36px, 5.5vw, 64px); right: 6px; bottom: 2px; letter-spacing: -.03em; }
+@media (max-width: 640px) { .hero h1, .hero .dek { max-width: 100%; } .hero .glyph { opacity: .2; } .hero .meta { position: relative; top: auto; right: auto; margin-top: 10px; z-index: 1; } }
+
+/* shader hero on course and lesson pages */
+.hero[data-shader] { background: #08090D; color: #fff; border-color: rgba(255,255,255,.16); isolation: isolate; padding: 22px 24px 26px; }
+.hero[data-shader] .shader-bg { position: absolute; inset: 0; z-index: 0; display: block; width: 100%; height: 100%; pointer-events: none; background: linear-gradient(135deg,#08090D,var(--accent) 58%,#08090D); }
+.hero[data-shader] .badges { position: relative; z-index: 2; }
+.hero[data-shader] .hero-panel { position: relative; z-index: 2; display: block; width: 100%; max-width: none; margin-top: 18px; padding: 18px 20px; border: 1px solid rgba(255,255,255,.2); border-radius: 18px; background: rgba(8,9,13,.46); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 20px 50px -30px rgba(0,0,0,.85); }
+.hero[data-shader] .hero-panel h1 { margin: 0 0 8px; }
+.hero[data-shader] h1 { color: #fff; max-width: 100%; text-shadow: 0 2px 18px rgba(0,0,0,.55); }
+.hero[data-shader] .dek { color: rgba(255,255,255,.8); max-width: 100%; text-shadow: 0 1px 12px rgba(0,0,0,.6); }
+.hero[data-shader] .pill { background: rgba(8,9,13,.55); color: #fff; border: 1px solid rgba(255,255,255,.2); backdrop-filter: blur(10px); }
+.hero[data-shader] .pill.dark { background: color-mix(in srgb,var(--accent) 72%,#08090D); border-color: color-mix(in srgb,var(--accent) 55%,#fff); color: #fff; }
+.hero[data-shader] .glyph { z-index: 0; color: var(--accent); opacity: .34; text-shadow: 0 2px 20px rgba(0,0,0,.7); }
+.hero.hero-course h1 { margin: 26px 0 8px; }
+.hero.hero-course .dek { margin: 0; max-width: 76%; }
+.hero.hero-course .meta { position: absolute; top: 24px; right: 24px; color: rgba(255,255,255,.86); background: none; border: 0; padding: 0; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.hero.hero-lesson .glyph { top: 6px; right: 16px; bottom: auto; font-size: clamp(40px, 6vw, 72px); line-height: 1; letter-spacing: -.03em; color: rgba(255,255,255,.4); opacity: 1; }
+@media (max-width: 760px) {
+  .hero.hero-course .meta { position: relative; top: auto; right: auto; display: block; margin-top: 10px; color: rgba(255,255,255,.8); }
+  .hero.hero-course .dek { max-width: 100%; }
+  .hero.hero-lesson .glyph { top: 8px; right: 12px; font-size: 40px; color: rgba(255,255,255,.34); }
+}
+
+/* apple liquid glass hero on the landing */
+.hero.hero-glass { min-height: 236px; display: grid; place-items: center; text-align: center; background: linear-gradient(135deg,rgba(255,255,255,.62),rgba(255,255,255,.2)); backdrop-filter: blur(40px) saturate(160%); -webkit-backdrop-filter: blur(40px) saturate(160%); border: 1px solid rgba(255,255,255,.7); border-radius: 28px; box-shadow: 0 26px 70px -42px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.85); }
+.hero.hero-glass::before { content: ""; position: absolute; inset: -2px; border-radius: 30px; padding: 2px; background: conic-gradient(from 210deg,#ff6b6b,#ffd93d,#4ecdc4,#6c5ce7,#ff6b6b); -webkit-mask: linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: .55; pointer-events: none; }
+.hero.hero-glass h1 { max-width: 100%; margin: 0; font-size: clamp(46px,8vw,86px); letter-spacing: -.045em; background: linear-gradient(110deg,var(--ink),var(--accent) 52%,var(--ink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .hero.hero-glass { background: linear-gradient(135deg,rgba(42,42,42,.66),rgba(42,42,42,.3)); border-color: rgba(255,255,255,.14); box-shadow: 0 26px 70px -42px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.12); }
+  :root:not([data-theme=light]) .hero.hero-glass h1 { background: linear-gradient(110deg,#E0E0E0,var(--accent) 52%,#E0E0E0); -webkit-background-clip: text; background-clip: text; }
+}
+:root[data-theme=dark] .hero.hero-glass { background: linear-gradient(135deg,rgba(42,42,42,.66),rgba(42,42,42,.3)); border-color: rgba(255,255,255,.14); box-shadow: 0 26px 70px -42px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.12); }
+:root[data-theme=dark] .hero.hero-glass h1 { background: linear-gradient(110deg,#E0E0E0,var(--accent) 52%,#E0E0E0); -webkit-background-clip: text; background-clip: text; }
+@media (max-width: 640px) { .hero.hero-glass { min-height: 170px; } }
+
+.outcomes { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 14px 18px; margin-bottom: 28px; }
+.outcomes b, .toc b { font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.outcomes ul { margin: 6px 0 0; padding-left: 20px; }
+.toc { border: 1px solid var(--rule); border-radius: 14px; padding: 14px 18px; margin-bottom: 8px; }
+.toc ol { margin: 6px 0 0; padding-left: 20px; columns: 2; column-gap: 32px; font-size: 14px; }
+.toc li { break-inside: avoid; }
+@media (max-width: 640px) { .toc ol { columns: 1; } }
+
+.prose h2 { font: 800 28px/1.15 var(--font-display); letter-spacing: -.015em; margin: 56px 0 14px; scroll-margin-top: 16px; }
+.prose h2 .num { font: 600 13px var(--font-mono); color: var(--accent); margin-right: 12px; vertical-align: 4px; }
+.prose h3 { font: 700 19px/1.3 var(--font-display); margin: 32px 0 8px; }
+.prose p.lede, .prose .lede { font-size: 18.5px; color: var(--ink-2); }
+.prose a.lesson-ref { color: var(--accent); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; border-radius: 3px; padding: 0 1px; }
+.prose a.lesson-ref:hover { animation: lesson-ref-blink .8s steps(2, end) infinite; background: var(--tint); }
+.prose a.lesson-ref:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@keyframes lesson-ref-blink { 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .prose a.lesson-ref:hover { animation: none; } }
+.prose p, .prose li { text-align: justify; hyphens: auto; -webkit-hyphens: auto; }
+.prose strong { font-weight: 650; }
+.prose hr { border: 0; border-top: 1px solid var(--rule); margin: 40px 0; }
+.prose img { max-width: 100%; border-radius: 12px; }
+.prose li { margin: 3px 0; }
+.prose :not(pre) > code { font: .87em var(--font-mono); background: var(--code-bg); border: 1px solid var(--rule-2); padding: .1em .35em; border-radius: 6px; overflow-wrap: anywhere; }
+.prose pre { font: 13.5px/1.6 var(--font-mono); background: var(--code-bg); border: 1px solid var(--rule); border-radius: 12px; padding: 16px 18px; overflow-x: auto; }
+.prose .codehilite { background: transparent; }
+.prose .codehilite[data-lang] { position: relative; }
+.prose .codehilite[data-lang]::before {
+  content: attr(data-lang); position: absolute; top: 8px; right: 10px;
+  font: 600 10px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-3); background: var(--card); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 3px 6px; pointer-events: none;
+}
+.prose .codehilite[data-lang] pre { padding-top: 34px; }
+
+/* self-check questions without answers: visible, but not copyable by selection */
+.selfcheck { border: 1px solid var(--rule); background: var(--card); border-radius: 14px; padding: 16px 20px; margin: 18px 0; }
+.selfcheck ol { margin: 0; padding-left: 22px; }
+.selfcheck li { margin: 8px 0; }
+.no-copy, .no-copy * { -webkit-user-select: none; user-select: none; }
+
+.prose table { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 18px 0; display: block; overflow-x: auto; }
+.prose th { font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); text-align: left; }
+.prose th, .prose td { padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+
+/* callouts: > [!INTUITION] etc. */
+.callout { border: 1px solid var(--rule); background: var(--card); border-radius: 14px; padding: 14px 18px; margin: 22px 0; border-left: 4px solid var(--accent); }
+.callout > .label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+.callout > :nth-child(2) { margin-top: 0; } .callout > :last-child { margin-bottom: 0; }
+.callout.pitfall { border-left-color: var(--bad); } .callout.pitfall > .label { color: var(--bad); }
+.callout.interview { border-left-color: var(--ink); } .callout.interview > .label { color: var(--ink); }
+.callout.intuition { border-left-color: var(--ok); } .callout.intuition > .label { color: var(--ok); }
+.callout.tradeoff { border-left-color: var(--warn); } .callout.tradeoff > .label { color: var(--warn); }
+
+/* self-checks: > [!CHECK] question */
+.check { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); margin: 10px 0; }
+.check summary { cursor: pointer; padding: 12px 16px; font-weight: 600; list-style: none; display: flex; gap: 10px; }
+.check summary::-webkit-details-marker { display: none; }
+.check summary::before { content: "Q"; font: 700 12px var(--font-mono); color: var(--accent); padding-top: 4px; }
+.check[open] summary { border-bottom: 1px solid var(--rule-2); }
+.check > div { padding: 12px 16px 14px; color: var(--ink-2); }
+.check > div > :first-child { margin-top: 0; } .check > div > :last-child { margin-bottom: 0; }
+
+/* recap: > [!RECAP] */
+.recap { background: var(--ink); color: var(--paper); border-radius: var(--radius); padding: 22px 24px; margin-top: 48px; }
+.recap > .label { font: 800 24px var(--font-display); display: block; margin-bottom: 6px; }
+.recap li, .recap p { color: var(--paper); } .recap code { background: transparent !important; border-color: var(--ink-2) !important; color: var(--paper); }
+
+/* anatomy figure slot */
+.figure { margin: 30px -8px; }
+.figure iframe { display: block; width: 100%; border: 0; background: transparent; color-scheme: normal; min-height: 200px; }
+.figure figcaption { font-size: 14px; color: var(--ink-2); padding: 8px 12px 0; }
+.figure figcaption .fig-no { font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; margin-right: 8px; }
+.figure.pending { border: 1.5px dashed var(--rule); border-radius: var(--radius); padding: 18px 20px; background: var(--card); margin: 30px 0; }
+.figure.pending .fig-no { font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+.figure.pending p { margin: 6px 0 0; color: var(--ink-2); font-size: 14.5px; }
+.video-figure { margin: 34px -8px; }
+.video-frame { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--rule); background: #000; box-shadow: 0 24px 50px rgba(20, 18, 12, .12); }
+.video-frame video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #000; }
+.video-frame iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; background: #000; }
+.video-figure figcaption { display: flex; gap: 10px; align-items: baseline; font-size: 14px; color: var(--ink-2); padding: 10px 12px 0; }
+.video-figure figcaption .fig-no { flex: none; font: 600 11px var(--font-mono); color: var(--accent); letter-spacing: .06em; text-transform: uppercase; }
+
+.pager { display: flex; justify-content: space-between; gap: 12px; margin-top: 48px; padding-top: 18px; border-top: 1px solid var(--rule); font-size: 14px; }
+.pager a { text-decoration: none; color: var(--ink); max-width: 48%; }
+.pager span { display: block; font: 11px var(--font-mono); color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; }
+/* while a lecture is split by gates, the visible page ends at the next-part button:
+   the lesson pager would be read as another part, so it waits until every gate is open */
+html.gated .pager { display: none; }
+/* on a lecture with a test, the pager also waits until the result card appears */
+html.quiz-pending .pager { display: none; }
+
+/* ---------- course catalog + syllabus ---------- */
+.catalog { max-width: 1240px; margin: 0 auto; padding: 32px 16px 80px; }
+/* the rail sits at the viewport edge, so keep catalog content clear of it */
+@media (max-width: 1320px) { main.catalog { padding-left: 56px; } }
+@media (max-width: 640px) { main.catalog { padding-left: 48px; } }
+.catalog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 22px; gap: 12px; flex-wrap: wrap; }
+.filters { display: flex; gap: 8px; flex-wrap: wrap; }
+.filters button { font: 500 13px var(--font-body); padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.count { font: 12px var(--font-mono); color: var(--ink-2); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
+.course-card { background: var(--card); border: 1px solid var(--rule); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; text-decoration: none; color: var(--ink); transition: transform .22s cubic-bezier(.16,1,.3,1), box-shadow .22s cubic-bezier(.16,1,.3,1), opacity .22s; }
+.course-card:hover { transform: translateY(-5px) scale(1.018); box-shadow: 0 26px 58px -32px rgba(0,0,0,.55); }
+.course-card .art { position: relative; height: 205px; background: var(--c-tint); overflow: hidden; }
+.course-card .art .glyph { position: absolute; right: -6px; bottom: -22px; font: 900 128px/1 var(--font-display); letter-spacing: -.06em; color: var(--c-accent); }
+.course-card .art .pill { position: absolute; top: 16px; left: 16px; }
+.course-card .art .ch { position: absolute; top: 18px; right: 16px; font: 12px var(--font-mono); color: var(--ink-2); }
+.course-card .body { padding: 18px 22px 20px; display: flex; flex-direction: column; flex: 1; }
+.course-card h3 { font: 700 22px/1.2 var(--font-display); margin: 0 0 8px; }
+.course-card p { margin: 0 0 10px; color: var(--ink-2); font-size: 15px; }
+.course-card .spec { font: 12px/1.6 var(--font-mono); color: var(--ink-2); }
+.course-card .foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--rule); display: flex; justify-content: space-between; align-items: center; }
+.course-card .price { font: 700 19px var(--font-display); }
+.btn { font: 600 13px var(--font-body); padding: 9px 14px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); color: var(--ink); }
+.btn.primary { background: var(--c-accent, var(--accent)); color: #fff; border-color: transparent; }
+
+.syllabus { list-style: none; padding: 0; margin: 0; counter-reset: ch; }
+.syllabus > li { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; margin-bottom: 12px; padding: 0; overflow: hidden; transition: transform .2s cubic-bezier(.16,1,.3,1), box-shadow .2s cubic-bezier(.16,1,.3,1); }
+.syllabus > li:hover { transform: scale(1.012); box-shadow: 0 16px 34px -26px rgba(0,0,0,.45); z-index: 1; position: relative; }
+.syllabus > li.pinned { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.syllabus > li.pinned .n { color: var(--accent); }
+.syllabus .lesson-card { --n-w: 82px; display: grid; grid-template-columns: minmax(0, 1fr) 66px; grid-template-rows: auto auto 1fr; gap: 4px 14px; padding: 16px 20px 16px var(--n-w); color: inherit; text-decoration: none; border-radius: inherit; position: relative; }
+.syllabus .lesson-card-static { cursor: default; }
+.syllabus .lesson-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.syllabus .n { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: var(--n-w); text-align: center; font: 800 26px/1 var(--font-display); color: var(--accent); }
+.syllabus h3 { grid-column: 1; grid-row: 1; min-width: 0; margin: 0; font: 700 18px var(--font-display); overflow-wrap: anywhere; }
+.syllabus h3 a { color: var(--ink); text-decoration: none; } .syllabus h3 a:hover { color: var(--accent); }
+.syllabus .mins { grid-column: 1; grid-row: 2; font: 12px var(--font-mono); color: var(--ink-3); white-space: nowrap; }
+.syllabus p { grid-column: 1; grid-row: 3; margin: 0; color: var(--ink-2); font-size: 14.5px; }
+.syllabus .card-art { grid-column: 2; grid-row: 1 / span 3; align-self: center; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 10px; background: var(--tint); background: linear-gradient(145deg, color-mix(in srgb, var(--course-accent, var(--accent)) 13%, transparent), transparent 72%); }
+.syllabus .card-art svg { width: 100%; height: auto; max-height: 56px; display: block; }
+@media (max-width: 700px) {
+  .syllabus .lesson-card { --n-w: 58px; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px 10px; padding: 14px 14px 14px var(--n-w); }
+}
+@media (max-width: 520px) {
+  .syllabus .lesson-card { --n-w: 48px; grid-template-columns: minmax(0, 1fr) 32px; }
+  .syllabus .card-art svg { max-height: 28px; }
+}
+
+/* ---------- lecture reveal gates (::gate) ---------- */
+.gate-step { margin: 34px 0 0; }
+.gate-step[hidden] { display: none; }
+.gate-action { display: flex; justify-content: center; margin: 30px 0 0; }
+.gate-btn { display: inline-flex; align-items: center; gap: 11px; max-width: min(680px, 100%); padding: 14px 21px; border: 1px solid var(--accent); border-radius: 14px; background: var(--card); color: var(--ink); font: 600 16px/1.45 var(--font-body); text-align: left; cursor: pointer; box-shadow: 0 14px 34px -26px color-mix(in srgb, var(--accent) 70%, transparent); }
+.gate-btn[hidden] { display: none; }
+.gate-btn:hover { background: color-mix(in srgb, var(--accent) 7%, var(--card)); }
+.gate-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.gate-q { display: grid; place-items: center; flex: none; width: 27px; height: 27px; border-radius: 50%; background: var(--accent); color: #fff; font: 800 15px/1 var(--font-mono); }
+.gate-content { margin-top: 28px; animation: gate-in .28s ease both; }
+@keyframes gate-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .gate-content { animation: none; } }
+@media (max-width: 560px) { .gate-btn { width: 100%; } }
+
+/* ---------- interactive test (::quiz) ---------- */
+.quiz { margin: 24px 0; }
+.quiz[data-quiz-guard] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.quiz[data-quiz-guard] input { -webkit-user-select: text; user-select: text; }
+.quiz-q {
+  background-color: var(--quiz-card);
+  border-radius: 12px;
+  padding: 24px 32px;
+  border: 1px solid var(--quiz-line);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .02);
+  margin: 0 0 24px;
+  color: var(--quiz-ink);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+.quiz-q[hidden] { display: none; }
+.quiz-p { font-size: 18px; font-weight: 600; color: var(--quiz-ink); margin: 0 0 20px; display: flex; align-items: flex-start; gap: 12px; overflow-wrap: anywhere; }
+.quiz-no { flex: none; background-color: var(--quiz-num-bg); color: var(--quiz-num-ink); font-size: 12px; font-weight: bold; padding: 2px 8px; border-radius: 10px; margin-top: 2px; font-family: var(--font-mono); }
+.quiz .opts { display: flex; flex-direction: column; gap: 8px; }
+.quiz .opt {
+  display: flex; align-items: center; padding: 12px 16px; border-radius: 8px;
+  background-color: transparent; border: 1px solid transparent; cursor: pointer;
+  transition: background-color .2s, border-color .2s; font-size: 16px; color: var(--quiz-ink);
+}
+.quiz .opt:hover { background-color: var(--quiz-hover); }
+.quiz .opt span { overflow-wrap: anywhere; min-width: 0; }
+.quiz .opt input[type="radio"], .quiz .opt input[type="checkbox"] {
+  margin-right: 12px; width: 20px; height: 20px; accent-color: var(--quiz-accent); cursor: pointer; flex: none;
+}
+.quiz .opt.correct { border-left: 4px solid var(--quiz-ok); border-radius: 4px 8px 8px 4px; padding-left: 12px; }
+.quiz-q.ok .opt.correct, .quiz-q.bad .opt.picked.correct { background-color: var(--quiz-ok-bg); }
+.quiz-q.bad .opt.correct:not(.picked) { background-color: transparent; }
+.quiz-q.bad .opt.picked:not(.correct) { background-color: var(--quiz-bad-bg); border-left: 4px solid var(--quiz-bad); border-radius: 4px 8px 8px 4px; padding-left: 12px; }
+.quiz-why { margin: 12px 0 2px; padding: 9px 13px; border-left: 3px solid var(--quiz-bad); border-radius: 0 9px 9px 0; background: var(--quiz-bad-bg); color: var(--ink-2); font-size: 13.5px; line-height: 1.5; text-align: left; }
+.quiz-why[hidden] { display: none; }
+.quiz-why::before { content: "Почему неверно: "; font-weight: 700; color: var(--quiz-bad); }
+.quiz-q.ok .quiz-why { border-left-color: var(--quiz-ok); background: var(--quiz-ok-bg); }
+.quiz-q.ok .quiz-why::before { content: "Почему верно: "; color: var(--quiz-ok); }
+.quiz-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.quiz-actions button { -webkit-appearance: none; appearance: none; font: 600 13px var(--font-body); padding: 9px 15px; border-radius: 10px; border: 1px solid var(--rule); background: var(--paper); background-color: var(--paper); color: var(--ink); cursor: pointer; }
+.quiz-actions button[data-answer], .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: transparent; }
+.quiz-actions button:hover { filter: brightness(.96); }
+.quiz-actions button:disabled { opacity: .45; cursor: default; filter: none; }
+.quiz-actions button:focus-visible { outline: 2px solid var(--quiz-accent); outline-offset: 2px; }
+.quiz-note { font-size: 13px; color: var(--bad); }
+.quiz .short-answer { width: 100%; font: 16px var(--font-body); padding: 12px 16px; border: 1px solid var(--quiz-line); border-radius: 8px; background: transparent; color: var(--quiz-ink); }
+.quiz .short-answer:focus { outline: 2px solid var(--quiz-accent); outline-offset: 1px; border-color: transparent; }
+.quiz-q.ok .short-answer { border-color: var(--quiz-ok); background: var(--quiz-ok-bg); }
+.quiz-q.bad .short-answer { border-color: var(--quiz-bad); background: var(--quiz-bad-bg); }
+.quiz-who { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0 0 16px; }
+.quiz-who-label { display: flex; align-items: center; gap: 10px; font: 600 13px var(--font-body); color: var(--ink-2); }
+.quiz-who-label input { font: 15px var(--font-body); padding: 10px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--card); color: var(--quiz-ink); min-width: 220px; max-width: 100%; }
+.quiz-who-label input:focus { outline: 2px solid var(--quiz-accent); outline-offset: 1px; border-color: transparent; }
+.quiz-attempts { font: 12px var(--font-mono); color: var(--ink-3); }
+.quiz-attempts.limit { color: var(--quiz-bad); font-weight: 600; }
+.modal-name-line { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
+.modal-subject { margin: -6px 0 12px; font: 600 14px/1.4 var(--font-body); color: var(--ink-2); letter-spacing: .01em; }
+.quiz-q.missing { outline: 2px solid var(--quiz-bad); outline-offset: 2px; }
+.quiz-note[hidden] { display: none; }
+.quiz-submit-note { margin: 14px 0 0; }
+.quiz-result { margin-top: 22px; padding: 20px 22px; border: 1px solid var(--quiz-line); border-radius: 12px; background: var(--quiz-card); box-shadow: 0 2px 8px rgba(0,0,0,.02); color: var(--quiz-ink); }
+.quiz-result[hidden] { display: none; }
+.quiz-result > .label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
+.quiz-result h3 { margin: 0 0 14px; font: 800 24px/1.2 var(--font-display); }
+.quiz-result .modal-result { margin: 0 0 14px; }
+.quiz-result [data-modal-wrong] { margin-top: -6px; font-size: 14px; font-weight: 400; color: var(--quiz-ink); }
+.quiz-result .modal-times { margin-bottom: 0; }
+@media (max-width: 560px) {
+  .quiz-q { padding: 18px 16px; }
+  .quiz-p { font-size: 16px; gap: 10px; }
+  .quiz .opt { padding: 10px 12px; font-size: 15px; }
+  .quiz .opt.correct, .quiz-q.bad .opt.picked:not(.correct) { padding-left: 9px; }
+  .quiz-no { font-size: 11px; padding: 2px 7px; }
+  .quiz-result { padding: 16px 16px; }
+  .quiz-result h3 { font-size: 20px; }
+}
+
+/* ---------- test submission and warnings ---------- */
+.warn-btn { width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--bad); color: #fff; font: 900 19px/1 var(--font-body); cursor: pointer; display: grid; place-items: center; padding: 0; }
+.warn-btn:hover { filter: brightness(.92); }
+.warn-btn:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+html.modal-open { overflow: hidden; }
+.modal[hidden] { display: none; }
+.modal { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: rgba(12, 11, 9, .58); }
+.modal-card { position: relative; width: min(460px, 100%); background: var(--card); color: var(--ink); border: 1px solid var(--rule); border-radius: var(--radius); padding: 24px 24px 20px; box-shadow: 0 24px 80px -24px rgba(0, 0, 0, .5); }
+.modal-card h2 { font: 800 24px/1.2 var(--font-display); margin: 0 0 12px; padding-right: 30px; }
+.modal-card p { margin: 0 0 14px; color: var(--ink-2); }
+.modal-close { position: absolute; top: 10px; right: 10px; width: 30px; height: 30px; border: 1px solid var(--rule); border-radius: 8px; background: var(--paper); color: var(--ink); font: 700 20px/1 var(--font-body); cursor: pointer; }
+.modal-name { display: block; margin: 0 0 14px; }
+.modal-name[hidden] { display: none; }
+.modal-name span { display: block; font: 600 11px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
+.modal-name input { width: 100%; font: 15px var(--font-body); padding: 10px 12px; border: 1px solid var(--rule); border-radius: 9px; background: var(--paper); color: var(--ink); }
+.modal-name input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.modal-student { font-weight: 600; }
+.modal-result { font: 700 18px/1.3 var(--font-display); color: var(--accent); }
+.modal-times { display: grid; gap: 8px; margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); }
+.modal-times div { display: flex; justify-content: space-between; gap: 12px; }
+.modal-times dt { font-size: 13px; color: var(--ink-2); }
+.modal-times dd { margin: 0; font: 600 13px var(--font-mono); color: var(--ink); }
+.modal-ok { width: 100%; font: 600 14px var(--font-body); padding: 11px 16px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; cursor: pointer; }
+@media print { .modal { display: none !important; } }
+
+/* ---------- practicals: figures, screenshot slots, steps ---------- */
+.diagram { margin: 24px 0; padding: 18px; border: 1px solid var(--rule); border-radius: 14px; background: var(--card); text-align: center; overflow-x: auto; }
+.diagram svg { display: block; margin: 0 auto; max-width: 100%; height: auto; }
+@media (max-width: 640px) { .diagram svg { min-width: 540px; } }
+.diagram img { max-width: 100%; height: auto; border-radius: 10px; display: block; margin: 0 auto; }
+.diagram { --paper: #F0EBE3; --card: #F9F7F2; --ink: #1A1916; --ink-2: #4A4740; --ink-3: #8A857B; --rule: #DDD6CA; --rule-2: #E8E2D8; --ok: #2E8B57; --bad: #C0392B; --warn: #B07A00; --accent: var(--course-accent, #3A5BBF); --tint: var(--course-tint, #DDE3F4); color-scheme: light; }
+.diagram figcaption { font-size: 13.5px; color: var(--ink-2); margin-top: 10px; text-align: left; }
+.shot { border: 1.5px dashed var(--accent); border-radius: 12px; padding: 16px 18px; background: color-mix(in srgb, var(--accent) 6%, var(--card)); margin: 14px 0; color: var(--ink-2); font-size: 14.5px; }
+.shot b { color: var(--accent); font-family: var(--font-mono); font-size: 12px; letter-spacing: .05em; text-transform: uppercase; display: block; margin-bottom: 4px; }
+.k-v { font: 12px var(--font-mono); color: var(--ink-2); }
+.prose h3 .lead { color: var(--accent); font: 600 12px var(--font-mono); margin-right: 8px; vertical-align: 2px; }
+
+/* ---------- downloadable materials attached to a work ---------- */
+.files { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); padding: 16px 18px 12px; margin: 20px 0; }
+.files b.label { display: block; font: 600 11px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.files a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 15px; margin: 0 8px 8px 0; border: 1px solid var(--rule); border-radius: 10px; background: var(--paper); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; }
+.files a:hover { border-color: var(--accent); color: var(--accent); }
+.files a::before { content: "\2193"; font-family: var(--font-mono); color: var(--accent); }
+.files p { margin: 4px 0 0; font-size: 13px; color: var(--ink-3); }
+
+/* ---------- paper-craft buttons ---------- */
+.nav-btn, .pager a { background: #121212; color: #fff; border: 2px solid #121212; border-radius: 12px; box-shadow: 4px 4px 0 rgba(0,0,0,.18); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), background .18s; }
+.nav-btn { padding: 9px 15px; }
+.pager a { display: block; padding: 10px 14px; }
+.nav-btn:hover, .pager a:hover { color: #fff; background: #1d1d1d; border-color: #1d1d1d; transform: translate(-1px,-1px) rotate(-.35deg); box-shadow: 6px 6px 0 rgba(0,0,0,.22); }
+.nav-btn:active, .pager a:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+.nav-btn::before { color: #fff; opacity: .7; }
+.pager span { color: rgba(255,255,255,.6); }
+.pager .pager-off { display: block; max-width: 48%; padding: 10px 14px; border: 2px dashed var(--rule); border-radius: 12px; color: var(--ink-3); opacity: .58; cursor: not-allowed; font: 14px var(--font-body); text-transform: none; letter-spacing: normal; }
+.pager .pager-off > span { color: var(--ink-3); font: 11px var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+.gate-btn { background: #121212; color: #fff; border: 2px solid #121212; box-shadow: 4px 4px 0 rgba(0,0,0,.2); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), background .18s; }
+.gate-btn:hover { background: #1d1d1d; color: #fff; border-color: #1d1d1d; transform: translate(-1px,-1px) rotate(-.3deg); box-shadow: 6px 6px 0 rgba(0,0,0,.24); }
+.gate-btn:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+.gate-q { background: #fff; color: #121212; }
+.pdf-btn, .theme-btn, .quiz-actions button, .modal-ok, .modal-close, .filters button, .files a { background: #fdf6ee; color: #2d2d2d; border: 2px solid #e0d8cc; border-radius: 12px; box-shadow: 3px 3px 0 rgba(0,0,0,.1); transition: transform .18s cubic-bezier(.16,1,.3,1), box-shadow .18s cubic-bezier(.16,1,.3,1), border-color .18s, background .18s; }
+.pdf-btn:hover, .theme-btn:hover, .quiz-actions button:hover, .modal-ok:hover, .modal-close:hover, .filters button:hover, .files a:hover { color: #2d2d2d; border-color: #d3c7b6; background: #fffaf2; transform: translate(-1px,-1px) rotate(-.3deg); box-shadow: 5px 5px 0 rgba(0,0,0,.14); }
+.pdf-btn:active, .theme-btn:active, .quiz-actions button:active, .modal-ok:active, .modal-close:active, .filters button:active, .files a:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.08); }
+.quiz-actions button[data-answer], .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: 4px 4px 0 rgba(0,0,0,.18); }
+.quiz-actions button[data-answer]:hover, .quiz-actions button.quiz-answer:hover { background: #1D1D1D; background-color: #1D1D1D; color: #fff; border-color: #1D1D1D; }
+.filters button[aria-pressed="true"] { background: #121212; color: #fff; border-color: #121212; }
+.warn-btn { box-shadow: 3px 3px 0 rgba(0,0,0,.18); transition: transform .18s, box-shadow .18s; }
+.warn-btn:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 rgba(0,0,0,.22); filter: none; }
+
+/* dark theme: neutral panels instead of bright cream */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .pdf-btn, :root:not([data-theme=light]) .theme-btn,
+  :root:not([data-theme=light]) .quiz-actions button, :root:not([data-theme=light]) .modal-ok,
+  :root:not([data-theme=light]) .modal-close, :root:not([data-theme=light]) .filters button,
+  :root:not([data-theme=light]) .files a { background: #2A2A2A; color: #E0E0E0; border-color: #3A3A3A; box-shadow: 3px 3px 0 rgba(0,0,0,.3); }
+  :root:not([data-theme=light]) .pdf-btn:hover, :root:not([data-theme=light]) .theme-btn:hover,
+  :root:not([data-theme=light]) .quiz-actions button:hover, :root:not([data-theme=light]) .modal-ok:hover,
+  :root:not([data-theme=light]) .modal-close:hover, :root:not([data-theme=light]) .filters button:hover,
+  :root:not([data-theme=light]) .files a:hover { background: #333333; color: #FFFFFF; border-color: #4A4A4A; }
+  :root:not([data-theme=light]) .quiz-actions button[data-answer], :root:not([data-theme=light]) .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: none; }
+  :root:not([data-theme=light]) .quiz-actions button[data-answer]:hover, :root:not([data-theme=light]) .quiz-actions button.quiz-answer:hover { background: #262626; background-color: #262626; color: #fff; border-color: #262626; }
+  :root:not([data-theme=light]) .gate-q { background: #1E1E1E; color: #FF6B00; }
+}
+:root[data-theme=dark] .pdf-btn, :root[data-theme=dark] .theme-btn,
+:root[data-theme=dark] .quiz-actions button, :root[data-theme=dark] .modal-ok,
+:root[data-theme=dark] .modal-close, :root[data-theme=dark] .filters button,
+:root[data-theme=dark] .files a { background: #2A2A2A; color: #E0E0E0; border-color: #3A3A3A; box-shadow: 3px 3px 0 rgba(0,0,0,.3); }
+:root[data-theme=dark] .pdf-btn:hover, :root[data-theme=dark] .theme-btn:hover,
+:root[data-theme=dark] .quiz-actions button:hover, :root[data-theme=dark] .modal-ok:hover,
+:root[data-theme=dark] .modal-close:hover, :root[data-theme=dark] .filters button:hover,
+:root[data-theme=dark] .files a:hover { background: #333333; color: #FFFFFF; border-color: #4A4A4A; }
+:root[data-theme=dark] .quiz-actions button[data-answer], :root[data-theme=dark] .quiz-actions button.quiz-answer { background: #121212; background-color: #121212; color: #fff; border-color: #121212; box-shadow: none; }
+:root[data-theme=dark] .quiz-actions button[data-answer]:hover, :root[data-theme=dark] .quiz-actions button.quiz-answer:hover { background: #262626; background-color: #262626; color: #fff; border-color: #262626; }
+:root[data-theme=dark] .gate-q { background: #1E1E1E; color: #FF6B00; }
+
+/* the whole-variant archive is the main action in a download block */
+.files a.zip { background: #121212; color: #fff; border-color: #121212; font-weight: 700; box-shadow: 4px 4px 0 rgba(0,0,0,.18); }
+.files a.zip::before { color: #fff; }
+.files a.zip:hover { background: #1D1D1D; color: #fff; border-color: #1D1D1D; box-shadow: 5px 5px 0 rgba(0,0,0,.22); }
+.files a.zip:active { transform: translate(2px,2px); box-shadow: 1px 1px 0 rgba(0,0,0,.12); }
+
+/* ---------- practical work checklist ---------- */
+.work-checklist { width: 100%; border-collapse: collapse; margin: 14px 0 4px; }
+.work-checklist th, .work-checklist td { border: 1px solid var(--rule); padding: 9px 10px; vertical-align: top; }
+.work-checklist th { background: var(--paper); font: 600 12px var(--font-mono); letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+.work-checklist td:nth-child(2), .work-checklist td:nth-child(3) { width: 104px; text-align: center; }
+.work-checklist input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+@media (max-width: 560px) {
+  .work-checklist th, .work-checklist td { padding: 7px 6px; }
+  .work-checklist th { font-size: 10px; letter-spacing: 0; }
+  .work-checklist td:nth-child(2), .work-checklist td:nth-child(3) { width: 62px; }
+  .work-checklist input[type="checkbox"] { width: 16px; height: 16px; }
+}
+
+/* ---------- scroll reveal in lessons ---------- */
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s cubic-bezier(.16,1,.3,1), transform .7s cubic-bezier(.16,1,.3,1); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1 !important; transform: none !important; transition: none !important; } }
+.quiz-q { animation: quiz-in .32s cubic-bezier(.16,1,.3,1) both; }
+@keyframes quiz-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .quiz-q { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .quiz-q { animation: none; } }
+
+/* ---------- variant cards on the practice page ---------- */
+.variant { border: 1px solid var(--rule); border-radius: 14px; background: var(--card); margin: 0 0 12px; overflow: hidden; }
+.variant > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; padding: 14px 18px; font: 700 17px/1.35 var(--font-display); }
+.variant > summary::-webkit-details-marker { display: none; }
+.variant > summary::after { content: '+'; margin-left: auto; font: 600 20px/1 var(--font-mono); color: var(--accent); }
+.variant[open] > summary::after { content: '−'; }
+.variant > summary .variant-no { font: 700 13px/1 var(--font-mono); color: var(--accent); background: var(--paper); border: 1px solid var(--rule-2); border-radius: 6px; padding: 4px 7px; }
+.variant-body { padding: 0 18px 18px; }
+.variant-body h4 { margin: 18px 0 8px; font: 700 15px/1.3 var(--font-display); }
+.variant-body table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.variant-body th, .variant-body td { border: 1px solid var(--rule-2); padding: 6px 8px; text-align: left; vertical-align: top; }
+.variant-body th { background: var(--paper); font-weight: 600; }
+.variant-body .files { margin-top: 14px; }
+.variant-body .task-list { margin: 8px 0 0; padding-left: 20px; }
+.variant-body .task-list li { margin: 0 0 8px; }
+@media (max-width: 620px) { .variant-body { overflow-x: auto; } .variant-body table { min-width: 520px; } }
+
+/* ---------- schema slider: all CREATE TABLE examples ---------- */
+.schema-slider { margin: 18px 0 24px; border: 1px solid #d8d5cc; border-radius: 14px; background: #fff; color: #1a1916; overflow: hidden; }
+.schema-slider-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; background: #f5f2ea; border-bottom: 1px solid #d8d5cc; }
+.schema-slider-bar strong { font: 700 14px/1.2 var(--font-display); color: #1a1916; }
+.schema-slider-actions { display: flex; align-items: center; gap: 8px; }
+.schema-slider-counter { min-width: 62px; text-align: center; font: 600 13px/1 var(--font-mono); color: #59544a; }
+.schema-btn { width: 34px; height: 34px; border: 1px solid #c9c4b8; border-radius: 8px; background: #fff; color: #1a1916; font: 700 18px/1 var(--font-mono); cursor: pointer; }
+.schema-btn:hover { background: #ece7dc; }
+.schema-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.schema-slide { flex: 0 0 100%; min-width: 100%; box-sizing: border-box; padding: 16px 18px 18px; scroll-snap-align: start; }
+.schema-slide h4 { margin: 0 0 10px; font: 700 16px/1.3 var(--font-display); color: #1a1916; }
+.schema-slide h4 code, .schema-slide p code { color: #1a1916; background: #f1ede4; padding: 1px 4px; border-radius: 4px; }
+.schema-slide p { margin: 0 0 10px; font-size: 14px; line-height: 1.55; color: #3a372f; }
+.schema-slide pre { margin: 0; padding: 14px 16px; overflow-x: auto; border: 1px solid #ddd8cc; border-radius: 10px; background: #fbfaf6; color: #1a1916; font: 12.5px/1.5 var(--font-mono); }
+.schema-slide code { color: inherit; background: none; padding: 0; }
+.schema-lines { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 13px; line-height: 1.45; color: #1a1916; }
+.schema-lines th, .schema-lines td { border: 1px solid #ddd8cc; padding: 6px 8px; vertical-align: top; text-align: left; }
+.schema-lines th { background: #f5f2ea; font-weight: 600; }
+.schema-lines td code { white-space: nowrap; color: #1a1916; background: #f1ede4; padding: 1px 4px; border-radius: 4px; }
+@media (max-width: 620px) { .schema-lines { font-size: 12px; } .schema-lines td code { white-space: normal; } }
+.schema-slider:focus-within { outline: 2px solid #b9a97f; outline-offset: 2px; }
+@media (max-width: 620px) { .schema-slide { padding: 12px; } .schema-slider-bar { padding: 8px 10px; } }
+
+/* ---------- print / PDF export ---------- */
+@page { margin: 16mm; }
+@media print {
+  body { background: #fff; color: #000; font-size: 11.5pt; }
+  .read-progress, .lesson-tools, .edge-rail, .crumbs, .toc, .pager, .hero .glyph, .hero .meta { display: none !important; }
+  .page { max-width: none; padding: 0; }
+  .hero { padding: 0; border: 0; background: none; }
+  .hero h1, .hero .dek { max-width: 100%; }
+  .prose p, .prose li { text-align: left; hyphens: none; }
+  a { color: #000; text-decoration: none; }
+  .callout, .check, .recap, .quiz-q, .quiz-result, .figure, .outcomes { border-color: #999; }
+  .gate-step[hidden], .gate-content[hidden], .quiz-q[hidden] { display: block !important; }
+  .gate-action, .quiz-actions, .quiz-who { display: none !important; }
+  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .recap { background: #fff; color: #000; }
+  .recap li, .recap p { color: #000; }
+  .figure { break-inside: avoid; }
+  .figure iframe { min-height: 0; }
+  .diagram { break-inside: avoid; overflow: visible; }
+  .diagram svg { min-width: 0 !important; max-width: 100% !important; }
+}
+
+/* ---------- fixed site topbar ---------- */
+.site-topbar {
+  position: fixed; inset: 0 0 auto 0; z-index: 80;
+  height: var(--topbar-h);
+  display: flex; align-items: center; gap: 14px;
+  padding: 0 20px;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  border-bottom: 1px solid var(--rule);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+}
+.topbar-left { display: flex; align-items: center; gap: 10px; flex: none; min-width: 0; }
+.site-brand { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; min-width: 0; }
+.site-mark { width: 32px; height: 32px; flex: none; display: grid; place-items: center; }
+.site-mark svg { display: block; width: 32px; height: 32px; }
+.site-name { font: 800 19px/1 var(--font-display); letter-spacing: -.035em; white-space: nowrap; }
+.site-nav { display: flex; align-items: center; gap: 2px; margin: 0 auto; min-width: 0; }
+.nav-item {
+  display: inline-flex; align-items: center; height: 34px; padding: 0 12px;
+  border-radius: 8px; color: var(--ink-2); text-decoration: none;
+  font: 600 14px/1 var(--font-body); letter-spacing: -.01em; white-space: nowrap;
+}
+.nav-item:hover { background: var(--rule-2); color: var(--ink); }
+.nav-item.is-active {
+  background: none; color: var(--accent); font-weight: 650;
+  text-decoration: underline; text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+}
+.nav-item.is-active:hover { background: none; color: var(--accent); }
+.nav-sep { color: var(--ink-3); font: 400 15px/1 var(--font-body); padding: 0 1px; }
+@media (min-width: 761px) {
+  .site-nav { position: absolute; left: 50%; transform: translateX(-50%); margin: 0; }
+}
+.topbar-tools { display: flex; align-items: center; gap: 8px; flex: none; margin-left: auto; }
+.topbar-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 36px; padding: 0 11px; border: 1px solid var(--rule); border-radius: 9px;
+  background: var(--card); color: var(--ink); text-decoration: none; cursor: pointer;
+  font: 600 13px/1 var(--font-body); box-shadow: 0 2px 8px rgba(0,0,0,.06);
+  transition: border-color .15s, color .15s, background .15s;
+}
+.topbar-btn:hover, .topbar-btn:focus-visible { border-color: var(--accent); color: var(--accent); }
+.topbar-btn svg { flex: none; }
+.topbar-theme { width: 36px; padding: 0; }
+.topbar-theme .theme-ico { width: 18px; height: 18px; }
+.topbar-theme .theme-ico svg { width: 18px; height: 18px; }
+.topbar-theme .theme-ico .ico-moon { display: block; }
+.topbar-theme .theme-ico .ico-sun { display: none; }
+:root[data-theme=dark] .topbar-theme .theme-ico .ico-moon { display: none; }
+:root[data-theme=dark] .topbar-theme .theme-ico .ico-sun { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .topbar-theme .theme-ico .ico-moon { display: none; }
+  :root:not([data-theme=light]) .topbar-theme .theme-ico .ico-sun { display: block; }
+}
+.toc-toggle {
+  display: none; width: 36px; height: 36px; padding: 0;
+  flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  border: 1px solid var(--rule); border-radius: 9px; background: var(--card);
+  color: var(--ink); cursor: pointer;
+}
+.toc-toggle span { display: block; width: 16px; height: 2px; border-radius: 2px; background: currentColor; }
+.to-top {
+  position: fixed; z-index: 70; top: calc(var(--topbar-h) + 14px); right: 18px;
+  width: 38px; height: 38px; padding: 0; display: grid; place-items: center;
+  border: 1px solid var(--rule); border-radius: 50%; background: var(--card);
+  color: var(--ink); cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.14);
+  opacity: 0; pointer-events: none; transform: translateY(-6px);
+  transition: opacity .18s, transform .18s, border-color .15s, color .15s;
+}
+.to-top.is-visible { opacity: 1; pointer-events: auto; transform: none; }
+.to-top:hover, .to-top:focus-visible { border-color: var(--accent); color: var(--accent); }
+
+/* ---------- lesson layout and table of contents ---------- */
+.lesson-layout, .plan-layout {
+  width: 100%; padding: 24px 16px 96px;
+}
+.lesson-page {
+  max-width: 820px; margin: 0 auto; padding: 22px 26px 42px;
+  border: 0; border-radius: 18px; background: var(--paper-raised);
+}
+.lesson-page .hero { border-radius: 13px; }
+.lesson-frame {
+  position: fixed; z-index: 60; pointer-events: none;
+  top: calc(var(--topbar-h) + 16px); bottom: 16px; left: 50%;
+  width: 820px; transform: translateX(-50%);
+  border: 1px solid var(--rule); border-radius: 18px;
+  box-shadow: 0 0 0 100vmax var(--paper);
+}
+.plan-page { max-width: 820px; margin: 0 auto; }
+.lesson-sidebar {
+  position: fixed; left: 0; top: var(--topbar-h); bottom: 0; z-index: 74;
+  width: 250px; padding: 20px 14px 96px 18px;
+  display: flex; flex-direction: column; gap: 12px;
+  background: var(--paper);
+}
+.lesson-sidebar-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font: 700 12px/1.2 var(--font-mono); letter-spacing: .07em; text-transform: uppercase; color: var(--ink-3);
+  padding: 0 8px;
+}
+.side-toc {
+  overflow-y: auto; scrollbar-width: thin; min-height: 0; flex: 1 1 auto;
+  border: 0; background: none; padding: 0 4px 0 0;
+}
+.side-toc ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.side-toc li { min-width: 0; }
+.side-toc a, .side-toc .side-item {
+  display: flex; gap: 9px; align-items: center; min-width: 0;
+  padding: 7px 9px; border-radius: 7px; color: var(--ink-2);
+  text-decoration: none; font: 500 13.5px/1.35 var(--font-body); letter-spacing: -.005em;
+}
+.side-toc a:hover { background: var(--rule-2); color: var(--ink); }
+.side-toc a.is-active {
+  background: var(--rule-2); color: var(--ink); font-weight: 500;
+  text-decoration: none;
+}
+.side-toc a.is-active:hover { background: var(--rule-2); color: var(--ink); }
+.side-toc a.is-locked { color: var(--ink-3); opacity: .55; cursor: default; }
+.side-toc a.is-locked:hover { background: none; color: var(--ink-3); }
+.side-toc .side-item.is-locked, .side-toc .side-item.is-planned { color: var(--ink-3); }
+.side-num {
+  flex: 0 0 40px; width: 40px; color: var(--ink-3); text-align: center;
+  font: 650 11px/1.35 var(--font-mono); align-self: center;
+  display: flex; align-items: center; justify-content: center;
+}
+.side-title { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.side-title-inner { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-toc a.is-active .side-num { color: var(--accent); }
+.lesson-progress {
+  position: fixed; left: 18px; bottom: 18px; z-index: 75;
+  width: 214px; flex: none; border: 1px solid var(--rule); border-radius: 12px;
+  background: var(--card); padding: 11px 13px 12px;
+  box-shadow: 0 2px 10px rgba(0,0,0,.05);
+}
+.lesson-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 7px; }
+.lesson-progress-head b { font: 650 12px/1.2 var(--font-body); color: var(--ink-2); }
+.lesson-progress-head span { font: 700 12px/1.2 var(--font-mono); color: var(--accent); }
+.lesson-progress-track { height: 6px; border-radius: 3px; background: var(--rule-2); overflow: hidden; }
+.lesson-progress-track span { display: block; height: 100%; width: 0; border-radius: 3px; background: var(--accent); transition: width .12s linear; }
+.toc-backdrop {
+  position: fixed; inset: var(--topbar-h) 0 0 0; z-index: 72;
+  background: rgba(10, 10, 12, .42); opacity: 0; pointer-events: none;
+  transition: opacity .18s;
+}
+.side-toc a, .prose h2, .prose h3 { scroll-margin-top: calc(var(--topbar-h) + 24px); }
+
+@media (max-width: 1340px) {
+  .lesson-layout, .plan-layout { display: block; max-width: 900px; margin: 0 auto; padding: 18px 16px 96px; }
+  .lesson-page { max-width: 820px; }
+  .lesson-frame { width: min(820px, calc(100% - 32px)); }
+  .lesson-sidebar {
+    left: 0; top: var(--topbar-h); bottom: 0; z-index: 74;
+    width: min(330px, 88vw); padding: 18px 16px 22px;
+    background: var(--paper); border-right: 1px solid var(--rule);
+    box-shadow: 18px 0 50px rgba(0,0,0,.18);
+    transform: translateX(-104%); transition: transform .22s cubic-bezier(.2,.7,.2,1);
+    overflow-y: auto;
+  }
+  .lesson-sidebar.is-open { transform: none; }
+  .lesson-progress { position: static; left: auto; right: auto; bottom: auto; width: auto; z-index: auto; margin-top: 2px; }
+  .toc-backdrop.is-open { opacity: 1; pointer-events: auto; }
+  .toc-toggle { display: flex; }
+}
+@media (max-width: 760px) {
+  html { scrollbar-gutter: auto; }
+  :root { --topbar-h: 104px; }
+  .site-topbar {
+    height: var(--topbar-h); padding: 8px 12px; gap: 6px 10px;
+    flex-wrap: wrap; align-content: center;
+  }
+  .topbar-left { order: 1; }
+  .topbar-tools { order: 2; margin-left: auto; }
+  .site-nav { order: 3; width: 100%; margin: 0; overflow-x: auto; justify-content: flex-start; padding-bottom: 1px; }
+  .site-name { font-size: 17px; }
+  .topbar-btn > span:not(.theme-ico) { display: none; }
+  .topbar-btn { width: 36px; padding: 0; }
+  .topbar-tools .topbar-btn:not(.topbar-theme) { width: 36px; }
+  .nav-item { height: 31px; padding: 0 10px; font-size: 13px; }
+  .to-top { top: calc(var(--topbar-h) + 10px); right: 12px; width: 36px; height: 36px; }
+  .lesson-layout, .plan-layout { padding: 12px 10px 108px; }
+  .lesson-frame { top: calc(var(--topbar-h) + 10px); bottom: 10px; width: calc(100% - 20px); border-radius: 15px; }
+  .lesson-page { padding: 16px 14px 32px; border-radius: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lesson-sidebar, .toc-backdrop, .to-top, .lesson-progress-track span { transition: none; }
+}
+
+@media print {
+  .site-topbar, .lesson-sidebar, .toc-backdrop, .to-top, .lesson-progress { display: none !important; }
+  body { padding-top: 0; }
+  .lesson-layout, .plan-layout { display: block; max-width: none; padding: 0; }
+  .lesson-page { border: 0; box-shadow: none; padding: 0; background: none; }
+}
+
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.codehilite .hll { background-color: #ffffcc }
+.codehilite { background: #f8f8f8; }
+.codehilite .c { color: #3D7B7B; font-style: italic } /* Comment */
+.codehilite .err { border: 1px solid #F00 } /* Error */
+.codehilite .k { color: #008000; font-weight: bold } /* Keyword */
+.codehilite .o { color: #666 } /* Operator */
+.codehilite .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.codehilite .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.codehilite .cp { color: #9C6500 } /* Comment.Preproc */
+.codehilite .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.codehilite .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.codehilite .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.codehilite .gd { color: #A00000 } /* Generic.Deleted */
+.codehilite .ge { font-style: italic } /* Generic.Emph */
+.codehilite .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.codehilite .gr { color: #E40000 } /* Generic.Error */
+.codehilite .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.codehilite .gi { color: #008400 } /* Generic.Inserted */
+.codehilite .go { color: #717171 } /* Generic.Output */
+.codehilite .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.codehilite .gs { font-weight: bold } /* Generic.Strong */
+.codehilite .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.codehilite .gt { color: #04D } /* Generic.Traceback */
+.codehilite .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.codehilite .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.codehilite .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.codehilite .kp { color: #008000 } /* Keyword.Pseudo */
+.codehilite .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.codehilite .kt { color: #B00040 } /* Keyword.Type */
+.codehilite .m { color: #666 } /* Literal.Number */
+.codehilite .s { color: #BA2121 } /* Literal.String */
+.codehilite .na { color: #687822 } /* Name.Attribute */
+.codehilite .nb { color: #008000 } /* Name.Builtin */
+.codehilite .nc { color: #00F; font-weight: bold } /* Name.Class */
+.codehilite .no { color: #800 } /* Name.Constant */
+.codehilite .nd { color: #A2F } /* Name.Decorator */
+.codehilite .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.codehilite .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.codehilite .nf { color: #00F } /* Name.Function */
+.codehilite .nl { color: #767600 } /* Name.Label */
+.codehilite .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.codehilite .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.codehilite .nv { color: #19177C } /* Name.Variable */
+.codehilite .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.codehilite .w { color: #BBB } /* Text.Whitespace */
+.codehilite .mb { color: #666 } /* Literal.Number.Bin */
+.codehilite .mf { color: #666 } /* Literal.Number.Float */
+.codehilite .mh { color: #666 } /* Literal.Number.Hex */
+.codehilite .mi { color: #666 } /* Literal.Number.Integer */
+.codehilite .mo { color: #666 } /* Literal.Number.Oct */
+.codehilite .sa { color: #BA2121 } /* Literal.String.Affix */
+.codehilite .sb { color: #BA2121 } /* Literal.String.Backtick */
+.codehilite .sc { color: #BA2121 } /* Literal.String.Char */
+.codehilite .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.codehilite .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.codehilite .s2 { color: #BA2121 } /* Literal.String.Double */
+.codehilite .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.codehilite .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.codehilite .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.codehilite .sx { color: #008000 } /* Literal.String.Other */
+.codehilite .sr { color: #A45A77 } /* Literal.String.Regex */
+.codehilite .s1 { color: #BA2121 } /* Literal.String.Single */
+.codehilite .ss { color: #19177C } /* Literal.String.Symbol */
+.codehilite .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.codehilite .fm { color: #00F } /* Name.Function.Magic */
+.codehilite .vc { color: #19177C } /* Name.Variable.Class */
+.codehilite .vg { color: #19177C } /* Name.Variable.Global */
+.codehilite .vi { color: #19177C } /* Name.Variable.Instance */
+.codehilite .vm { color: #19177C } /* Name.Variable.Magic */
+.codehilite .il { color: #666 } /* Literal.Number.Integer.Long */
+pre { line-height: 125%; }
+td.linenos .normal { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+:root[data-theme=dark] .codehilite .hll { background-color: #6e7681 }
+:root[data-theme=dark] .codehilite { background: #0d1117; color: #E6EDF3 }
+:root[data-theme=dark] .codehilite .c { color: #8B949E; font-style: italic } /* Comment */
+:root[data-theme=dark] .codehilite .err { color: #F85149 } /* Error */
+:root[data-theme=dark] .codehilite .esc { color: #E6EDF3 } /* Escape */
+:root[data-theme=dark] .codehilite .g { color: #E6EDF3 } /* Generic */
+:root[data-theme=dark] .codehilite .k { color: #FF7B72 } /* Keyword */
+:root[data-theme=dark] .codehilite .l { color: #A5D6FF } /* Literal */
+:root[data-theme=dark] .codehilite .n { color: #E6EDF3 } /* Name */
+:root[data-theme=dark] .codehilite .o { color: #FF7B72; font-weight: bold } /* Operator */
+:root[data-theme=dark] .codehilite .x { color: #E6EDF3 } /* Other */
+:root[data-theme=dark] .codehilite .p { color: #E6EDF3 } /* Punctuation */
+:root[data-theme=dark] .codehilite .ch { color: #8B949E; font-style: italic } /* Comment.Hashbang */
+:root[data-theme=dark] .codehilite .cm { color: #8B949E; font-style: italic } /* Comment.Multiline */
+:root[data-theme=dark] .codehilite .cp { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Preproc */
+:root[data-theme=dark] .codehilite .cpf { color: #8B949E; font-style: italic } /* Comment.PreprocFile */
+:root[data-theme=dark] .codehilite .c1 { color: #8B949E; font-style: italic } /* Comment.Single */
+:root[data-theme=dark] .codehilite .cs { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Special */
+:root[data-theme=dark] .codehilite .gd { color: #FFA198; background-color: #490202 } /* Generic.Deleted */
+:root[data-theme=dark] .codehilite .ge { color: #E6EDF3; font-style: italic } /* Generic.Emph */
+:root[data-theme=dark] .codehilite .ges { color: #E6EDF3; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root[data-theme=dark] .codehilite .gr { color: #FFA198 } /* Generic.Error */
+:root[data-theme=dark] .codehilite .gh { color: #79C0FF; font-weight: bold } /* Generic.Heading */
+:root[data-theme=dark] .codehilite .gi { color: #56D364; background-color: #0F5323 } /* Generic.Inserted */
+:root[data-theme=dark] .codehilite .go { color: #8B949E } /* Generic.Output */
+:root[data-theme=dark] .codehilite .gp { color: #8B949E } /* Generic.Prompt */
+:root[data-theme=dark] .codehilite .gs { color: #E6EDF3; font-weight: bold } /* Generic.Strong */
+:root[data-theme=dark] .codehilite .gu { color: #79C0FF } /* Generic.Subheading */
+:root[data-theme=dark] .codehilite .gt { color: #FF7B72 } /* Generic.Traceback */
+:root[data-theme=dark] .codehilite .g-Underline { color: #E6EDF3; text-decoration: underline } /* Generic.Underline */
+:root[data-theme=dark] .codehilite .kc { color: #79C0FF } /* Keyword.Constant */
+:root[data-theme=dark] .codehilite .kd { color: #FF7B72 } /* Keyword.Declaration */
+:root[data-theme=dark] .codehilite .kn { color: #FF7B72 } /* Keyword.Namespace */
+:root[data-theme=dark] .codehilite .kp { color: #79C0FF } /* Keyword.Pseudo */
+:root[data-theme=dark] .codehilite .kr { color: #FF7B72 } /* Keyword.Reserved */
+:root[data-theme=dark] .codehilite .kt { color: #FF7B72 } /* Keyword.Type */
+:root[data-theme=dark] .codehilite .ld { color: #79C0FF } /* Literal.Date */
+:root[data-theme=dark] .codehilite .m { color: #A5D6FF } /* Literal.Number */
+:root[data-theme=dark] .codehilite .s { color: #A5D6FF } /* Literal.String */
+:root[data-theme=dark] .codehilite .na { color: #E6EDF3 } /* Name.Attribute */
+:root[data-theme=dark] .codehilite .nb { color: #E6EDF3 } /* Name.Builtin */
+:root[data-theme=dark] .codehilite .nc { color: #F0883E; font-weight: bold } /* Name.Class */
+:root[data-theme=dark] .codehilite .no { color: #79C0FF; font-weight: bold } /* Name.Constant */
+:root[data-theme=dark] .codehilite .nd { color: #D2A8FF; font-weight: bold } /* Name.Decorator */
+:root[data-theme=dark] .codehilite .ni { color: #FFA657 } /* Name.Entity */
+:root[data-theme=dark] .codehilite .ne { color: #F0883E; font-weight: bold } /* Name.Exception */
+:root[data-theme=dark] .codehilite .nf { color: #D2A8FF; font-weight: bold } /* Name.Function */
+:root[data-theme=dark] .codehilite .nl { color: #79C0FF; font-weight: bold } /* Name.Label */
+:root[data-theme=dark] .codehilite .nn { color: #FF7B72 } /* Name.Namespace */
+:root[data-theme=dark] .codehilite .nx { color: #E6EDF3 } /* Name.Other */
+:root[data-theme=dark] .codehilite .py { color: #79C0FF } /* Name.Property */
+:root[data-theme=dark] .codehilite .nt { color: #7EE787 } /* Name.Tag */
+:root[data-theme=dark] .codehilite .nv { color: #79C0FF } /* Name.Variable */
+:root[data-theme=dark] .codehilite .ow { color: #FF7B72; font-weight: bold } /* Operator.Word */
+:root[data-theme=dark] .codehilite .pm { color: #E6EDF3 } /* Punctuation.Marker */
+:root[data-theme=dark] .codehilite .w { color: #6E7681 } /* Text.Whitespace */
+:root[data-theme=dark] .codehilite .mb { color: #A5D6FF } /* Literal.Number.Bin */
+:root[data-theme=dark] .codehilite .mf { color: #A5D6FF } /* Literal.Number.Float */
+:root[data-theme=dark] .codehilite .mh { color: #A5D6FF } /* Literal.Number.Hex */
+:root[data-theme=dark] .codehilite .mi { color: #A5D6FF } /* Literal.Number.Integer */
+:root[data-theme=dark] .codehilite .mo { color: #A5D6FF } /* Literal.Number.Oct */
+:root[data-theme=dark] .codehilite .sa { color: #79C0FF } /* Literal.String.Affix */
+:root[data-theme=dark] .codehilite .sb { color: #A5D6FF } /* Literal.String.Backtick */
+:root[data-theme=dark] .codehilite .sc { color: #A5D6FF } /* Literal.String.Char */
+:root[data-theme=dark] .codehilite .dl { color: #79C0FF } /* Literal.String.Delimiter */
+:root[data-theme=dark] .codehilite .sd { color: #A5D6FF } /* Literal.String.Doc */
+:root[data-theme=dark] .codehilite .s2 { color: #A5D6FF } /* Literal.String.Double */
+:root[data-theme=dark] .codehilite .se { color: #79C0FF } /* Literal.String.Escape */
+:root[data-theme=dark] .codehilite .sh { color: #79C0FF } /* Literal.String.Heredoc */
+:root[data-theme=dark] .codehilite .si { color: #A5D6FF } /* Literal.String.Interpol */
+:root[data-theme=dark] .codehilite .sx { color: #A5D6FF } /* Literal.String.Other */
+:root[data-theme=dark] .codehilite .sr { color: #79C0FF } /* Literal.String.Regex */
+:root[data-theme=dark] .codehilite .s1 { color: #A5D6FF } /* Literal.String.Single */
+:root[data-theme=dark] .codehilite .ss { color: #A5D6FF } /* Literal.String.Symbol */
+:root[data-theme=dark] .codehilite .bp { color: #E6EDF3 } /* Name.Builtin.Pseudo */
+:root[data-theme=dark] .codehilite .fm { color: #D2A8FF; font-weight: bold } /* Name.Function.Magic */
+:root[data-theme=dark] .codehilite .vc { color: #79C0FF } /* Name.Variable.Class */
+:root[data-theme=dark] .codehilite .vg { color: #79C0FF } /* Name.Variable.Global */
+:root[data-theme=dark] .codehilite .vi { color: #79C0FF } /* Name.Variable.Instance */
+:root[data-theme=dark] .codehilite .vm { color: #79C0FF } /* Name.Variable.Magic */
+:root[data-theme=dark] .codehilite .il { color: #A5D6FF } /* Literal.Number.Integer.Long */
+@media (prefers-color-scheme: dark){
+pre { line-height: 125%; }
+td.linenos .normal { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #6e7681; background-color: #0d1117; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 5px; padding-right: 5px; }
+:root:not([data-theme=light]) .codehilite .hll { background-color: #6e7681 }
+:root:not([data-theme=light]) .codehilite { background: #0d1117; color: #E6EDF3 }
+:root:not([data-theme=light]) .codehilite .c { color: #8B949E; font-style: italic } /* Comment */
+:root:not([data-theme=light]) .codehilite .err { color: #F85149 } /* Error */
+:root:not([data-theme=light]) .codehilite .esc { color: #E6EDF3 } /* Escape */
+:root:not([data-theme=light]) .codehilite .g { color: #E6EDF3 } /* Generic */
+:root:not([data-theme=light]) .codehilite .k { color: #FF7B72 } /* Keyword */
+:root:not([data-theme=light]) .codehilite .l { color: #A5D6FF } /* Literal */
+:root:not([data-theme=light]) .codehilite .n { color: #E6EDF3 } /* Name */
+:root:not([data-theme=light]) .codehilite .o { color: #FF7B72; font-weight: bold } /* Operator */
+:root:not([data-theme=light]) .codehilite .x { color: #E6EDF3 } /* Other */
+:root:not([data-theme=light]) .codehilite .p { color: #E6EDF3 } /* Punctuation */
+:root:not([data-theme=light]) .codehilite .ch { color: #8B949E; font-style: italic } /* Comment.Hashbang */
+:root:not([data-theme=light]) .codehilite .cm { color: #8B949E; font-style: italic } /* Comment.Multiline */
+:root:not([data-theme=light]) .codehilite .cp { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Preproc */
+:root:not([data-theme=light]) .codehilite .cpf { color: #8B949E; font-style: italic } /* Comment.PreprocFile */
+:root:not([data-theme=light]) .codehilite .c1 { color: #8B949E; font-style: italic } /* Comment.Single */
+:root:not([data-theme=light]) .codehilite .cs { color: #8B949E; font-weight: bold; font-style: italic } /* Comment.Special */
+:root:not([data-theme=light]) .codehilite .gd { color: #FFA198; background-color: #490202 } /* Generic.Deleted */
+:root:not([data-theme=light]) .codehilite .ge { color: #E6EDF3; font-style: italic } /* Generic.Emph */
+:root:not([data-theme=light]) .codehilite .ges { color: #E6EDF3; font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+:root:not([data-theme=light]) .codehilite .gr { color: #FFA198 } /* Generic.Error */
+:root:not([data-theme=light]) .codehilite .gh { color: #79C0FF; font-weight: bold } /* Generic.Heading */
+:root:not([data-theme=light]) .codehilite .gi { color: #56D364; background-color: #0F5323 } /* Generic.Inserted */
+:root:not([data-theme=light]) .codehilite .go { color: #8B949E } /* Generic.Output */
+:root:not([data-theme=light]) .codehilite .gp { color: #8B949E } /* Generic.Prompt */
+:root:not([data-theme=light]) .codehilite .gs { color: #E6EDF3; font-weight: bold } /* Generic.Strong */
+:root:not([data-theme=light]) .codehilite .gu { color: #79C0FF } /* Generic.Subheading */
+:root:not([data-theme=light]) .codehilite .gt { color: #FF7B72 } /* Generic.Traceback */
+:root:not([data-theme=light]) .codehilite .g-Underline { color: #E6EDF3; text-decoration: underline } /* Generic.Underline */
+:root:not([data-theme=light]) .codehilite .kc { color: #79C0FF } /* Keyword.Constant */
+:root:not([data-theme=light]) .codehilite .kd { color: #FF7B72 } /* Keyword.Declaration */
+:root:not([data-theme=light]) .codehilite .kn { color: #FF7B72 } /* Keyword.Namespace */
+:root:not([data-theme=light]) .codehilite .kp { color: #79C0FF } /* Keyword.Pseudo */
+:root:not([data-theme=light]) .codehilite .kr { color: #FF7B72 } /* Keyword.Reserved */
+:root:not([data-theme=light]) .codehilite .kt { color: #FF7B72 } /* Keyword.Type */
+:root:not([data-theme=light]) .codehilite .ld { color: #79C0FF } /* Literal.Date */
+:root:not([data-theme=light]) .codehilite .m { color: #A5D6FF } /* Literal.Number */
+:root:not([data-theme=light]) .codehilite .s { color: #A5D6FF } /* Literal.String */
+:root:not([data-theme=light]) .codehilite .na { color: #E6EDF3 } /* Name.Attribute */
+:root:not([data-theme=light]) .codehilite .nb { color: #E6EDF3 } /* Name.Builtin */
+:root:not([data-theme=light]) .codehilite .nc { color: #F0883E; font-weight: bold } /* Name.Class */
+:root:not([data-theme=light]) .codehilite .no { color: #79C0FF; font-weight: bold } /* Name.Constant */
+:root:not([data-theme=light]) .codehilite .nd { color: #D2A8FF; font-weight: bold } /* Name.Decorator */
+:root:not([data-theme=light]) .codehilite .ni { color: #FFA657 } /* Name.Entity */
+:root:not([data-theme=light]) .codehilite .ne { color: #F0883E; font-weight: bold } /* Name.Exception */
+:root:not([data-theme=light]) .codehilite .nf { color: #D2A8FF; font-weight: bold } /* Name.Function */
+:root:not([data-theme=light]) .codehilite .nl { color: #79C0FF; font-weight: bold } /* Name.Label */
+:root:not([data-theme=light]) .codehilite .nn { color: #FF7B72 } /* Name.Namespace */
+:root:not([data-theme=light]) .codehilite .nx { color: #E6EDF3 } /* Name.Other */
+:root:not([data-theme=light]) .codehilite .py { color: #79C0FF } /* Name.Property */
+:root:not([data-theme=light]) .codehilite .nt { color: #7EE787 } /* Name.Tag */
+:root:not([data-theme=light]) .codehilite .nv { color: #79C0FF } /* Name.Variable */
+:root:not([data-theme=light]) .codehilite .ow { color: #FF7B72; font-weight: bold } /* Operator.Word */
+:root:not([data-theme=light]) .codehilite .pm { color: #E6EDF3 } /* Punctuation.Marker */
+:root:not([data-theme=light]) .codehilite .w { color: #6E7681 } /* Text.Whitespace */
+:root:not([data-theme=light]) .codehilite .mb { color: #A5D6FF } /* Literal.Number.Bin */
+:root:not([data-theme=light]) .codehilite .mf { color: #A5D6FF } /* Literal.Number.Float */
+:root:not([data-theme=light]) .codehilite .mh { color: #A5D6FF } /* Literal.Number.Hex */
+:root:not([data-theme=light]) .codehilite .mi { color: #A5D6FF } /* Literal.Number.Integer */
+:root:not([data-theme=light]) .codehilite .mo { color: #A5D6FF } /* Literal.Number.Oct */
+:root:not([data-theme=light]) .codehilite .sa { color: #79C0FF } /* Literal.String.Affix */
+:root:not([data-theme=light]) .codehilite .sb { color: #A5D6FF } /* Literal.String.Backtick */
+:root:not([data-theme=light]) .codehilite .sc { color: #A5D6FF } /* Literal.String.Char */
+:root:not([data-theme=light]) .codehilite .dl { color: #79C0FF } /* Literal.String.Delimiter */
+:root:not([data-theme=light]) .codehilite .sd { color: #A5D6FF } /* Literal.String.Doc */
+:root:not([data-theme=light]) .codehilite .s2 { color: #A5D6FF } /* Literal.String.Double */
+:root:not([data-theme=light]) .codehilite .se { color: #79C0FF } /* Literal.String.Escape */
+:root:not([data-theme=light]) .codehilite .sh { color: #79C0FF } /* Literal.String.Heredoc */
+:root:not([data-theme=light]) .codehilite .si { color: #A5D6FF } /* Literal.String.Interpol */
+:root:not([data-theme=light]) .codehilite .sx { color: #A5D6FF } /* Literal.String.Other */
+:root:not([data-theme=light]) .codehilite .sr { color: #79C0FF } /* Literal.String.Regex */
+:root:not([data-theme=light]) .codehilite .s1 { color: #A5D6FF } /* Literal.String.Single */
+:root:not([data-theme=light]) .codehilite .ss { color: #A5D6FF } /* Literal.String.Symbol */
+:root:not([data-theme=light]) .codehilite .bp { color: #E6EDF3 } /* Name.Builtin.Pseudo */
+:root:not([data-theme=light]) .codehilite .fm { color: #D2A8FF; font-weight: bold } /* Name.Function.Magic */
+:root:not([data-theme=light]) .codehilite .vc { color: #79C0FF } /* Name.Variable.Class */
+:root:not([data-theme=light]) .codehilite .vg { color: #79C0FF } /* Name.Variable.Global */
+:root:not([data-theme=light]) .codehilite .vi { color: #79C0FF } /* Name.Variable.Instance */
+:root:not([data-theme=light]) .codehilite .vm { color: #79C0FF } /* Name.Variable.Magic */
+:root:not([data-theme=light]) .codehilite .il { color: #A5D6FF } /* Literal.Number.Integer.Long */
+}
+.codehilite,.codehilite pre{background:var(--code-bg)!important}
+</style>
+</head>
+<body>
+<header class="site-topbar"><div class="topbar-left"><button type="button" class="toc-toggle" data-toc-toggle aria-controls="lessonToc" aria-expanded="false" aria-label="Открыть содержание занятия"><span></span><span></span><span></span></button><a class="site-brand" href="../../index.html" data-site-link aria-label="Material, на главную"><span class="site-mark"><svg viewBox="0 0 40 40" role="img" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#1D2130"/><g fill="none" stroke="#7C9BFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity=".62"><path d="M9 27.5 20 32l11-4.5"/><path d="M9 23.5 20 28l11-4.5"/></g><path d="M12 12.5v10.1h3.2v-6.2l4.8 3.8 4.8-3.8v6.2H28V12.5h-3.1L20 16.4l-4.9-3.9z" fill="#F7F4EE"/></svg></span><span class="site-name">Material</span></a></div><nav class="site-nav" aria-label="Разделы сайта"><a class="nav-item" href="../../index.html" data-site-link>Курсы</a><span class="nav-sep" aria-hidden="true">›</span><a class="nav-item" href="../index.html" data-site-link>Предметы</a><span class="nav-sep" aria-hidden="true">›</span><a class="nav-item" href="index.html" data-site-link>Занятия</a></nav><div class="topbar-tools"><button type="button" class="topbar-btn" data-pdf title="Экспорт в PDF" aria-label="Экспорт в PDF, откроется окно печати"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg><span>PDF</span></button><button type="button" class="topbar-btn topbar-theme" data-theme-toggle aria-pressed="false" title="Смена темы" aria-label="Смена темы"><span class="theme-ico" aria-hidden="true"><svg class="ico-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ico-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span></button></div></header><button type="button" class="to-top" data-to-top title="К началу страницы" aria-label="К началу страницы"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button><div class="toc-backdrop" aria-hidden="true"></div><div class="lesson-frame" aria-hidden="true"></div><div class="lesson-layout"><aside class="lesson-sidebar" id="lessonToc" aria-label="Содержание занятия"><div class="lesson-sidebar-head"><span>Содержание занятия</span></div><nav class="side-toc"><ol><li><a href="#зачем-искать-корень-численно" class="is-active">Зачем искать корень численно</a></li><li><a href="#отделение-корня" class="is-locked" aria-disabled="true" tabindex="-1">Отделение корня</a></li><li><a href="#половинное-деление" class="is-locked" aria-disabled="true" tabindex="-1">Половинное деление</a></li><li><a href="#условие-остановки-и-погрешность" class="is-locked" aria-disabled="true" tabindex="-1">Условие остановки и погрешность</a></li><li><a href="#метод-простых-итераций" class="is-locked" aria-disabled="true" tabindex="-1">Метод простых итераций</a></li><li><a href="#метод-ньютона-и-касательная" class="is-locked" aria-disabled="true" tabindex="-1">Метод Ньютона и касательная</a></li><li><a href="#скорость-сходимости-и-сравнение-методов" class="is-locked" aria-disabled="true" tabindex="-1">Скорость сходимости и сравнение методов</a></li><li><a href="#типичные-срывы" class="is-locked" aria-disabled="true" tabindex="-1">Типичные срывы</a></li><li><a href="#итоги" class="is-locked" aria-disabled="true" tabindex="-1">Итоги</a></li><li><a href="#источники" class="is-locked" aria-disabled="true" tabindex="-1">Источники</a></li><li><a href="#тест" class="is-locked" aria-disabled="true" tabindex="-1">Тест</a></li></ol></nav><div class="lesson-progress read-progress" role="progressbar" aria-label="Прогресс чтения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="lesson-progress-head"><b>Прогресс</b><span data-progress-value>0%</span></div><div class="lesson-progress-track"><span data-progress-fill></span></div></div></aside><main class="page lesson-page"><header class="hero hero-lesson" data-shader data-accent="#9A7300" data-seed="0.588">
+<canvas class="shader-bg" width="820" height="300" aria-hidden="true" style="background:linear-gradient(135deg,#08090D,#9A7300 58%,#08090D)"></canvas>
+<div class="badges"><span class="pill dark">Занятие 28</span><span class="pill">Математическое моделирование</span></div>
+<div class="hero-panel"><h1>Численные методы: корни и итерации</h1><p class="dek">Когда формула для корня недоступна, решение строят шагами: сужают отрезок, повторяют подстановку, проводят касательную, и на каждом шаге проверяют, хватит ли точности.</p></div>
+<div class="glyph" aria-hidden="true">Л16</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Отделять корень уравнения и обосновывать его существование на отрезке</li><li>Находить корень половинным делением и оценивать погрешность</li><li>Строить сходящуюся простую итерацию и проверять условие сходимости</li><li>Применять метод Ньютона и сравнивать методы по скорости сходимости</li></ul></section><article class="prose"><h2 id="зачем-искать-корень-численно"><span class="num">01</span>Зачем искать корень численно</h2>
+<p>Аппарат с электрическим нагревом отдаёт тепло воздуху. В установившемся режиме подводимая мощность равна потерям, и баланс записывается уравнением <code>100·e^(-0,05·T) = 0,8·(T - 20)</code>, где <code>T</code> это температура в градусах. Слева убывающая экспонента, справа возрастающая прямая. Равенство выполняется где-то между двадцатью и сотней градусов, и эту температуру нужно знать, чтобы выбрать термостат. Выразить её через известные функции не удаётся: уравнение смешивает экспоненту и многочлен, и никакая перестановка слагаемых не оставит <code>T</code> в одиночестве.</p>
+<p>Уравнения делятся на те, что решаются формулой, и те, что не решаются. Линейное и квадратное разбирают в школе. Для кубического есть формула Кардано, для уравнения четвёртой степени формула Феррари. Для общей степени пять и выше формул в радикалах не существует: это доказали Паоло Руффини в 1799 году и Нильс Хенрик Абель в 1824 году, а Эварист Галуа объяснил причину через симметрии корней. Трансцендентные уравнения вроде <code>x = cos x</code> или <code>e^x = x + 2</code> не имеют формул ещё и по устройству самих функций.</p>
+<p>Формула не всегда помогает даже там, где она есть. Кубическое уравнение с тремя действительными корнями попадает в случай, который называют неприводимым: формула Кардано выражает действительные корни через комплексные числа, хотя сами корни лежат на числовой оси. При вычислении приходится извлекать кубический корень из комплексного выражения, а затем складывать почти противоположные величины. Разность двух больших чисел теряет значащие цифры, и точный алгебраический ответ приходит в виде мусора. Численные методы оказываются не запасным путём для слабых, а основным инструментом инженера.</p>
+<p>Корень уравнения <code>f(x) = 0</code> это число <code>x*</code>, при котором равенство становится верным. Корень называют простым, если <code>f'(x*) ≠ 0</code>, и кратным, если производная в нём тоже обращается в ноль. Численный метод не выводит формулу, а строит последовательность приближений <code>x[0], x[1], x[2], ...</code>, каждый переход от одного члена к следующему называют итерацией. Погрешность на шаге <code>n</code> равна <code>|x[n] - x*|</code>. Говорят, что метод сходится, если эта величина стремится к нулю при росте <code>n</code>. Условие остановки это правило, по которому решают, что очередное приближение уже достаточно точное.</p>
+<p>Отдельная тонкость: малое значение <code>f(x[n])</code> и малая погрешность не одно и то же. Величину <code>f(x[n])</code> называют невязкой. Вблизи простого корня функция почти линейна, поэтому <code>f(x) ≈ f'(x*)·(x - x*)</code>, и погрешность примерно равна невязке, делённой на <code>|f'(x*)|</code>. Если производная мала, невязка может быть крошечной, а расстояние до корня большим. Если производная велика, невязка выглядит заметной, хотя приближение уже близко. Поэтому останавливать итерации по одному числу <code>f(x[n])</code> без учёта производной рискованно.</p>
+<h2 id="отделение-корня"><span class="num">02</span>Отделение корня</h2>
+<p>Прежде чем запускать итерации, полезно убедиться, что корень вообще есть и что на выбранном промежутке он один. Эту подготовку называют отделением корня. Она опирается на теорему о промежуточном значении: если функция непрерывна на отрезке <code>[a; b]</code> и принимает на концах значения разных знаков, то внутри найдётся хотя бы один корень. Условие записывают неравенством <code>f(a)·f(b) &lt; 0</code>. Доказательство конструктивно: график непрерывной функции, начавшись по одну сторону оси, не может перейти на другую, не пересекая её.</p>
+<p>Разные знаки гарантируют хотя бы один корень, но не ровно один. Если функция на отрезке монотонна, корень единственный. Монотонность проверяют по знаку производной: если <code>f'(x) &gt; 0</code> на всём отрезке, функция возрастает и пересекает ось не более одного раза. Для <code>f(x) = x^3 - x - 1</code> значения на концах равны <code>f(1) = -1</code> и <code>f(2) = 5</code>, значит, корень лежит между единицей и двойкой. Производная <code>3·x^2 - 1</code> при <code>x &gt;= 1</code> положительна, поэтому корень на этом промежутке единственный.</p>
+<p>На практике отрезок ищут сканированием. Задают шаг <code>h</code>, считают значения в точках <code>a</code>, <code>a + h</code>, <code>a + 2·h</code> и смотрят, где знак меняется. Найденную пару соседних точек берут за границы. Шаг выбирают по графику или по грубой таблице: слишком крупный шаг пропускает корни, слишком мелкий тратит время. Сканирование удобно поручить таблице или короткой программе, но его результат нужно проверять глазами.</p>
+<p>Полезен и графический приём. Уравнение <code>f(x) = 0</code> переписывают как <code>g(x) = h(x)</code> и строят два графика. Точки пересечения дают грубые значения корней, а по рисунку видно, сколько их и где искать отрезки. Например, уравнение <code>x^3 = x + 1</code> описывает пересечение кубической параболы и прямой, и на рисунке заметен один корень между единицей и двойкой. Такой рисунок не заменяет расчёт, но подсказывает границы и защищает от поиска корня в пустой области.</p>
+<p>У сканирования есть три ловушки. Первая: два корня внутри одного шага дают значения одного знака на концах, и пара не находится. Вторая: корень чётной кратности, например у <code>f(x) = (x - 1)^2</code>, касается оси и не меняет знак, поэтому условие <code>f(a)·f(b) &lt; 0</code> не выполняется, хотя корень есть. Третья: разрыв. У функции <code>1/x</code> знак меняется на отрезке <code>[-1; 1]</code>, но корня там нет, потому что в нуле функция не определена. Отделение корня поэтому включает проверку непрерывности и поведения функции, а не только двух значений на концах.</p>
+<p>Шаг сканирования связан с поведением функции. Если известна граница модуля производной, по ней можно оценить, насколько быстро функция меняет знак, и выбрать шаг так, чтобы соседние корни не слиплись в одну пару. На практике берут несколько сотен точек на предполагаемый диапазон, строят таблицу и смотрят, где значения меняют знак. Дальше найденный отрезок сужают одним из методов, а не дробят сетку до бесконечности: сетка нужна для поиска, а не для готового ответа.</p>
+<h2 id="половинное-деление"><span class="num">03</span>Половинное деление</h2>
+<p>Самый надёжный способ сузить отрезок называют методом половинного деления, или бисекцией. Пусть на концах отрезка <code>[a; b]</code> значения разных знаков. Вычисляют середину <code>m = (a + b)/2</code>. Если <code>f(m) = 0</code>, корень найден точно. Если знак <code>f(m)</code> совпадает со знаком <code>f(a)</code>, то корень лежит на отрезке <code>[m; b]</code>, иначе на отрезке <code>[a; m]</code>. Новый отрезок снова делится пополам, и так до нужной точности. Инвариант метода прост: на концах текущего отрезка значения всегда разных знаков, поэтому корень никогда не теряется.</p>
+<p>Проделаем шаги для <code>f(x) = x^2 - 2</code> на отрезке <code>[1; 2]</code>. Корень равен <code>sqrt(2)</code>, и его десятичная запись начинается с <code>1,41421356</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Шаг</th>
+<th>a</th>
+<th>b</th>
+<th>m</th>
+<th>f(m)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>2</td>
+<td>1,5</td>
+<td>0,25</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1</td>
+<td>1,5</td>
+<td>1,25</td>
+<td>-0,4375</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1,25</td>
+<td>1,5</td>
+<td>1,375</td>
+<td>-0,109375</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1,375</td>
+<td>1,5</td>
+<td>1,4375</td>
+<td>0,06640625</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1,375</td>
+<td>1,4375</td>
+<td>1,40625</td>
+<td>-0,0224609375</td>
+</tr>
+<tr>
+<td>5</td>
+<td>1,40625</td>
+<td>1,4375</td>
+<td>1,421875</td>
+<td>0,021728515625</td>
+</tr>
+<tr>
+<td>6</td>
+<td>1,40625</td>
+<td>1,421875</td>
+<td>1,4140625</td>
+<td>-0,00042724609375</td>
+</tr>
+</tbody>
+</table>
+<p>После шести шагов середина равна <code>1,4140625</code> и отличается от истинного корня на <code>0,000151</code>. Отрезок сузился с единицы до <code>0,015625</code>. Заметно, что фактическая ошибка оказалась меньше половины длины отрезка, но метод об этом не знает: он гарантирует только границу, а не точное положение корня внутри.</p>
+<p>Граница следует из длины. После <code>n</code> делений длина отрезка равна <code>(b - a)/2^n</code>, а расстояние от середины до любого конца вдвое меньше, поэтому погрешность середины не превышает <code>(b - a)/2^(n+1)</code>. Чтобы гарантировать точность <code>ε</code>, нужно <code>(b - a)/2^(n+1) &lt;= ε</code>, откуда <code>n &gt;= log2((b - a)/ε) - 1</code>. Для отрезка длины один и точности <code>10^-6</code> получается <code>n &gt;= log2(10^6) - 1 ≈ 18,9</code>, то есть девятнадцать шагов. Каждый шаг добавляет примерно одну двоичную цифру, или около <code>0,3</code> десятичной. На точность <code>10^-12</code> уходит около сорока шагов, на <code>10^-15</code> около пятидесяти.</p>
+<p>Сила метода в том, что ему нужна только непрерывность и смена знака. Он не требует производной, не боится изломов и не может уйти за пределы отрезка. Слабость тоже очевидна: скорость постоянна и не зависит от гладкости функции. Для простой задачи это медленно, для сложной модели с дорогим вычислением функции сорок шагов могут оказаться неприемлемыми. Кроме того, чётный корень и разрыв метод не находит: смена знака для него обязательна.</p>
+<figure class="figure" data-fig="fig-16-bisection" data-one="H4sIAAAAAAAC/7VY627byBX+n6eYjl2AjHUhqUscSnJhZ23sAgm6wG5RFEWBDMmhPDBvIClHrGBgs7sotkCxC2z7u0XfIC3qrpsi/tEnkF6hT9JvhqQky7LSoCgcm5wz5z5nvnOY4Y8++umzz3/x6Sk5z8Pg6NFQPkjAovGIphMqCZx5eIQ8Z8Q9Z2nG8xGd5H7zkNbkiIV8RC8Ff5XEaU6JG0c5j8D2Snj5+cjjl8LlTbVoEBGJXLCgmbks4CNTKslFHvCj+Z/mt/N/4vev85v5O/zczq/J/G/zaxCvsbyZXw/bJeujYZYX8kmIncZxTmak2UxYwlN77+z4rH/WGYAgogt7z/qoY3YtuQwnOffsvd5Jr9c3JIG5Lry094yzw+O+kshiH+tT86x3eirXgYi4nY4dpnV7je7TRr/faJl9XW69Ymlk7x13OsfWyYBcwZPH8MKJp81M/FpEY9uJU4+nTVDKbZnYBhi8AnwhS8cisuGGw9yLcRpPIs/OUxZlCUvh1AA5DOLUvmSppgKBTR9ZbfosFEFh08/4OObkZ5/QBsmKLOdhcyLwCgXNjKfCL222/BRHI/1aWSlVqmRBaemlbSZTksWB8Ei5LQNf7jZT5olJZptWglgS5nkyPrMLGbMv/yi6sscL7qTxq7UIiUGeym3pvd031KpttizyLI5gkWUNEsZRjLhdPiABz3MYlCtpA8nm4YDkfJo3VXb8OA3tSQLfXZbxu1lS56uXjmSXY/jgiSwJWGE7QexeDIgqQNs0jB8PyDkX4/PcZpM8vnMGe77vf1hWniyDl2WfxkG2ZtkPOHbHLLH7kq1MSjOPE/vwvpgzyfM4UlX035tXeu8FUB/SE3k8xp38m6Y6gA65U0NrhbMtp+4kzUBMYoGbnW53vJWkAgEWywCa65rKy6YP7peivHR6bXbPOOk963a3W7CRVuYE3IOJWJZIXtitbm/pnsd9NgnySjgFcMWTfFmLq7SrXFR56G0vxIcKa6nVgd6t8V09GrYrdBq2K/CUtx4PT1wSF5ayEVUXk0oAGyY1rbo89Gj+h3XQI/PbxZeLL7D8Yf52/ob86weC562ivFv8jgAv3y2+Uiw3w3aidMr6l3h8Ek9HVN7BnmWQTsegBOkEVotwTAlLBWsGzOHBiM5/D/E3i69h8C1ZfL34CrbfLn6D5Q3Bv8VrUP4Ohm8XvwXtH1h/t+7X7fytCgamx0R4IzpOhUePhu1xRZW1S6bmiPZ6lBR4Wk/gzNQa0e5TSbEqSobzvoCDFW7XhLJ5jCjOi7bfq7JXa+x9kMKE5efKeZTTJafEFwEyE8URX1NTNotNNdamX1JNwEq/OlsDLFvHfX/6S5LHMvTblBWIiHS36Hf+z/rDXfofyqe1VOSK1A1KVV6MsSCFnTqrG+6BANzadTiyBxAUc/fwCbyBM0/hzFpLHNEt97jiQEeGBdNcGi9nAHo0xUABvRsmVLx4WP+7AX9lAKhwqW7DOgzUAFdfnqoFyJShqSe05qugFdDwR0xE74AC85vFl/NrdWlxSxffDdul7H1FKcfIBsk/z/8C9tvF63XWYRvebHpVYRxV4vLlaNMaDBwZ0HOk0OgODpBfmg3DwGTTkY9fSYbFN5D5Qk11b4glyYr6Wmm8RkAbO74WCk8nI/Lvb75XyiovqwemPzcVicoqEpjl5OfgBcI1yMd4Acw1SDyVpB5eCrygchtkGooI7+qNye1ugxQlrXkoXxXRMgZLtYkk4PdIqjsgmjYlTaVGJ22iKS3VWsf01+2ui0qzhRItwKRp8m9RixalaFGLWmhiS1G/Njoljx+TDvgssEh+xYQRiSikGhFKJQEzEdEkVXqLvE/JELHJ5wHWLcPSS36sEMBoBCL5CaEvKLEJfU51RJZMtaneyuMzMeWeZkoSxQ82Cs3H1v09adiL3UmIptca8/w04PL1pPjE0yr81Fuou+M8TwXKjWvUw5whHdHrKGSP2B6FuRbFwYFOZqqoFT+ieLmC/v2Zcv2qagC9Ev/XqJuwtTnMGzoQ5uVgQ3+NBGuKoOfwkJajKIvc8xhohir1Av6hKGHcQ4n92fSqAgrlihw0tgRb9zl4VWiG9OpO/1yR34fRdcgPHqDq3npLRBFPP/78xXMciSQNHlUnx+QZ4WNG3jZ80WEkVKW3LOFAMjyoHX1Rb5DA2cnjKJ5wJ08oedBadjHJzqOvPJOj2w5uCXbQKbH3JI92cSp4Vor9SeTmAmCLDzdMvVpdrqXBUNW4xnBtHHn3rUb5HQKigyvNGsSXQZaQV9ZhwDZuztSUV2eqMR3z5f1da7VbyjsPyDtK3nlA3lnKhw/ISxelhvABDeW+0oG0bzC50ztKtjAUkqHQXgAjWgBITcJjg5RLESnQlNnS9doITutOjb7c1qb2Z7I+rx5qVvsztgS3jo7xHt9tLrxpwRnaoPrVgOzPnN0s95vc/kwd8m6xrU1wf4YEvV9u2SL3Z364m71Ct6qmW8tvqFFViEPZJMwad2o2fECeXqLanwtQkGKcTyDcCyhFgaM57azx0qLwCboHkw2ucheQbugKNrAcEB5kXGGJXJUiOKqDg/K9vk7KM30nXpUjjv5+p0vkGpTINVgh18pYZWplHHNbNW2ghMrvuHb5f2X/ARziPGc8EwAA"><iframe title="Figure 1: fig-16-bisection" scrolling="no"></iframe><figcaption>Пройдите итерации: карточка показывает сужение отрезка и текущую погрешность.</figcaption></figure>
+
+<p>На карточке шаг за шагом видно, как отрезок стягивается вокруг корня. В начале перед вами <code>[1; 2]</code> и середина <code>1,5</code>, а оценка погрешности равна <code>0,25</code>. После первого шага остаётся <code>[1; 1,5]</code>, оценка падает до <code>0,125</code>. Пройдите все шесть шагов: ширина доходит до <code>0,015625</code>, а оценка до <code>0,0078125</code>. Середина при этом равна <code>1,4140625</code>, и карточка показывает, что до истинного значения остаётся около <code>0,00015</code>. Сравните оценку с фактической ошибкой: граница сверху всегда осторожнее, потому что не знает, где именно внутри отрезка спрятан корень.</p>
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Как выбрать момент остановки и почему малая невязка ещё не означает малую ошибку?</span></button></p>
+<div class="gate-content" hidden><h2 id="условие-остановки-и-погрешность"><span class="num">04</span>Условие остановки и погрешность</h2>
+<p>Погрешность бывает абсолютной и относительной. Абсолютная равна <code>|x[n] - x*|</code> и измеряется в тех же единицах, что и <code>x</code>. Относительная равна <code>|x[n] - x*|/|x*|</code> и показывает долю ошибки. Для температуры в сотни градусов ошибка в <code>0,01</code> градуса абсолютно мала и относительно тоже, а для длины детали в миллиметр такая ошибка может быть недопустимой. Поэтому допуск задают в единицах задачи, а не универсальным числом.</p>
+<p>Главная трудность в том, что <code>x*</code> неизвестен, и прямую формулу для погрешности применить нельзя. Нужны оценки, которые считаются по уже полученным числам. Такие оценки называют апостериорными, то есть полученными после шага. Для половинного деления оценка известна заранее: половина длины текущего отрезка. Для итерационных методов её выводят из поведения соседних приближений.</p>
+<p>Простое правило «остановиться, когда шаг <code>|x[n+1] - x[n]|</code> мал» выглядит разумно, но имеет ловушку. Для метода простых итераций с множителем <code>q</code> справедливо неравенство <code>|x* - x[n]| &lt;= q/(1 - q)·|x[n] - x[n-1]|</code>. При <code>q = 0,95</code> множитель равен девятнадцати: шаг в тысячные соответствует ошибке почти в два сотых. Метод как будто топчется на месте, а критерий объявляет победу слишком рано. Чем ближе <code>q</code> к единице, тем сильнее шаг занижает погрешность.</p>
+<p>Невязка удобна, когда <code>f</code> имеет ясный физический смысл. Если уравнение описывает баланс мощности, то значение <code>|f(x)| = 1</code> означает реальное расхождение в один ватт. Но перевести невязку в погрешность по координате можно только через производную: <code>|x - x*| ≈ |f(x)|/|f'(x*)|</code>. У функции <code>f(x) = x^2 - 2</code> вблизи корня <code>|f'| ≈ 2,83</code>, поэтому невязка <code>10^-8</code> даёт ошибку около <code>3,5·10^-9</code>. У функции <code>f(x) = (x - 1)^2</code> корень кратный, производная в нём равна нулю, и невязка <code>10^-8</code> соответствует ошибке <code>10^-4</code>. Один и тот же допуск по невязке означает разную точность.</p>
+<p>Даже идеальный метод ограничен представлением чисел. Двоичная двойная точность даёт около <code>2,2·10^-16</code> относительной точности, и требовать <code>10^-18</code> бессмысленно: компьютер просто не различает такие изменения. Около корня добавляется вычитание близких чисел. При вычислении <code>x^2 - 2</code> в точке, близкой к <code>sqrt(2)</code>, квадрат равен примерно двум, и разность двух почти равных величин теряет младшие биты. Абсолютная ошибка значения <code>f</code> оказывается порядка <code>4·10^-16</code>, а соответствующая ошибка по <code>x</code> порядка <code>1,5·10^-16</code>. Ниже этого уровня метод не опустится, сколько бы шагов ни сделал.</p>
+<p>Рабочее правило состоит в том, чтобы проверять два условия и ограничивать число шагов. Первое условие относится к координате: длина отрезка или изменение шага меньше допуска. Второе относится к невязке: значение функции меньше допуска по величине. Третье, служебное, ограничивает число итераций и защищает от зависания. Если за отведённые шаги условия не выполнены, метод сообщает о неудаче, а не возвращает последнее число как готовый ответ.</p>
+<table>
+<thead>
+<tr>
+<th>Критерий</th>
+<th>Что проверяет</th>
+<th>Что гарантирует</th>
+<th>Слабое место</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Длина отрезка</td>
+<td><code>(b - a)/2 &lt;= ε</code></td>
+<td>абсолютную ошибку</td>
+<td>нужен корректный отрезок</td>
+</tr>
+<tr>
+<td>Шаг</td>
+<td><code>|x[n+1] - x[n]| &lt;= ε</code></td>
+<td>малое изменение</td>
+<td>при <code>q</code> около единицы ошибка больше шага</td>
+</tr>
+<tr>
+<td>Невязка</td>
+<td><code>|f(x[n])| &lt;= δ</code></td>
+<td>близость по значению</td>
+<td>при малой производной ошибка велика</td>
+</tr>
+<tr>
+<td>Число шагов</td>
+<td><code>n &lt;= N</code></td>
+<td>защиту от зависания</td>
+<td>о точности ничего не говорит</td>
+</tr>
+</tbody>
+</table>
+<p>На практике допуск выбирают из задачи. Для температуры достаточно сотой доли градуса, для координаты станка тысячной доли миллиметра, для коэффициента модели иногда хватает трёх значащих цифр. Полезно заранее прикинуть, сколько шагов потребует выбранный допуск, и сравнить с допустимым временем. Если оценка говорит о миллионе шагов, лучше сменить метод, чем ждать. Записанный допуск и достигнутая точность не одно и то же, поэтому в отчёте указывают и выбранный критерий, и фактическую невязку.</p>
+<h2 id="метод-простых-итераций"><span class="num">05</span>Метод простых итераций</h2>
+<p>Уравнение <code>f(x) = 0</code> можно переписать в виде <code>x = φ(x)</code>. Способов сделать это много, и от выбора зависит всё. Например, <code>x^2 - 2 = 0</code> превращается в <code>x = 2/x</code>, в <code>x = x - 0,3·(x^2 - 2)</code> или в <code>x = (x + 2/x)/2</code>. Каждая запись задаёт свою функцию <code>φ</code> и свой итерационный процесс <code>x[n+1] = φ(x[n])</code>. Неподвижная точка этого процесса, то есть число <code>x* = φ(x*)</code>, и есть корень исходного уравнения. Геометрически решение ищут как пересечение графика <code>φ</code> с прямой <code>y = x</code>.</p>
+<p>Сходимость определяется производной. Пусть в окрестности корня выполняется условие <code>|φ'(x)| &lt;= q &lt; 1</code>. Тогда отображение <code>φ</code> сжимает расстояния: по теореме о среднем <code>|x[n+1] - x*| = |φ'(ξ)|·|x[n] - x*| &lt;= q·|x[n] - x*|</code> для некоторой точки <code>ξ</code> между <code>x[n]</code> и <code>x*</code>. Ошибка умножается на число, меньшее единицы, на каждом шаге, поэтому стремится к нулю. Такую сходимость называют линейной, а число <code>q</code> множителем ошибки. Чем меньше <code>q</code>, тем быстрее процесс. Если <code>|φ'(x*)| &gt; 1</code>, итерации расходятся, а при равенстве единице поведение зависит от старших производных и чаще всего тоже не приводит к цели.</p>
+<p>Из той же оценки вытекает апостериорная граница <code>|x* - x[n]| &lt;= q/(1 - q)·|x[n] - x[n-1]|</code>. Она позволяет остановиться по шагу, зная множитель. Если <code>q</code> неизвестен, его оценивают по отношению соседних изменений: <code>q ≈ |x[n] - x[n-1]|/|x[n-1] - x[n-2]|</code>. Оценка грубая, но для контроля полезна. При <code>q</code> около <code>0,5</code> каждый шаг добавляет примерно <code>0,3</code> десятичной цифры, при <code>q = 0,9</code> всего <code>0,05</code>, и на шесть цифр уходит больше сотни шагов.</p>
+<p>Разберём <code>x = cos x</code>. Корень равен примерно <code>0,739085</code>. Производная <code>φ'(x) = -sin x</code>, и вблизи корня её модуль равен <code>0,6736</code>, то есть меньше единицы. Начнём с нуля: <code>x[1] = 1</code>, <code>x[2] = 0,5403</code>, <code>x[3] = 0,8576</code>, <code>x[4] = 0,6543</code>, <code>x[5] = 0,7935</code>. Колебания затухают, но медленно. После двадцати шагов получается <code>0,738938</code>, и ошибка составляет около <code>0,00015</code>. Чтобы добраться до <code>10^-6</code>, нужно примерно тридцать пять шагов, потому что каждая итерация умножает ошибку на <code>0,67</code>.</p>
+<p>Сходящийся процесс удобно рисовать лестницей. Из точки <code>x[0]</code> на оси поднимаются к графику <code>φ</code>, затем идут по горизонтали к прямой <code>y = x</code>, снова к графику и так далее. При <code>0 &lt; φ' &lt; 1</code> ступени сужаются и прижимаются к точке пересечения. При <code>-1 &lt; φ' &lt; 0</code> точка перескакивает через корень, и ступени складываются в затухающую спираль, как у <code>cos x</code>. При <code>|φ'| &gt; 1</code> ступени расходятся наружу. Рисунок объясняет, почему важен модуль производной, а не её знак.</p>
+<p>Плохая перезапись рушит процесс. Для <code>x^2 - 2 = 0</code> запись <code>x = 2/x</code> даёт <code>φ'(x) = -2/x^2</code>, а в корне производная равна <code>-1</code>. Итерации из единицы идут <code>1; 2; 1; 2</code> и не приближаются ни на шаг. Запись <code>x = x - τ·(x^2 - 2)</code> с параметром <code>τ</code> даёт <code>φ'(x) = 1 - 2·τ·x</code>. В корне это <code>1 - 2,83·τ</code>. При <code>τ = 0,3</code> получается <code>0,15</code>, и процесс сходится быстро. При <code>τ = 0,8</code> получается <code>-1,26</code>, модуль больше единицы, и процесс расходится. Подбор <code>τ</code> это простейший пример управления сходимостью, а сам приём называют релаксацией.</p>
+<p>У метода есть достоинства и цена. На шаг нужно одно вычисление функции, производная не требуется. Формула проста, а условие сходимости проверяется аналитически. Но скорость линейна, а выбор удачной записи <code>φ</code> не автоматизирован: одна и та же функция допускает и сходящуюся, и расходящуюся форму. Метод удобен как общая рамка. Метод Ньютона, к которому мы переходим, тоже является простой итерацией с <code>φ(x) = x - f(x)/f'(x)</code>, только производная этой <code>φ</code> в корне обращается в ноль, что и даёт ускорение.</p></div>
+</div>
+
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Откуда берётся касательная и почему она даёт квадратичную скорость?</span></button></p>
+<div class="gate-content" hidden><h2 id="метод-ньютона-и-касательная"><span class="num">06</span>Метод Ньютона и касательная</h2>
+<p>Идея метода Ньютона в замене кривой прямой. В текущей точке <code>x[n]</code> проводят касательную к графику <code>f</code>. Её уравнение имеет вид <code>y = f(x[n]) + f'(x[n])·(x - x[n])</code>. Пересечение касательной с осью абсцисс даёт следующее приближение. Приравняв <code>y</code> к нулю и выразив <code>x</code>, получают формулу <code>x[n+1] = x[n] - f(x[n])/f'(x[n])</code>. Геометрически шаг равен расстоянию от текущей точки до точки, где касательная падает на ось. Чем ближе функция к прямой, тем точнее касательная предсказывает корень.</p>
+<p>Стартовое приближение выбирают по смыслу задачи. Если известен отрезок со сменой знака, годится его середина или тот конец, где функция ближе к нулю. Если есть график, берут точку, где касательная направлена к оси под удобным углом. Плохой старт не делает метод бесполезным, но добавляет шаги и риск уйти в сторону. Полезно заранее проверить, что <code>f</code> и <code>f'</code> в стартовой точке вычислимы, а первый шаг не выводит за допустимый диапазон.</p>
+<p>Для <code>f(x) = x^2 - 2</code> формула принимает вид <code>x[n+1] = x[n] - (x[n]^2 - 2)/(2·x[n])</code>, что после упрощения даёт <code>x[n+1] = (x[n] + 2/x[n])/2</code>. Эта запись известна как вавилонский способ извлечения квадратного корня: среднее арифметическое текущего приближения и частного <code>2/x[n]</code>. Начнём с единицы.</p>
+<table>
+<thead>
+<tr>
+<th>Шаг</th>
+<th>x[n]</th>
+<th>f(x[n])</th>
+<th>Ошибка</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>1</td>
+<td>-1</td>
+<td>0,41421356</td>
+</tr>
+<tr>
+<td>1</td>
+<td>1,5</td>
+<td>0,25</td>
+<td>0,08578644</td>
+</tr>
+<tr>
+<td>2</td>
+<td>1,41666667</td>
+<td>0,00694444</td>
+<td>0,00245311</td>
+</tr>
+<tr>
+<td>3</td>
+<td>1,41421569</td>
+<td>0,00000601</td>
+<td>0,00000212</td>
+</tr>
+<tr>
+<td>4</td>
+<td>1,41421356</td>
+<td>около нуля</td>
+<td>около нуля</td>
+</tr>
+</tbody>
+</table>
+<p>Уже на третьем шаге получены шесть верных цифр, а на четвёртом ошибка становится меньше, чем позволяет увидеть запись с восемью знаками. Обратите внимание на ошибки: <code>0,0858</code>, затем <code>0,00245</code>, затем <code>0,00000212</code>. Каждая следующая примерно равна квадрату предыдущей, умноженному на постоянный множитель. Это и есть квадратичная сходимость: <code>e[n+1] ≈ C·e[n]^2</code>. Число верных цифр после каждого шага примерно удваивается.</p>
+<p>Квадратичность доказывают разложением в ряд Тейлора. Пусть <code>e[n] = x[n] - x*</code>. Тогда <code>0 = f(x*) = f(x[n]) + f'(x[n])·(x* - x[n]) + (1/2)·f''(ξ)·(x* - x[n])^2</code>. Деление на <code>f'(x[n])</code> и подстановка формулы Ньютона дают <code>e[n+1] = (f''(ξ)/(2·f'(x[n])))·e[n]^2</code>. Если производная в корне не равна нулю и ограничена, а вторая производная ограничена, множитель перед квадратом остаётся конечным. Отсюда и следует удвоение цифр. Условия существенны: при <code>f'(x*) = 0</code> делить на производную нельзя, и вывод рушится.</p>
+<p>Кратный корень превращает квадратичный метод в линейный. Для <code>f(x) = (x - 1)^2</code> формула даёт <code>x[n+1] = x[n] - (x[n] - 1)^2/(2·(x[n] - 1)) = x[n] - (x[n] - 1)/2</code>. Ошибка каждый раз уменьшается вдвое, а не возводится в квадрат. Чтобы вернуть ускорение, функцию делят на производную и ищут корень уже у <code>f/f'</code>, либо используют видоизменённую формулу с кратностью. На практике кратность редко известна точно, поэтому проще распознать симптом: метод сходится, но подозрительно медленно и почти линейно.</p>
+<p>Метод Ньютона не гарантирует сходимости. Если старт далёк, касательная может увести в сторону, а не к корню. Для <code>f(x) = x^3 - 2·x + 2</code> и старта <code>x[0] = 0</code> получается <code>x[1] = 1</code>, затем <code>x[2] = 0</code>, и дальше процесс повторяется по кругу. Функция здесь гладкая, производная в нуле равна <code>-2</code>, никакой особенности нет, но выбранный старт попал в цикл. Другой срыв связан с малой производной: касательная почти горизонтальна, точка пересечения уходит далеко, а функция может оказаться вне области определения. Для <code>sqrt(x)</code> шаг Ньютона легко приводит к отрицательному числу, и следующее вычисление корня невозможно.</p>
+<p>Стоимость шага выше, чем у деления пополам: нужны значение функции и значение производной. Если производную не дают, её заменяют разностной формулой, но тогда точность формулы добавляет свою ошибку. Метод секущих обходится двумя последними значениями функции и вообще не требует производной, зато сходится с порядком около <code>1,618</code>, то есть медленнее квадратичного, но быстрее линейного. В библиотеках обычно предлагают гибрид: пока отрезок надёжен, делают безопасный шаг деления, а вблизи корня переключаются на быстрый шаг Ньютона или секущих.</p>
+<figure class="figure" data-fig="fig-16-newton" data-one="H4sIAAAAAAAC/6VYW2/cxhV+96+Yjlxgae2F5F4kc3dVyI6EBLDbAk3RFkUBc8nZ1UBckiC5MhlBQOwCvQBB8160D33ro9LGjdo0LtBfwP0L/SX9zpBcUXuRYwSCRM6ZM9+5zJzvDDX63gc/evrxL358ws6SuXf0YEQP5tn+bMyjBSeBsF085iKxmXNmR7FIxnyRTFuHvBL79lyM+YUUL8MgSjhzAj8RPtReSjc5G7viQjqipQZNJn2ZSNtrxY7tibFBIIlMPHGU/yl/s3ydv82/ZPmfl58t/6AG3+TXo06h8GAUJxk9GbOiIEjYJWu1QjsUkbV3enw6OO0OIZD+ubVnftA1eiYN54tEuNZe/0m/P9BJYDsOfLP29NPD44FaEQdTjE+M0/7JCY096Qsrmk3sRq/f7D1uDgbNtjHQaOqlHfnW3nG3e2w+GbIrePIIXkyCtBXLT6Q/syZB5IqoBUkxTelsQsHNoDe3o5n0LbgxsZ3zWRQsfNdKItuPQzuCU0Nkzgsi68KOGioQ2Jwil62pPZdeZvGfiFkg2E8/4k0WZ3Ei5q2FxCsAWrGI5LSw2Z5G2BDy69ZKAamSBdDCS8sIUxYHnnRZMU2Br2Zbke3KRWwZZohYQtt1KT6jhzXGgP4oubInMjGJgpe1CJnOHtM0eW8NdDXqGG2TPQ18WLTjJpsHfoC4HTFknkgSGKQR2UCyxXzIEpEmLZWdaRDNrUUI3x07FnezpPZXKxyJL2bwwZVx6NmZNfEC53zI1LGzDF3//pCdCTk7Syx7kQR39mBvOp2+X1YOquA9eyK8TatFIlpJEFqHq0QYhspCb3sWdkUl/XCR/DLJQjFGMmbiV7BWD6o40K368kJUrm9TOUaBF9e8nHoCTs3s0BqQd+ve3l02WSRJ4Ktz/u0TpHA3UlwdowM6QPqdE1Imp8vunPLa0d6WH2cRxRCGgQTjRNsdb4eRRIDZKoDtqdooFqIFrTK7pz/pP+31SgsRODFYJKsDv32f+++3zyvUCXB37OaoU1LgqFPyMlELHq68YA4sxWOuqp8TS47CSlZWKD+qMyv771cs/1d+vXyF39f5m/zr5WfEt8vPWf63/N9g41ekyPK3y9fLTzH/FWmPOqHCpmIjyn8SpGNOBd83ddbt6pwh92gHcj7jzI6k3VIlMub5H7ebumGQfg3Zl8tfw7Xf5zf5P9nyd/l1/nemvFA9Ib9e6woqQvgxY9Id81kkXX406sxKKZ1Jlhpj3u9zluFpHsCz1Bzz3mOSmKUkxkk5h7dlx6gERbMac2wi77wTsl8h9t8LMLSTM+U8TvGF4GwqPaTJD3xRgyna1DqMue4XwSS2z5WDeuFf6Z1eOFcPtmhgm74drkAdGTleARtiRxFj5d9aYBCgsu8Lsw7lr2HddeTdWNQTGM5b7/AAUSEPjxFWrUWO+ZaSKzXQoWHBMFbGizsBP0pxwQDumoluX1nomt/dwPTWAAr4Qp3RkaoK1COK4Lc460VBvM3fsPw/KLab/AvUxE3+D9TFN3i+Yen/Xn/Kxmw0UZlMdaznR92mPupMSs9VoyhnI85Ux+CqZXA2lz6dGgQztyl/lGQR4lS04e6F7S2g2i1Io1N4Rq81VqlItSq7simQNULilV5JtmCavxYVvHaVK9ZtgkQCF0us+kv+BcJ/u3xVVx114Mm6RyVdcrWcXo7yG+IWLL9e/gbvn8PAkcoPMV2K5CFd6DQYTBuphrExqARbKIgWmM3uQC+tlw/cQp1Ihmo3kZQ4YT+DIsivyT4kE128BLS238dLRiAHEKXYAbyrN5ume02WFbKWodO7knb14Qo3JAF+jwhvnzUaKWspHI11WEPBlGMN19Ber76U7GZqaQalRoP+ZtXSrFiaVUvNXv926bQymrJHj1gXeiZUSB/xuKvZrhIWEyatxiWOKUYbM85JgFsba5CUwsCdN2UjRE3PfYzbuqkV+hghsvEYQvYDxp9zZjH+jGsIOUyxT+0kOJWpcBsGiTh+MJE1aAs358iwGziLOTpmeyaSE0/Q65PsI7dR8qzWxkk7TpJI4oCJBndxzyBHtCoK6iXbozBqUezva+xSHWOljyhe3LaIh5fK9auyUfQLJq5J1/vP+ueGroHzXgzX8CtuqgEB5/CQF5dl23fOAvDrXLquJ96Xt/QN3np4mV6V1KVcoVvKlmCrfgivsoZOXt3ps7fid/XGKuSdG6i6vNaWvi+iDz9+/gxbQqLhg3LnihpnEndBdeZWhxqECMFOXOJLDZVJpHq/HrGudouLlnufPnVk4Ib36YRK414YtM2aTboi3qNMTKi0pwvfSSTo1ccG/ryB08oikSwiX9WsYsAOChrP4v650senKG7Jjep4lxkkD0ukYU1+Tr4okJrQSw2In6Oo2qCaBpEeTOL7D6F6qbmak36jR3P7aq5AQM7WCjQ1qELTBlA1+LqpkCmFghKAdQ5aImViR03bDWtWsOYOWHMbrHkHNlxb46QFaEqQG5PZLeAKwN+F4CsIfweGXgFgv+8UxIttXfDhJdXEVb0XorhX7NnV8PGBD0MHBtrA502uXdX65MPLaZ2Id6rv6KIw5d+/uGQ6VV9tIpynxb+QsPiHi/kEpxEl2lb3lDrnbyJVNLWzPNRlRWvjO/TkAsJnEgIkD4n1pHMOFJx7tLdL5Xh13hWj7O8PV6WBitHuZariOvNt7WzEOLzlsA2bpLUF9kxd9L4D7mpMX5nlFQcHpvi+7BT/Hvw/m6BPyC8UAAA="><iframe title="Figure 2: fig-16-newton" scrolling="no"></iframe><figcaption>Сравните методы: карточка показывает касательную, шаг Ньютона и число итераций.</figcaption></figure>
+
+<p>На карточке в текущей точке построена касательная, отмечено её пересечение с осью и показан номер итерации. Для <code>x^2 - 2</code> со старта <code>1</code> счётчик доходит до точности <code>10^-9</code> за четыре шага, и видно, как быстро касательная прижимается к корню. Переключите сравнение на половинное деление: тому же допуску соответствует около тридцати шагов, и отрезок сужается медленно и равномерно. Затем сдвиньте старт ближе к нулю или выберите функцию с горизонтальной касательной у корня: число шагов вырастет, а касательная начнёт уводить точку далеко в сторону. Карточка показывает не только скорость, но и хрупкость метода.</p>
+<h2 id="скорость-сходимости-и-сравнение-методов"><span class="num">07</span>Скорость сходимости и сравнение методов</h2>
+<p>Скорость сходимости описывают порядком. Если <code>e[n+1] &lt;= q·e[n]</code> с постоянным <code>q &lt; 1</code>, порядок равен единице, и сходимость линейная. Если <code>e[n+1] &lt;= C·e[n]^2</code>, порядок равен двум, и сходимость квадратичная. Между ними встречается порядок <code>1,618</code> у секущих и промежуточные значения у гибридных схем. Практический смысл прост: при линейной сходимости число верных цифр растёт на постоянную величину за шаг, при квадратичной оно удваивается.</p>
+<p>Сравним на <code>sqrt(2)</code> с допуском <code>10^-12</code>. Половинному делению нужно около сорока шагов, простой итерации с множителем <code>0,67</code> около семидесяти, Ньютону пять. Разница в числе шагов огромна, но шаг Ньютона дороже: два вычисления вместо одного. Сравнивать методы только по числу шагов нельзя, потому что у сложной модели одно вычисление функции может занимать секунды. Даже с этой поправкой Ньютон обычно выигрывает в десятки раз. Однако выигрыш существует только при хорошем старте и не равной нулю производной. Если старт неудачен, метод может не дойти до корня вовсе, и тогда его скорость не имеет значения.</p>
+<table>
+<thead>
+<tr>
+<th>Метод</th>
+<th>Что требуется</th>
+<th>Сходимость</th>
+<th>Гарантия</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Половинное деление</td>
+<td>непрерывность и смена знака</td>
+<td>линейная, множитель <code>0,5</code></td>
+<td>при верном отрезке всегда</td>
+</tr>
+<tr>
+<td>Простые итерации</td>
+<td><code>φ</code> с <code>|φ'| &lt;= q &lt; 1</code></td>
+<td>линейная, множитель <code>q</code></td>
+<td>локальная, нужен хороший старт</td>
+</tr>
+<tr>
+<td>Ньютон</td>
+<td><code>f</code> и <code>f'</code></td>
+<td>квадратичная</td>
+<td>локальная, при <code>f' ≠ 0</code></td>
+</tr>
+<tr>
+<td>Секущие</td>
+<td>только <code>f</code></td>
+<td>порядок около <code>1,618</code></td>
+<td>локальная, без гарантии отрезка</td>
+</tr>
+<tr>
+<td>Брент</td>
+<td><code>f</code> и отрезок со сменой знака</td>
+<td>быстрый финал</td>
+<td>гарантия отрезка сохраняется</td>
+</tr>
+</tbody>
+</table>
+<p>Выбор метода диктуется данными. Если известен отрезок со сменой знака и важна надёжность, берут деление пополам или его гибрид с интерполяцией. Если функция гладкая, производная доступна и старт близок, берут Ньютона. Если производной нет, но функция считается дорого, берут секущие. В Python эти варианты собраны в <code>scipy.optimize</code>: <code>brentq</code> работает по отрезку, <code>newton</code> принимает функцию и производную, <code>root_scalar</code> объединяет оба режима и возвращает отчёт о сходимости.</p>
+<div class="codehilite" data-lang="text"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">scipy.optimize</span><span class="w"> </span><span class="kn">import</span> <span class="n">brentq</span><span class="p">,</span> <span class="n">newton</span>
+
+<span class="n">f</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="n">x</span><span class="o">**</span><span class="mi">2</span> <span class="o">-</span> <span class="mi">2</span>
+<span class="n">df</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">x</span><span class="p">:</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">x</span>
+
+<span class="n">root_b</span> <span class="o">=</span> <span class="n">brentq</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">xtol</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">)</span>
+<span class="n">root_n</span> <span class="o">=</span> <span class="n">newton</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">fprime</span><span class="o">=</span><span class="n">df</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">)</span>
+</code></pre></div>
+
+<p>Обе строки дают одно и то же число с точностью до представления. Разница в том, что <code>brentq</code> не может уйти из отрезка <code>[1; 2]</code> и всегда возвращает корень, если смена знака настоящая, а <code>newton</code> может разойтись или найти другой корень, если функция имеет их несколько. Поэтому в рабочем коде проверяют поле успеха и остаток, а не доверяют одному числу. Хорошая привычка: посчитать значение функции в найденной точке и сравнить его с ожидаемым масштабом.</p>
+<p>Скорость стоит измерять на своей задаче, а не брать из таблицы. Один и тот же метод на гладкой функции и на функции с изломом ведёт себя по-разному, а стоимость одного вычисления может различаться в тысячи раз. Полезно построить график невязки по номеру шага в логарифмическом масштабе: у линейной сходимости точки ложатся на прямую, у квадратичной наклон быстро растёт. Такой график сразу показывает, где метод упёрся в округление или пошёл в разнос.</p></div>
+</div>
+
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Что способно сорвать даже проверенный метод и как заметить сбой до того, как ответ уйдёт в отчёт?</span></button></p>
+<div class="gate-content" hidden><h2 id="типичные-срывы"><span class="num">08</span>Типичные срывы</h2>
+<p>Первый срыв связан с отделением. Если на отрезке нет смены знака, половинное деление не стартует, а Ньютон может найти совсем не тот корень. Корень чётной кратности не меняет знак, поэтому для <code>(x - 1)^2 = 0</code> отрезок <code>[0; 2]</code> выглядит благополучно, но условие <code>f(a)·f(b) &lt; 0</code> ложно. В такой ситуации ищут минимум модуля функции или корень производной, а не точку смены знака.</p>
+<p>Второй срыв связан с шумом. Если значения функции получены из эксперимента или интерполяции, они известны с погрешностью. Вблизи касания оси два значения могут оказаться одного знака из-за округления, и сканирование пропустит корень. Наоборот, шум может создать ложную смену знака там, где корня нет. Поэтому найденный корень проверяют по независимым данным и по размеру невязки относительно шума.</p>
+<p>Третий срыв связан с производной. Малая производная делает шаг Ньютона огромным. Для функции с логарифмом или корнем новая точка легко выходит из области определения, и следующая итерация завершается ошибкой. Лекарство состоит в ограничении длины шага: если точка ушла слишком далеко, шаг уменьшают вдвое, пока функция не станет вычислимой. Такой приём называют дроблением шага или backtracking, и он превращает чистый метод Ньютона в защищённый.</p>
+<p>Четвёртый срыв это цикл или расхождение. Мы видели цикл у <code>x^3 - 2·x + 2</code> со старта ноль. В рабочем коде такой процесс остановит только предел итераций. Поэтому предел ставят всегда, даже если метод кажется надёжным, а по его достижении сообщают, что сходимость не подтверждена. Молчаливый возврат последнего приближения после сотни бесполезных шагов это худший из возможных исходов.</p>
+<p>Пятый срыв связан с допуском. Если задать <code>10^-18</code> при двойной точности, условие не выполнится никогда: невязка упрётся в уровень округления и перестанет убывать. Цикл будет крутиться до предела итераций. Допуск выбирают не меньше нескольких единиц последнего разряда, а для функций с вычитанием близких чисел ещё и с запасом. Полезно проверить, как ведёт себя невязка на последних шагах: если она перестала убывать, дальнейшее дробление допуска бессмысленно.</p>
+<p>Шестой срыв это несколько корней. Ньютон сходится к тому корню, к которому его тянет форма функции и выбранный старт, и это не обязательно нужный корень. Уравнение может иметь физически допустимый и посторонний корни, а метод найдёт ближайший. Поэтому перед итерациями корни отделяют, а после решения проверяют, попадает ли ответ в допустимый диапазон. Ещё одна ловушка это разрыв: у <code>1/x</code> или <code>tan x</code> знак меняется, но корня в точке разрыва нет.</p>
+<p>Сбой удобно ловить по журналу итераций. Если записывать номер шага, приближение, невязку и длину шага, то видно, убывают ли величины и не топчется ли метод. Резкий рост шага выдаёт почти горизонтальную касательную, а неизменная невязка при уменьшающемся шаге говорит об упоре в округление. Тот же журнал позволяет повторить расчёт и объяснить, почему остановленное приближение признано достаточно точным.</p>
+<h2 id="итоги"><span class="num">09</span>Итоги</h2>
+<ul>
+<li>Корень ищут численно, когда формула недоступна или неустойчива; метод строит последовательность приближений, а не точное выражение.</li>
+<li>Отделение корня опирается на непрерывность и смену знака на концах отрезка; чётные корни и разрывы требуют отдельной проверки.</li>
+<li>Половинное деление всегда сходится при верном отрезке, даёт гарантированную оценку <code>(b - a)/2^(n+1)</code> и добавляет около одной двоичной цифры за шаг.</li>
+<li>Условие остановки проверяют по координате и по невязке, а число итераций ограничивают; малая невязка при малой производной не означает малой ошибки.</li>
+<li>Простая итерация сходится при <code>|φ'| &lt;= q &lt; 1</code>, а множитель <code>q</code> задаёт линейную скорость; неудачная запись уравнения делает процесс расходящимся.</li>
+<li>Метод Ньютона использует касательную, требует производной и даёт квадратичную сходимость вблизи простого корня, но может разойтись, зациклиться или потерять скорость на кратном корне.</li>
+<li>Надёжная практика сочетает гарантию отрезка с быстрым финалом: гибридные методы и проверка отчёта решателя защищают от типичных срывов.</li>
+</ul>
+<h2 id="источники"><span class="num">10</span>Источники</h2>
+<ol>
+<li>MIT OpenCourseWare. 18.01SC Single Variable Calculus, Fall 2010. https://ocw.mit.edu/courses/18-01sc-single-variable-calculus-fall-2010/</li>
+<li>MIT OpenCourseWare. 18.330 Introduction to Numerical Analysis, Spring 2012. https://ocw.mit.edu/courses/18-330-introduction-to-numerical-analysis-spring-2012/</li>
+<li>Weisstein, Eric W. Newton&rsquo;s Method. Wolfram MathWorld. https://mathworld.wolfram.com/NewtonsMethod.html</li>
+<li>Weisstein, Eric W. Bisection. Wolfram MathWorld. https://mathworld.wolfram.com/Bisection.html</li>
+<li>Weisstein, Eric W. Fixed Point Theorem. Wolfram MathWorld. https://mathworld.wolfram.com/FixedPointTheorem.html</li>
+<li>Khan Academy. Differential Calculus. https://www.khanacademy.org/math/differential-calculus</li>
+<li>SciPy. scipy.optimize.root_scalar. https://docs.scipy.org/doc/scipy/reference/generated/scipy.optimize.root_scalar.html</li>
+<li>SciPy. Optimization and Root Finding. https://docs.scipy.org/doc/scipy/reference/optimize.html</li>
+<li>OpenStax. Calculus Volume 1, Section 4.9 Newton&rsquo;s Method. https://openstax.org/books/calculus-volume-1/pages/4-9-newtons-method</li>
+<li>Burden, Richard L., and Faires, J. Douglas. Numerical Analysis, 10th ed. Cengage Learning, 2015. https://www.cengage.com/c/numerical-analysis-10e-burden/9781305253667/</li>
+</ol>
+<h2 id="тест"><span class="num">11</span>Тест</h2>
+<div class="quiz" data-quiz data-quiz-guard><div class="quiz-who"><label class="quiz-who-label"><span>ФИО</span><input type="text" class="quiz-name" data-quiz-name maxlength="80" autocomplete="off" placeholder="Иванов Иван Иванович"></label><span class="quiz-attempts" data-quiz-attempts>две попытки на лекцию</span><span class="quiz-note" data-who-note hidden></span></div><div class="quiz-q" data-type="single" data-correct="1" data-q="1"><p class="quiz-p"><span class="quiz-no" aria-hidden="true">01</span>Какое условие гарантирует существование корня на отрезке <code>[a; b]</code> для непрерывной функции?</p><div class="opts"><label class="opt"><input type="radio" name="q147_0" value="1" autocomplete="off"><span>Значения на концах имеют одинаковые знаки</span></label><label class="opt"><input type="radio" name="q147_0" value="3" autocomplete="off"><span>Функция на концах не определена</span></label><label class="opt"><input type="radio" name="q147_0" value="2" autocomplete="off"><span>Производная на отрезке положительна</span></label><label class="opt"><input type="radio" name="q147_0" value="0" autocomplete="off" data-ok><span>Значения на концах имеют разные знаки</span></label></div><p class="quiz-why" hidden>Непрерывная функция, меняющая знак, обязана пересечь ось хотя бы один раз.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="2" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">02</span>Какие условия нужны для работы половинного деления?</p><div class="opts"><label class="opt"><input type="checkbox" name="q147_1" value="0" autocomplete="off" data-ok><span>Непрерывность функции на отрезке</span></label><label class="opt"><input type="checkbox" name="q147_1" value="4" autocomplete="off"><span>Выпуклость функции на всём отрезке</span></label><label class="opt"><input type="checkbox" name="q147_1" value="2" autocomplete="off" data-ok><span>Возможность вычислить значение функции в середине</span></label><label class="opt"><input type="checkbox" name="q147_1" value="1" autocomplete="off" data-ok><span>Разные знаки значений на концах отрезка</span></label><label class="opt"><input type="checkbox" name="q147_1" value="3" autocomplete="off"><span>Наличие аналитической производной</span></label></div><p class="quiz-why" hidden>Методу достаточно непрерывности и смены знака, производная и выпуклость не требуются.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="3" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">03</span>Как называется метод с формулой <code>x[n+1] = x[n] - f(x[n])/f'(x[n])</code>?</p><input type="text" class="short-answer" data-answers="[&quot;метод Ньютона&quot;, &quot;метод касательных&quot;, &quot;метод Ньютона-Рафсона&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называется метод с формулой `x[n+1] = x[n] - f(x[n])/f&#x27;(x[n])`?"><p class="quiz-why" hidden>Формула следует из пересечения касательной с осью и носит имя Ньютона.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="4" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">04</span>Почему метод Ньютона может разойтись?</p><div class="opts"><label class="opt"><input type="radio" name="q147_3" value="1" autocomplete="off"><span>Из-за слишком большой точности вычислений</span></label><label class="opt"><input type="radio" name="q147_3" value="2" autocomplete="off"><span>Из-за отсутствия смены знака на концах</span></label><label class="opt"><input type="radio" name="q147_3" value="0" autocomplete="off" data-ok><span>Из-за неудачного старта или очень малой производной</span></label><label class="opt"><input type="radio" name="q147_3" value="3" autocomplete="off"><span>Из-за линейности функции</span></label></div><p class="quiz-why" hidden>Далеко от корня касательная плохо предсказывает поведение функции, а малая производная уводит шаг далеко.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="5" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">05</span>Что называют корнем уравнения <code>f(x) = 0</code>?</p><div class="opts"><label class="opt"><input type="radio" name="q147_4" value="2" autocomplete="off"><span>Наибольшее значение функции на отрезке</span></label><label class="opt"><input type="radio" name="q147_4" value="1" autocomplete="off"><span>Точку, в которой производная равна нулю</span></label><label class="opt"><input type="radio" name="q147_4" value="3" autocomplete="off"><span>Середину отрезка, где функция меняет знак</span></label><label class="opt"><input type="radio" name="q147_4" value="0" autocomplete="off" data-ok><span>Значение аргумента, при котором равенство становится верным</span></label></div><p class="quiz-why" hidden>Корень обращает уравнение в истинное равенство, а не просто обнуляет производную.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="6" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">06</span>Как называется метод, в котором приближения строят по формуле <code>x[n+1] = φ(x[n])</code>?</p><input type="text" class="short-answer" data-answers="[&quot;метод простых итераций&quot;, &quot;метод итераций&quot;, &quot;метод последовательных приближений&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называется метод, в котором приближения строят по формуле `x[n+1] = φ(x[n])`?"><p class="quiz-why" hidden>Это итерационный метод, где следующее приближение зависит только от предыдущего.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="7" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">07</span>Что происходит с длиной отрезка за один шаг половинного деления?</p><div class="opts"><label class="opt"><input type="radio" name="q147_6" value="1" autocomplete="off"><span>Уменьшается на единицу</span></label><label class="opt"><input type="radio" name="q147_6" value="3" autocomplete="off"><span>Не меняется</span></label><label class="opt"><input type="radio" name="q147_6" value="0" autocomplete="off" data-ok><span>Уменьшается вдвое</span></label><label class="opt"><input type="radio" name="q147_6" value="2" autocomplete="off"><span>Увеличивается вдвое</span></label></div><p class="quiz-why" hidden>Каждый шаг оставляет ту половину, где произошла смена знака, поэтому длина делится на два.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="8" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">08</span>В каких случаях метод Ньютона может сходиться медленно или расходиться?</p><div class="opts"><label class="opt"><input type="checkbox" name="q147_7" value="1" autocomplete="off" data-ok><span>Производная в корне близка к нулю</span></label><label class="opt"><input type="checkbox" name="q147_7" value="0" autocomplete="off" data-ok><span>Корень оказался кратным</span></label><label class="opt"><input type="checkbox" name="q147_7" value="4" autocomplete="off"><span>Производная в корне отлична от нуля</span></label><label class="opt"><input type="checkbox" name="q147_7" value="3" autocomplete="off"><span>Функция является квадратным многочленом</span></label><label class="opt"><input type="checkbox" name="q147_7" value="2" autocomplete="off" data-ok><span>Старт выбран далеко от корня</span></label></div><p class="quiz-why" hidden>Квадратичность требует простого корня, ненулевой производной и достаточно близкого старта; иначе шаг теряет смысл или уводит в сторону.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="9" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">09</span>Что означает множитель <code>q = 0,8</code> в оценке ошибки простой итерации?</p><div class="opts"><label class="opt"><input type="radio" name="q147_8" value="1" autocomplete="off"><span>Ошибка возрастает в восемь раз за шаг</span></label><label class="opt"><input type="radio" name="q147_8" value="3" autocomplete="off"><span>Корень равен <code>0,8</code></span></label><label class="opt"><input type="radio" name="q147_8" value="0" autocomplete="off" data-ok><span>Ошибка примерно умножается на <code>0,8</code> за шаг</span></label><label class="opt"><input type="radio" name="q147_8" value="2" autocomplete="off"><span>Метод сходится за восемь шагов</span></label></div><p class="quiz-why" hidden>Линейная сходимость умножает ошибку на постоянный множитель, здесь на <code>0,8</code>.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="10" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">10</span>При каком условии сходится метод простых итераций <code>x[n+1] = φ(x[n])</code>?</p><div class="opts"><label class="opt"><input type="radio" name="q147_9" value="3" autocomplete="off"><span><code>φ'(x)</code> равна нулю всюду</span></label><label class="opt"><input type="radio" name="q147_9" value="0" autocomplete="off" data-ok><span><code>|φ'(x)| &lt;= q &lt; 1</code> в окрестности корня</span></label><label class="opt"><input type="radio" name="q147_9" value="1" autocomplete="off"><span><code>|φ'(x)| &gt;= 1</code> в окрестности корня</span></label><label class="opt"><input type="radio" name="q147_9" value="2" autocomplete="off"><span><code>φ(x)</code> является многочленом</span></label></div><p class="quiz-why" hidden>Модуль производной меньше единицы делает отображение сжимающим.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="11" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">11</span>Как называют величину <code>|x[n] - x*|</code>?</p><input type="text" class="short-answer" data-answers="[&quot;абсолютная погрешность&quot;, &quot;погрешность&quot;, &quot;ошибка&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называют величину `|x[n] - x*|`?"><p class="quiz-why" hidden>Она измеряет расстояние между текущим приближением и истинным корнем в единицах аргумента.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="12" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">12</span>Что геометрически делает шаг метода Ньютона?</p><div class="opts"><label class="opt"><input type="radio" name="q147_11" value="3" autocomplete="off"><span>Ищет минимум функции</span></label><label class="opt"><input type="radio" name="q147_11" value="1" autocomplete="off"><span>Делит отрезок пополам</span></label><label class="opt"><input type="radio" name="q147_11" value="0" autocomplete="off" data-ok><span>Переходит в точку пересечения касательной с осью абсцисс</span></label><label class="opt"><input type="radio" name="q147_11" value="2" autocomplete="off"><span>Строит секущую через два старых приближения</span></label></div><p class="quiz-why" hidden>Касательная заменяет кривую прямой, и её нуль становится следующим приближением.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="13" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">13</span>Какие величины можно использовать как условие остановки итераций?</p><div class="opts"><label class="opt"><input type="checkbox" name="q147_12" value="4" autocomplete="off"><span>Номер первого приближения</span></label><label class="opt"><input type="checkbox" name="q147_12" value="0" autocomplete="off" data-ok><span>Длину текущего отрезка</span></label><label class="opt"><input type="checkbox" name="q147_12" value="2" autocomplete="off" data-ok><span>Номер шага в сравнении с пределом</span></label><label class="opt"><input type="checkbox" name="q147_12" value="3" autocomplete="off"><span>Значение производной в корне</span></label><label class="opt"><input type="checkbox" name="q147_12" value="1" autocomplete="off" data-ok><span>Модуль невязки <code>|f(x[n])|</code></span></label></div><p class="quiz-why" hidden>Остановку контролируют по координате, по значению функции и по числу шагов.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="14" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">14</span>Какую погрешность гарантирует середина отрезка после <code>n</code> делений?</p><div class="opts"><label class="opt"><input type="radio" name="q147_13" value="2" autocomplete="off"><span>Не больше <code>(b - a)·n</code></span></label><label class="opt"><input type="radio" name="q147_13" value="0" autocomplete="off" data-ok><span>Не больше <code>(b - a)/2^(n+1)</code></span></label><label class="opt"><input type="radio" name="q147_13" value="1" autocomplete="off"><span>Ровно <code>(b - a)/n</code></span></label><label class="opt"><input type="radio" name="q147_13" value="3" autocomplete="off"><span>Погрешность не оценивается</span></label></div><p class="quiz-why" hidden>Середина отстоит от любого конца не дальше половины текущей длины.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="15" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">15</span>Зачем выполняют отделение корня перед итерациями?</p><div class="opts"><label class="opt"><input type="radio" name="q147_14" value="3" autocomplete="off"><span>Чтобы заменить уравнение линейным</span></label><label class="opt"><input type="radio" name="q147_14" value="0" autocomplete="off" data-ok><span>Чтобы найти отрезок, на котором корень существует и по возможности единственный</span></label><label class="opt"><input type="radio" name="q147_14" value="1" autocomplete="off"><span>Чтобы сразу вычислить точное значение корня</span></label><label class="opt"><input type="radio" name="q147_14" value="2" autocomplete="off"><span>Чтобы избавиться от производной функции</span></label></div><p class="quiz-why" hidden>Отделение даёт границы для надёжного старта и защищает от поиска корня там, где его нет.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><p class="quiz-note quiz-submit-note" data-quiz-note hidden></p><div class="quiz-result" data-quiz-result hidden aria-live="polite"><span class="label">Результат теста</span><h3>Тест завершён</h3><p class="modal-subject">МДК.02.03 Лекция 16</p><p class="modal-name-line">ФИО: <b data-student-name></b></p><p class="modal-result" data-modal-result></p><p class="modal-result" data-modal-wrong></p><dl class="modal-times"><div><dt>Время выполнения теста</dt><dd data-test-time>00:00</dd></div><div><dt>Время просмотра лекции</dt><dd data-view-time>00:00</dd></div></dl></div></div></div>
+</div></article><nav class="pager"><a class="" href="23-lek-15.html"><span>← Предыдущее занятие</span>Лекция 15. Имитационное моделирование: Монте-Карло</a><a class="next" style="text-align:right;margin-left:auto" href="25-prakt-09.html"><span>Следующее занятие →</span>Практика 9. Случайные прогоны и корень уравнения</a></nav></main></div>
+<div class="modal" data-modal="warn" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="warn-title">
+    <button type="button" class="modal-close" data-modal-close aria-label="Закрыть">×</button>
+    <h2 id="warn-title">Внимание</h2>
+    <p>Если обновить страницу, прогресс прохождения обнулится: отвеченные вопросы сбросятся, таймеры начнутся заново.</p>
+    <button type="button" class="modal-ok" data-modal-close>Понятно</button>
+  </div>
+</div>
+<noscript><style>.gate-step[hidden],.gate-content[hidden]{display:block!important}.gate-btn{display:none!important}</style></noscript><noscript><style>.quiz-q[hidden]{display:block!important}.quiz-actions{display:none!important}</style></noscript>
+<script>
+(function(){
+  var root = document.documentElement;
+  var media = matchMedia('(prefers-color-scheme: dark)');
+  function current(){
+    var t = root.dataset.theme;
+    if(t === 'dark' || t === 'light') return t;
+    return media.matches ? 'dark' : 'light';
+  }
+  function label(btn){
+    var t = current();
+    var ico = btn.querySelector('.theme-ico');
+    if(ico){
+      btn.setAttribute('aria-label', t === 'dark' ? 'Светлая тема' : 'Тёмная тема');
+    } else {
+      btn.textContent = t === 'dark' ? 'Светлая тема' : 'Тёмная тема';
+    }
+    btn.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
+  }
+  function refresh(){
+    document.querySelectorAll('[data-theme-toggle]').forEach(label);
+    window.dispatchEvent(new Event('themechange'));
+  }
+  function apply(t){
+    if(t === 'dark' || t === 'light'){
+      root.dataset.theme = t;
+      try{ localStorage.setItem('mdk-theme', t); }catch(e){}
+    } else {
+      delete root.dataset.theme;
+      try{ localStorage.removeItem('mdk-theme'); }catch(e){}
+    }
+    refresh();
+  }
+  document.querySelectorAll('[data-theme-toggle]').forEach(function(btn){
+    label(btn);
+    btn.addEventListener('click', function(){
+      apply(current() === 'dark' ? 'light' : 'dark');
+      var ico = btn.querySelector('.theme-ico');
+      if(!ico) return;
+      ico.classList.remove('is-spinning');
+      void ico.offsetWidth;
+      ico.classList.add('is-spinning');
+      var stop = function(){ ico.classList.remove('is-spinning'); };
+      ico.addEventListener('animationend', stop, {once: true});
+      setTimeout(stop, 700);
+    });
+  });
+  media.addEventListener('change', function(){ if(!root.dataset.theme) refresh(); });
+})();
+
+(function(){
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('[data-to-top]'));
+  if(!buttons.length) return;
+  function toggle(){
+    var on = window.scrollY > 400;
+    buttons.forEach(function(btn){ btn.classList.toggle('is-visible', on); });
+  }
+  buttons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({top: 0, behavior: reduce ? 'auto' : 'smooth'});
+    });
+  });
+  addEventListener('scroll', toggle, {passive: true});
+  toggle();
+})();
+
+(function(){
+  var toggle = document.querySelector('[data-toc-toggle]');
+  var side = document.getElementById('lessonToc');
+  var backdrop = document.querySelector('.toc-backdrop');
+  if(!toggle || !side) return;
+  function drawer(open){
+    side.classList.toggle('is-open', open);
+    if(backdrop) backdrop.classList.toggle('is-open', open);
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+  toggle.addEventListener('click', function(){ drawer(!side.classList.contains('is-open')); });
+  if(backdrop) backdrop.addEventListener('click', function(){ drawer(false); });
+  side.querySelectorAll('a').forEach(function(a){ a.addEventListener('click', function(){ drawer(false); }); });
+  addEventListener('keydown', function(e){ if(e.key === 'Escape') drawer(false); });
+})();
+
+(function(){
+  document.querySelectorAll('[data-slider]').forEach(function(slider){
+    var track = slider.querySelector('[data-slider-track]');
+    var slides = track ? Array.prototype.slice.call(track.children) : [];
+    var counter = slider.querySelector('[data-slider-counter]');
+    var prev = slider.querySelector('[data-slider-prev]');
+    var next = slider.querySelector('[data-slider-next]');
+    if(!track || slides.length < 2) return;
+    function current(){
+      var best = 0, dist = Infinity;
+      slides.forEach(function(slide, i){
+        var d = Math.abs(slide.offsetLeft - track.scrollLeft);
+        if(d < dist){ dist = d; best = i; }
+      });
+      return best;
+    }
+    function update(){
+      if(counter) counter.textContent = (current() + 1) + ' / ' + slides.length;
+    }
+    function go(delta){
+      var i = Math.max(0, Math.min(slides.length - 1, current() + delta));
+      var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track.scrollTo({left: slides[i].offsetLeft, behavior: reduce ? 'auto' : 'smooth'});
+    }
+    if(prev) prev.addEventListener('click', function(){ go(-1); });
+    if(next) next.addEventListener('click', function(){ go(1); });
+    track.addEventListener('scroll', function(){
+      clearTimeout(track._sliderTimer);
+      track._sliderTimer = setTimeout(update, 80);
+    }, {passive: true});
+    update();
+  });
+})();
+(function(){
+  var cards = [].slice.call(document.querySelectorAll('[data-shader]'));
+  if(!cards.length) return;
+  var reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var vsrc = 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  var fsrc = `precision highp float;uniform vec2 u_res;uniform float u_time;
+  uniform vec3 u_c1;uniform vec3 u_c2;uniform vec3 u_c3;uniform float u_seed;
+  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+  float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*noise(p);p*=2.03;a*=.5;}return v;}
+  void main(){
+    vec2 uv=(gl_FragCoord.xy*2.-u_res)/min(u_res.x,u_res.y);
+    uv += vec2(u_seed*1.7,u_seed*1.1);
+    float t=u_time*.05+u_seed*3.0;
+    vec2 q=vec2(fbm(uv*1.15+t*.7),fbm(uv*1.15-t*.5));
+    float r=fbm(uv*1.4+q*1.9+vec2(t*.6,0.));
+    vec3 col=vec3(.031,.035,.051);
+    col=mix(col,u_c1,smoothstep(.30,.82,r)*.95);
+    col=mix(col,u_c2,smoothstep(.50,.90,fbm(uv*2.1-q*1.6+t*.4))*.45);
+    col=mix(col,u_c3,smoothstep(.60,.95,r+q.x*.3)*.5);
+    col*=.82+.50*q.y;
+    gl_FragColor=vec4(col,1.);
+  }`;
+  function hexRgb(hex){
+    hex = String(hex||'#7C5CFF').replace('#','');
+    if(hex.length === 3) hex = hex.split('').map(function(c){ return c+c; }).join('');
+    var n = parseInt(hex,16);
+    if(isNaN(n)) return [.486,.361,1];
+    return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255];
+  }
+  function rgbHsl(c){
+    var r=c[0],g=c[1],b=c[2],max=Math.max(r,g,b),min=Math.min(r,g,b),h=0,s=0,l=(max+min)/2,d=max-min;
+    if(d){ s=l>.5?d/(2-max-min):d/(max+min);
+      if(max===r) h=(g-b)/d+(g<b?6:0);
+      else if(max===g) h=(b-r)/d+2;
+      else h=(r-g)/d+4;
+      h/=6; }
+    return [h,s,l];
+  }
+  function hue(h,s,l){
+    function f(n){var k=(n+h*12)%12;return l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,Math.min(9-k,1)));}
+    return [f(0),f(8),f(4)];
+  }
+  function palette(hex, seed){
+    var hsl=rgbHsl(hexRgb(hex));
+    var h=(hsl[0]+(seed-.5)*.75+1)%1, s=Math.max(.62,hsl[1]);
+    return [hue(h,s,.55),hue((h+.34)%1,.82,.53),hue((h+.67)%1,.78,.58)];
+  }
+  function shader(gl,type,src){
+    var s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s); return s;
+  }
+  function init(card,index){
+    var cv=card.querySelector('canvas.shader-bg'); if(!cv) return;
+    var gl=null;
+    try { gl=cv.getContext('webgl',{antialias:false,alpha:false,powerPreference:'low-power'}) || cv.getContext('experimental-webgl'); } catch(e) {}
+    if(!gl){ return; }
+    var pr=gl.createProgram();
+    gl.attachShader(pr,shader(gl,gl.VERTEX_SHADER,vsrc));
+    gl.attachShader(pr,shader(gl,gl.FRAGMENT_SHADER,fsrc));
+    gl.linkProgram(pr); gl.useProgram(pr);
+    var buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,-1,1,1,-1,1]),gl.STATIC_DRAW);
+    var loc=gl.getAttribLocation(pr,'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
+    var uRes=gl.getUniformLocation(pr,'u_res'),uT=gl.getUniformLocation(pr,'u_time');
+    var uC1=gl.getUniformLocation(pr,'u_c1'),uC2=gl.getUniformLocation(pr,'u_c2'),uC3=gl.getUniformLocation(pr,'u_c3');
+    var uSeed=gl.getUniformLocation(pr,'u_seed');
+    var seed=parseFloat(card.getAttribute('data-seed'))||0;
+    var colors=palette(card.getAttribute('data-accent'),seed);
+    gl.uniform3f(uC1,colors[0][0],colors[0][1],colors[0][2]);
+    gl.uniform3f(uC2,colors[1][0],colors[1][1],colors[1][2]);
+    gl.uniform3f(uC3,colors[2][0],colors[2][1],colors[2][2]);
+    gl.uniform1f(uSeed,seed);
+    function size(){
+      var dpr=Math.min(window.devicePixelRatio||1,2);
+      var w=cv.clientWidth||card.clientWidth||640, h=cv.clientHeight||card.clientHeight||360;
+      cv.width=Math.max(1,Math.round(w*dpr)); cv.height=Math.max(1,Math.round(h*dpr));
+      gl.viewport(0,0,cv.width,cv.height);
+    }
+    function draw(now){
+      gl.uniform2f(uRes,cv.width,cv.height);
+      gl.uniform1f(uT,(now/1000)+seed*4.0);
+      gl.drawArrays(gl.TRIANGLES,0,6);
+    }
+    size();
+    if(reduced){ draw(42000); return; }
+    if(!('IntersectionObserver' in window)){ draw(42000); return; }
+    var running=false, raf=0;
+    function frame(now){ draw(now); raf=requestAnimationFrame(frame); }
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting && !running){ running=true; raf=requestAnimationFrame(frame); }
+        else if(!en.isIntersecting && running){ running=false; cancelAnimationFrame(raf); }
+      });
+    },{threshold:.02});
+    io.observe(cv);
+    window.addEventListener('resize',function(){ size(); if(!running) draw(performance.now()); });
+  }
+  cards.forEach(init);
+})();
+
+(function(){
+  var steps = [].slice.call(document.querySelectorAll('.gate-step'));
+  if(!steps.length) return;
+  function syncPager(){
+    var done = steps.every(function(step){ return !step.hidden; });
+    document.documentElement.classList.toggle('gated', !done);
+  }
+  function open(step){
+    var button = step.querySelector('.gate-btn');
+    var body = step.querySelector('.gate-content');
+    if(button){ button.hidden = true; button.setAttribute('aria-expanded', 'true'); }
+    if(body) body.hidden = false;
+    step.classList.add('open');
+    var next = steps[steps.indexOf(step) + 1];
+    if(next) next.hidden = false;
+    syncPager();
+    if(window.__readProgress) window.__readProgress();
+    window.dispatchEvent(new Event('resize'));
+    return next;
+  }
+  function openAll(){
+    steps.forEach(function(step){ step.hidden = false; open(step); });
+  }
+  steps.forEach(function(step, i){
+    step.hidden = i > 0;
+    var button = step.querySelector('.gate-btn');
+    if(button) button.addEventListener('click', function(){ open(step); });
+  });
+  syncPager();
+  window.dispatchEvent(new Event('resize'));
+  document.querySelectorAll('.toc a[href^="#"], .prose a[href^="#"]').forEach(function(a){
+    a.addEventListener('click', openAll);
+  });
+  if(location.hash) openAll();
+})();
+
+(function(){
+  var bar=document.querySelector('.lesson-progress');
+  var links=[].slice.call(document.querySelectorAll('.side-toc a'));
+  var heads=links.map(function(a){
+    var id=a.getAttribute('href')||''; return id.charAt(0)==='#'?document.getElementById(id.slice(1)):null;
+  });
+  if(!bar && !links.length) return;
+  var fill=bar?bar.querySelector('[data-progress-fill]'):null;
+  var value=bar?bar.querySelector('[data-progress-value]'):null;
+  var ticking=false, maxPct=0, unlocked=-1, total=heads.length;
+  function setLocks(current){
+    links.forEach(function(a,i){
+      var locked = i > current;
+      a.classList.toggle('is-locked', locked);
+      if(locked){
+        a.setAttribute('aria-disabled','true');
+        a.setAttribute('tabindex','-1');
+      } else {
+        a.removeAttribute('aria-disabled');
+        a.removeAttribute('tabindex');
+      }
+    });
+  }
+  links.forEach(function(a){
+    a.addEventListener('click', function(e){
+      if(!a.classList.contains('is-locked')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true);
+  });
+  function topOffset(){
+    return (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'))||64)+42;
+  }
+  function visible(i){
+    var h=heads[i];
+    return !!(h && h.offsetParent!==null && h.getBoundingClientRect().height>0);
+  }
+  function sectionStats(){
+    var y=window.scrollY+topOffset(), passed=0, current=-1, reached=-1;
+    var viewBottom=window.scrollY+window.innerHeight-40;
+    for(var i=0;i<heads.length;i++){
+      if(!visible(i)) continue;
+      var at=heads[i].getBoundingClientRect().top+window.scrollY;
+      if(at<=y){ passed++; current=i; }
+      if(at<=viewBottom) reached=i;
+    }
+    if(current<0){
+      for(var j=0;j<heads.length;j++){
+        if(visible(j)){ current=j; break; }
+      }
+    }
+    var max=document.documentElement.scrollHeight-window.innerHeight;
+    if(max>0 && window.scrollY>=max-2){
+      var allVisible=true;
+      for(var k=0;k<heads.length;k++){ if(!visible(k)){ allVisible=false; break; } }
+      if(allVisible) return {passed:total,current:total-1,reached:total-1};
+    }
+    return {passed:passed,current:current,reached:reached};
+  }
+  function update(){
+    if(!bar) return;
+    var st=sectionStats();
+    var pct=total?Math.min(100,st.passed/total*100):0;
+    if(pct>maxPct) maxPct=pct;
+    fill.style.width=maxPct.toFixed(2)+'%';
+    value.textContent=Math.round(maxPct)+'%';
+    bar.setAttribute('aria-valuenow', String(Math.round(maxPct)));
+  }
+  function active(){
+    if(!links.length) return;
+    var st=sectionStats();
+    if(st.current<0) return;
+    var target=Math.max(st.reached, st.current);
+    if(target>unlocked) unlocked=target;
+    setLocks(unlocked);
+    links.forEach(function(a,i){ a.classList.toggle('is-active', i===st.current); });
+  }
+  function onScroll(){ if(ticking) return; ticking=true;
+    requestAnimationFrame(function(){update();active();ticking=false;}); }
+  addEventListener('scroll',onScroll,{passive:true});
+  addEventListener('resize',onScroll);
+  window.__readProgress = update;
+  update();
+  active();
+})();
+
+(function(){
+  if(!('IntersectionObserver' in window)) return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var prose = document.querySelector('article.prose');
+  if(!prose) return;
+  var vh = window.innerHeight || 800;
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  }, {threshold: .06, rootMargin: '0px 0px -4% 0px'});
+  function add(el){
+    if(!el || el.nodeType !== 1) return;
+    if(el.classList.contains('gate-step') || el.classList.contains('gate-action')) return;
+    if(el.classList.contains('quiz')) return;
+    var hidden = el.closest('[hidden]');
+    if(!hidden && el.getBoundingClientRect().top < vh * .82) return;
+    el.classList.add('reveal');
+    io.observe(el);
+  }
+  [].slice.call(prose.children).forEach(add);
+  prose.querySelectorAll('.gate-content > *').forEach(function(el){
+    var step = el.closest('.gate-step');
+    if(step && !step.hidden) return;
+    add(el);
+  });
+})();
+
+(function(){
+  document.querySelectorAll('[data-pdf]').forEach(function(button){
+    button.addEventListener('click',function(){ window.print(); });
+  });
+})();
+
+(function(){
+  document.querySelectorAll('.work-checklist input[type="checkbox"]').forEach(function(cb){
+    cb.addEventListener('change', function(){
+      if(!cb.checked) return;
+      var row = cb.closest('tr');
+      row.querySelectorAll('input[type="checkbox"]').forEach(function(other){
+        if(other !== cb) other.checked = false;
+      });
+    });
+  });
+})();
+
+(function(){
+  var FIX = "<style>html{color-scheme:__T__!important}html,body{background:transparent!important;margin:0!important}.iso-page{margin:6px auto 4px!important}<\/style><script>window.__errs=[];addEventListener('error',function(e){__errs.push(String(e.message))});<\/script>";
+  function size(f){ try{ var d=f.contentDocument; if(!d||!d.body) return;
+    f.style.height = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight) + 'px'; }catch(e){} }
+  function load(fig){
+    var t='light'; if(fig.dataset.loaded===t) return; fig.dataset.loaded=t;
+    var f=fig.querySelector('iframe'), one=fig.getAttribute('data-one');
+    var b=atob(one || fig.getAttribute('data-light')), bytes=Uint8Array.from(b, function(c){return c.charCodeAt(0)});
+    f.style.colorScheme = 'light';
+    new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(function(html){
+      if (one) html = html.split('data-theme="dark"').join('data-theme="light"');
+      html = html.replace('</head>', FIX.split('__T__').join('light') + '</head>');
+      f.srcdoc = html;
+    });
+    f.onload=function(){ size(f); setTimeout(function(){size(f)},300); setTimeout(function(){size(f)},1200);
+      try{ new ResizeObserver(function(){size(f)}).observe(f.contentDocument.body); }catch(e){} };
+  }
+  var figs=[].slice.call(document.querySelectorAll('figure.figure'));
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ load(e.target); io.unobserve(e.target);} }); }, {rootMargin:'600px'}) : null;
+  figs.forEach(function(f){ io ? io.observe(f) : load(f); });
+  addEventListener('resize', function(){ figs.forEach(function(f){ var i=f.querySelector('iframe'); if(f.dataset.loaded) size(i); }); });
+})();
+
+(function(){
+  var activeMs = 0, lastTick = performance.now(), visible = !document.hidden;
+  function tick(){ var now = performance.now(); if(visible) activeMs += now - lastTick; lastTick = now; }
+  document.addEventListener('visibilitychange', function(){ tick(); visible = !document.hidden; lastTick = performance.now(); });
+  function viewingMs(){ tick(); return activeMs; }
+  function fmt(ms){ var s = Math.max(0, Math.round(ms/1000)); var h = Math.floor(s/3600), m = Math.floor(s%3600/60), r = s%60;
+    return (h ? h + ':' : '') + String(m).padStart(2,'0') + ':' + String(r).padStart(2,'0'); }
+  function norm(s){ return String(s||'').trim().toLowerCase().replace(/\u0451/g,'\u0435').replace(/\s+/g,' '); }
+  var warnModal = document.querySelector('[data-modal="warn"]');
+
+  function openModal(modal){ if(!modal) return; modal.hidden = false; document.documentElement.classList.add('modal-open');
+    var field = modal.querySelector('input'); if(field) setTimeout(function(){ field.focus(); }, 30); }
+  function closeModal(modal){ if(!modal) return; modal.hidden = true;
+    if(!document.querySelector('.modal:not([hidden])')) document.documentElement.classList.remove('modal-open'); }
+  document.querySelectorAll('[data-modal-close]').forEach(function(b){ b.addEventListener('click', function(){ closeModal(b.closest('.modal')); }); });
+  document.querySelectorAll('.modal').forEach(function(m){ m.addEventListener('mousedown', function(e){ if(e.target === m) closeModal(m); }); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ document.querySelectorAll('.modal:not([hidden])').forEach(closeModal); } });
+  document.querySelectorAll('[data-warn]').forEach(function(b){ b.addEventListener('click', function(){ openModal(warnModal); }); });
+
+  function questionCorrect(q){
+    if(q.dataset.type === 'short'){
+      var input = q.querySelector('.short-answer'); if(!input) return false;
+      var answers = []; try { answers = JSON.parse(input.getAttribute('data-answers') || '[]'); } catch(e) {}
+      var value = norm(input.value); if(!value) return false;
+      return answers.some(function(a){ return norm(a) === value; });
+    }
+    if(q.dataset.type === 'multi'){
+      var chosen = q.querySelectorAll('input[type=checkbox]:checked');
+      var need = Number(q.dataset.correct || 0);
+      if(!need || chosen.length !== need) return false;
+      return Array.prototype.every.call(chosen, function(i){ return i.hasAttribute('data-ok'); });
+    }
+    var chosen = q.querySelector('input[type=radio]:checked');
+    return !!(chosen && chosen.hasAttribute('data-ok'));
+  }
+
+  function hasAnswer(q){
+    if(q.dataset.type === 'short'){ var input = q.querySelector('.short-answer'); return !!(input && input.value.trim()); }
+    return q.querySelectorAll('input[type=radio]:checked,input[type=checkbox]:checked').length > 0;
+  }
+  function paintPicked(q){
+    q.querySelectorAll('.opt').forEach(function(o){
+      var i = o.querySelector('input');
+      o.classList.toggle('picked', !!(i && i.checked));
+    });
+  }
+  function paintChoices(q){
+    q.querySelectorAll('.opt').forEach(function(o){
+      var i = o.querySelector('input');
+      o.classList.toggle('picked', !!(i && i.checked));
+      o.classList.toggle('correct', !!(i && i.hasAttribute('data-ok')));
+    });
+  }
+  function lock(q){
+    q.querySelectorAll('input').forEach(function(i){ i.disabled = true; });
+  }
+
+  function resetQuiz(quiz){
+    quiz.querySelectorAll('input').forEach(function(i){
+      if(i.type === 'checkbox' || i.type === 'radio') i.checked = false;
+      else i.value = '';
+      i.disabled = false;
+    });
+    quiz.querySelectorAll('.opt').forEach(function(o){ o.classList.remove('picked', 'correct'); });
+    quiz.querySelectorAll('.quiz-q').forEach(function(q){
+      q.classList.remove('ok', 'bad', 'missing');
+      delete q.dataset.answered;
+    });
+    quiz.querySelectorAll('.quiz-why').forEach(function(w){ w.hidden = true; });
+    quiz.querySelectorAll('[data-note]').forEach(function(n){ n.hidden = true; n.textContent = ''; });
+    quiz.querySelectorAll('[data-answer]').forEach(function(b){ b.hidden = false; b.disabled = false; });
+    var note = quiz.querySelector('[data-quiz-note]');
+    if(note){ note.hidden = true; note.textContent = ''; }
+    var card = quiz.querySelector('[data-quiz-result]');
+    if(card) card.hidden = true;
+    document.documentElement.classList.add('quiz-pending');
+  }
+
+  function shuffleQuestions(quiz){
+    var list = [].slice.call(quiz.querySelectorAll('.quiz-q'));
+    var anchor = quiz.querySelector('[data-quiz-note]') || null;
+    for(var i = list.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+    }
+    list.forEach(function(q, idx){
+      var no = q.querySelector('.quiz-no');
+      if(no) no.textContent = String(idx + 1).padStart(2, '0');
+      if(anchor) quiz.insertBefore(q, anchor); else quiz.appendChild(q);
+    });
+  }
+
+  addEventListener('pageshow', function(e){ if(e.persisted) location.reload(); });
+
+  function quizStoreKey(){ return 'mdk-quiz:' + location.pathname; }
+  function readAttempts(name){
+    try { var raw = localStorage.getItem(quizStoreKey() + ':' + encodeURIComponent(name)); return raw ? JSON.parse(raw) : null; }
+    catch(e){ return null; }
+  }
+  function writeAttempts(name, data){
+    try { localStorage.setItem(quizStoreKey() + ':' + encodeURIComponent(name), JSON.stringify(data)); } catch(e){}
+  }
+  function shuffleOptions(quiz){
+    quiz.querySelectorAll('.quiz-q .opts').forEach(function(box){
+      var list = [].slice.call(box.children);
+      for(var i = list.length - 1; i > 0; i--){
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+      }
+      list.forEach(function(o){ box.appendChild(o); });
+    });
+  }
+
+  document.querySelectorAll('[data-quiz]').forEach(function(quiz){
+    resetQuiz(quiz);
+    shuffleQuestions(quiz);
+    shuffleOptions(quiz);
+    var qs = [].slice.call(quiz.querySelectorAll('.quiz-q'));
+    if(!qs.length) return;
+    var last = qs.length - 1;
+    var nameInput = quiz.querySelector('[data-quiz-name]');
+    var whoNote = quiz.querySelector('[data-who-note]');
+    var attemptsLabel = quiz.querySelector('[data-quiz-attempts]');
+    var right = 0, submitted = false, blocked = false, firstAt = null, lastAt = null;
+    function mark(){ var now = performance.now(); if(firstAt === null) firstAt = now; lastAt = now; }
+    qs.forEach(function(q, i){
+      var b = q.querySelector('[data-answer]');
+      if(b) b.textContent = i === last ? 'Завершить тест' : 'Ответить';
+      q.hidden = i > 0;
+    });
+
+    function updateAttempts(){
+      if(!nameInput) return false;
+      var name = norm(nameInput.value);
+      if(!name){
+        blocked = false;
+        if(attemptsLabel){ attemptsLabel.textContent = 'две попытки на лекцию'; attemptsLabel.classList.remove('limit'); }
+        return false;
+      }
+      var data = readAttempts(name);
+      var count = data && data.count ? data.count : 0;
+      blocked = count >= 2;
+      if(attemptsLabel){
+        attemptsLabel.textContent = 'Попыток: ' + count + ' из 2' + (data && data.best != null ? ' · лучший ' + data.best + ' из ' + qs.length : '');
+        attemptsLabel.classList.toggle('limit', blocked);
+      }
+      if(whoNote){
+        whoNote.hidden = !blocked;
+        whoNote.textContent = blocked ? 'Для этого ФИО попытки закончились: 2 из 2.' : '';
+      }
+      qs.forEach(function(q){
+        var b = q.querySelector('[data-answer]');
+        if(b && !submitted) b.disabled = blocked;
+      });
+      return blocked;
+    }
+    if(nameInput){
+      nameInput.addEventListener('input', updateAttempts);
+      nameInput.addEventListener('change', updateAttempts);
+    }
+
+    qs.forEach(function(q, idx){
+      q.addEventListener('input', function(e){ if(e.target.matches('input')){ mark(); q.classList.remove('missing'); } });
+      q.addEventListener('change', function(e){ if(e.target.matches('input')){ mark(); paintPicked(q); q.classList.remove('missing'); } });
+      var short = q.querySelector('.short-answer');
+      if(short) short.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); mark(); } });
+      var answerBtn = q.querySelector('[data-answer]');
+      if(answerBtn) answerBtn.addEventListener('click', function(){ answer(q, idx); });
+    });
+
+    function answer(q, idx){
+      if(submitted) return;
+      if(nameInput && !norm(nameInput.value)){
+        if(whoNote){ whoNote.hidden = false; whoNote.textContent = 'Укажите ФИО перед началом теста.'; }
+        nameInput.focus();
+        return;
+      }
+      if(whoNote) whoNote.hidden = true;
+      if(updateAttempts()){
+        if(whoNote){ whoNote.hidden = false; whoNote.textContent = 'Для этого ФИО попытки закончились: 2 из 2.'; }
+        return;
+      }
+      var note = q.querySelector('[data-note]');
+      if(!hasAnswer(q)){
+        if(note){ note.hidden = false; note.textContent = q.dataset.type === 'short' ? 'Введите ответ.' : 'Выберите вариант.'; }
+        return;
+      }
+      if(note) note.hidden = true;
+      mark();
+      var btn = q.querySelector('[data-answer]');
+      if(btn){ btn.disabled = true; btn.hidden = true; }
+      if(idx === last){ finish(); }
+      else { qs[idx + 1].hidden = false; if(window.__readProgress) window.__readProgress(); }
+    }
+
+    function finish(){
+      if(submitted) return;
+      var note = quiz.querySelector('[data-quiz-note]');
+      var missing = qs.filter(function(q){ return !hasAnswer(q); });
+      if(missing.length){
+        qs.forEach(function(q){ q.classList.toggle('missing', !hasAnswer(q)); });
+        if(note){ note.hidden = false; note.textContent = 'Без ответа осталось вопросов: ' + missing.length + '. Ответьте на все и завершите тест снова.'; }
+        missing[0].scrollIntoView({block:'center', behavior:'smooth'});
+        return;
+      }
+      submitted = true;
+      if(note) note.hidden = true;
+      mark();
+      var wrong = [];
+      qs.forEach(function(q, i){
+        q.classList.remove('missing');
+        var ok = questionCorrect(q);
+        q.classList.add(ok ? 'ok' : 'bad');
+        paintPicked(q);
+        lock(q);
+        var btn = q.querySelector('[data-answer]'); if(btn) btn.hidden = true;
+        if(ok) right++; else wrong.push(i + 1);
+      });
+      var name = nameInput ? nameInput.value.trim() : '';
+      var nameKey = norm(name);
+      if(nameKey){
+        var data = readAttempts(nameKey) || {count: 0, best: 0};
+        data.count = (data.count || 0) + 1;
+        data.best = Math.max(data.best || 0, right);
+        writeAttempts(nameKey, data);
+      }
+      updateAttempts();
+      var card = quiz.querySelector('[data-quiz-result]');
+      if(!card) return;
+      var total = qs.length, pct = total ? Math.round(right / total * 100) : 0;
+      var testMs = (firstAt !== null && lastAt !== null) ? Math.max(0, lastAt - firstAt) : 0;
+      card.querySelector('[data-student-name]').textContent = name || 'не указано';
+      card.querySelector('[data-modal-result]').textContent = 'Правильных ответов: ' + right + ' из ' + total + ' (' + pct + '%)';
+      card.querySelector('[data-modal-wrong]').textContent = wrong.length
+        ? 'Вопросы с ошибками: ' + wrong.join(', ') + '. Повторите эти разделы лекции.'
+        : 'Ошибок нет.';
+      card.querySelector('[data-test-time]').textContent = fmt(testMs);
+      card.querySelector('[data-view-time]').textContent = fmt(viewingMs());
+      card.hidden = false;
+      document.documentElement.classList.remove('quiz-pending');
+      if(window.__readProgress) window.__readProgress();
+      window.dispatchEvent(new Event('resize'));
+    }
+  });
+
+  document.querySelectorAll('[data-quiz-guard]').forEach(function(quiz){
+    ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart'].forEach(function(type){
+      quiz.addEventListener(type, function(e){
+        if(e.target && e.target.closest && e.target.closest('input, textarea')) return;
+        e.preventDefault();
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Число прогонов</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  canvas { display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line); border-radius:7px; }
+  label { display:block; margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  .readout { margin-top:7px; font:11px/1.5 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Монте-Карло · выборка растёт</p>
+  <canvas id="cv" width="1360" height="560" role="img" aria-label="Гистограмма результатов прогонов"></canvas>
+  <label>Число прогонов = <b id="nlab">200</b>
+    <input id="nr" type="range" min="50" max="2000" step="50" value="200">
+  </label>
+  <div class="readout">среднее: <b id="mean">45,1</b> · стандартное отклонение: <b id="sd">16,2</b> · столбцов: 14</div>
+</div>
+
+<script>
+  const N = 2000, lo = 10, hi = 80, nb = 14;
+  let seed = 123456789;
+  function rnd() { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296; }
+  const values = [];
+  for (let i = 0; i < N; i++) {
+    const u = (rnd() + rnd() + rnd()) / 3;
+    values.push(lo + u * (hi - lo));
+  }
+  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height, padL = 80, padB = 90, padT = 40;
+  const nr = document.getElementById("nr"), nlab = document.getElementById("nlab");
+  const meanEl = document.getElementById("mean"), sdEl = document.getElementById("sd");
+  const binW = (hi - lo) / nb;
+  function render() {
+    const n = Number(nr.value), data = values.slice(0, n);
+    const bins = new Array(nb).fill(0);
+    let sum = 0;
+    data.forEach(v => {
+      bins[Math.min(nb - 1, Math.floor((v - lo) / binW))]++;
+      sum += v;
+    });
+    const max = Math.max(...bins);
+    const mean = sum / n;
+    const sd = Math.sqrt(data.reduce((s, v) => s + (v - mean) ** 2, 0) / n);
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = "#2D3142"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(padL, H - padB); ctx.lineTo(W - 30, H - padB); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(padL, H - padB); ctx.lineTo(padL, padT); ctx.stroke();
+    bins.forEach((v, i) => {
+      const x = padL + (i / nb) * (W - padL - 50);
+      const w = (W - padL - 50) / nb - 4;
+      const h = (v / max) * (H - padB - padT - 20);
+      ctx.fillStyle = "rgba(15,138,99,.22)";
+      ctx.fillRect(x, H - padB - h, w, h);
+      ctx.strokeStyle = "#0F8A63"; ctx.lineWidth = 1.4;
+      ctx.strokeRect(x, H - padB - h, w, h);
+    });
+    const mx = padL + ((mean - lo) / (hi - lo)) * (W - padL - 50);
+    ctx.strokeStyle = "#A33A2B"; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]);
+    ctx.beginPath(); ctx.moveTo(mx, padT); ctx.lineTo(mx, H - padB); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#5B5560"; ctx.font = "26px Consolas"; ctx.textAlign = "center";
+    for (let v = lo; v <= hi; v += 10) {
+      ctx.fillText(String(v), padL + ((v - lo) / (hi - lo)) * (W - padL - 50), H - padB + 34);
+    }
+    ctx.fillText("значение", W / 2, H - padB + 68);
+    nlab.textContent = n;
+    meanEl.textContent = mean.toFixed(1).replace(".", ",");
+    sdEl.textContent = sd.toFixed(1).replace(".", ",");
+  }
+  nr.addEventListener("input", render);
+  render();
+</script>
+</body>
+</html>

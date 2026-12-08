@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Риск неблагоприятного исхода</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  canvas { display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line); border-radius:7px; }
+  label { display:block; margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  .readout { margin-top:7px; font:11px/1.5 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Риск · хвост распределения</p>
+  <canvas id="cv" width="1360" height="560" role="img" aria-label="Гистограмма прибыли и порог неблагоприятного исхода"></canvas>
+  <label>Порог прибыли = <b id="tlab">1500</b> руб.
+    <input id="tr" type="range" min="-1500" max="6000" step="100" value="1500">
+  </label>
+  <div class="readout">вероятность прибыли ниже порога: <b id="risk">0,10</b> · средняя прибыль: <b>2400</b> руб.</div>
+</div>
+
+<script>
+  const N = 2000;
+  let seed = 987654321;
+  function rnd() { seed = (1664525 * seed + 1013904223) >>> 0; return seed / 4294967296; }
+  const profits = [];
+  for (let i = 0; i < N; i++) {
+    const demand = 10 + ((rnd() + rnd() + rnd()) / 3) * 70;
+    profits.push(120 * demand - 3000);
+  }
+  const lo = -1800, hi = 6600, nb = 20, binW = (hi - lo) / nb;
+  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height, padL = 80, padB = 90, padT = 40;
+  const tr = document.getElementById("tr"), tlab = document.getElementById("tlab"), riskEl = document.getElementById("risk");
+  function render() {
+    const t = Number(tr.value);
+    const bins = new Array(nb).fill(0);
+    let below = 0, sum = 0;
+    profits.forEach(v => {
+      bins[Math.min(nb - 1, Math.floor((v - lo) / binW))]++;
+      if (v < t) below++;
+      sum += v;
+    });
+    const max = Math.max(...bins);
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = "#2D3142"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(padL, H - padB); ctx.lineTo(W - 30, H - padB); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(padL, H - padB); ctx.lineTo(padL, padT); ctx.stroke();
+    bins.forEach((v, i) => {
+      const binLo = lo + i * binW;
+      const x = padL + (i / nb) * (W - padL - 50);
+      const w = (W - padL - 50) / nb - 3;
+      const h = (v / max) * (H - padB - padT - 20);
+      ctx.fillStyle = binLo < t ? "rgba(163,58,43,.30)" : "rgba(15,138,99,.20)";
+      ctx.fillRect(x, H - padB - h, w, h);
+      ctx.strokeStyle = binLo < t ? "#A33A2B" : "#0F8A63"; ctx.lineWidth = 1.4;
+      ctx.strokeRect(x, H - padB - h, w, h);
+    });
+    const tx = padL + ((t - lo) / (hi - lo)) * (W - padL - 50);
+    ctx.strokeStyle = "#A33A2B"; ctx.lineWidth = 2; ctx.setLineDash([6, 4]);
+    ctx.beginPath(); ctx.moveTo(tx, padT); ctx.lineTo(tx, H - padB); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#5B5560"; ctx.font = "20px Consolas"; ctx.textAlign = "center";
+    for (let v = -1500; v <= 6000; v += 1500) {
+      ctx.fillText(String(v), padL + ((v - lo) / (hi - lo)) * (W - padL - 50), H - padB + 28);
+    }
+    ctx.fillText("прибыль, руб.", W - 90, H - padB + 28);
+    tlab.textContent = t;
+    riskEl.textContent = (below / N).toFixed(2).replace(".", ",");
+  }
+  tr.addEventListener("input", render);
+  render();
+</script>
+</body>
+</html>
