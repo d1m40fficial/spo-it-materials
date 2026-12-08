@@ -373,6 +373,24 @@ VS Code построен на Electron. Это значит, что окно р�
 
 ::gate Как проверить, что настройка проекта действительно переносится на другую машину?
 
+## Клавиатурные сочетания и конфликты
+
+Команда в VS Code может быть вызвана из палитры, из меню или с клавиатуры. Сочетание клавиш это просто привязка к команде. Когда две команды претендуют на одно сочетание, редактор показывает конфликт и предлагает выбрать, какая команда сработает в каком контексте.
+
+Контекст задаётся условием `when`. Одно и то же сочетание может открывать поиск в редакторе и переключать панель, если курсор находится в разных областях. Поэтому сочетание, которое работает в одном окне, иногда молчит в другом. Это не поломка, а результат контекстного правила.
+
+Практический минимум для учебной работы небольшой: открыть палитру, быстро найти файл, перейти к строке, переключить панель, запустить отладку, поставить точку останова и вызвать поиск по проекту. Остальные сочетания можно не запоминать. Главное, чтобы они не конфликтовали с системными горячими клавишами и с раскладкой клавиатуры.
+
+Проверка на другой машине включает и клавиатуру. Если сочетание использует клавиши, которых нет на ноутбуке, или зависит от русской раскладки, оно может не сработать. Надёжнее привязать действие к команде с понятным именем и оставить сочетание как ускорение, а не как единственный способ.
+
+## Скорость работы и усталость
+
+Скорость работы в редакторе складывается из мелочей: поиска файла, перехода к определению, запуска теста и чтения ошибки. Если на каждое действие уходит десять секунд, за час набегает несколько минут, а за день теряется концентрация. Поэтому быстрые команды полезны, но только когда они не требуют запоминания десятков комбинаций.
+
+Полезно измерять не количество установленных расширений, а время выполнения типового действия. Откройте проект, найдите функцию, запустите тест и прочитайте результат. Повторите три раза и запишите время. Если после установки нового расширения время выросло, расширение стоит проверить или отключить.
+
+Усталость растёт не только от сложных задач, но и от визуального шума. Лишние панели, подсветки и подсказки отвлекают. Рабочее пространство лучше держать минимальным: редактор, проводник, панель проблем и терминал только тогда, когда он нужен. Чистое окно не украшение, а способ снизить число переключений.
+
 ## Итоги
 
 - VS Code это оболочка из нескольких процессов, расширения работают в отдельном хосте.
@@ -386,16 +404,14 @@ VS Code построен на Electron. Это значит, что окно р�
 
 ## Источники
 
-1. Visual Studio Code. User Interface. https://code.visualstudio.com/docs/getstarted/userinterface
-2. Visual Studio Code. Command Palette. https://code.visualstudio.com/docs/getstarted/userinterface#_command-palette
-3. Visual Studio Code. Settings. https://code.visualstudio.com/docs/getstarted/settings
-4. Visual Studio Code. Settings precedence. https://code.visualstudio.com/docs/getstarted/settings#_settings-precedence
-5. Visual Studio Code. Workspaces. https://code.visualstudio.com/docs/editor/workspaces
-6. Visual Studio Code. Keybindings. https://code.visualstudio.com/docs/getstarted/keybindings
-7. Visual Studio Code. Extension Marketplace. https://code.visualstudio.com/docs/editor/extension-marketplace
-8. Visual Studio Code. Extension host. https://code.visualstudio.com/api/advanced-topics/extension-host
-9. Visual Studio Code. Tasks. https://code.visualstudio.com/docs/debugtest/tasks
-10. Visual Studio Code. Testing. https://code.visualstudio.com/docs/debugtest/testing
+1. Hexlet. Редактор VS Code. https://ru.hexlet.io/courses/vscode
+2. Hexlet. Командная строка. https://ru.hexlet.io/courses/cli-basics
+3. Microsoft Learn. Введение в Visual Studio. https://learn.microsoft.com/ru-ru/visualstudio/get-started/visual-studio-ide
+4. Microsoft Learn. Система управления версиями. https://learn.microsoft.com/ru-ru/visualstudio/version-control/
+5. Хабр. Хаб Git. https://habr.com/ru/hubs/git/
+6. Visual Studio Code. Settings. https://code.visualstudio.com/docs/getstarted/settings
+7. Visual Studio Code. Workspace Trust. https://code.visualstudio.com/docs/editing/workspaces/workspace-trust
+8. Visual Studio Code. Tasks. https://code.visualstudio.com/docs/debugtest/tasks
 
 ## Тест
 

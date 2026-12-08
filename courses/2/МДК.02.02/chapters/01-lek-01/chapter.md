@@ -338,6 +338,24 @@ Git связан со следующим этапом. Сборка должна
 
 Если все шесть шагов проходят, набор можно передавать. Если нет, найдите этап, где возникла догадка, и добавьте недостающий артефакт. Обычно это README, файл зависимостей или тест, а не новый сложный инструмент.
 
+## Метрики линии разработки
+
+Выбор инструментов проверяют не по удобству отдельного человека, а по тому, как быстро и надёжно проходит изменение. В инженерии для этого используют четыре метрики: время от коммита до выпуска, частоту выпусков, долю выпусков с ошибками и время восстановления после сбоя. Они полезны и в учебном проекте, только масштаб другой.
+
+Время от коммита до выпуска измеряют от первого коммита в ветке до работающей сборки, которую можно показать. Если студент неделю пишет код и только перед защитой пытается собрать проект, время будет большим, а причина будет не в скорости печати, а в отложенной проверке. Частота выпусков показывает, как часто команда получает работающий результат. Доля выпусков с ошибками отвечает на вопрос, сколько раз приходилось откатывать или срочно исправлять. Время восстановления показывает, сколько занимает возврат к рабочему состоянию.
+
+Метрики не нужно превращать в соревнование. Их смысл в том, чтобы найти узкое место. Если время до выпуска большое, а ошибок мало, вероятно, слишком долго идёт проверка или согласование. Если ошибок много, стоит усилить тесты и контроль версий. Если восстановление долгое, не хватает автоматизации и понятного журнала.
+
+Для учебной работы достаточно простой таблицы. В ней фиксируют дату коммита, дату работающей сборки, число найденных ошибок и время на исправление. Через две недели видно, какой этап тормозит. Это честнее, чем обсуждать инструменты без данных.
+
+## Как объяснить выбор инструмента
+
+На защите проекта спрашивают не список программ, а причину выбора. Хороший ответ состоит из трёх частей: какую задачу решает инструмент, какой артефакт он создаёт и какой сбой предотвращает. Например, Git хранит историю и позволяет вернуться к рабочей версии, значит, предотвращает потерю изменений. Пакетный менеджер фиксирует зависимости, значит, сборка не зависит от случайной версии на чужой машине.
+
+Плохой ответ перечисляет всё, что установлено. Он не показывает, где проходит граница набора и почему остальные инструменты не нужны. Полезно назвать и то, что сознательно не используется: тяжёлая среда разработки, платный сервис, инструмент, который требует прав администратора. Ограничение делает выбор объяснимым.
+
+Проверка простая. Попросите другого человека открыть репозиторий и повторить путь от клонирования до работающего результата. Если он спотыкается на шаге, которого нет в инструкции, значит, линия разработки описана не полностью.
+
 ## Итоги
 
 - Инструменты образуют линию: правка, история, сборка, проверка, выпуск, автоматизация.
@@ -349,16 +367,14 @@ Git связан со следующим этапом. Сборка должна
 
 ## Источники
 
-1. Git. Pro Git, Chapter 1: Getting Started. https://git-scm.com/book/en/v2/Getting-Started-About-Version-Control
-2. Visual Studio Code. Documentation. https://code.visualstudio.com/docs
-3. Microsoft. Visual Studio 2022 documentation. https://learn.microsoft.com/en-us/visualstudio/ide/
-4. Python Software Foundation. venv: Creation of virtual environments. https://docs.python.org/3/library/venv.html
-5. npm. kik, left-pad, and npm, 2016. https://blog.npmjs.org/post/141577284765/kik-left-pad-and-npm
-6. U.S. Securities and Exchange Commission. Order in the Matter of Knight Capital Americas LLC, 2013. https://www.sec.gov/litigation/admin/2013/34-70694.pdf
-7. GitHub. Understanding GitHub Actions. https://docs.github.com/en/actions/learn-github-actions/understanding-github-actions
-8. Microsoft. MSBuild documentation. https://learn.microsoft.com/en-us/visualstudio/msbuild/msbuild
-9. Visual Studio Code. Extension host. https://code.visualstudio.com/api/advanced-topics/extension-host
-10. ISO/IEC/IEEE 12207:2026. Systems and software engineering, software life cycle processes. https://www.iso.org/standard/90219.html
+1. Pro Git. Книга на русском языке. https://git-scm.com/book/ru/v2
+2. Hexlet. Введение в Git. https://ru.hexlet.io/courses/introduction_to_git
+3. Microsoft Learn. Введение в Visual Studio. https://learn.microsoft.com/ru-ru/visualstudio/get-started/visual-studio-ide
+4. Microsoft Learn. Общие сведения о проектах и решениях. https://learn.microsoft.com/ru-ru/visualstudio/ide/solutions-and-projects-in-visual-studio
+5. Microsoft Learn. Управление ссылками в проекте. https://learn.microsoft.com/ru-ru/visualstudio/ide/managing-references-in-a-project
+6. GitHub. Understanding GitHub Actions. https://docs.github.com/en/actions/learn-github-actions/understanding-github-actions
+7. U.S. Securities and Exchange Commission. Order in the Matter of Knight Capital Americas LLC. https://www.sec.gov/litigation/admin/2013/34-70694.pdf
+8. npm. kik, left-pad, and npm. https://blog.npmjs.org/post/141577284765/kik-left-pad-and-npm
 
 ## Тест
 

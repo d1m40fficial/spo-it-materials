@@ -473,6 +473,24 @@ private void button1_Click(object sender, EventArgs e)
 
 Ещё одно следствие: **решение не равно папке с файлами**. В папке могут лежать старые копии, архивы и чужие проекты. Решение описывает только то, что в него включено. Если файл лежит рядом, но не добавлен в проект, он не попадёт в сборку.
 
+## Артефакты сборки и мусор в репозитории
+
+После сборки в папке проекта появляются каталоги `bin` и `obj`. В них лежат скомпилированные файлы, промежуточные данные и кэш пакетов. Эти файлы не нужно коммитить: они зависят от машины, версии SDK и конфигурации. Если положить их в Git, репозиторий быстро разрастается, а конфликты возникают на каждом шаге.
+
+В репозиторий попадают исходники, файл решения `.sln`, файлы проектов `.csproj`, настройки сборки, тесты и документация. Если используется централизованное управление пакетами, коммитят файл с версиями. Пользовательские настройки `.vs`, локальные строки подключения и пароли не коммитят. Для них есть отдельные файлы, которые не попадают в общий репозиторий.
+
+Чистая сборка проверяет, что проект не зависит от случайного кэша. В Visual Studio выбирают «Сборка», «Очистить решение», затем «Пересобрать решение». Если после очистки проект не собирается, значит, часть нужных файлов забыта в репозитории или, наоборот, в проекте осталась ссылка на локальный файл.
+
+## Диагностика сборки по шагам
+
+Сборка проходит несколько этапов: восстановление пакетов, компиляция, компоновка и запуск. Ошибка на каждом этапе выглядит по-разному, поэтому лечить её нужно по месту.
+
+Если не восстанавливаются пакеты, проблема обычно в источнике пакетов, версии SDK или доступе к сети. Если не компилируется код, читают первую ошибку, а не последнюю: следующие часто являются её следствием. Если проект собирается, но не запускается, проверяют целевую платформу, разрядность, строку подключения и права доступа.
+
+Полезно смотреть окно «Вывод» и выбирать в нём этап сборки, а не только список ошибок. Там видно, какой проект собирался последним и какой файл не найден. Для сложных случаев помогает подробный журнал сборки, но начинать нужно с простого вопроса: на каком этапе цепочка прервалась.
+
+Отдельная причина сбоя, несовпадение версии .NET SDK и целевой платформы проекта. Если проект создан для одной версии, а на машине установлена другая, Visual Studio может предложить установить недостающий компонент. Соглашаться стоит только после проверки, что версия подходит к заданию, а не просто «чтобы собралось».
+
 ## Итоги
 
 - Решение объединяет проекты, проект описывает сборку.
@@ -490,16 +508,14 @@ private void button1_Click(object sender, EventArgs e)
 
 ## Источники
 
-1. Microsoft. Visual Studio 2022 documentation. https://learn.microsoft.com/en-us/visualstudio/windows/
-2. Microsoft. Solutions and projects in Visual Studio. https://learn.microsoft.com/en-us/visualstudio/ide/solutions-and-projects-in-visual-studio
-3. Microsoft. Introduction to projects and solutions. https://learn.microsoft.com/en-us/visualstudio/get-started/tutorial-projects-solutions
-4. Microsoft. Understand build configurations. https://learn.microsoft.com/en-us/visualstudio/ide/understanding-build-configurations
-5. Microsoft. Manage references in a project. https://learn.microsoft.com/en-us/visualstudio/ide/managing-references-in-a-project
-6. Microsoft. NuGet package references. https://learn.microsoft.com/en-us/nuget/consume-packages/package-references-in-project-files
-7. Microsoft. Windows Forms documentation. https://learn.microsoft.com/en-us/dotnet/desktop/winforms/
-8. Microsoft. .NET project SDKs. https://learn.microsoft.com/en-us/dotnet/core/project-sdk/overview
-9. Microsoft. Build and clean projects and solutions. https://learn.microsoft.com/en-us/visualstudio/ide/building-and-cleaning-projects-and-solutions
-10. Microsoft. Error List window. https://learn.microsoft.com/en-us/visualstudio/ide/reference/error-list-window
+1. Microsoft Learn. Решения и проекты в Visual Studio. https://learn.microsoft.com/ru-ru/visualstudio/ide/solutions-and-projects-in-visual-studio
+2. Microsoft Learn. Общие сведения о конфигурациях сборки. https://learn.microsoft.com/ru-ru/visualstudio/ide/understanding-build-configurations
+3. Microsoft Learn. Управление ссылками в проекте. https://learn.microsoft.com/ru-ru/visualstudio/ide/managing-references-in-a-project
+4. Microsoft Learn. Отладчик Visual Studio. https://learn.microsoft.com/ru-ru/visualstudio/debugger/
+5. Microsoft Learn. Общие сведения о пакетах SDK для .NET. https://learn.microsoft.com/ru-ru/dotnet/core/project-sdk/overview
+6. Metanit. Руководство по C#. https://metanit.com/sharp/tutorial/
+7. Microsoft. Package references in project files. https://learn.microsoft.com/en-us/nuget/consume-packages/package-references-in-project-files
+8. Microsoft. Error List window. https://learn.microsoft.com/en-us/visualstudio/ide/reference/error-list-window
 
 ## Тест
 

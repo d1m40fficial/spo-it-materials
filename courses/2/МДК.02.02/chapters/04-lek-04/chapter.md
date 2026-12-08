@@ -535,6 +535,22 @@ VS Code разделяет интерфейс и расширения. Осно�
 
 Расширение не должно быть обязательным для запуска проекта. Если без него проект не открывается, значит, среда описана не полностью. README и `.vscode/extensions.json` должны объяснять, что нужно установить.
 
+## Стоимость расширения
+
+Расширение почти никогда не бывает бесплатным по ресурсам. Оно запускает код в отдельном процессе, читает файлы, строит индексы и перерисовывает подсказки. На маленьком файле это незаметно, на проекте из тысяч файлов каждое действие складывается в секунды ожидания.
+
+Стоимость удобно считать по трём величинам: время запуска редактора, память процесса расширений и задержка при вводе. Если после установки расширения редактор стал открываться на несколько секунд дольше, а подсказки появляются с паузой, выгоду нужно сравнить с ценой. Расширение, которое экономит одно нажатие в день, но замедляет каждую загрузку, обычно невыгодно.
+
+Проверять стоимость лучше по одному расширению. Отключите половину набора, сравните поведение, затем сузьте круг. В VS Code для этого есть профили и безопасный режим: можно запустить редактор без расширений и понять, связано ли замедление с ними. Если без расширений проблема исчезает, виновник внутри набора, а не в проекте.
+
+## Политика расширений для группы
+
+В учебной группе набор расширений лучше не оставлять личным делом каждого. Одинаковый минимум упрощает помощь: преподаватель видит те же команды и те же ошибки. Для проекта можно завести файл рекомендаций, который предлагает расширения при открытии папки, но не устанавливает их без согласия.
+
+Политика состоит из трёх правил. Первое: в минимум входят только расширения, которые нужны для языка, отладки и проверки. Второе: любое расширение с доступом к файлам или сети проверяют перед установкой. Третье: версии фиксируют, чтобы обновление не меняло поведение в середине работы.
+
+Отдельно стоит договориться о расширениях, которые меняют форматирование. Если один участник сохраняет файл с одними настройками, а другой с другими, история коммитов заполняется правками пробелов. Поэтому форматтер и правила стиля должны быть общими, как и настройки отступов.
+
 ## Итоги
 
 - Расширение это чужой код, который работает в хосте расширений.
@@ -555,16 +571,14 @@ VS Code разделяет интерфейс и расширения. Осно�
 
 ## Источники
 
-1. Visual Studio Code. Extension Marketplace. https://code.visualstudio.com/docs/editor/extension-marketplace
-2. Visual Studio Code. Extension host. https://code.visualstudio.com/api/advanced-topics/extension-host
-3. Visual Studio Code. Extension manifest. https://code.visualstudio.com/api/references/extension-manifest
-4. Visual Studio Code. Workspace Trust. https://code.visualstudio.com/docs/editing/workspaces/workspace-trust
-5. Visual Studio Code. Profiles. https://code.visualstudio.com/docs/configure/profiles
-6. Visual Studio Code. Extension bisect. https://code.visualstudio.com/blogs/2021/02/16/extension-bisect
-7. Microsoft. Python extension for Visual Studio Code. https://marketplace.visualstudio.com/items?itemName=ms-python.python
-8. Microsoft. C# Dev Kit. https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csdevkit
-9. npm. Package naming and typosquatting. https://docs.npmjs.com/cli/v10/using-npm/registry
-10. Visual Studio Code. Security. https://code.visualstudio.com/docs/editing/workspaces/workspace-trust
+1. Microsoft Learn. Поиск и использование расширений Visual Studio. https://learn.microsoft.com/ru-ru/visualstudio/ide/finding-and-using-visual-studio-extensions
+2. Microsoft Learn. Начало разработки расширений Visual Studio. https://learn.microsoft.com/ru-ru/visualstudio/extensibility/starting-to-develop-visual-studio-extensions
+3. Hexlet. Редактор VS Code. https://ru.hexlet.io/courses/vscode
+4. Metanit. Руководство по Python. https://metanit.com/python/tutorial/
+5. Metanit. Руководство по C#. https://metanit.com/sharp/tutorial/
+6. Visual Studio Code. Extension Marketplace. https://code.visualstudio.com/docs/editor/extension-marketplace
+7. Visual Studio Code. Extension host. https://code.visualstudio.com/api/advanced-topics/extension-host
+8. Visual Studio Code. Workspace Trust. https://code.visualstudio.com/docs/editing/workspaces/workspace-trust
 
 ## Тест
 
