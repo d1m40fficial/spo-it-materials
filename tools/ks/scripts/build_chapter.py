@@ -244,7 +244,7 @@ READ_SCRIPT = r"""
   if(!bar && !links.length) return;
   var fill=bar?bar.querySelector('[data-progress-fill]'):null;
   var value=bar?bar.querySelector('[data-progress-value]'):null;
-  var ticking=false, maxPct=0, total=heads.length;
+  var ticking=false, maxPct=0, unlocked=-1, total=heads.length;
   function setLocks(current){
     links.forEach(function(a,i){
       var locked = i > current;
@@ -307,7 +307,9 @@ READ_SCRIPT = r"""
     if(!links.length) return;
     var st=sectionStats();
     if(st.current<0) return;
-    setLocks(Math.max(st.reached, st.current));
+    var target=Math.max(st.reached, st.current);
+    if(target>unlocked) unlocked=target;
+    setLocks(unlocked);
     links.forEach(function(a,i){ a.classList.toggle('is-active', i===st.current); });
   }
   function onScroll(){ if(ticking) return; ticking=true;
