@@ -343,6 +343,8 @@ def lesson_slots(chapters) -> int:
     """Total lesson slots: a 180-minute chapter counts as two slots of 90 minutes each."""
     total = 0
     for ch in chapters or []:
+        if ch.get("pinned"):
+            continue
         total += max(1, round(int(ch.get("minutes") or 90) / 90))
     return total
 

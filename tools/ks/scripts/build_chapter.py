@@ -245,6 +245,7 @@ READ_SCRIPT = r"""
   var fill=bar?bar.querySelector('[data-progress-fill]'):null;
   var value=bar?bar.querySelector('[data-progress-value]'):null;
   var ticking=false, maxPct=0, unlocked=-1, total=heads.length;
+  var free=!!document.querySelector('.side-toc[data-free]');
   function setLocks(current){
     links.forEach(function(a,i){
       var locked = i > current;
@@ -264,6 +265,22 @@ READ_SCRIPT = r"""
       e.preventDefault();
       e.stopImmediatePropagation();
     }, true);
+  });
+  links.forEach(function(a){
+    a.addEventListener('click', function(){
+      if(!free || a.classList.contains('is-locked')) return;
+      var href=a.getAttribute('href')||'';
+      if(href.charAt(0)!=='#') return;
+      function settle(){
+        var el=document.getElementById(href.slice(1));
+        if(!el) return;
+        var y=el.getBoundingClientRect().top+window.scrollY-topOffset();
+        window.scrollTo(0, Math.max(0, y));
+        active();
+      }
+      setTimeout(settle, 450);
+      setTimeout(settle, 1100);
+    });
   });
   function topOffset(){
     return (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'))||64)+42;
@@ -307,9 +324,11 @@ READ_SCRIPT = r"""
     if(!links.length) return;
     var st=sectionStats();
     if(st.current<0) return;
-    var target=Math.max(st.reached, st.current);
-    if(target>unlocked) unlocked=target;
-    setLocks(unlocked);
+    if(!free){
+      var target=Math.max(st.reached, st.current);
+      if(target>unlocked) unlocked=target;
+      setLocks(unlocked);
+    }
     links.forEach(function(a,i){ a.classList.toggle('is-active', i===st.current); });
   }
   function onScroll(){ if(ticking) return; ticking=true;
@@ -1018,6 +1037,8 @@ def lesson_label(cj, dirname: str):
         return None
     start = 1
     for ch in chapters:
+        if ch.get("pinned"):
+            continue
         d = ch.get("dir") or f'{int(ch["n"]):02d}-{ch.get("slug", "")}'
         pairs = max(1, round(int(ch.get("minutes") or 90) / 90))
         lo, hi = start, start + pairs - 1
@@ -1125,23 +1146,30 @@ def main():
         outcomes = f'<section class="outcomes"><b>{outcomes_title}</b><ul>' + "".join(
             f"<li>{md(str(o))[3:-4]}</li>" for o in fm["outcomes"]) + "</ul></section>"
     toc_title = "Содержание раздела" if cards else "Содержание занятия"
+    toc_free = not bool(fm.get("toc_lock", True))
+    toc_icons = bool(fm.get("toc_icons", False))
     has_toc = len(toc) >= 2
     sidebar = ""
     backdrop = ""
     if has_toc:
         toc_links = []
+        icon = '<span class="toc-ico" aria-hidden="true"></span>' if toc_icons else ""
         for i, (h, t) in enumerate(toc):
             if i == 0:
-                toc_links.append(f'<li><a href="#{h}" class="is-active">{esc(t)}</a></li>')
+                toc_links.append(f'<li><a href="#{h}" class="is-active">{icon}{esc(t)}</a></li>')
+            elif toc_free:
+                toc_links.append(f'<li><a href="#{h}">{icon}{esc(t)}</a></li>')
             else:
                 toc_links.append(
                     f'<li><a href="#{h}" class="is-locked" aria-disabled="true" '
-                    f'tabindex="-1">{esc(t)}</a></li>'
+                    f'tabindex="-1">{icon}{esc(t)}</a></li>'
                 )
+        nav_cls = "side-toc" + (" toc-icons" if toc_icons else "")
+        free_attr = ' data-free="true"' if toc_free else ""
         sidebar = (
             '<aside class="lesson-sidebar" id="lessonToc" aria-label="Содержание занятия">'
             f'<div class="lesson-sidebar-head"><span>{toc_title}</span></div>'
-            '<nav class="side-toc"><ol>' + "".join(toc_links)
+            f'<nav class="{nav_cls}"{free_attr}><ol>' + "".join(toc_links)
             + '</ol></nav>' + READ_PROGRESS_HTML + '</aside>'
         )
         backdrop = '<div class="toc-backdrop" aria-hidden="true"></div>'

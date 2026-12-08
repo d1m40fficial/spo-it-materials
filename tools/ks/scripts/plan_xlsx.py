@@ -100,6 +100,8 @@ def plan_rows(course: dict) -> list:
     rows = []
     if is_cards(course):
         for i, ch in enumerate(course.get("chapters", []), 1):
+            if ch.get("pinned"):
+                continue
             rows.append({
                 "number": str(ch.get("n") or i),
                 "kind": "",
@@ -112,6 +114,8 @@ def plan_rows(course: dict) -> list:
     slot = 1
     project_no = 0
     for ch in course.get("chapters", []):
+        if ch.get("pinned"):
+            continue
         pairs = max(1, round(int(ch.get("minutes") or 90) / 90))
         number = str(slot) if pairs == 1 else f"{slot}-{slot + pairs - 1}"
         slot += pairs

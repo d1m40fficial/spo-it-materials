@@ -90,6 +90,8 @@ def chapter_ordinal(course: dict, dirname: str):
     """Return (kind, 1-based ordinal among chapters of that kind)."""
     counters = {"lek": 0, "prakt": 0}
     for chapter in course.get("chapters", []):
+        if chapter.get("pinned"):
+            continue
         current = chapter.get("dir") or f'{int(chapter["n"]):02d}-{chapter.get("slug", "")}'
         kind = chapter_kind(chapter)
         counters[kind] += 1
@@ -99,8 +101,18 @@ def chapter_ordinal(course: dict, dirname: str):
     return fallback, 0
 
 
+def find_chapter(course: dict, dirname: str):
+    for chapter in course.get("chapters", []):
+        current = chapter.get("dir") or f'{int(chapter.get("n", 0)):02d}-{chapter.get("slug", "")}'
+        if current == dirname:
+            return chapter
+    return None
+
 
 def is_open(course: dict, dirname: str, table: dict) -> bool:
+    chapter = find_chapter(course, dirname)
+    if chapter and chapter.get("pinned"):
+        return True
     limits = limits_for(course, table)
     if limits is None:
         return True

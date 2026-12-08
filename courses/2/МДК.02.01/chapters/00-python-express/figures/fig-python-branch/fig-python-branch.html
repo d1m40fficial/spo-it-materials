@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Как условие выбирает ветку</title>
+<style>
+  :root {
+    --paper:#FFFFFF; --soft:#DDE3F4; --accent:#3A5BBF; --ink:#1E2440;
+    --muted:#5B6488; --line:#B9C4E2; --tint:#DDE3F4;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; padding:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,Arial,sans-serif; }
+  .demo { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:16px 18px; max-width:100%; overflow:hidden; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--soft); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:20px; line-height:1.2; }
+  .badge { font:11px/1.4 Consolas,monospace; color:var(--muted); white-space:nowrap; }
+  svg { display:block; width:100%; height:auto; margin:10px 0 4px; }
+  .row rect { fill:#FFFFFF; stroke:var(--line); stroke-width:1.3; transition:fill .2s, stroke .2s; }
+  .row.on rect { fill:var(--soft); stroke:var(--accent); stroke-width:2; }
+  .row text { font-family:Consolas,monospace; }
+  .row .kw { font-size:13px; font-weight:700; fill:var(--muted); }
+  .row .cond { font-size:13.5px; fill:var(--ink); }
+  .row .res { font-size:13px; fill:var(--ink); }
+  .row.on .kw { fill:var(--accent); }
+  .row.on .res { fill:var(--accent); font-weight:700; }
+  .row .tick { fill:var(--line); }
+  .row.on .tick { fill:var(--accent); }
+  .controls { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  button { font:600 11.5px/1 "Segoe UI",system-ui,sans-serif; padding:8px 10px; border-radius:9px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .readout { display:grid; grid-template-columns:1fr 1fr 1.3fr; gap:8px; margin-top:10px; }
+  .cell { border:1px solid var(--soft); border-radius:9px; padding:7px 9px; background:#fff; min-width:0; }
+  .cell b { display:block; font:600 9.5px/1.3 Consolas,monospace; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); margin-bottom:3px; }
+  .cell span { font:600 12px/1.35 "Segoe UI",system-ui,sans-serif; color:var(--ink); overflow-wrap:anywhere; }
+  .cell span.ok { color:var(--accent); }
+  .status { margin-top:8px; font-size:12px; line-height:1.45; color:var(--muted); min-height:38px; }
+  .status b { color:var(--accent); }
+  .hint { margin-top:6px; font:11px/1.4 Consolas,monospace; color:var(--muted); }
+  @media (max-width:560px) {
+    .demo { padding:12px; }
+    h3 { font-size:17px; }
+    .readout { grid-template-columns:1fr 1fr; }
+    .readout .cell:last-child { grid-column:1 / -1; }
+  }
+</style>
+</head>
+<body>
+<div class="demo">
+  <div class="head">
+    <div><p class="eyebrow">Python · ветвление</p><h3>Одна ветка из четырёх</h3></div>
+    <div class="badge">проверка сверху вниз</div>
+  </div>
+
+  <svg viewBox="0 0 680 286" role="img" aria-label="Схема if, elif, elif, else: первая истинная ветка выбирает скидку">
+    <g class="row" data-row="0">
+      <rect x="10" y="12" width="660" height="54" rx="9"/>
+      <text x="28" y="45" class="kw">if</text>
+      <text x="92" y="45" class="cond">total &gt;= 5000</text>
+      <polygon class="tick" points="368,34 380,41 368,48"/>
+      <text x="398" y="45" class="res">скидка 15%</text>
+    </g>
+    <g class="row" data-row="1">
+      <rect x="10" y="78" width="660" height="54" rx="9"/>
+      <text x="28" y="111" class="kw">elif</text>
+      <text x="92" y="111" class="cond">total &gt;= 2000</text>
+      <polygon class="tick" points="368,100 380,107 368,114"/>
+      <text x="398" y="111" class="res">скидка 10%</text>
+    </g>
+    <g class="row" data-row="2">
+      <rect x="10" y="144" width="660" height="54" rx="9"/>
+      <text x="28" y="177" class="kw">elif</text>
+      <text x="92" y="177" class="cond">total &gt;= 1000</text>
+      <polygon class="tick" points="368,166 380,173 368,180"/>
+      <text x="398" y="177" class="res">скидка 5%</text>
+    </g>
+    <g class="row" data-row="3">
+      <rect x="10" y="210" width="660" height="54" rx="9"/>
+      <text x="28" y="243" class="kw">else</text>
+      <text x="92" y="243" class="cond">ни одно условие</text>
+      <polygon class="tick" points="368,232 380,239 368,246"/>
+      <text x="398" y="243" class="res">скидка 0%</text>
+    </g>
+    <text x="10" y="282" font-family="Consolas,monospace" font-size="10.5" fill="#5B6488">первая истинная ветка завершает проверку, остальные пропускаются</text>
+  </svg>
+
+  <div class="controls" id="values">
+    <button type="button" data-v="800">800 руб.</button>
+    <button type="button" data-v="1500">1500 руб.</button>
+    <button type="button" data-v="3200" class="on">3200 руб.</button>
+    <button type="button" data-v="6400">6400 руб.</button>
+  </div>
+
+  <div class="readout">
+    <div class="cell"><b>Значение</b><span id="r-val">3200 руб.</span></div>
+    <div class="cell"><b>Ветка</b><span id="r-branch" class="ok">elif total &gt;= 2000</span></div>
+    <div class="cell"><b>Результат</b><span id="r-res" class="ok">2880.00 руб. (10%)</span></div>
+  </div>
+
+  <div class="status" id="status"></div>
+  <div class="hint">if total &gt;= 5000: ... elif total &gt;= 2000: ... elif total &gt;= 1000: ... else: ...</div>
+</div>
+
+<script>
+(function () {
+  var data = {
+    '800':  { row:3, branch:'else', discount:0, pay:800,  why:'800 меньше 1000, поэтому не подходит ни один elif и работает else.' },
+    '1500': { row:2, branch:'elif total >= 1000', discount:5, pay:1425, why:'1500 больше 1000, но меньше 2000, поэтому срабатывает третья ветка.' },
+    '3200': { row:1, branch:'elif total >= 2000', discount:10, pay:2880, why:'3200 больше 2000, но меньше 5000, поэтому срабатывает вторая ветка.' },
+    '6400': { row:0, branch:'if total >= 5000', discount:15, pay:5440, why:'6400 больше 5000, поэтому первая ветка истинна и остальные не проверяются.' }
+  };
+  var rows = Array.prototype.slice.call(document.querySelectorAll('.row'));
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('button[data-v]'));
+  var valEl = document.getElementById('r-val');
+  var branchEl = document.getElementById('r-branch');
+  var resEl = document.getElementById('r-res');
+  var statusEl = document.getElementById('status');
+  var current = '3200';
+
+  function select(key) {
+    current = key;
+    var d = data[key];
+    rows.forEach(function (r) { r.classList.toggle('on', Number(r.dataset.row) === d.row); });
+    buttons.forEach(function (b) { b.classList.toggle('on', b.dataset.v === key); });
+    valEl.textContent = key + ' руб.';
+    branchEl.textContent = d.branch;
+    branchEl.classList.add('ok');
+    resEl.textContent = d.pay.toFixed(2) + ' руб. (' + d.discount + '%)';
+    resEl.classList.add('ok');
+    statusEl.innerHTML = '<b>Ветка выбрана.</b> ' + d.why;
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { select(b.dataset.v); });
+  });
+  select(current);
+})();
+</script>
+</body>
+</html>

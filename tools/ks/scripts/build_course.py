@@ -250,12 +250,50 @@ def build_course(root: Path) -> Path:
     dist.mkdir(exist_ok=True)
     availability = load_availability(root)
     cards = is_cards(c)
-    items, written = [], 0
+    chapters = c.get("chapters", [])
+    items, pinned_items, written = [], [], 0
     side_items = []
     slot = 1
     lek_no = prakt_no = ip_no = 0
-    for ch in c.get("chapters", []):
+
+    def build_page(ch):
+        nonlocal written
         dirname = chapter_dir(ch)
+        d = root / "chapters" / dirname
+        md = d / "chapter.md"
+        open_ = is_open(c, dirname, availability)
+        locked = md.exists() and not open_
+        link = None
+        if md.exists() and open_:
+            r = subprocess.run([sys.executable, str(HERE / "build_chapter.py"), str(md)], capture_output=True, text=True)
+            print(r.stdout.strip() or r.stderr.strip())
+            if r.returncode == 0:
+                link = f"{dirname}.html"
+                written += 1
+        elif locked:
+            stale = dist / f"{dirname}.html"
+            if stale.exists():
+                stale.unlink()
+        ST = {"planned": "план", "drafted": "черновик", "figures-pending": "фигуры готовятся", "published": "готово"}
+        if locked:
+            status = " · закрыто"
+        else:
+            status = "" if link else f' · {esc(ST.get(ch.get("status", "planned"), ch.get("status", "план")))}'
+        return dirname, link, locked, status
+
+    for ch in chapters:
+        dirname, link, locked, status = build_page(ch)
+        if ch.get("pinned"):
+            label = ch.get("label") or "закреплённый раздел"
+            mins = esc(label) + status
+            inner = (f'<div class="n">{esc(ch.get("lesson") or "Py")}</div>'
+                     f'<h3>{esc(ch.get("title", ""))}</h3>'
+                     f'<div class="mins">{mins}</div>'
+                     f'<p>{esc(ch.get("summary", ""))}</p>{card_art(ch)}')
+            card = (f'<a class="lesson-card" href="{link}">{inner}</a>' if link
+                    else f'<div class="lesson-card lesson-card-static">{inner}</div>')
+            pinned_items.append(f'<li class="pinned">{card}</li>')
+            continue
         raw_title = str(ch.get("title", ""))
         project = is_individual_project(ch)
         mark = ""
@@ -282,26 +320,6 @@ def build_course(root: Path) -> Path:
             lesson = f"{slot}" if pairs == 1 else f"{slot}<br>-<br>{slot + pairs - 1}"
             slot += pairs
             code = lesson_plain
-        d = root / "chapters" / dirname
-        md = d / "chapter.md"
-        open_ = is_open(c, dirname, availability)
-        locked = md.exists() and not open_
-        link = None
-        if md.exists() and open_:
-            r = subprocess.run([sys.executable, str(HERE / "build_chapter.py"), str(md)], capture_output=True, text=True)
-            print(r.stdout.strip() or r.stderr.strip())
-            if r.returncode == 0:
-                link = f"{dirname}.html"
-                written += 1
-        elif locked:
-            stale = dist / f"{dirname}.html"
-            if stale.exists():
-                stale.unlink()
-        ST = {"planned": "план", "drafted": "черновик", "figures-pending": "фигуры готовятся", "published": "готово"}
-        if locked:
-            status = " · закрыто"
-        else:
-            status = "" if link else f' · {esc(ST.get(ch.get("status", "planned"), ch.get("status", "план")))}'
         title = esc(display_title)
         classes = []
         if locked:
@@ -338,8 +356,9 @@ def build_course(root: Path) -> Path:
                 f'{side_label}</span></li>'
             )
 
-    n_ch = len(c.get("chapters", []))
-    slots = lesson_slots(c.get("chapters", []))
+    regular_chapters = [ch for ch in chapters if not ch.get("pinned")]
+    n_ch = len(regular_chapters)
+    slots = lesson_slots(regular_chapters)
     if cards:
         meta = " · ".join(x for x in [
             f"{n_ch} {plural_sections(n_ch)}" if n_ch else None,
@@ -381,6 +400,16 @@ def build_course(root: Path) -> Path:
         plan_heading = "Учебный план"
         plan_intro = ""
     plan_side_title = "Разделы" if cards else "Занятия"
+    pinned_html = ""
+    if pinned_items:
+        pinned_html = (
+            '<section class="pinned-start">'
+            '<div class="pinned-kicker">Закреплённый раздел</div>'
+            '<p class="pinned-dek">Стартовый материал для тех, кто раньше не программировал: '
+            'запуск Python, ввод и вывод, переменные, условия, циклы, списки и функции.</p>'
+            f'<ol class="syllabus pinned-syllabus">{"".join(pinned_items)}</ol>'
+            '</section>'
+        )
     plan_side = (
         f'<aside class="lesson-sidebar plan-sidebar" id="lessonToc" aria-label="{plan_side_title}">'
         f'<div class="lesson-sidebar-head"><span>{plan_side_title}</span>'
@@ -396,6 +425,7 @@ def build_course(root: Path) -> Path:
 <h1>{esc(c['title'])}</h1><p class="dek">{esc(c.get('tagline', ''))}</p>
 <div class="{glyph_class}" aria-hidden="true">{esc(code)}</div></header>
     {outcomes}{prereq}
+{pinned_html}
 <article class="prose"><h2 class="nonum" style="margin-top:36px">{plan_heading}</h2></article>
 {plan_intro}
 <ol class="syllabus">{''.join(items)}</ol></main></div>"""
