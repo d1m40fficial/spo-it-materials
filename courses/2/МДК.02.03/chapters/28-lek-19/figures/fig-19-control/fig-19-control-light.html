@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Контрольные точки и допуск</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; background:#fff; border:1px solid var(--line); border-radius:7px; }
+  label { display:block; margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  .readout { margin-top:7px; font:11px/1.5 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  .readout.bad b { color:var(--warn); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Адекватность · ошибка в контрольных точках</p>
+  <svg id="plot" viewBox="0 0 520 320" role="img" aria-label="Модель, контрольные точки и полоса допуска"></svg>
+  <label>Свободный член модели = <b id="alab">2,0</b>
+    <input id="ar" type="range" min="0" max="5" step="0.1" value="2">
+  </label>
+  <div class="readout" id="out">максимальная ошибка: <b>0,3</b> · вне допуска: <b>0</b> из 6 · модель адекватна</div>
+</div>
+
+<script>
+  const pts = [[1, 4.2], [2, 6.1], [3, 7.8], [4, 10.2], [5, 11.8], [6, 14.1]];
+  const tol = 1.5;
+  const W = 520, H = 320, ox = 55, oy = 270, xmax = 7, ymin = 0, ymax = 18;
+  const px = x => ox + (x / xmax) * 430, py = y => oy - ((y - ymin) / (ymax - ymin)) * 240;
+  const plot = document.getElementById("plot");
+  const ar = document.getElementById("ar"), alab = document.getElementById("alab"), out = document.getElementById("out");
+  function render() {
+    const a = Number(ar.value);
+    const f = x => a + 2 * x;
+    let s = `<line x1="${ox}" y1="${oy}" x2="495" y2="${oy}" stroke="#2D3142" stroke-width="1.5"/><line x1="${ox}" y1="${oy}" x2="${ox}" y2="25" stroke="#2D3142" stroke-width="1.5"/>`;
+    for (let x = 1; x <= 6; x++) {
+      s += `<line x1="${px(x)}" y1="25" x2="${px(x)}" y2="${oy}" stroke="rgba(45,49,66,.08)"/>`;
+      s += `<text x="${px(x)}" y="${oy + 20}" text-anchor="middle" font-family="Consolas, monospace" font-size="10" fill="#5B5560">${x}</text>`;
+    }
+    const x1 = 0, x2 = 7;
+    s += `<polygon points="${px(x1)},${py(f(x1) + tol)} ${px(x2)},${py(f(x2) + tol)} ${px(x2)},${py(f(x2) - tol)} ${px(x1)},${py(f(x1) - tol)}" fill="rgba(15,138,99,.10)"/>`;
+    s += `<line x1="${px(x1)}" y1="${py(f(x1))}" x2="${px(x2)}" y2="${py(f(x2))}" stroke="#0F8A63" stroke-width="2.5"/>`;
+    let maxErr = 0, outside = 0;
+    pts.forEach(([x, y]) => {
+      const pred = f(x), err = Math.abs(y - pred);
+      maxErr = Math.max(maxErr, err);
+      if (err > tol) outside++;
+      s += `<line x1="${px(x)}" y1="${py(y)}" x2="${px(x)}" y2="${py(pred)}" stroke="#A33A2B" stroke-width="1.4" stroke-dasharray="3 3"/>`;
+      s += `<circle cx="${px(x)}" cy="${py(y)}" r="5.5" fill="#2D3142"/>`;
+    });
+    plot.innerHTML = s;
+    alab.textContent = a.toFixed(1).replace(".", ",");
+    const ok = maxErr <= tol && outside === 0;
+    out.className = "readout" + (ok ? "" : " bad");
+    out.innerHTML = `максимальная ошибка: <b>${maxErr.toFixed(1).replace(".", ",")}</b> · вне допуска: <b>${outside}</b> из 6 · ${ok ? "модель адекватна" : "модель выходит за допуск"}`;
+  }
+  ar.addEventListener("input", render);
+  render();
+</script>
+</body>
+</html>
