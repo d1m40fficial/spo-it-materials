@@ -915,6 +915,25 @@ def preprocess(body: str, base: Path, figures: list, page_kind: str = "chapter",
     return "\n".join(out), has_quiz, has_gate
 
 
+def checklist_block(items: list) -> str:
+    rows = []
+    for i, item in enumerate(items, 1):
+        label = re.sub(r"[;.,]\s*$", "", item.strip())
+        if label and not label.startswith("<") and label[0].islower():
+            label = label[0].upper() + label[1:]
+        rows.append(
+            f'<tr><td>{label}</td>'
+            f'<td><input type="checkbox" class="check-done" aria-label="Пункт {i} сделан"></td>'
+            f'<td><input type="checkbox" class="check-left" aria-label="Пункт {i} остался"></td></tr>'
+        )
+    return (
+        "<h2>Чек-лист выполнения работы</h2>\n"
+        "<p>Отметьте, что уже сделано, а что осталось. Незакрытые пункты показывают, что ещё нужно выполнить.</p>\n"
+        '<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead>'
+        f'<tbody>{"".join(rows)}</tbody></table>\n'
+    )
+
+
 def insert_work_checklist(html_body: str) -> str:
     """Add a practical work checklist before the assessment criteria."""
     if "work-checklist" in html_body:
@@ -922,6 +941,24 @@ def insert_work_checklist(html_body: str) -> str:
     marker = "<h2>Критерии оценки</h2>"
     if marker not in html_body:
         return html_body
+    # Some practices already describe the checklist as a plain table. Replace it
+    # with the interactive one instead of adding a second block.
+    existing = re.search(
+        r"<h2[^>]*>\s*Чек-лист выполнения(?:\s+работы)?\s*</h2>\s*<table[^>]*>.*?</table>",
+        html_body,
+        re.S,
+    )
+    if existing:
+        table = re.search(r"<table[^>]*>.*?</table>", existing.group(0), re.S).group(0)
+        items = []
+        for row in re.findall(r"<tr[^>]*>(.*?)</tr>", table, re.S):
+            if "<th" in row:
+                continue
+            cells = re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)
+            if cells and cells[0].strip():
+                items.append(cells[0].strip())
+        if items:
+            return html_body.replace(existing.group(0), checklist_block(items), 1)
     items = []
     match = re.search(r"<h2[^>]*>\s*Что сдать\s*</h2>\s*(<ol[^>]*>.*?</ol>|<ul[^>]*>.*?</ul>)", html_body, re.S)
     if match:
@@ -938,23 +975,7 @@ def insert_work_checklist(html_body: str) -> str:
                         items.append(sentence)
     if not items:
         items = ["Комплект файлов подготовлен", "Проверки выполнены", "Отчёт оформлен"]
-    rows = []
-    for i, item in enumerate(items, 1):
-        label = re.sub(r"[;.,]\s*$", "", item.strip())
-        if label and not label.startswith("<") and label[0].islower():
-            label = label[0].upper() + label[1:]
-        rows.append(
-            f'<tr><td>{label}</td>'
-            f'<td><input type="checkbox" class="check-done" aria-label="Пункт {i} сделан"></td>'
-            f'<td><input type="checkbox" class="check-left" aria-label="Пункт {i} остался"></td></tr>'
-        )
-    block = (
-        "<h2>Чек-лист выполнения работы</h2>\n"
-        "<p>Отметьте, что уже сделано, а что осталось. Незакрытые пункты показывают, что ещё нужно выполнить.</p>\n"
-        '<table class="work-checklist"><thead><tr><th>Что сдать</th><th>Сделано</th><th>Осталось</th></tr></thead>'
-        f'<tbody>{"".join(rows)}</tbody></table>\n'
-    )
-    return html_body.replace(marker, block + marker, 1)
+    return html_body.replace(marker, checklist_block(items) + marker, 1)
 
 
 def number_headings(html_body: str):
