@@ -26,7 +26,7 @@ outcomes:
 ## Оборудование и программное обеспечение
 
 - Персональный компьютер с Windows 10 и браузером.
-- Visual Studio 2022 Community с рабочей нагрузкой .NET desktop или .NET SDK 10 с редактором VS Code.
+- Visual Studio 2022 Community с рабочей нагрузкой .NET desktop или .NET SDK 9 с редактором VS Code.
 - Postman для отправки запросов и сохранения коллекции.
 - Проводник Windows и панель Solution Explorer в Visual Studio 2022.
 - Папка для проекта и отчёта. Права администратора не требуются.
@@ -49,7 +49,7 @@ Postman хранит запросы в коллекции. Коллекция п
 
 ### Шаг 1. Создайте проект Web API
 
-Создайте проект в Visual Studio 2022: `File` → `New` → `Project`, в списке шаблонов найдите `ASP.NET Core Web API`, язык C#, и нажмите `Next`. Укажите имя `SkladPlus.Api`, расположение `.../sklad-plus/src` и имя решения `sklad-plus`. На следующем шаге выберите Framework `.NET 10.0`, для `Authentication type` оставьте `None`, отметьте `Use controllers`, чтобы шаблон создал контроллеры, а не минимальные маршруты, и снимите `Configure for HTTPS`, если сертификат разработчика не настроен.
+Создайте проект в Visual Studio 2022: `File` → `New` → `Project`, в списке шаблонов найдите `ASP.NET Core Web API`, язык C#, и нажмите `Next`. Укажите имя `SkladPlus.Api`, расположение `.../sklad-plus/src` и имя решения `sklad-plus`. На следующем шаге выберите Framework `.NET 9.0`, для `Authentication type` оставьте `None`, отметьте `Use controllers`, чтобы шаблон создал контроллеры, а не минимальные маршруты, и снимите `Configure for HTTPS`, если сертификат разработчика не настроен.
 
 После создания откроется `Program.cs`. Запустите проект клавишей F5. Visual Studio соберёт приложение, откроет браузер и покажет адрес вида `http://localhost:<порт>`. Порт у каждой машины свой, его видно в адресной строке браузера и в файле `Properties/launchSettings.json`. Шаблон открывает страницу Swagger или отвечает по адресу `/WeatherForecast`; убедитесь, что сервис отвечает списком записей.
 

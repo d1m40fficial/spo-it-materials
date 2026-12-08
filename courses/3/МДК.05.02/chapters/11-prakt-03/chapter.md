@@ -30,7 +30,7 @@ outcomes:
 ## Оборудование и программное обеспечение
 
 - Персональный компьютер с Windows.
-- .NET SDK 10.
+- .NET SDK 9.
 - Visual Studio 2022 Community с рабочей нагрузкой .NET desktop.
 - Проводник Windows для папок проекта и снимков экрана.
 - Текстовый редактор для отчёта, MS Word или LibreOffice Writer.
@@ -56,7 +56,7 @@ outcomes:
 
 ### Шаг 1. Создайте проект и запустите шаблон
 
-Новый проект создают в Visual Studio 2022. Сначала создайте в Проводнике папку `.../sklad-plus.calc` рядом с папкой `sklad-plus`. Затем выберите `File` → `New` → `Project`, шаблон `Console App`, язык C#. В мастере укажите имя `SkladCalc`, расположение `.../sklad-plus.calc`, целевую платформу `net10.0` и отметьте `Place solution and project in the same directory`. Файл проекта `SkladCalc.csproj` окажется прямо в папке `sklad-plus.calc`.
+Новый проект создают в Visual Studio 2022. Сначала создайте в Проводнике папку `.../sklad-plus.calc` рядом с папкой `sklad-plus`. Затем выберите `File` → `New` → `Project`, шаблон `Console App`, язык C#. В мастере укажите имя `SkladCalc`, расположение `.../sklad-plus.calc`, целевую платформу `net9.0` и отметьте `Place solution and project in the same directory`. Файл проекта `SkladCalc.csproj` окажется прямо в папке `sklad-plus.calc`.
 
 Сразу после создания нажмите Ctrl+F5: Visual Studio соберёт проект и откроет окно консоли. Шаблон печатает `Hello, World!`. Рядом с файлом проекта появятся каталоги `obj` и `bin`: в первом лежат промежуточные файлы сборки, во втором готовая сборка. Эти каталоги не редактируют и не включают в отчёт.
 

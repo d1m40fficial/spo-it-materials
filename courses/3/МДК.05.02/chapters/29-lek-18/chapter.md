@@ -458,11 +458,11 @@ public ActionResult<StockItemResponse> GetById(int id)
 
 Для приложения на ASP.NET Core этот случай полезен тремя вопросами. Первый: что произойдёт с конвейером, если база станет недоступна на несколько секунд. Второй: проверяет ли приложение здоровье зависимости, или считает себя здоровым, пока отвечает его собственный процесс. Третий: что случится с фоновыми задачами, которые накопились за сутки. Ответы на них дают не код контроллера, а настройки времени ожидания, повторных попыток, очередей и плавной остановки.
 
-**Контейнер и область запроса.** В документации ASP.NET Core приведён пример ошибки, которую легко получить на учебном проекте. Singleton `StockCache` просит в конструкторе `IStockRepository`, зарегистрированный как scoped. Контейнер отвечает: `Cannot consume scoped service 'IStockRepository' from singleton 'StockCache'`. Причина не в синтаксисе, а в несовпадении времён жизни: singleton живёт всё приложение, а репозиторий должен освобождаться после запроса [ASP.NET Core DI](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/dependency-injection?view=aspnetcore-10.0).
+**Контейнер и область запроса.** В документации ASP.NET Core приведён пример ошибки, которую легко получить на учебном проекте. Singleton `StockCache` просит в конструкторе `IStockRepository`, зарегистрированный как scoped. Контейнер отвечает: `Cannot consume scoped service 'IStockRepository' from singleton 'StockCache'`. Причина не в синтаксисе, а в несовпадении времён жизни: singleton живёт всё приложение, а репозиторий должен освобождаться после запроса [ASP.NET Core DI](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/dependency-injection?view=aspnetcore-9.0).
 
 Ошибка опасна тем, что проверка включена не всегда. В среде разработки она срабатывает при сборке приложения, а в рабочей среде по умолчанию молчит. Если отключить проверку, контейнер создаст scoped объект в корневой области и будет держать его до остановки. Тогда один контекст базы начнёт обслуживать параллельные запросы, и появится ошибка о втором действии на том же контексте. Лечится это не отключением проверки, а сменой времени жизни или созданием области через `IServiceScopeFactory`.
 
-**HttpClient и сокеты.** Документация по `IHttpClientFactory` описывает классическую ошибку: клиент создают и освобождают на каждый запрос, надеясь, что так экономится память. Освобождённый обработчик не закрывает соединение сразу, сокеты остаются в состоянии ожидания, и под нагрузкой порт заканчивается. Второй вариант, один клиент на всё приложение, не замечает изменений DNS и держит устаревший адрес. Фабрика решает обе проблемы: обработчики живут в пуле, у них есть срок жизни, а клиент создаётся на вызов [ASP.NET Core HTTP](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/http-requests?view=aspnetcore-10.0).
+**HttpClient и сокеты.** Документация по `IHttpClientFactory` описывает классическую ошибку: клиент создают и освобождают на каждый запрос, надеясь, что так экономится память. Освобождённый обработчик не закрывает соединение сразу, сокеты остаются в состоянии ожидания, и под нагрузкой порт заканчивается. Второй вариант, один клиент на всё приложение, не замечает изменений DNS и держит устаревший адрес. Фабрика решает обе проблемы: обработчики живут в пуле, у них есть срок жизни, а клиент создаётся на вызов [ASP.NET Core HTTP](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/http-requests?view=aspnetcore-9.0).
 
 Для «Склад+» это означает, что вызовы бухгалтерии и службы уведомлений идут через типизированный клиент, зарегистрированный в контейнере. Таймаут, число повторов и адрес задаются в настройках, а не в коде контроллера. Если внешний сервис недоступен, приложение отвечает 503 с `Retry-After`, а не держит поток до бесконечности.
 
@@ -513,15 +513,15 @@ public ActionResult<StockItemResponse> GetById(int id)
 
 ## Источники
 
-1. ASP.NET Core. Middleware. https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/?view=aspnetcore-10.0
-2. ASP.NET Core. Dependency injection. https://learn.microsoft.com/en-us/aspnet/core/fundamentals/dependency-injection?view=aspnetcore-10.0
-3. ASP.NET Core. Configuration. https://learn.microsoft.com/en-us/aspnet/core/fundamentals/configuration/?view=aspnetcore-10.0
-4. ASP.NET Core. Safe storage of app secrets. https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets?view=aspnetcore-10.0
-5. ASP.NET Core. Create web APIs. https://learn.microsoft.com/en-us/aspnet/core/web-api/?view=aspnetcore-10.0
-6. ASP.NET Core. Kestrel web server. https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/kestrel?view=aspnetcore-10.0
-7. ASP.NET Core. Handle errors in web APIs. https://learn.microsoft.com/en-us/aspnet/core/web-api/handle-errors?view=aspnetcore-10.0
+1. ASP.NET Core. Middleware. https://learn.microsoft.com/en-us/aspnet/core/fundamentals/middleware/?view=aspnetcore-9.0
+2. ASP.NET Core. Dependency injection. https://learn.microsoft.com/en-us/aspnet/core/fundamentals/dependency-injection?view=aspnetcore-9.0
+3. ASP.NET Core. Configuration. https://learn.microsoft.com/en-us/aspnet/core/fundamentals/configuration/?view=aspnetcore-9.0
+4. ASP.NET Core. Safe storage of app secrets. https://learn.microsoft.com/en-us/aspnet/core/security/app-secrets?view=aspnetcore-9.0
+5. ASP.NET Core. Create web APIs. https://learn.microsoft.com/en-us/aspnet/core/web-api/?view=aspnetcore-9.0
+6. ASP.NET Core. Kestrel web server. https://learn.microsoft.com/en-us/aspnet/core/fundamentals/servers/kestrel?view=aspnetcore-9.0
+7. ASP.NET Core. Handle errors in web APIs. https://learn.microsoft.com/en-us/aspnet/core/web-api/handle-errors?view=aspnetcore-9.0
 8. RFC 9457. Problem Details for HTTP APIs. https://www.rfc-editor.org/rfc/rfc9457.html
-9. ASP.NET Core. Make HTTP requests with IHttpClientFactory. https://learn.microsoft.com/en-us/aspnet/core/fundamentals/http-requests?view=aspnetcore-10.0
+9. ASP.NET Core. Make HTTP requests with IHttpClientFactory. https://learn.microsoft.com/en-us/aspnet/core/fundamentals/http-requests?view=aspnetcore-9.0
 10. GitHub. October 21 post-incident analysis. https://github.blog/2018-10-30-oct21-post-incident-analysis/
 
 ## Тест
