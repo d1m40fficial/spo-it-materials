@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Пять этапов аудита</title>
+<style>
+  :root { --paper:#E8EDF6; --card:#FFFFFF; --ink:#1C2438; --muted:#5A6685; --rule:#BCC7DE; --accent:#2F5DA8; --soft:#F0F4FB; --ok:#2E7D5B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+
+  .track { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin:0 0 10px; }
+  .step { position:relative; padding:8px 4px 7px; border:1px solid var(--rule); border-radius:8px; background:var(--card); color:var(--muted); font:600 10.5px/1.2 "Segoe UI",system-ui,sans-serif; text-align:center; cursor:pointer; transition:background .15s, color .15s, border-color .15s; }
+  .step b { display:block; margin-bottom:3px; font:700 10px/1 Consolas,monospace; letter-spacing:.06em; color:var(--accent); }
+  .step:hover { border-color:var(--accent); }
+  .step:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .step.on { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .step.on b { color:#FFFFFF; }
+  .step.done { border-color:var(--accent); color:var(--accent); }
+  .step.done::after { content:"✓"; position:absolute; top:3px; right:5px; font:700 9px/1 Consolas,monospace; color:var(--ok); }
+  .step.on.done::after { color:#FFFFFF; }
+
+  .bar { height:4px; margin:0 0 10px; border-radius:4px; background:var(--card); border:1px solid var(--rule); overflow:hidden; }
+  .bar span { display:block; height:100%; width:20%; background:var(--accent); transition:width .2s; }
+
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .card { padding:10px 11px; border:1px solid var(--rule); border-radius:9px; background:var(--card); }
+  .card.result { background:var(--soft); border-color:var(--accent); }
+  .lbl { margin:0 0 5px; font:600 9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .card.result .lbl { color:var(--accent); }
+  .card p { margin:0; font-size:12px; line-height:1.5; }
+  .card .big { font-size:13px; font-weight:600; line-height:1.4; margin-bottom:5px; }
+
+  .foot { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:10px; }
+  .nav { display:flex; gap:6px; }
+  .nav button { padding:5px 11px; border:1px solid var(--rule); border-radius:7px; background:var(--card); color:var(--ink); font:600 11px/1.3 "Segoe UI",system-ui,sans-serif; cursor:pointer; }
+  .nav button:hover { border-color:var(--accent); color:var(--accent); }
+  .nav button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .readout { font-size:10.5px; color:var(--muted); margin-left:auto; }
+  .readout b { color:var(--accent); font-weight:700; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+
+  @media (max-width:560px) {
+    .frame { padding:10px; }
+    .step { font-size:9.5px; padding:7px 2px 6px; }
+    .step b { font-size:9px; }
+    .cards { grid-template-columns:1fr; }
+    .readout { margin-left:0; width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Аудит · пять этапов</p>
+  <h3>Путь аудита: от плана до закрытия</h3>
+  <p class="sub">Нажмите этап: карточки покажут главный вопрос и результат этого шага.</p>
+
+  <div class="track" id="track" role="tablist" aria-label="Этапы аудита">
+    <button class="step on" data-k="plan" role="tab" aria-selected="true" aria-controls="panel"><b>01</b>Планирование</button>
+    <button class="step" data-k="evidence" role="tab" aria-selected="false" aria-controls="panel"><b>02</b>Свидетельства</button>
+    <button class="step" data-k="findings" role="tab" aria-selected="false" aria-controls="panel"><b>03</b>Находки</button>
+    <button class="step" data-k="report" role="tab" aria-selected="false" aria-controls="panel"><b>04</b>Отчёт</button>
+    <button class="step" data-k="actions" role="tab" aria-selected="false" aria-controls="panel"><b>05</b>Действия</button>
+  </div>
+  <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+
+  <div class="cards" id="panel" role="tabpanel" aria-live="polite">
+    <div class="card">
+      <p class="lbl">Вопрос этапа</p>
+      <p class="big" id="q-title">Что проверяем и по какому правилу?</p>
+      <p id="q-text">Цель, критерии, область и границы проверки.</p>
+    </div>
+    <div class="card result">
+      <p class="lbl">Результат этапа</p>
+      <p class="big" id="r-title">Программа и план аудита</p>
+      <p id="r-text">Цель, критерии, область, выборка, состав группы и сроки.</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="nav">
+      <button id="prev" type="button">← Назад</button>
+      <button id="next" type="button">Далее →</button>
+    </div>
+    <p class="readout">Шаг <b id="ro-n">1</b> из 5 · этап: <b id="ro-name">Планирование</b></p>
+  </div>
+  <p class="note">Отчёт не завершает аудит. Пока корректирующее действие не подтверждено новым свидетельством, находка остаётся открытой.</p>
+</div>
+<script>
+(function () {
+  var order = ['plan', 'evidence', 'findings', 'report', 'actions'];
+  var data = {
+    plan: {
+      name: 'Планирование',
+      qTitle: 'Что проверяем и по какому правилу?',
+      qText: 'Какие процессы, площадки и период входят в область, какие критерии применяем и как формируем выборку.',
+      rTitle: 'Программа и план аудита',
+      rText: 'Цель, критерии, область, подход к выборке, состав группы, расписание и порядок доступа к данным.'
+    },
+    evidence: {
+      name: 'Свидетельства',
+      qTitle: 'Чем подтверждается выполнение требования?',
+      qText: 'Какие записи, интервью и наблюдения показывают, как процесс идёт на самом деле, а не как он описан.',
+      rTitle: 'Рабочий журнал аудита',
+      rText: 'Идентификатор каждого свидетельства, период, место, способ получения и тот, кто его предоставил.'
+    },
+    findings: {
+      name: 'Находки',
+      qTitle: 'Что показало сравнение с критерием?',
+      qText: 'Выполнено ли требование, насколько широко распространён сбой и какие последствия он даёт.',
+      rTitle: 'Классифицированные находки',
+      rText: 'Соответствия, незначительные и существенные несоответствия, наблюдения и возможности улучшения.'
+    },
+    report: {
+      name: 'Отчёт',
+      qTitle: 'На каком основании сделан вывод?',
+      qText: 'Соответствует ли вывод находкам и видны ли границы проверки, включая ограничения выборки.',
+      rTitle: 'Отчёт с проверяемым основанием',
+      rText: 'Находки со ссылками на критерий и свидетельства, общий вывод, ограничения и приложения.'
+    },
+    actions: {
+      name: 'Действия',
+      qTitle: 'Устранена ли причина и чем это доказано?',
+      qText: 'Отличаем коррекцию конкретного случая от действия, которое убирает причину повторения.',
+      rTitle: 'Закрытая находка',
+      rText: 'План действий с владельцем и сроком, новое свидетельство работы и решение о закрытии.'
+    }
+  };
+  var steps = [].slice.call(document.querySelectorAll('.step'));
+  var qTitle = document.getElementById('q-title');
+  var qText = document.getElementById('q-text');
+  var rTitle = document.getElementById('r-title');
+  var rText = document.getElementById('r-text');
+  var roN = document.getElementById('ro-n');
+  var roName = document.getElementById('ro-name');
+  var bar = document.getElementById('bar');
+  var current = 0;
+
+  function apply(i) {
+    current = (i + order.length) % order.length;
+    var key = order[current];
+    var d = data[key];
+    steps.forEach(function (b, j) {
+      var on = j === current;
+      b.classList.toggle('on', on);
+      b.classList.toggle('done', j < current);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    qTitle.textContent = d.qTitle;
+    qText.textContent = d.qText;
+    rTitle.textContent = d.rTitle;
+    rText.textContent = d.rText;
+    roN.textContent = String(current + 1);
+    roName.textContent = d.name;
+    bar.style.width = ((current + 1) / order.length * 100) + '%';
+  }
+
+  steps.forEach(function (b, i) {
+    b.addEventListener('click', function () { apply(i); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); apply(i + 1); steps[current].focus(); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); apply(i - 1); steps[current].focus(); }
+      if (e.key === 'Home') { e.preventDefault(); apply(0); steps[current].focus(); }
+      if (e.key === 'End') { e.preventDefault(); apply(order.length - 1); steps[current].focus(); }
+    });
+  });
+  document.getElementById('prev').addEventListener('click', function () { apply(current - 1); });
+  document.getElementById('next').addEventListener('click', function () { apply(current + 1); });
+  apply(0);
+})();
+</script>
+</body>
+</html>

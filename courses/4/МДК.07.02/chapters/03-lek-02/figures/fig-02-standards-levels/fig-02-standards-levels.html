@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Уровни стандартов</title>
+<style>
+  .std * { box-sizing:border-box; }
+  .std {
+    --paper:#faf6f3; --card:#fffdfb; --ink:#1a1916; --muted:#6b6459;
+    --rule:#e4d8cf; --accent:#D04A28; --soft:#F4E1D8; --ok:#3d7a5a;
+    margin:0; background:transparent; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .head h3 { margin:0; font-size:20px; line-height:1.2; }
+  .head .hint { font:11px/1.35 Consolas,monospace; color:var(--muted); text-align:right; }
+  svg { display:block; width:100%; height:auto; margin-top:10px; }
+  .row { cursor:pointer; }
+  .row .bar { fill:var(--card); stroke:var(--rule); stroke-width:1.2; transition:stroke .15s, fill .15s; }
+  .row .num { fill:var(--muted); font:600 10px Consolas,monospace; }
+  .row .name { fill:var(--ink); font-size:12.5px; }
+  .row .badge { fill:var(--muted); font:10px Consolas,monospace; }
+  .row:hover .bar { stroke:var(--accent); }
+  .row.on .bar { fill:var(--soft); stroke:var(--accent); stroke-width:1.6; }
+  .row.on .num { fill:var(--accent); }
+  .row.on .name { font-weight:600; }
+  .row .dot { fill:var(--muted); }
+  .row.on .dot { fill:var(--accent); }
+  .card { margin-top:12px; border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:12px 14px; min-height:132px; }
+  .card h4 { margin:0 0 4px; font-size:15px; }
+  .card dl { margin:8px 0 0; display:grid; grid-template-columns:112px 1fr; gap:4px 10px; font-size:12.5px; line-height:1.45; }
+  .card dt { color:var(--muted); font:11px/1.5 Consolas,monospace; }
+  .card dd { margin:0; }
+  .card .force { color:var(--accent); font-weight:600; }
+  .controls { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  button { font:600 11.5px/1 "Segoe UI",system-ui,sans-serif; padding:7px 9px; border-radius:8px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  @media (max-width:560px) {
+    .demo { padding:12px; }
+    .head h3 { font-size:17px; }
+    .head .hint { display:none; }
+    .card dl { grid-template-columns:96px 1fr; font-size:12px; }
+  }
+</style>
+</head>
+<body class="std" data-theme="dark">
+<div class="demo">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Стандарты и нормативы</p>
+      <h3>Пять уровней: кто принимает и для кого</h3>
+    </div>
+    <div class="hint">Нажмите уровень<br>на лестнице или кнопку</div>
+  </div>
+
+  <svg viewBox="0 0 680 262" role="img" aria-label="Пять уровней стандартов от международного до уровня организации">
+    <g id="ladder" font-family="Segoe UI,system-ui,sans-serif"></g>
+  </svg>
+
+  <div class="card" id="card" aria-live="polite">
+    <h4></h4>
+    <dl>
+      <dt>Примеры</dt><dd data-f="examples"></dd>
+      <dt>Кто принимает</dt><dd data-f="body"></dd>
+      <dt>Обязательность</dt><dd data-f="force" class="force"></dd>
+      <dt>Что даёт</dt><dd data-f="gives"></dd>
+    </dl>
+  </div>
+
+  <div class="controls" id="controls"></div>
+</div>
+<script>
+(function () {
+  var levels = [
+    {
+      name: "Международный",
+      badge: "ISO · IEC",
+      examples: "ISO/IEC 25010, ISO/IEC/IEEE 12207",
+      body: "ISO, IEC, совместные комитеты JTC 1",
+      force: "Добровольно. Действует через договор, заявку или регламент организации.",
+      gives: "Общие модели, словарь и методы оценки."
+    },
+    {
+      name: "Региональный",
+      badge: "ЕАЭС · МГС",
+      examples: "Регламенты ЕАЭС, межгосударственные ГОСТ",
+      body: "Органы Евразийского союза, Межгосударственный совет",
+      force: "Регламенты обязательны на территории союза. ГОСТ применяются добровольно, пока нет ссылки.",
+      gives: "Единые требования для нескольких стран."
+    },
+    {
+      name: "Национальный",
+      badge: "ГОСТ Р",
+      examples: "ГОСТ Р, ГОСТ, ГОСТ Р ИСО 9001-2015",
+      body: "Росстандарт, национальный орган по стандартизации",
+      force: "Добровольно, если нет ссылки в техническом регламенте или договоре.",
+      gives: "Национальная редакция международных норм и собственные требования."
+    },
+    {
+      name: "Отраслевой",
+      badge: "ведомство",
+      examples: "Отраслевые стандарты, приказы регулятора, ГОСТ Р 57580.1",
+      body: "Уполномоченный орган отрасли",
+      force: "Обязательно в пределах полномочий органа: лицензия, надзор, отраслевое регулирование.",
+      gives: "Учёт рисков и правил конкретной сферы."
+    },
+    {
+      name: "Организации",
+      badge: "СТО · ТУ",
+      examples: "Стандарт организации, технические условия, регламент выпуска версий",
+      body: "Сама организация",
+      force: "Обязательно внутри организации после утверждения приказом.",
+      gives: "Описывает, как организация выполняет внешние требования."
+    }
+  ];
+
+  var NS = "http://www.w3.org/2000/svg";
+  var ladder = document.getElementById("ladder");
+  var card = document.getElementById("card");
+  var controls = document.getElementById("controls");
+  var rows = [];
+
+  levels.forEach(function (lv, i) {
+    var g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "row");
+    g.setAttribute("tabindex", "0");
+    g.setAttribute("role", "button");
+    g.setAttribute("aria-label", lv.name);
+
+    var y = 6 + i * 50;
+    var indent = i * 14;
+    var bar = document.createElementNS(NS, "rect");
+    bar.setAttribute("x", 8 + indent);
+    bar.setAttribute("y", y);
+    bar.setAttribute("width", 664 - indent);
+    bar.setAttribute("height", 40);
+    bar.setAttribute("rx", "9");
+    bar.setAttribute("class", "bar");
+    g.appendChild(bar);
+
+    var num = document.createElementNS(NS, "text");
+    num.setAttribute("x", 24 + indent);
+    num.setAttribute("y", y + 25);
+    num.setAttribute("class", "num");
+    num.textContent = "0" + (i + 1);
+    g.appendChild(num);
+
+    var name = document.createElementNS(NS, "text");
+    name.setAttribute("x", 56 + indent);
+    name.setAttribute("y", y + 25);
+    name.setAttribute("class", "name");
+    name.textContent = lv.name;
+    g.appendChild(name);
+
+    var badge = document.createElementNS(NS, "text");
+    badge.setAttribute("x", 650);
+    badge.setAttribute("y", y + 24);
+    badge.setAttribute("text-anchor", "end");
+    badge.setAttribute("class", "badge");
+    badge.textContent = lv.badge;
+    g.appendChild(badge);
+
+    g.addEventListener("click", function () { select(i); });
+    g.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(i); }
+      if (e.key === "ArrowDown") { e.preventDefault(); select((i + 1) % levels.length); }
+      if (e.key === "ArrowUp") { e.preventDefault(); select((i - 1 + levels.length) % levels.length); }
+    });
+
+    ladder.appendChild(g);
+    rows.push(g);
+
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = lv.name;
+    b.addEventListener("click", function () { select(i); });
+    controls.appendChild(b);
+  });
+
+  var fields = {
+    examples: card.querySelector('[data-f="examples"]'),
+    body: card.querySelector('[data-f="body"]'),
+    force: card.querySelector('[data-f="force"]'),
+    gives: card.querySelector('[data-f="gives"]')
+  };
+  var title = card.querySelector("h4");
+  var buttons = controls.querySelectorAll("button");
+  var current = 0;
+
+  function select(i) {
+    current = i;
+    var lv = levels[i];
+    rows.forEach(function (r, k) { r.classList.toggle("on", k === i); });
+    buttons.forEach(function (b, k) { b.classList.toggle("on", k === i); b.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+    title.textContent = lv.name + " уровень";
+    fields.examples.textContent = lv.examples;
+    fields.body.textContent = lv.body;
+    fields.force.textContent = lv.force;
+    fields.gives.textContent = lv.gives;
+  }
+
+  select(0);
+})();
+</script>
+</body>
+</html>

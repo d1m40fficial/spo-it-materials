@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта восьми характеристик ISO/IEC 25010</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .char { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.25 "Segoe UI", sans-serif; }
+  .char small { display:block; margin-top:3px; font:500 9.5px/1.3 Consolas, monospace; color:var(--muted); }
+  .char[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .char[aria-pressed="true"] small { color:#0B5C44; }
+  .char:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1.1fr .9fr; gap:10px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 13px; }
+  .panel.metric { background:#F4FBF8; }
+  .panel h3 { margin:0 0 2px; font:600 15px/1.25 "Segoe UI", sans-serif; }
+  .panel p { margin:0; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p b { color:var(--ink); font-weight:600; }
+  .lbl { margin:9px 0 3px !important; font:600 9px/1.2 Consolas, monospace !important; letter-spacing:.12em; text-transform:uppercase; color:var(--muted) !important; }
+  .head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .num { font:600 10px/1 Consolas, monospace; color:var(--accent); }
+  .tag { display:inline-block; margin:0 4px 3px 0; padding:2px 7px; border:1px solid var(--line); border-radius:999px; font:10.5px/1.5 Consolas, monospace; color:#3C4658; background:var(--paper); }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:10px; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .rail { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .char { font-size:11.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">ISO/IEC 25010 · восемь характеристик продукта</p>
+  <div class="rail" role="group" aria-label="Выбор характеристики качества продукта">
+    <button class="char" data-k="0" aria-pressed="true">Функциональная пригодность<small>полнота · корректность</small></button>
+    <button class="char" data-k="1" aria-pressed="false">Производительность<small>время · ресурсы · поток</small></button>
+    <button class="char" data-k="2" aria-pressed="false">Совместимость<small>рядом · обмен данными</small></button>
+    <button class="char" data-k="3" aria-pressed="false">Удобство использования<small>изучаемость · доступность</small></button>
+    <button class="char" data-k="4" aria-pressed="false">Надёжность<small>готовность · восстановление</small></button>
+    <button class="char" data-k="5" aria-pressed="false">Безопасность<small>доступ · целостность · след</small></button>
+    <button class="char" data-k="6" aria-pressed="false">Сопровождаемость<small>изменение · проверка</small></button>
+    <button class="char" data-k="7" aria-pressed="false">Переносимость<small>адаптация · установка</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <div class="head"><h3 id="d-title">Функциональная пригодность</h3><span class="num" id="d-num">01 / 08</span></div>
+      <p id="d-def"></p>
+      <p class="lbl">Подхарактеристики</p>
+      <div id="d-subs"></div>
+    </div>
+    <div class="panel metric">
+      <p class="lbl">Пример метрики</p>
+      <p id="d-metric"></p>
+      <p class="lbl">Порог и свидетельство</p>
+      <p id="d-proof"></p>
+    </div>
+  </div>
+
+  <div class="readout"><span>выбрано: <b id="d-name">функциональная пригодность</b></span><span id="d-count">1 из 8</span></div>
+</div>
+
+<script>
+(function () {
+  var data = [
+    {
+      name: "функциональная пригодность",
+      def: "Набор функций закрывает задачу и даёт правильный результат. Здесь три разных вопроса: нужные функции есть, считают они верно, помогают ли они задаче без обхода.",
+      subs: ["функциональная полнота", "функциональная корректность", "функциональная целесообразность"],
+      metric: "Доля сценариев приёмки, пройденных без ручного обхода системы.",
+      proof: "Порог: не ниже 95 процентов. Свидетельство: протокол приёмки и контрольный пример с суммой за месяц."
+    },
+    {
+      name: "производительность",
+      def: "Скорость работы и расход ресурсов при заданной нагрузке. Быстрый ответ и отсутствие падений это разные свойства, поэтому характеристику нельзя проверять одним наблюдением.",
+      subs: ["временные характеристики", "использование ресурсов", "пропускная способность"],
+      metric: "Девяносто пятый процентиль времени ответа на отчёт за месяц при базе в пятьдесят тысяч заявок.",
+      proof: "Порог: не более трёх секунд. Свидетельство: выгрузка журнала за семь дней и протокол нагрузочного теста с конфигурацией стенда."
+    },
+    {
+      name: "совместимость",
+      def: "Система уживается с окружением и обменивается данными. Сосуществование и интероперабельность проверяются по-разному: первое по конфликтам на сервере, второе по обмену с другими системами.",
+      subs: ["сосуществование", "интероперабельность"],
+      metric: "Доля успешных обменов со справочником специальностей за сутки.",
+      proof: "Порог: не ниже 99 процентов. Свидетельство: журнал обмена и разбор каждого отказавшего пакета."
+    },
+    {
+      name: "удобство использования",
+      def: "Сколько усилий нужно человеку, чтобы решить свою задачу. В характеристику входят защита от ошибок и доступность, поэтому «красиво» здесь не главный критерий.",
+      subs: ["узнаваемость пригодности", "изучаемость", "управляемость", "защита от ошибок пользователя", "эстетика интерфейса", "доступность"],
+      metric: "Доля новых сотрудников, закрывших заявку без подсказки и без обращения к инструкции.",
+      proof: "Порог: не ниже восьми из десяти человек. Свидетельство: протокол наблюдения с отметками времени и числом подсказок."
+    },
+    {
+      name: "надёжность",
+      def: "Система работает без отказов и восстанавливается после них. Готовность отвечает за долю доступного времени, восстанавливаемость за скорость возврата в строй.",
+      subs: ["зрелость", "готовность", "отказоустойчивость", "восстанавливаемость"],
+      metric: "Готовность за рабочий месяц и среднее время восстановления после сбоя.",
+      proof: "Порог: готовность не ниже 99,5 процента, восстановление не более тридцати минут. Свидетельство: отчёт мониторинга и журнал недоступности."
+    },
+    {
+      name: "безопасность",
+      def: "Данные и действия защищены от чужого доступа, подмены и отрицания. Это свойство продукта, а не набор организационных мер вокруг него.",
+      subs: ["конфиденциальность", "целостность", "неотказуемость", "подотчётность", "подлинность"],
+      metric: "Доля изменений заявки, у которых есть запись в журнале с автором и временем.",
+      proof: "Порог: 100 процентов. Свидетельство: выборка из тридцати записей и запрос к журналу аудита."
+    },
+    {
+      name: "сопровождаемость",
+      def: "Цена и риск изменений после выпуска. Пользователь не видит эту характеристику, но именно она определяет, сколько стоит добавить новый вид справки.",
+      subs: ["модульность", "повторная используемость", "анализируемость", "изменяемость", "тестируемость"],
+      metric: "Трудозатраты на добавление нового вида справки вместе с тестами и проверкой.",
+      proof: "Порог: не более восьми часов. Свидетельство: задача в трекере, список изменённых модулей и отчёт тестов."
+    },
+    {
+      name: "переносимость",
+      def: "Систему можно перенести в другую среду без переписывания. Проверяется установкой на чистой машине, а не обещанием в документации.",
+      subs: ["адаптируемость", "устанавливаемость", "замещаемость"],
+      metric: "Время установки на чистый сервер силами администратора по инструкции.",
+      proof: "Порог: не более двух часов и без правки кода. Свидетельство: акт установки с перечнем шагов и возникших отклонений."
+    }
+  ];
+
+  var buttons = [].slice.call(document.querySelectorAll(".char"));
+  var title = document.getElementById("d-title");
+  var num = document.getElementById("d-num");
+  var def = document.getElementById("d-def");
+  var subs = document.getElementById("d-subs");
+  var metric = document.getElementById("d-metric");
+  var proof = document.getElementById("d-proof");
+  var name = document.getElementById("d-name");
+  var count = document.getElementById("d-count");
+  var current = 0;
+
+  function render(i) {
+    current = i;
+    var d = data[i];
+    title.textContent = d.name.charAt(0).toUpperCase() + d.name.slice(1);
+    num.textContent = ("0" + (i + 1)).slice(-2) + " / 08";
+    def.textContent = d.def;
+    subs.innerHTML = d.subs.map(function (s) { return '<span class="tag">' + s + "</span>"; }).join("");
+    metric.textContent = d.metric;
+    proof.textContent = d.proof;
+    name.textContent = d.name;
+    count.textContent = (i + 1) + " из 8";
+    buttons.forEach(function (b, j) { b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
+  }
+
+  buttons.forEach(function (b, i) { b.addEventListener("click", function () { render(i); }); });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % data.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + data.length - 1) % data.length); }
+  });
+
+  render(0);
+})();
+</script>
+</body>
+</html>

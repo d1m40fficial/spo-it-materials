@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Разбор стандарта по разделам</title>
+<style>
+  .std * { box-sizing:border-box; }
+  .std {
+    --paper:#faf6f3; --card:#fffdfb; --ink:#1a1916; --muted:#6b6459;
+    --rule:#e4d8cf; --accent:#D04A28; --soft:#F4E1D8;
+    margin:0; background:transparent; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .head h3 { margin:0; font-size:20px; line-height:1.2; }
+  .head .hint { margin:6px 0 0; font:11px/1.4 Consolas,monospace; color:var(--muted); }
+  .split { display:grid; grid-template-columns:296px minmax(0,1fr); gap:14px; margin-top:10px; align-items:start; }
+  svg { display:block; width:100%; height:auto; }
+  .sec { cursor:pointer; }
+  .sec .tab { fill:var(--card); stroke:var(--rule); stroke-width:1.2; transition:stroke .15s, fill .15s; }
+  .sec .no { fill:var(--muted); font:600 10px Consolas,monospace; }
+  .sec .nm { fill:var(--ink); font-size:12px; }
+  .sec .tg { fill:var(--muted); font:9.5px Consolas,monospace; }
+  .sec:hover .tab { stroke:var(--accent); }
+  .sec.on .tab { fill:var(--soft); stroke:var(--accent); stroke-width:1.6; }
+  .sec.on .no { fill:var(--accent); }
+  .sec.on .nm { font-weight:600; }
+  .card { border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:12px 14px; min-height:236px; }
+  .card h4 { margin:0 0 2px; font-size:15px; }
+  .card .status { display:inline-block; margin:0 0 8px; padding:2px 7px; border:1px solid var(--rule); border-radius:20px; font:10px/1.5 Consolas,monospace; color:var(--muted); }
+  .card .status.norm { border-color:var(--accent); color:var(--accent); }
+  .card dl { margin:0; display:grid; grid-template-columns:1fr; gap:2px 0; font-size:12.5px; line-height:1.45; }
+  .card dt { margin-top:7px; color:var(--muted); font:10.5px/1.4 Consolas,monospace; letter-spacing:.04em; text-transform:uppercase; }
+  .card dd { margin:0; }
+  .card dd.err { color:var(--accent); }
+  .controls { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  button { font:600 11.5px/1 "Segoe UI",system-ui,sans-serif; padding:7px 9px; border-radius:8px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  @media (max-width:640px) {
+    .demo { padding:12px; }
+    .head h3 { font-size:17px; }
+    .split { grid-template-columns:1fr; }
+    .card { min-height:0; }
+  }
+</style>
+</head>
+<body class="std" data-theme="light">
+<div class="demo">
+  <div class="head">
+    <p class="eyebrow">Стандарты и нормативы</p>
+    <h3>Стандарт по разделам: что искать</h3>
+    <p class="hint">Нажмите раздел, чтобы увидеть вопрос и типичную ошибку</p>
+  </div>
+
+  <div class="split">
+    <svg viewBox="0 0 296 296" role="img" aria-label="Разделы стандарта: область применения, нормативные ссылки, термины, требования, приложения">
+      <g id="outline" font-family="Segoe UI,system-ui,sans-serif"></g>
+    </svg>
+
+    <div class="card" id="card" aria-live="polite">
+      <h4></h4>
+      <span class="status"></span>
+      <dl>
+        <dt>Что искать</dt><dd data-f="look"></dd>
+        <dt>Вопрос при чтении</dt><dd data-f="ask"></dd>
+        <dt>Типичная ошибка</dt><dd data-f="err" class="err"></dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="controls" id="controls"></div>
+</div>
+<script>
+(function () {
+  var sections = [
+    {
+      name: "Область применения",
+      tag: "обязательный",
+      norm: true,
+      look: "Объект, границы, исключения и условия применения.",
+      ask: "Относится ли документ к нашей системе и что из него исключено?",
+      err: "Читать требования, не проверив границы действия."
+    },
+    {
+      name: "Нормативные ссылки",
+      tag: "обязательный",
+      norm: true,
+      look: "Документы, без которых стандарт нельзя применить. Год в ссылке и её вид.",
+      ask: "Какие документы нужно открыть вместе с этим и какая редакция действует?",
+      err: "Пропустить цепочку ссылок и потерять часть требований."
+    },
+    {
+      name: "Термины и определения",
+      tag: "обязательный",
+      norm: true,
+      look: "Определения слов и границы их смысла внутри документа.",
+      ask: "Что здесь означает слово и совпадает ли оно с соседним стандартом?",
+      err: "Спорить о терминах по бытовому смыслу, не открыв словарь."
+    },
+    {
+      name: "Требования",
+      tag: "обязательный",
+      norm: true,
+      look: "Формулировки должен, следует, может; условия и исключения.",
+      ask: "Что именно обязаны сделать и чем это подтвердить?",
+      err: "Принять примечание или пример за требование."
+    },
+    {
+      name: "Приложения",
+      tag: "зависит от статуса",
+      norm: false,
+      look: "Пометка обязательное или справочное; методики, чек-листы, примеры.",
+      ask: "Обязательно ли приложение и можно ли на нём строить доказательство?",
+      err: "Считать справочное приложение нормой, а обязательное пропустить."
+    }
+  ];
+
+  var NS = "http://www.w3.org/2000/svg";
+  var outline = document.getElementById("outline");
+  var card = document.getElementById("card");
+  var controls = document.getElementById("controls");
+  var rows = [];
+
+  sections.forEach(function (s, i) {
+    var g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "sec");
+    g.setAttribute("tabindex", "0");
+    g.setAttribute("role", "button");
+    g.setAttribute("aria-label", s.name);
+
+    var y = 8 + i * 57;
+
+    var tab = document.createElementNS(NS, "rect");
+    tab.setAttribute("x", "12");
+    tab.setAttribute("y", y);
+    tab.setAttribute("width", "272");
+    tab.setAttribute("height", "46");
+    tab.setAttribute("rx", "9");
+    tab.setAttribute("class", "tab");
+    g.appendChild(tab);
+
+    var spine = document.createElementNS(NS, "rect");
+    spine.setAttribute("x", "4");
+    spine.setAttribute("y", y + 6);
+    spine.setAttribute("width", "3");
+    spine.setAttribute("height", "34");
+    spine.setAttribute("rx", "1.5");
+    spine.setAttribute("fill", i === 0 ? "var(--accent)" : "var(--rule)");
+    spine.setAttribute("class", "spine");
+    g.appendChild(spine);
+
+    var no = document.createElementNS(NS, "text");
+    no.setAttribute("x", "26");
+    no.setAttribute("y", y + 20);
+    no.setAttribute("class", "no");
+    no.textContent = "0" + (i + 1);
+    g.appendChild(no);
+
+    var nm = document.createElementNS(NS, "text");
+    nm.setAttribute("x", "46");
+    nm.setAttribute("y", y + 20);
+    nm.setAttribute("class", "nm");
+    nm.textContent = s.name;
+    g.appendChild(nm);
+
+    var tg = document.createElementNS(NS, "text");
+    tg.setAttribute("x", "46");
+    tg.setAttribute("y", y + 36);
+    tg.setAttribute("class", "tg");
+    tg.textContent = s.tag;
+    g.appendChild(tg);
+
+    g.addEventListener("click", function () { select(i); });
+    g.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(i); }
+      if (e.key === "ArrowDown") { e.preventDefault(); select((i + 1) % sections.length); }
+      if (e.key === "ArrowUp") { e.preventDefault(); select((i - 1 + sections.length) % sections.length); }
+    });
+
+    outline.appendChild(g);
+    rows.push(g);
+
+    var b = document.createElement("button");
+    b.type = "button";
+    b.textContent = s.name;
+    b.addEventListener("click", function () { select(i); });
+    controls.appendChild(b);
+  });
+
+  var title = card.querySelector("h4");
+  var status = card.querySelector(".status");
+  var fields = {
+    look: card.querySelector('[data-f="look"]'),
+    ask: card.querySelector('[data-f="ask"]'),
+    err: card.querySelector('[data-f="err"]')
+  };
+  var buttons = controls.querySelectorAll("button");
+
+  function select(i) {
+    var s = sections[i];
+    rows.forEach(function (r, k) {
+      r.classList.toggle("on", k === i);
+      var sp = r.querySelector(".spine");
+      sp.setAttribute("fill", k === i ? "var(--accent)" : "var(--rule)");
+    });
+    buttons.forEach(function (b, k) { b.classList.toggle("on", k === i); b.setAttribute("aria-pressed", k === i ? "true" : "false"); });
+    title.textContent = s.name;
+    status.textContent = s.tag;
+    status.classList.toggle("norm", !!s.norm);
+    fields.look.textContent = s.look;
+    fields.ask.textContent = s.ask;
+    fields.err.textContent = s.err;
+  }
+
+  select(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Цена дефекта по фазам</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warnbg:#FBE9E5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .phases { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:5px; margin-bottom:10px; }
+  .phases span { border:1px solid var(--line); border-radius:6px; background:#fff; padding:5px 4px; font:10px/1.3 Consolas, monospace; color:var(--muted); text-align:center; }
+  .phases span.on { border-color:var(--warn); background:var(--warnbg); color:var(--warn); font-weight:600; }
+  .ctl { display:block; margin:0 0 4px; }
+  .ctl input { width:100%; margin:0; accent-color:var(--warn); cursor:pointer; }
+  .ctl input:focus-visible { outline:2px solid var(--warn); outline-offset:3px; }
+  .scale { display:flex; justify-content:space-between; font:9.5px/1.2 Consolas, monospace; color:var(--muted); margin-bottom:10px; }
+  .bars { display:grid; gap:6px; }
+  .row { display:grid; grid-template-columns:96px 1fr 42px; gap:8px; align-items:center; font:10.5px/1.2 Consolas, monospace; color:var(--muted); }
+  .track { height:11px; background:#ECE4DE; border-radius:6px; overflow:hidden; }
+  .bar { height:100%; width:0; border-radius:6px; background:var(--warn); transition:width .15s ease; }
+  .val { text-align:right; color:var(--warn); font-weight:600; font-variant-numeric:tabular-nums; }
+  .card { margin-top:11px; border:1px solid var(--line); border-radius:8px; background:#fff; padding:9px 11px; }
+  .card p { margin:0; font:11px/1.5 Consolas, monospace; color:var(--muted); }
+  .card b { color:var(--ink); font-family:"Segoe UI", sans-serif; }
+  .card .note { margin-top:5px; font:10px/1.45 Consolas, monospace; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:12px 11px 10px; }
+    .phases { grid-template-columns:1fr 1fr; }
+    .row { grid-template-columns:78px 1fr 38px; }
+  }
+  @media (prefers-reduced-motion:reduce) { .bar { transition:none; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Условная шкала · во сколько раз дороже раннего</p>
+  <div class="phases" aria-hidden="true">
+    <span id="p0">требование</span>
+    <span id="p1">проект</span>
+    <span id="p2">код</span>
+    <span id="p3">тест</span>
+    <span id="p4" class="on">эксплуатация</span>
+  </div>
+  <label class="ctl" for="phase"><input id="phase" type="range" min="0" max="4" step="1" value="4" aria-describedby="explain"></label>
+  <div class="scale"><span>1</span><span>рост цены</span><span>150</span></div>
+  <div class="bars">
+    <div class="row"><span id="name">эксплуатация</span><div class="track"><div class="bar" id="bar"></div></div><span class="val" id="mult">150</span></div>
+  </div>
+  <div class="card">
+    <p id="explain"><b>Эксплуатация.</b> Дефект нашли пользователи. Нужны срочная правка, повторная проверка, согласование и объяснение с заказчиком.</p>
+    <p class="note" id="note">Шкала учебная: она показывает порядок роста, а не измеренную статистику.</p>
+  </div>
+</div>
+
+<script>
+  const phases = [
+    { name:"требование", mult:1, text:"<b>Требование.</b> Ошибку заметили на обсуждении. Достаточно исправить формулировку и договориться о примере." },
+    { name:"проект", mult:5, text:"<b>Проект.</b> Решение уже нарисовано. Правка затрагивает схему данных, интерфейс и договорённости между модулями." },
+    { name:"код", mult:10, text:"<b>Код.</b> Модуль написан. Нужно менять реализацию, тесты и документацию, а затем повторно проверять связи." },
+    { name:"тест", mult:50, text:"<b>Тестирование.</b> Сборка собрана и передана на проверку. Дефект останавливает выпуск, требует переделки и нового прогона." },
+    { name:"эксплуатация", mult:150, text:"<b>Эксплуатация.</b> Дефект нашли пользователи. Нужны срочная правка, повторная проверка, согласование и объяснение с заказчиком." }
+  ];
+  const slider = document.getElementById("phase");
+  const mult = document.getElementById("mult");
+  const bar = document.getElementById("bar");
+  const name = document.getElementById("name");
+  const explain = document.getElementById("explain");
+  const note = document.getElementById("note");
+  const MAX = 150;
+  function render() {
+    const i = Number(slider.value);
+    const p = phases[i];
+    mult.textContent = p.mult;
+    bar.style.width = (p.mult / MAX * 100).toFixed(1) + "%";
+    name.textContent = p.name;
+    explain.innerHTML = p.text;
+    for (let k = 0; k < phases.length; k++) {
+      document.getElementById("p" + k).classList.toggle("on", k === i);
+    }
+    note.textContent = i === 0
+      ? "Ранняя правка дешева, потому что на ошибочное решение ещё ничего не опирается."
+      : "Шкала учебная: она показывает порядок роста, а не измеренную статистику.";
+  }
+  slider.addEventListener("input", render);
+  render();
+</script>
+</body>
+</html>

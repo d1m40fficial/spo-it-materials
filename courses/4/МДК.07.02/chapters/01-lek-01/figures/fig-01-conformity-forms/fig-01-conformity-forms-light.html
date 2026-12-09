@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Формы оценки соответствия</title>
+<style>
+  :root {
+    --paper:#F7F5EE; --card:#FFFDF8; --ink:#24221D; --muted:#6B6456;
+    --rule:#DED5C1; --accent:#8A6512; --soft:#EFE8D6; --active:#2E2A22;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:18px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 12px; font-size:15px; line-height:1.3; font-weight:700; }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .tabs button {
+    font:600 12px/1.15 "Segoe UI",system-ui,sans-serif; padding:8px 10px; border-radius:8px;
+    border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer;
+  }
+  .tabs button:hover { border-color:var(--accent); color:var(--accent); }
+  .tabs button[aria-pressed="true"] { background:var(--active); border-color:var(--active); color:#FFFDF8; }
+  .tabs button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:14px 15px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .num { font:600 11px/1 Consolas,monospace; color:var(--accent); letter-spacing:.08em; }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; font-weight:700; }
+  .badge { margin-left:auto; font:600 10px/1 "Segoe UI",system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  dl { margin:0; }
+  .row { display:grid; grid-template-columns:132px minmax(0,1fr); gap:10px; padding:10px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:2px; }
+  dt { font:600 11px/1.4 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  dd { margin:0; font-size:12.5px; line-height:1.5; }
+  .resp dd { font-weight:600; }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:13px; }
+    .row { grid-template-columns:1fr; gap:4px; }
+    dt { font-size:10px; }
+    dd { font-size:12px; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <p class="eyebrow">Оценка соответствия · формы</p>
+  <h1>Кто проверяет, кто отвечает и чем подтверждён вывод</h1>
+
+  <div class="tabs" role="group" aria-label="Выбор формы оценки соответствия">
+    <button type="button" data-k="mand" aria-pressed="true">Обязательная сертификация</button>
+    <button type="button" data-k="decl" aria-pressed="false">Декларирование</button>
+    <button type="button" data-k="vol" aria-pressed="false">Добровольная сертификация</button>
+    <button type="button" data-k="accr" aria-pressed="false">Аккредитация</button>
+  </div>
+
+  <div class="card" id="cf-card" aria-live="polite">
+    <div class="card-head">
+      <span class="num" id="cf-num">01</span>
+      <h2 id="cf-name">Обязательная сертификация</h2>
+      <span class="badge" id="cf-badge">обязательно</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Суть</dt><dd id="cf-essence"></dd></div>
+      <div class="row"><dt>Участники</dt><dd id="cf-actors"></dd></div>
+      <div class="row"><dt>Доказательства</dt><dd id="cf-proof"></dd></div>
+      <div class="row resp"><dt>Кто отвечает за вывод</dt><dd id="cf-resp"></dd></div>
+    </dl>
+  </div>
+
+  <p class="note">Нажмите кнопку и сравните: доказательства собирает то заявитель, то лаборатория, а подписывает вывод каждый раз свой участник.</p>
+</div>
+
+<script>
+(function () {
+  var data = {
+    mand: {
+      num: '01', name: 'Обязательная сертификация', badge: 'обязательно',
+      essence: 'Подтверждение соответствия обязательным требованиям технического регламента. Пока документ не получен, продукцию нельзя выпускать в обращение на территории союза.',
+      actors: 'Заявитель, орган по сертификации, аккредитованная испытательная лаборатория, орган по аккредитации.',
+      proof: 'Протоколы испытаний, акт анализа производства, сертификат соответствия, запись в реестре.',
+      resp: 'Орган по сертификации. Он принимает решение на основании протоколов и несёт ответственность за вывод.'
+    },
+    decl: {
+      num: '02', name: 'Декларирование', badge: 'ответственность заявителя',
+      essence: 'Заявитель сам подтверждает соответствие и оформляет декларацию под собственную ответственность. Орган вывод не подписывает.',
+      actors: 'Заявитель, его испытательная база или привлечённая лаборатория, реестр деклараций.',
+      proof: 'Собственные протоколы и испытания, техническая документация, сама декларация, регистрация в реестре.',
+      resp: 'Заявитель. Он отвечает за достоверность сведений, даже если испытания выполняла другая организация.'
+    },
+    vol: {
+      num: '03', name: 'Добровольная сертификация', badge: 'по инициативе',
+      essence: 'Подтверждение соответствия требованиям, которые выбрал заявитель: стандарт, условия договора, правила системы добровольной сертификации.',
+      actors: 'Заявитель, орган по сертификации, лаборатория, держатель системы добровольной сертификации.',
+      proof: 'Протоколы испытаний, матрица соответствия, сертификат с описанием области действия.',
+      resp: 'Орган по сертификации. Он отвечает за то, что вывод сделан по заявленным требованиям и в указанной области.'
+    },
+    accr: {
+      num: '04', name: 'Аккредитация', badge: 'компетентность',
+      essence: 'Подтверждение способности органа или лаборатории выполнять работы в заявленной области. Оценивают не систему, а проверяющих.',
+      actors: 'Заявитель (орган или лаборатория), национальный орган по аккредитации, эксперты, технические комитеты.',
+      proof: 'Свидетельство об аккредитации, область аккредитации, отчёты по оценке, результаты межлабораторных сличений.',
+      resp: 'Орган по аккредитации. Он подтверждает компетентность, но не выносит решение о конкретной информационной системе.'
+    }
+  };
+
+  var buttons = document.querySelectorAll('.tabs button');
+  var out = {
+    num: document.getElementById('cf-num'),
+    name: document.getElementById('cf-name'),
+    badge: document.getElementById('cf-badge'),
+    essence: document.getElementById('cf-essence'),
+    actors: document.getElementById('cf-actors'),
+    proof: document.getElementById('cf-proof'),
+    resp: document.getElementById('cf-resp')
+  };
+
+  function apply(key) {
+    var d = data[key];
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.k === key ? 'true' : 'false'); });
+    out.num.textContent = d.num;
+    out.name.textContent = d.name;
+    out.badge.textContent = d.badge;
+    out.essence.textContent = d.essence;
+    out.actors.textContent = d.actors;
+    out.proof.textContent = d.proof;
+    out.resp.textContent = d.resp;
+  }
+
+  buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.k); }); });
+  apply('mand');
+})();
+</script>
+</body>
+</html>

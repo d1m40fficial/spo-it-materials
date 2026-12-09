@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Цепочка от характеристики до свидетельства</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .paths { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .path { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 11px/1.3 "Segoe UI", sans-serif; }
+  .path small { display:block; margin-top:2px; font:500 9px/1.3 Consolas, monospace; color:var(--muted); }
+  .path[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .path[aria-pressed="true"] small { color:#0B5C44; }
+  .path:focus-visible, .step:focus-visible, .nav button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .chain { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:11px; }
+  .step { appearance:none; border:1px solid var(--line); background:#fff; border-radius:9px; padding:8px 9px 9px; text-align:left; cursor:pointer; color:var(--ink); font:500 11px/1.35 "Segoe UI", sans-serif; min-height:74px; }
+  .step b { display:block; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:5px; }
+  .step span { display:block; font-weight:600; }
+  .step[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); }
+  .step[aria-pressed="true"] b { color:var(--accent); }
+  .card { border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 13px; }
+  .card h3 { margin:0 0 3px; font:600 15px/1.25 "Segoe UI", sans-serif; }
+  .card p { margin:0; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .card p b { color:var(--ink); font-weight:600; }
+  .lbl { margin:9px 0 3px !important; font:600 9px/1.2 Consolas, monospace !important; letter-spacing:.12em; text-transform:uppercase; color:var(--muted) !important; }
+  .line { color:var(--ink); }
+  .nav { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:9px; }
+  .nav button { font:600 11px/1.1 "Segoe UI", system-ui, sans-serif; padding:7px 10px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  .nav button:hover { border-color:var(--accent); color:var(--accent); }
+  .dots { display:flex; gap:6px; }
+  .dot { width:7px; height:7px; border-radius:50%; background:var(--line); }
+  .dot.on { background:var(--accent); }
+  .readout { margin-top:7px; display:flex; justify-content:space-between; gap:10px; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .paths { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .chain { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .step { min-height:64px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Цепочка доказательства · от вопроса к артефакту</p>
+  <div class="paths" role="group" aria-label="Выбор примера">
+    <button class="path" data-p="0" aria-pressed="true">Производительность<small>отчёт за месяц</small></button>
+    <button class="path" data-p="1" aria-pressed="false">Безопасность<small>журнал заявок</small></button>
+    <button class="path" data-p="2" aria-pressed="false">Удобство<small>новый сотрудник</small></button>
+    <button class="path" data-p="3" aria-pressed="false">Надёжность<small>рабочий месяц</small></button>
+  </div>
+
+  <div class="chain" role="group" aria-label="Шаги цепочки">
+    <button class="step" data-s="0" aria-pressed="true"><b>Шаг 1</b><span id="s0"></span></button>
+    <button class="step" data-s="1" aria-pressed="false"><b>Шаг 2</b><span id="s1"></span></button>
+    <button class="step" data-s="2" aria-pressed="false"><b>Шаг 3</b><span id="s2"></span></button>
+    <button class="step" data-s="3" aria-pressed="false"><b>Шаг 4</b><span id="s3"></span></button>
+  </div>
+
+  <div class="card">
+    <h3 id="d-title">Характеристика</h3>
+    <p id="d-text"></p>
+    <p class="lbl">Путь целиком</p>
+    <p class="line" id="d-path"></p>
+  </div>
+
+  <div class="nav">
+    <button id="prev" type="button">Назад</button>
+    <div class="dots" id="dots"></div>
+    <button id="next" type="button">Далее</button>
+  </div>
+  <div class="readout"><span>шаг: <b id="d-step">1 из 4</b></span><span id="d-name">производительность</span></div>
+</div>
+
+<script>
+(function () {
+  var steps = ["Характеристика", "Подхарактеристика", "Метрика", "Свидетельство"];
+  var why = [
+    "Большой вопрос из модели. Он нужен, чтобы не спорить о вкусах и выбрать один из восьми разделов качества.",
+    "Одно свойство внутри характеристики. Без сужения метрика расползается на несколько разных вопросов и её нельзя проверить.",
+    "Правило измерения: что считаем, в каких единицах, на каком объёме данных и по какому источнику.",
+    "Артефакт, по которому другой человек перепроверит число: выгрузка, протокол, выборка, акт."
+  ];
+  var paths = [
+    {
+      name: "производительность",
+      short: ["Производительность", "временные характеристики", "p95 не более 3 секунд", "журнал и протокол теста"],
+      full: "Производительность → временные характеристики → девяносто пятый процентиль времени ответа на отчёт за месяц при пятидесяти тысячах заявок, не более трёх секунд → выгрузка журнала за семь дней и протокол нагрузочного теста."
+    },
+    {
+      name: "безопасность",
+      short: ["Безопасность", "подотчётность", "100 процентов изменений в журнале", "выборка 30 записей"],
+      full: "Безопасность → подотчётность → доля изменений заявки с записью в журнале, 100 процентов → выборка из тридцати записей и запрос к журналу аудита."
+    },
+    {
+      name: "удобство использования",
+      short: ["Удобство использования", "изучаемость", "8 из 10 без подсказки", "протокол наблюдения"],
+      full: "Удобство использования → изучаемость → доля новых сотрудников, закрывших заявку без подсказки, не ниже восьми из десяти → протокол наблюдения с отметками времени и числом подсказок."
+    },
+    {
+      name: "надёжность",
+      short: ["Надёжность", "готовность", "не ниже 99,5 процента", "отчёт мониторинга"],
+      full: "Надёжность → готовность → доля времени доступности за месяц, не ниже 99,5 процента → отчёт мониторинга и журнал недоступности с временем начала и конца сбоя."
+    }
+  ];
+
+  var pathButtons = [].slice.call(document.querySelectorAll(".path"));
+  var stepButtons = [].slice.call(document.querySelectorAll(".step"));
+  var title = document.getElementById("d-title");
+  var text = document.getElementById("d-text");
+  var pathLine = document.getElementById("d-path");
+  var stepOut = document.getElementById("d-step");
+  var nameOut = document.getElementById("d-name");
+  var dots = document.getElementById("dots");
+  var p = 0;
+  var s = 0;
+
+  dots.innerHTML = steps.map(function () { return '<span class="dot"></span>'; }).join("");
+  var dotEls = [].slice.call(dots.children);
+
+  function render() {
+    var path = paths[p];
+    pathButtons.forEach(function (b, i) { b.setAttribute("aria-pressed", i === p ? "true" : "false"); });
+    stepButtons.forEach(function (b, i) {
+      b.setAttribute("aria-pressed", i === s ? "true" : "false");
+      document.getElementById("s" + i).textContent = path.short[i];
+    });
+    title.textContent = steps[s];
+    text.textContent = why[s];
+    pathLine.textContent = path.full;
+    stepOut.textContent = (s + 1) + " из 4";
+    nameOut.textContent = path.name;
+    dotEls.forEach(function (d, i) { d.className = "dot" + (i === s ? " on" : ""); });
+  }
+
+  pathButtons.forEach(function (b, i) { b.addEventListener("click", function () { p = i; s = 0; render(); }); });
+  stepButtons.forEach(function (b, i) { b.addEventListener("click", function () { s = i; render(); }); });
+  document.getElementById("prev").addEventListener("click", function () {
+    if (s > 0) { s -= 1; } else if (p > 0) { p -= 1; s = 3; }
+    render();
+  });
+  document.getElementById("next").addEventListener("click", function () {
+    if (s < 3) { s += 1; } else if (p < paths.length - 1) { p += 1; s = 0; }
+    render();
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); if (s < 3) { s += 1; } else if (p < paths.length - 1) { p += 1; s = 0; } render(); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); if (s > 0) { s -= 1; } else if (p > 0) { p -= 1; s = 3; } render(); }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

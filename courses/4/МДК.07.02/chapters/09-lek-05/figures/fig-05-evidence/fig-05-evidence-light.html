@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Годится ли документ как доказательство</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#B4472A; --soft:#F6E2DA; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warnbg:#FBE9E5; --green:#0F7A58; --greenbg:#E1F3EC; --amber:#8A5A12; --amberbg:#F8EEDB; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) 176px; gap:12px; align-items:start; }
+  .checks { display:flex; flex-direction:column; gap:5px; }
+  .check { display:grid; grid-template-columns:18px minmax(0,1fr); gap:8px; align-items:start; border:1px solid var(--line); border-radius:7px; background:#fff; padding:7px 9px; cursor:pointer; }
+  .check:hover { border-color:var(--accent); }
+  .check input { appearance:none; -webkit-appearance:none; width:15px; height:15px; margin:1px 0 0; border:1.5px solid #B9B2A6; border-radius:3px; background:#fff; cursor:pointer; position:relative; }
+  .check input:checked { background:var(--accent); border-color:var(--accent); }
+  .check input:checked::after { content:""; position:absolute; left:4px; top:1px; width:4px; height:8px; border:solid #fff; border-width:0 1.6px 1.6px 0; transform:rotate(43deg); }
+  .check input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .check span { font:11px/1.4 "Segoe UI", sans-serif; }
+  .check small { display:block; margin-top:1px; font:9px/1.3 Consolas, monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  .check input:checked + span { color:#7A2C16; }
+  .verdict { border:1px solid var(--line); border-radius:9px; background:#fff; padding:11px 12px; }
+  .score { font:700 28px/1 "Segoe UI", sans-serif; color:var(--accent); }
+  .score small { font:600 11px/1 Consolas, monospace; color:var(--muted); }
+  .badge { display:inline-block; margin:8px 0 6px; padding:4px 7px; border-radius:5px; font:700 10px/1.2 Consolas, monospace; letter-spacing:.04em; text-transform:uppercase; background:var(--warnbg); color:var(--warn); }
+  .badge.part { background:var(--amberbg); color:var(--amber); }
+  .badge.ok { background:var(--greenbg); color:var(--green); }
+  .verdict p { margin:0; font:10.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .miss { margin-top:7px; padding-top:6px; border-top:1px solid var(--line); font:10px/1.4 "Segoe UI", sans-serif; color:var(--muted); }
+  .miss b { color:var(--warn); }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:8px; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:620px) { .layout { grid-template-columns:1fr; } .verdict { order:-1; } .readout { flex-direction:column; gap:3px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Доказательство · признаки</p>
+  <div class="layout">
+    <div class="checks" role="group" aria-label="Признаки качественного доказательства">
+      <label class="check"><input type="checkbox" data-k="0"><span>Известно, кто и когда создал документ<small>происхождение</small></span></label>
+      <label class="check"><input type="checkbox" data-k="1"><span>Есть идентификатор и номер версии<small>идентификация</small></span></label>
+      <label class="check"><input type="checkbox" data-k="2"><span>Статус утверждён, подписант вправе утверждать<small>утверждение</small></span></label>
+      <label class="check"><input type="checkbox" data-k="3"><span>Указана версия системы или сборки<small>актуальность</small></span></label>
+      <label class="check"><input type="checkbox" data-k="4"><span>Описаны шаги, данные и конфигурация<small>воспроизводимость</small></span></label>
+      <label class="check"><input type="checkbox" data-k="5"><span>Результат выражен фактами, а не общей оценкой<small>объективность</small></span></label>
+      <label class="check"><input type="checkbox" data-k="6"><span>Документ связан с конкретным требованием<small>прослеживаемость</small></span></label>
+      <label class="check"><input type="checkbox" data-k="7"><span>Есть ссылка на источник данных или журнал<small>проверяемость</small></span></label>
+    </div>
+    <div class="verdict" aria-live="polite">
+      <div class="score"><span id="score">0</span><small> из 8</small></div>
+      <div class="badge" id="badge">не доказательство</div>
+      <p id="verdict">Отметьте признаки, которые действительно есть в документе.</p>
+      <div class="miss" id="miss"></div>
+    </div>
+  </div>
+  <div class="readout"><span>отмечено: <b id="count">0</b> из 8</span><span>объём и оформление не заменяют признаки</span></div>
+</div>
+
+<script>
+  const names = [
+    "происхождение", "идентификация", "утверждение", "актуальность",
+    "воспроизводимость", "объективность", "прослеживаемость", "проверяемость"
+  ];
+  const boxes = [...document.querySelectorAll("input[type=checkbox]")];
+  function grade(n) {
+    if (n >= 8) return { t: "годится", cls: "ok", p: "Все признаки на месте. Документ можно приложить как доказательство." };
+    if (n >= 6) return { t: "годится с оговоркой", cls: "part", p: "Основа есть. Закройте пропуски или обоснуйте, почему они не влияют на вывод." };
+    if (n >= 4) return { t: "слабое доказательство", cls: "part", p: "Документ что-то описывает, но проверка по нему затруднена. Нужны дополнения." };
+    return { t: "не доказательство", cls: "", p: "Документ говорит о работе, но подтвердить утверждение по нему нельзя." };
+  }
+  function update() {
+    const on = boxes.filter(b => b.checked);
+    const n = on.length;
+    const g = grade(n);
+    document.getElementById("score").textContent = n;
+    document.getElementById("count").textContent = n;
+    const badge = document.getElementById("badge");
+    badge.textContent = g.t;
+    badge.className = "badge" + (g.cls ? " " + g.cls : "");
+    document.getElementById("verdict").textContent = g.p;
+    const missing = names.filter((_, i) => !boxes[i].checked);
+    document.getElementById("miss").innerHTML = missing.length
+      ? "<b>Провалено:</b> " + missing.join(", ") + "."
+      : "";
+  }
+  boxes.forEach(b => b.addEventListener("change", update));
+  update();
+</script>
+</body>
+</html>
