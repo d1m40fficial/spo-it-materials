@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Власть, интерес и стратегия</title>
+<style>
+  :root { --paper:#FAF6EC; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#9A7300; --soft:#F3E9CF; --cell:#FFFDF7; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .layout { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:14px; align-items:start; }
+  .map { position:relative; border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:6px 6px 6px 20px; margin-bottom:18px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:4px; aspect-ratio:1.15 / 1; }
+  .q { border:1px dashed #DCD3BE; border-radius:7px; padding:6px 8px; display:flex; flex-direction:column; justify-content:space-between; min-height:64px; }
+  .q b { font-size:11px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); font-weight:600; }
+  .q span { font-size:10px; line-height:1.3; color:#8A8272; }
+  .q.here { border-style:solid; border-color:var(--accent); background:var(--soft); }
+  .q.here b { color:var(--accent); }
+  .dot { position:absolute; width:16px; height:16px; margin:-8px 0 0 -8px; border-radius:50%; background:#B23A2F; border:2px solid #FFFDF7; box-shadow:0 0 0 1px #B23A2F; transition:left .12s linear, bottom .12s linear; }
+  .axis-x, .axis-y { position:absolute; font:600 9px/1 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .axis-x { right:8px; bottom:-15px; }
+  .axis-y { left:5px; top:8px; writing-mode:vertical-rl; transform:rotate(180deg); letter-spacing:.1em; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:11px 13px; }
+  .card h3 { margin:0 0 2px; font:700 17px/1.2 "Segoe UI", sans-serif; }
+  .card .zone { margin:0 0 8px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card p { margin:0 0 7px; font-size:12px; line-height:1.45; color:var(--muted); }
+  .card p b { color:var(--ink); font-weight:600; }
+  .controls { display:grid; gap:8px; margin-top:10px; }
+  .ctl { display:grid; grid-template-columns:64px 1fr 26px; gap:8px; align-items:center; font-size:11px; color:var(--muted); }
+  .ctl output { font:600 12px/1 Consolas, monospace; color:var(--ink); text-align:right; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  input[type=range]:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  .readout { margin-top:9px; padding-top:8px; border-top:1px solid #E4DCC9; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:11px 11px 9px; }
+    .layout { grid-template-columns:1fr; }
+    .grid { aspect-ratio:1.3 / 1; }
+    .axis-x { bottom:-14px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Стейкхолдеры · власть и интерес</p>
+  <div class="layout">
+    <div class="map">
+      <div class="grid">
+        <div class="q" data-q="hi-lo"><b>информировать</b><span>власть высокая, интерес низкий</span></div>
+        <div class="q" data-q="hi-hi"><b>управлять</b><span>власть высокая, интерес высокий</span></div>
+        <div class="q" data-q="lo-lo"><b>наблюдать</b><span>власть низкая, интерес низкий</span></div>
+        <div class="q" data-q="lo-hi"><b>вовлекать</b><span>власть низкая, интерес высокий</span></div>
+      </div>
+      <div class="dot" id="dot" aria-hidden="true"></div>
+      <span class="axis-x">интерес →</span>
+      <span class="axis-y">власть →</span>
+    </div>
+    <div class="card" aria-live="polite">
+      <p class="zone" id="zone">информировать</p>
+      <h3 id="title">Информировать</h3>
+      <p id="what">Короткое сообщение в известном формате и в известную дату.</p>
+      <p><b>Канал:</b> <span id="chan">одно письмо, один ответственный</span></p>
+      <p><b>Ошибка:</b> <span id="err">не писать вовсе, приняв низкий интерес за низкую власть</span></p>
+    </div>
+  </div>
+  <div class="controls">
+    <label class="ctl">власть<input type="range" id="power" min="1" max="5" step="1" value="4"><output id="powerOut" for="power">4</output></label>
+    <label class="ctl">интерес<input type="range" id="interest" min="1" max="5" step="1" value="2"><output id="interestOut" for="interest">2</output></label>
+  </div>
+  <p class="readout" id="readout">власть <b>4</b> · интерес <b>2</b> · квадрант <b>информировать</b></p>
+</div>
+<script>
+  const DATA = {
+    "hi-hi": {
+      zone: "управлять", title: "Управлять",
+      what: "Решения согласуют до, а не показывают после. Повестка заранее, решение письменно.",
+      chan: "личная встреча и подтверждение по итогам",
+      err: "показать готовое решение и ждать, что замечаний не будет"
+    },
+    "hi-lo": {
+      zone: "информировать", title: "Информировать",
+      what: "Сторона может остановить проект, но вникать не станет. Короткий полный факт в известную дату.",
+      chan: "одно письмо, один ответственный",
+      err: "не писать вовсе, приняв низкий интерес за низкую власть"
+    },
+    "lo-hi": {
+      zone: "вовлекать", title: "Вовлекать",
+      what: "Сторона делает работу и живёт в системе. Прототипы, сбор замечаний, обучение.",
+      chan: "рабочая встреча раз в неделю",
+      err: "дать вовлечённой стороне право менять бюджет и объём"
+    },
+    "lo-lo": {
+      zone: "наблюдать", title: "Наблюдать",
+      what: "Общий канал и короткая инструкция. Встречи не планируют, но результат не прячут.",
+      chan: "объявление и раздел помощи",
+      err: "тащить сторону на каждую планёрку"
+    }
+  };
+  const power = document.getElementById("power");
+  const interest = document.getElementById("interest");
+  const powerOut = document.getElementById("powerOut");
+  const interestOut = document.getElementById("interestOut");
+  const dot = document.getElementById("dot");
+  const readout = document.getElementById("readout");
+  const zoneEl = document.getElementById("zone");
+  const titleEl = document.getElementById("title");
+  const whatEl = document.getElementById("what");
+  const chanEl = document.getElementById("chan");
+  const errEl = document.getElementById("err");
+  const quads = Array.from(document.querySelectorAll(".q"));
+
+  function update() {
+    const p = Number(power.value), i = Number(interest.value);
+    const key = (p >= 4 ? "hi" : "lo") + "-" + (i >= 4 ? "hi" : "lo");
+    const d = DATA[key];
+    powerOut.textContent = p;
+    interestOut.textContent = i;
+    zoneEl.textContent = d.zone;
+    titleEl.textContent = d.title;
+    whatEl.textContent = d.what;
+    chanEl.textContent = d.chan;
+    errEl.textContent = d.err;
+    dot.style.left = (12 + (i - 1) / 4 * 76) + "%";
+    dot.style.bottom = (14 + (p - 1) / 4 * 72) + "%";
+    quads.forEach(q => q.classList.toggle("here", q.dataset.q === key));
+    readout.innerHTML = "власть <b>" + p + "</b> · интерес <b>" + i + "</b> · квадрант <b>" + d.zone + "</b>";
+  }
+
+  power.addEventListener("input", update);
+  interest.addEventListener("input", update);
+  update();
+</script>
+</body>
+</html>

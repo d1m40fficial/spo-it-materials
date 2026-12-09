@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Критический путь и резерв</title><style>
+:root{--paper:#f7f3e8;--ink:#24303a;--muted:#65717c;--line:#c3bca9;--accent:#9a7300;--card:#fffdf7;--red:#b23a2f;--green:#2f7d54;--blue:#2f5d8a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:780px;margin:0 auto;padding:16px}
+.plate{position:relative;border:1px solid var(--line);background:linear-gradient(150deg,#fffdf7,#f0ead9);border-radius:10px;padding:14px 14px 12px}
+.head{display:flex;justify-content:space-between;gap:12px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.stage{display:block;width:100%;height:auto}
+.node{fill:#fffdf7;stroke:#b7ae99;stroke-width:1.4}
+.node.on{stroke:#9a7300;stroke-width:2.2;fill:#fff8e6}
+.node.crit{stroke:#b23a2f;stroke-width:2.4;fill:#fbe9e6}
+.edge{stroke:#b7ae99;stroke-width:1.6;fill:none}
+.edge.crit{stroke:#b23a2f;stroke-width:3;fill:none}
+.lbl{font-size:26px;fill:#24303a;font-weight:700}
+.sub{font-size:9px;fill:#65717c}
+.val{font-size:16px;fill:#65717c}
+svg text{stroke:none;stroke-width:0;paint-order:fill}
+.controls{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 0}
+.controls .group{display:flex;gap:4px;flex-wrap:wrap}
+button{font:12px/1 "Segoe UI",system-ui,sans-serif;color:#24303a;background:#fffdf7;border:1px solid #c9bfa8;border-radius:5px;padding:6px 9px;cursor:pointer}
+button:hover{border-color:#9a7300}
+button:focus-visible{outline:2px solid #9a7300;outline-offset:2px}
+button[aria-pressed="true"]{background:#f3e3b8;border-color:#9a7300;font-weight:700}
+button.step{min-width:34px;font-weight:700}
+.readout{background:#fffdf7;border:1px solid #ddd4c2;border-radius:6px;padding:6px 8px;font-size:12px;margin-top:8px;min-height:36px}
+.readout b{color:#b23a2f}
+.readout span.f{color:#2f5d54}
+table{width:100%;border-collapse:collapse;margin-top:8px;font-size:11px}
+th,td{border:1px solid #ddd4c2;padding:3px 4px;text-align:center}
+th{background:#efe8d6;font-weight:600}
+td.name{text-align:left}
+tr.crit td{background:#fbe9e6}
+.cap{margin:8px 0 0;font-size:12px;color:var(--muted)}
+.keys{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;margin:6px 0;padding:0;font-size:12px;color:var(--muted)}
+.keys li::before{content:"◇";color:#a8823d;margin-right:5px}
+@media (max-width:480px){.wrap{padding:8px}.plate{padding:10px 8px}button{padding:5px 7px;font-size:11px}table{font-size:10px}}
+</style></head>
+<body><div class="wrap"><figure class="fig"><div class="plate">
+<div class="head"><span>Fig 05</span><span>Критический путь и резерв</span></div>
+<svg class="stage" viewBox="0 0 680 300" role="img" aria-label="Сеть из шести работ с критическим путём и резервом">
+<rect x="4" y="4" width="672" height="292" rx="10" fill="#f8f3e6" stroke="#d8cfba"/>
+<g id="edges"></g>
+<text class="sub" x="340" y="18" text-anchor="middle" font-size="13">РАБОТЫ И ЗАВИСИМОСТИ FS</text>
+<g id="nodes"></g>
+<text class="val" x="12" y="286">Красным показана цепочка без резерва. Жёлтым выделена выбранная работа.</text>
+</svg>
+<div class="readout" id="readout" aria-live="polite"></div>
+<div class="controls">
+  <div class="group" id="tasks" role="group" aria-label="Выбор работы"></div>
+  <div class="group">
+    <button type="button" class="step" id="minus" aria-label="Уменьшить длительность">−</button>
+    <button type="button" class="step" id="plus" aria-label="Увеличить длительность">+</button>
+    <button type="button" id="reset">Сброс</button>
+  </div>
+</div>
+<table>
+<thead><tr><th>Работа</th><th>Длит.</th><th>ES</th><th>EF</th><th>LS</th><th>LF</th><th>Резерв</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+</div><figcaption class="cap"><ul class="keys"><li>выберите работу</li><li>меняйте длительность</li><li>красный путь задаёт срок</li></ul>Прямой проход даёт ранние сроки, обратный поздние. Разница между ними и есть резерв: у работ на красной цепочке он равен нулю.</figcaption></figure></div>
+<script>
+const TASKS=[
+ {id:'T1',name:'Требования',d:8,x:16,y:104},
+ {id:'T2',name:'Схема базы',d:6,x:166,y:38},
+ {id:'T3',name:'Макеты',d:5,x:166,y:170},
+ {id:'T4',name:'Модули',d:12,x:316,y:100},
+ {id:'T5',name:'Уведомления',d:7,x:316,y:212},
+ {id:'T6',name:'Приёмка',d:8,x:536,y:136}
+];
+const EDGES=[['T1','T2'],['T1','T3'],['T2','T4'],['T3','T4'],['T2','T5'],['T4','T6'],['T5','T6']];
+const W=120,H=58;
+let dur={},sel='T4';
+TASKS.forEach(t=>dur[t.id]=t.d);
+const svgEdges=document.getElementById('edges');
+const svgNodes=document.getElementById('nodes');
+const readout=document.getElementById('readout');
+const rows=document.getElementById('rows');
+const tasksBox=document.getElementById('tasks');
+
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+function byId(id){return TASKS.find(t=>t.id===id);}
+function calc(){
+  const ES={},EF={},LS={},LF={},F={},FF={};
+  TASKS.forEach(t=>{ES[t.id]=0;EF[t.id]=0;});
+  TASKS.forEach(t=>{
+    const preds=EDGES.filter(e=>e[1]===t.id).map(e=>e[0]);
+    ES[t.id]=preds.length?Math.max(...preds.map(p=>EF[p])):0;
+    EF[t.id]=ES[t.id]+dur[t.id];
+  });
+  const total=Math.max(...TASKS.map(t=>EF[t.id]));
+  [...TASKS].reverse().forEach(t=>{
+    const succs=EDGES.filter(e=>e[0]===t.id).map(e=>e[1]);
+    LF[t.id]=succs.length?Math.min(...succs.map(s=>LS[s])):total;
+    LS[t.id]=LF[t.id]-dur[t.id];
+    F[t.id]=LS[t.id]-ES[t.id];
+    FF[t.id]=succs.length?Math.min(...succs.map(s=>ES[s]))-EF[t.id]:total-EF[t.id];
+  });
+  return {ES,EF,LS,LF,F,FF,total};
+}
+function paths(){
+  const out=[];
+  function walk(id,acc){
+    for(const e of EDGES) if(e[0]===id) walk(e[1],acc.concat(e[1]));
+    const succs=EDGES.filter(e=>e[0]===id);
+    if(!succs.length) out.push(acc);
+  }
+  walk('T1',['T1']);
+  return out;
+}
+function render(){
+  const c=calc();
+  const all=paths();
+  const critPaths=all.filter(p=>p.reduce((s,id)=>s+dur[id],0)===c.total);
+  const critSet=new Set(critPaths.flat());
+  svgEdges.innerHTML='';svgNodes.innerHTML='';
+  EDGES.forEach(([a,b])=>{
+    const A=byId(a),B=byId(b);
+    const x1=A.x+W, y1=A.y+H/2;
+    const x2=B.x, y2=B.y+H/2;
+    const on=critSet.has(a)&&critSet.has(b)&&(c.F[a]===0)&&(c.F[b]===0);
+    const p=document.createElementNS('http://www.w3.org/2000/svg','path');
+    const mx=(x1+x2)/2;
+    p.setAttribute('d',`M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}`);
+    p.setAttribute('class','edge'+(on?' crit':''));
+    svgEdges.appendChild(p);
+  });
+  TASKS.forEach(t=>{
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');
+    const crit=c.F[t.id]===0;
+    g.setAttribute('class','node'+(crit?' crit':'')+(t.id===sel?' on':''));
+    const r=document.createElementNS('http://www.w3.org/2000/svg','rect');
+    r.setAttribute('x',t.x);r.setAttribute('y',t.y);r.setAttribute('width',W);r.setAttribute('height',H);r.setAttribute('rx',6);
+    const l1=document.createElementNS('http://www.w3.org/2000/svg','text');
+    l1.setAttribute('x',t.x+W/2);l1.setAttribute('y',t.y+25);l1.setAttribute('text-anchor','middle');l1.setAttribute('class','lbl');l1.textContent=t.id;
+    const l3=document.createElementNS('http://www.w3.org/2000/svg','text');
+    l3.setAttribute('x',t.x+W/2);l3.setAttribute('y',t.y+46);l3.setAttribute('text-anchor','middle');l3.setAttribute('class','val');
+    l3.textContent=dur[t.id]+' дн';
+    g.append(r,l1,l3);
+    svgNodes.appendChild(g);
+  });
+  const cp=critPaths.slice(0,2).map(p=>p.join(' → ')).join(' · ');
+  const extra=critPaths.length>1?' (две равные ветви)':'';
+  readout.innerHTML=`Срок: <b>${c.total} дн.</b> · критический путь: <b>${cp}${extra}</b> · резерв ${sel}: <span class="f">${c.F[sel]} дн.</span>`;
+  rows.innerHTML=TASKS.map(t=>{
+    const cls=c.F[t.id]===0?'crit':'';
+    return `<tr class="${cls}"><td class="name">${t.id}. ${esc(t.name)}</td><td>${dur[t.id]}</td><td>${c.ES[t.id]}</td><td>${c.EF[t.id]}</td><td>${c.LS[t.id]}</td><td>${c.LF[t.id]}</td><td>${c.F[t.id]}</td></tr>`;
+  }).join('');
+  [...tasksBox.children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.id===sel)));
+}
+TASKS.forEach(t=>{
+  const b=document.createElement('button');
+  b.type='button';b.textContent=t.id;b.dataset.id=t.id;
+  b.setAttribute('aria-pressed','false');
+  b.addEventListener('click',()=>{sel=t.id;render();});
+  tasksBox.appendChild(b);
+});
+document.getElementById('plus').addEventListener('click',()=>{dur[sel]=Math.min(20,dur[sel]+1);render();});
+document.getElementById('minus').addEventListener('click',()=>{dur[sel]=Math.max(1,dur[sel]-1);render();});
+document.getElementById('reset').addEventListener('click',()=>{TASKS.forEach(t=>dur[t.id]=t.d);sel='T4';render();});
+render();
+</script></body></html>

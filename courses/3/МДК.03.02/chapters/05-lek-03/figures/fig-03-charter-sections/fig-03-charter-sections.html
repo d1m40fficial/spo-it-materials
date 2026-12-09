@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Разделы устава: вопрос и типичная ошибка</title>
+<style>
+  :root {
+    --paper:#FAF6EF; --ink:#2B3038; --muted:#636A73; --accent:#8A6400;
+    --soft:#F3E8CE; --line:rgba(43,48,56,.16); --warn:#A33A2B; --card:#FFFDF8;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .stop { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 7px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .stop small { display:block; margin-top:4px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .stop[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#5D4400; }
+  .stop:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1.02fr .98fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:12px 14px; min-height:156px; }
+  .label { margin:0 0 4px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .panel h3 { margin:0 0 6px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 9px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p:last-child { margin-bottom:0; }
+  .panel b { color:var(--ink); font-weight:600; }
+  .example { color:var(--ink); }
+  .fail { color:var(--warn); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:14px 12px 12px; }
+    .rail { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Устав · раздел, вопрос, ошибка</p>
+  <div class="rail" role="group" aria-label="Разделы устава">
+    <button class="stop" data-sec="0" aria-pressed="true">Цель и выгода<small>зачем</small></button>
+    <button class="stop" data-sec="1" aria-pressed="false">Границы<small>что не входит</small></button>
+    <button class="stop" data-sec="2" aria-pressed="false">Результаты и вехи<small>что предъявим</small></button>
+    <button class="stop" data-sec="3" aria-pressed="false">Бюджет и ресурсы<small>сколько и чем</small></button>
+    <button class="stop" data-sec="4" aria-pressed="false">Роли и полномочия<small>кто решает</small></button>
+    <button class="stop" data-sec="5" aria-pressed="false">Риски и допущения<small>что не сбудется</small></button>
+    <button class="stop" data-sec="6" aria-pressed="false">Подпись спонсора<small>право работать</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <p class="label">Вопрос раздела</p>
+      <h3 id="d-title">Цель и выгода</h3>
+      <p id="d-question"></p>
+    </div>
+    <div class="panel">
+      <p class="label">Строка для «Заявок»</p>
+      <p class="example" id="d-example"></p>
+      <p class="fail"><b>Типичная ошибка:</b> <span id="d-error"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>раздел: <b id="d-sec">цель и выгода</b></span><span id="d-count">1 из 7</span></div>
+</div>
+
+<script>
+  const sections = [
+    { name:"цель и выгода", title:"Цель и выгода", question:"Зачем проект и что изменится в работе центра?", example:"ответ 2 часа вместо 2 дней, выгода 156 тысяч рублей в месяц", error:"цель без числа и даты: «сделать удобную систему»" },
+    { name:"границы", title:"Границы", question:"Что входит в работу и что в неё не входит?", example:"12 функций, 4 пункта «не входит» с причиной", error:"список «входит» без списка «не входит»" },
+    { name:"результаты и вехи", title:"Результаты и вехи", question:"Что предъявим и в какой момент?", example:"обследование, первая версия, опытная эксплуатация, приёмка", error:"веха по календарю вместо результата" },
+    { name:"бюджет и ресурсы", title:"Бюджет и ресурсы", question:"Сколько стоит проект и чем платим?", example:"1,2 миллиона, резерв 120 тысяч, команда 5 человек", error:"смета без резерва и без поддержки" },
+    { name:"роли и полномочия", title:"Роли и полномочия", question:"Кто решает и в каких пределах?", example:"спонсор, заказчик, руководитель, лимит 50 тысяч", error:"названия отделов вместо имён и лимитов" },
+    { name:"риски и допущения", title:"Риски и допущения", question:"Что может не сбыться и кто это проверит?", example:"4 допущения с датой проверки, 3 главных риска", error:"допущение записано как факт, без владельца" },
+    { name:"подпись спонсора", title:"Подпись спонсора", question:"Кто даёт проекту право работать?", example:"заместитель директора, дата, обязательство выделить людей", error:"подпись начальника без бюджета и полномочий" }
+  ];
+  const buttons = [...document.querySelectorAll(".stop")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const s = sections[i];
+    document.getElementById("d-title").textContent = s.title;
+    document.getElementById("d-question").textContent = s.question;
+    document.getElementById("d-example").textContent = s.example;
+    document.getElementById("d-error").textContent = s.error;
+    document.getElementById("d-sec").textContent = s.name;
+    document.getElementById("d-count").textContent = `${i + 1} из ${sections.length}`;
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % sections.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + sections.length - 1) % sections.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>
