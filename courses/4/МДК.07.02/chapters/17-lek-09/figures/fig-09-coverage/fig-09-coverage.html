@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Покрытие и остаточный риск</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .row { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+  .row label { font:600 12px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .row output { font:600 18px/1 Consolas, monospace; color:var(--accent); }
+  input[type="range"] { width:100%; margin:9px 0 6px; accent-color:var(--accent); cursor:pointer; }
+  .bar { height:8px; border-radius:6px; background:#E7E1D9; overflow:hidden; }
+  .bar span { display:block; height:100%; background:var(--accent); border-radius:6px; transition:width .12s ease; }
+  .stats { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin-top:10px; }
+  .stats div { border:1px solid var(--line); border-radius:8px; background:#fff; padding:7px 8px; }
+  .stats b { display:block; font:600 15px/1.1 Consolas, monospace; color:var(--ink); }
+  .stats b.risk-high { color:var(--warn); }
+  .stats b.risk-low { color:var(--accent); }
+  .stats span { display:block; margin-top:3px; font:10px/1.3 "Segoe UI", sans-serif; color:var(--muted); }
+  .card { margin-top:10px; border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:8px; background:#fff; padding:9px 11px; }
+  .card p { margin:0; }
+  .card .label { font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+  .card #what { font:12px/1.5 "Segoe UI", sans-serif; color:var(--ink); }
+  .hint { margin:8px 0 0; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:420px) {
+    .stats { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Покрытие требований · что осталось вне выборки</p>
+  <div class="row">
+    <label for="cov">Требований с тестом</label>
+    <output id="val" for="cov">60%</output>
+  </div>
+  <input id="cov" type="range" min="0" max="100" step="5" value="60" aria-describedby="what">
+  <div class="bar" aria-hidden="true"><span id="fill" style="width:60%"></span></div>
+  <div class="stats">
+    <div><b id="covered">24</b><span>из 40 требований</span></div>
+    <div><b id="crit" class="risk-high">3</b><span>критичных без проверки</span></div>
+    <div><b id="risk" class="risk-high">высокий</b><span>остаточный риск</span></div>
+  </div>
+  <div class="card">
+    <p class="label">Что остаётся непроверенным</p>
+    <p id="what"></p>
+  </div>
+  <p class="hint">Двигайте ползунок: доля требований с тестом не равна доле проверенных сценариев. Оценка критичных дана при равномерном охвате.</p>
+</div>
+
+<script>
+  var total = 40;
+  var critical = 8;
+  var cov = document.getElementById("cov");
+  var val = document.getElementById("val");
+  var fill = document.getElementById("fill");
+  var covered = document.getElementById("covered");
+  var crit = document.getElementById("crit");
+  var risk = document.getElementById("risk");
+  var what = document.getElementById("what");
+
+  function render() {
+    var p = Number(cov.value);
+    var c = Math.round(total * p / 100);
+    var rest = total - c;
+    var k = Math.round(critical * (100 - p) / 100);
+    val.textContent = p + "%";
+    fill.style.width = p + "%";
+    covered.textContent = String(c);
+    crit.textContent = String(k);
+
+    var label, text, cls;
+    if (p === 0) {
+      label = "не оценён"; cls = "risk-high";
+      text = "Проверок нет: о соответствии требований нет свидетельств. Любое утверждение о качестве опирается только на мнение команды.";
+    } else if (p < 50) {
+      label = "высокий"; cls = "risk-high";
+      text = "Больше половины требований не имеют теста: " + rest + " из 40. Не проверены права доступа, отчёты за период, границы значений и поведение при ошибках ввода.";
+    } else if (p < 80) {
+      label = "повышенный"; cls = "risk-high";
+      text = "Без проверки остаются " + rest + " требований, из них критичных " + k + ". Обычно это отрицательные сценарии, границы значений, восстановление после сбоя и нагрузка.";
+    } else if (p < 100) {
+      label = "умеренный"; cls = "";
+      text = "Осталось " + rest + " требований. Даже при хорошем проценте один тест на требование проверяет удачный путь, но не чужие роли, повторную отправку и обрыв связи.";
+    } else {
+      label = "не нулевой"; cls = "risk-low";
+      text = "Все 40 требований охвачены хотя бы одним тестом. Непроверенными остаются границы значений, отрицательные сценарии, права доступа и поведение под нагрузкой: покрытие требований не равно качеству.";
+    }
+    risk.textContent = label;
+    risk.className = cls;
+    crit.className = k > 0 ? "risk-high" : "risk-low";
+    what.textContent = text;
+  }
+  cov.addEventListener("input", render);
+  render();
+</script>
+</body>
+</html>

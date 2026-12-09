@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STRIDE: угроза, пример, мера</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:6px; margin-bottom:14px; }
+  .stop { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:10px 6px 9px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .stop small { display:block; margin-top:4px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .stop[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .stop:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1.05fr .95fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:168px; }
+  .panel h3 { margin:0 0 6px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel b { color:var(--ink); font-weight:600; }
+  .tag { display:inline-block; margin:0 4px 4px 0; padding:2px 7px; border:1px solid var(--line); border-radius:999px; font:11px/1.4 Consolas, monospace; color:var(--muted); background:var(--paper); }
+  .fail { color:var(--warn); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .rail { grid-template-columns:repeat(3, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">STRIDE · шесть классов угроз</p>
+  <div class="rail" role="group" aria-label="Категории STRIDE">
+    <button class="stop" data-stage="0" aria-pressed="true">Подмена<small>S</small></button>
+    <button class="stop" data-stage="1" aria-pressed="false">Изменение<small>T</small></button>
+    <button class="stop" data-stage="2" aria-pressed="false">Отказ<small>R</small></button>
+    <button class="stop" data-stage="3" aria-pressed="false">Раскрытие<small>I</small></button>
+    <button class="stop" data-stage="4" aria-pressed="false">Отказ в сервисе<small>D</small></button>
+    <button class="stop" data-stage="5" aria-pressed="false">Привилегии<small>E</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">Подмена</h3>
+      <p id="d-threat"></p>
+      <p><b>Ломает свойство:</b> <span id="d-property"></span></p>
+      <p><b>Пример:</b> <span id="d-example"></span></p>
+    </div>
+    <div class="panel">
+      <p><b>Мера защиты:</b> <span id="d-measure"></span></p>
+      <p class="fail"><b>Если не закрыть:</b> <span id="d-fail"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>категория: <b id="d-stage">подмена</b></span><span id="d-count">1 из 6</span></div>
+</div>
+
+<script>
+  const stages = [
+    { name:"подмена", title:"Подмена (Spoofing)", threat:"Субъект выдаёт себя за другого и действует от его имени.", property:"аутентичность", example:"пароль методиста лежит в общем файле, и по нему входит посторонний.", measure:"второй фактор, ограничение попыток входа, уведомление о входе с нового устройства.", fail:"в журнале действие записано на честного сотрудника, а не на нарушителя." },
+    { name:"изменение", title:"Изменение (Tampering)", threat:"Данные или код меняются в обход правил и незаметно для владельца.", property:"целостность", example:"оценку правят прямо в базе, минуя интерфейс и запись в журнале.", measure:"ограничения базы, права только на чтение, история изменений, сверка копий.", fail:"оценки расходятся с ведомостью, и восстановить исходное значение нечем." },
+    { name:"отказ", title:"Отказ от авторства (Repudiation)", threat:"Автор действия отрицает, что совершил его, и доказать обратное нельзя.", property:"неотказуемость", example:"сотрудник утверждает, что не отклонял заявку, а журнал неполный.", measure:"журнал с автором, временем и результатом, неизменяемое хранилище, подпись.", fail:"спор о заявке решается по памяти, а не по свидетельствам." },
+    { name:"раскрытие", title:"Раскрытие (Information disclosure)", threat:"Данные видит тот, кому они не предназначены.", property:"конфиденциальность", example:"отчёт по всем студентам открывается по прямой ссылке.", measure:"проверка владельца на сервере, роли, минимизация полей в ответе.", fail:"утечка персональных данных и уведомление регулятора по факту." },
+    { name:"отказ в сервисе", title:"Отказ в обслуживании (Denial of service)", threat:"Система перестаёт отвечать или отвечает слишком медленно.", property:"доступность", example:"лавина запросов на вход блокирует сервер в день выдачи справок.", measure:"ограничение частоты, таймауты, резервный узел, защита от перегрузки.", fail:"справки не выдаются, работа деканата остановлена." },
+    { name:"привилегии", title:"Повышение привилегий (Elevation of privilege)", threat:"Субъект получает права, которых у него быть не должно.", property:"разграничение доступа", example:"студент подставляет параметр запроса и вызывает админский обработчик.", measure:"серверная проверка роли, белый список действий, регулярный обзор прав.", fail:"один запрос открывает управление справочниками и чужими данными." }
+  ];
+  const buttons = [...document.querySelectorAll(".stop")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const s = stages[i];
+    document.getElementById("d-title").textContent = s.title;
+    document.getElementById("d-threat").textContent = s.threat;
+    document.getElementById("d-property").textContent = s.property;
+    document.getElementById("d-example").textContent = s.example;
+    document.getElementById("d-measure").textContent = s.measure;
+    document.getElementById("d-fail").textContent = s.fail;
+    document.getElementById("d-stage").textContent = s.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из 6";
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % stages.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + stages.length - 1) % stages.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

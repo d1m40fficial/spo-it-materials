@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Выбор схемы сертификации</title>
+<style>
+  :root { --paper:#FBF3EE; --card:#FFFFFF; --ink:#2A211C; --muted:#7A665C; --rule:#E3CCBF; --accent:#A8442A; --soft:#F7E7DE; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:16px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 11px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:11px; }
+  .tabs button {
+    font:600 12px/1.15 "Segoe UI",system-ui,sans-serif; padding:8px 10px; border-radius:8px;
+    border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer;
+  }
+  .tabs button:hover { border-color:var(--accent); color:var(--accent); }
+  .tabs button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .tabs button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:13px 15px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:9px; border-bottom:1px solid var(--rule); }
+  .num { font:600 11px/1 Consolas,monospace; color:var(--accent); letter-spacing:.08em; }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; font-weight:700; }
+  .badge { margin-left:auto; font:600 10px/1 "Segoe UI",system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  dl { margin:0; }
+  .row { display:grid; grid-template-columns:150px minmax(0,1fr); gap:10px; padding:9px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:2px; }
+  dt { font:600 10.5px/1.4 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  dd { margin:0; font-size:12.5px; line-height:1.5; }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .row { grid-template-columns:1fr; gap:4px; }
+    dt { font-size:10px; }
+    dd { font-size:12px; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <p class="eyebrow">Оценка соответствия · схемы</p>
+  <h3>Что подтверждает схема и чем это держится</h3>
+  <p class="sub">Выберите схему: карточка покажет область, доказательства и инспекционный контроль.</p>
+
+  <div class="tabs" role="group" aria-label="Выбор схемы сертификации">
+    <button type="button" data-k="batch" aria-pressed="true">Партия</button>
+    <button type="button" data-k="serial" aria-pressed="false">Серийный выпуск</button>
+    <button type="button" data-k="system" aria-pressed="false">Система менеджмента</button>
+    <button type="button" data-k="people" aria-pressed="false">Персонал</button>
+  </div>
+
+  <div class="card" id="sc-card" aria-live="polite">
+    <div class="card-head">
+      <span class="num" id="sc-num">01</span>
+      <h2 id="sc-name">Партия</h2>
+      <span class="badge" id="sc-badge">единичный объект</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Область</dt><dd id="sc-area"></dd></div>
+      <div class="row"><dt>Доказательства</dt><dd id="sc-proof"></dd></div>
+      <div class="row"><dt>Инспекционный контроль</dt><dd id="sc-control"></dd></div>
+    </dl>
+  </div>
+
+  <p class="note">Схема отвечает на вопрос, что именно подтверждено. Сертификат на процессы не доказывает качество конкретной сборки.</p>
+</div>
+
+<script>
+(function () {
+  var data = {
+    batch: {
+      num: '01', name: 'Партия', badge: 'единичный объект',
+      area: 'Конкретная партия или экземпляр: например, версия 1.4, поставленная заказчику сборка.',
+      proof: 'Испытания выборки из партии, протокол по каждому требованию, идентификация экземпляра.',
+      control: 'Обычно не предусмотрен: следующая партия требует новой оценки.'
+    },
+    serial: {
+      num: '02', name: 'Серийный выпуск', badge: 'процесс и продукт',
+      area: 'Серийный выпуск: тип продукта и способность процесса выпускать такие же экземпляры.',
+      proof: 'Испытания типа, аудит производства или конвейера сборки, анализ управления изменениями.',
+      control: 'Плановый инспекционный контроль: изменения, жалобы и корректирующие действия.'
+    },
+    system: {
+      num: '03', name: 'Система менеджмента', badge: 'процессы организации',
+      area: 'Система управления организации: политика, риски, процессы, внутренние аудиты.',
+      proof: 'Аудит процессов, анализ записей, интервью, свидетельства результативности.',
+      control: 'Надзорные аудиты в течение срока: сохранение системы и улучшения.'
+    },
+    people: {
+      num: '04', name: 'Персонал', badge: 'компетенция',
+      area: 'Компетенция конкретного специалиста или группы, а не системы и не продукта.',
+      proof: 'Квалификационное испытание, портфолио, наблюдение за работой, проверка знаний.',
+      control: 'Периодическое подтверждение и повышение квалификации до истечения срока.'
+    }
+  };
+
+  var buttons = document.querySelectorAll('.tabs button');
+  var out = {
+    num: document.getElementById('sc-num'),
+    name: document.getElementById('sc-name'),
+    badge: document.getElementById('sc-badge'),
+    area: document.getElementById('sc-area'),
+    proof: document.getElementById('sc-proof'),
+    control: document.getElementById('sc-control')
+  };
+
+  function apply(key) {
+    var d = data[key];
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.k === key ? 'true' : 'false'); });
+    out.num.textContent = d.num;
+    out.name.textContent = d.name;
+    out.badge.textContent = d.badge;
+    out.area.textContent = d.area;
+    out.proof.textContent = d.proof;
+    out.control.textContent = d.control;
+  }
+
+  buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.k); }); });
+  apply('batch');
+})();
+</script>
+</body>
+</html>
