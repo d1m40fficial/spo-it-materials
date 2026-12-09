@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Базовая стоимость, резерв и бюджет</title><style>
+:root{--paper:#f7f3e8;--ink:#24303a;--muted:#65717c;--line:#c3bca9;--accent:#9a7300;--card:#fffdf7;--base:#2f5d8a;--reserve:#b8860b;--track:#e7dfcd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:780px;margin:0 auto;padding:16px}
+.plate{border:1px solid var(--line);background:linear-gradient(150deg,#fffdf7,#f0ead9);border-radius:10px;padding:18px 16px 16px}
+.head{display:flex;justify-content:space-between;gap:12px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.card{background:var(--card);border:1px solid #ddd4c2;border-radius:8px;padding:10px 12px;min-width:0}
+.card .k{font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);line-height:1.3}
+.card .v{font-size:20px;font-weight:700;line-height:1.25;margin-top:4px;white-space:nowrap}
+.card .v small{font-size:11px;font-weight:600;color:var(--muted);margin-left:4px}
+.card .s{font-size:11px;color:var(--muted);margin-top:2px;min-height:16px}
+.card.base .v{color:var(--base)}
+.card.reserve .v{color:#8a6400}
+.card.total .v{color:var(--ink)}
+.chart{margin:16px 0 4px}
+.chart-head{display:flex;justify-content:space-between;gap:10px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.chart-head b{color:var(--ink);font-size:11px;letter-spacing:0;text-transform:none}
+.bar{position:relative;display:flex;height:46px;border:1px solid #d8cfba;border-radius:8px;background:var(--track);overflow:hidden}
+.seg{display:flex;align-items:center;justify-content:center;min-width:0;transition:width .15s ease}
+.seg-base{background:var(--base);color:#fffdf7;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden}
+.seg-res{background:var(--reserve);color:#fffdf7;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden}
+.seg-res span{opacity:0}
+.seg-res.show span{opacity:1}
+.plan{position:absolute;top:0;bottom:0;left:94.03%;border-left:1px dashed #6b5a2a;pointer-events:none}
+.scale{display:flex;justify-content:space-between;gap:8px;font-size:11px;color:var(--muted);margin-top:5px}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px}
+.controls label{font-size:12px;font-weight:600;color:var(--ink)}
+.controls output{font-size:13px;font-weight:700;color:#8a6400;min-width:52px}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1 1 260px;min-width:180px;height:26px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--track)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:20px;height:20px;border-radius:50%;background:var(--accent);border:2px solid #fffdf7;box-shadow:0 1px 3px rgba(36,48,58,.35);margin-top:-7px;cursor:pointer}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--accent);border:2px solid #fffdf7;box-shadow:0 1px 3px rgba(36,48,58,.35);cursor:pointer}
+input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:4px}
+.hint{font-size:11px;color:var(--muted);margin:8px 0 0}
+.cap{margin:8px 0 0;font-size:12px;color:var(--muted)}
+.keys{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;margin:6px 0;padding:0;font-size:12px;color:var(--muted)}
+.keys li::before{content:"◇";color:#a8823d;margin-right:5px}
+@media (max-width:560px){.wrap{padding:8px}.plate{padding:14px 10px}.cards{grid-template-columns:1fr}.card{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.card .v{font-size:18px;margin-top:0}.card .s{min-height:0}.seg-res span{display:none}}
+@media (prefers-reduced-motion:reduce){.seg{transition:none}}
+</style></head>
+<body><div class="wrap"><figure class="fig"><div class="plate">
+<div class="head"><span>Fig 06</span><span>Базовая стоимость и резерв</span></div>
+<div class="cards">
+  <div class="card base"><div class="k">Базовая стоимость</div><div class="v">1 110,0<small>тыс. руб.</small></div><div class="s">труд, техника, лицензии, накладные</div></div>
+  <div class="card reserve"><div class="k">Резерв</div><div class="v"><span id="reserve">89,9</span><small>тыс. руб.</small></div><div class="s"><span id="pct">8,1</span> процента от базы</div></div>
+  <div class="card total"><div class="k">Общий бюджет</div><div class="v"><span id="total">1 199,9</span><small>тыс. руб.</small></div><div class="s">база плюс резерв</div></div>
+</div>
+<div class="chart">
+<div class="chart-head"><span>Шкала до 1 276,5 тысячи рублей</span><b id="charttotal">итог 1 199,9</b></div>
+<div class="bar" role="img" aria-labelledby="bar-title">
+  <span id="bar-title" hidden>Полоса бюджета: базовая стоимость и резерв</span>
+  <div id="basebar" class="seg seg-base" style="width:86.96%"><span>базовая стоимость</span></div>
+  <div id="resbar" class="seg seg-res" style="width:7.04%"><span>резерв</span></div>
+  <div class="plan" title="Плановый бюджет 1 200 тысяч рублей"></div>
+</div>
+<div class="scale"><span>1 110</span><span>план 1 200</span><span>1 276</span></div>
+</div>
+<div class="controls">
+  <label for="share">Резерв, процент от базовой стоимости</label>
+  <output id="out" for="share">8,1 %</output>
+  <input id="share" type="range" min="0" max="15" step="0.1" value="8.1" aria-describedby="hint">
+</div>
+<p class="hint" id="hint">Двигайте ползунок: резерв растёт вместе с неопределённостью, а общий бюджет показывает цену этой защиты.</p>
+</div><figcaption class="cap"><ul class="keys"><li>база 1 110 тысяч</li><li>резерв 0-15 процентов</li><li>общий бюджет</li></ul>При 8,1 процента резерв около 90 тысяч, и общий бюджет приближается к 1,2 млн. Ползунок показывает, что каждый процент резерва стоит примерно 11 тысяч рублей.</figcaption></figure></div>
+<script>
+(function(){
+  var base=1110000, maxTotal=base*1.15;
+  var slider=document.getElementById('share');
+  var out=document.getElementById('out');
+  var reserveEl=document.getElementById('reserve');
+  var pctEl=document.getElementById('pct');
+  var totalEl=document.getElementById('total');
+  var basebar=document.getElementById('basebar');
+  var resbar=document.getElementById('resbar');
+  var charttotal=document.getElementById('charttotal');
+  function fmt(v,d){return v.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});}
+  function draw(){
+    var pct=parseFloat(slider.value)||0;
+    var reserve=base*pct/100, total=base+reserve;
+    var bw=100*base/maxTotal, rw=100*reserve/maxTotal;
+    basebar.style.width=bw.toFixed(2)+'%';
+    resbar.style.width=rw.toFixed(2)+'%';
+    resbar.classList.toggle('show',rw>8);
+    reserveEl.textContent=fmt(reserve/1000,1);
+    pctEl.textContent=fmt(pct,1).replace(/\u00a0/g,' ');
+    totalEl.textContent=fmt(total/1000,1);
+    charttotal.textContent='итог '+fmt(total/1000,1);
+    out.textContent=fmt(pct,1).replace(/\u00a0/g,' ')+' %';
+    slider.setAttribute('aria-valuetext',fmt(pct,1).replace(/\u00a0/g,' ')+' процента, резерв '+fmt(reserve/1000,1)+' тысячи рублей');
+  }
+  slider.addEventListener('input',draw);
+  slider.addEventListener('change',draw);
+  draw();
+})();
+</script></body></html>

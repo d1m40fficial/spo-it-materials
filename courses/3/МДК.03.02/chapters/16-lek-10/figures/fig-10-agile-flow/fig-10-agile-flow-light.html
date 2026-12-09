@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scrum и Kanban: роли, события, поток</title><style>
+:root{--paper:#f7f3e8;--ink:#24303a;--muted:#68747e;--line:#c9c1ad;--accent:#9a7300;--card:#fffdf7;--soft:#efe7d3;--blue:#2f5d8a;--green:#2f7d54;--red:#b23a2f}
+*{box-sizing:border-box}
+html,body{background:var(--paper)}
+body{margin:0;color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:800px;margin:0 auto;padding:16px}
+.plate{position:relative;border:1px solid var(--line);background:linear-gradient(150deg,#fffdf7,#f2ecdc);border-radius:10px;padding:18px 16px 16px}
+.head{display:flex;justify-content:space-between;gap:12px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.tabs{display:flex;gap:8px;margin:0 0 12px}
+.tab{font:600 13px/1 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:8px 18px;cursor:pointer}
+.tab[aria-selected="true"]{background:#fff4d6;border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);color:#6d5100}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card{background:var(--card);border:1px solid #ddd4c2;border-radius:8px;padding:10px 12px;min-height:118px}
+.card h3{margin:0 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.card ul{margin:0;padding:0;list-style:none}
+.card li{margin:0 0 4px;font-size:12.5px}
+.card li b{display:block;font-size:12.5px}
+.card li span{color:var(--muted);font-size:11.5px}
+.card p{margin:0;font-size:12.5px}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0 0}
+.board.scrum{grid-template-columns:1fr 1.2fr 1fr}
+.col{background:var(--soft);border:1px dashed #c8bda4;border-radius:6px;padding:7px 6px;min-height:56px;text-align:center}
+.col b{display:block;font-size:11px;letter-spacing:.02em}
+.col span{display:block;font-size:10.5px;color:var(--muted);margin-top:3px}
+.col.wip{background:#fff6dc;border-color:#c9a63c}
+.legend{margin:9px 0 0;font-size:11px;color:var(--muted)}
+.readout{margin:10px 0 0;font-size:12px;background:#fff8e6;border:1px solid #e2d2a8;border-radius:4px;padding:5px 8px}
+.hint{margin:6px 0 0;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.cap{margin:8px 0 0;font-size:12px;color:var(--muted)}
+.cap ul{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;margin:0 0 4px;padding:0}
+.cap li::before{content:"◇";color:#a8823d;margin-right:5px}
+[hidden]{display:none!important}
+@media (max-width:560px){
+  .wrap{padding:8px}.plate{padding:14px 8px}
+  .grid{grid-template-columns:1fr}
+  .board,.board.scrum{grid-template-columns:1fr 1fr}
+  .card{min-height:0}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body><div class="wrap"><figure class="fig"><div class="plate">
+<div class="head"><span>Fig 10b</span><span>Scrum и Kanban</span></div>
+<div class="tabs" role="tablist" aria-label="Выбор подхода">
+  <button class="tab" id="tab-scrum" role="tab" aria-selected="true" aria-controls="panel" data-mode="scrum">Scrum</button>
+  <button class="tab" id="tab-kanban" role="tab" aria-selected="false" aria-controls="panel" data-mode="kanban">Kanban</button>
+</div>
+<div id="panel" role="tabpanel">
+  <div class="grid">
+    <section class="card"><h3>Роли</h3><ul id="roles"></ul></section>
+    <section class="card"><h3>События</h3><p id="events"></p></section>
+    <section class="card"><h3>Работа и WIP</h3><p id="work"></p></section>
+    <section class="card"><h3>Метрика</h3><p id="metric"></p></section>
+  </div>
+  <div class="board scrum" id="board"></div>
+</div>
+<div class="readout" id="readout" aria-live="polite"></div>
+<div class="hint">Переключайте режим: карточка и доска меняются вместе.</div>
+</div><figcaption class="cap"><ul><li>роли и события</li><li>WIP и правило вытягивания</li><li>метрика потока</li></ul>Scrum отвечает на вопрос, что делаем в спринте. Kanban показывает, почему задача стоит в колонке и где копится очередь.</figcaption></figure></div>
+<script>
+const DATA={
+  scrum:{
+    roles:[["Владелец продукта","порядок бэклога и приёмка"],["Scrum-мастер","процесс и препятствия"],["Команда","оценка и инкремент"]],
+    events:"Спринт, планирование, ежедневная встреча, обзор, ретроспектива. Длина спринта фиксирована.",
+    work:"Бэклог спринта и цель. Отдельного WIP-лимита нет, объём фиксируют на спринт.",
+    metric:"Скорость в story points за спринт и график сгорания. Метрика отвечает, успевает ли команда.",
+    board:[["Бэклог продукта","упорядочен"],["Бэклог спринта","цель и истории"],["Инкремент","готов по DoD"]],
+    mode:"scrum"
+  },
+  kanban:{
+    roles:[["Владелец потока","правила и приоритеты"],["Сервис-классы","срочное и обычное"],["Команда","вытягивает задачи"]],
+    events:"Обязательных встреч нет. Есть пополнение бэклога и обзор доски, ритм задаёт поток.",
+    work:"WIP-лимит на колонку. Новую задачу берут, только когда освободилось место.",
+    metric:"Время цикла, пропускная способность и закон Литтла. Метрика отвечает, где узкое место.",
+    board:[["Очередь","без лимита"],["В работе","WIP 3"],["Проверка","WIP 2"],["Готово","выпуск"]],
+    mode:"kanban"
+  }
+};
+const tabs=[].slice.call(document.querySelectorAll('.tab'));
+const board=document.getElementById('board');
+let mode='scrum';
+function render(next){
+  mode=next;
+  const d=DATA[mode];
+  tabs.forEach(t=>t.setAttribute('aria-selected',String(t.dataset.mode===mode)));
+  document.getElementById('roles').innerHTML=d.roles.map(r=>'<li><b>'+r[0]+'</b><span>'+r[1]+'</span></li>').join('');
+  document.getElementById('events').textContent=d.events;
+  document.getElementById('work').textContent=d.work;
+  document.getElementById('metric').textContent=d.metric;
+  board.className='board '+d.mode;
+  board.innerHTML=d.board.map(c=>'<div class="col'+(/WIP/.test(c[1])?' wip':'')+'"><b>'+c[0]+'</b><span>'+c[1]+'</span></div>').join('');
+  document.getElementById('readout').textContent=(mode==='scrum'?'Scrum: ':'Kanban: ')+'роли, события, работа и метрика.';
+}
+tabs.forEach(t=>{
+  t.addEventListener('click',()=>render(t.dataset.mode));
+  t.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+      e.preventDefault();
+      const i=tabs.indexOf(t), n=(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length;
+      tabs[n].focus();render(tabs[n].dataset.mode);
+    }
+  });
+});
+render('scrum');
+</script></body></html>

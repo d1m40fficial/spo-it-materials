@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Размер команды и число каналов</title>
+<style>
+  :root { --paper:#FAF6EC; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#9A7300; --soft:#F3E9CF; --cell:#FFFDF7; --red:#B23A2F; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .layout { display:grid; grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr); gap:14px; align-items:start; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:10px 12px 8px; }
+  .metric { display:flex; align-items:baseline; gap:8px; }
+  .metric .num { font:700 34px/1 "Segoe UI", sans-serif; color:var(--accent); }
+  .metric .unit { font-size:12px; color:var(--muted); }
+  .formula { margin:4px 0 6px; font:12px/1.3 Consolas, monospace; color:var(--muted); }
+  .chart { display:block; width:100%; height:auto; }
+  .chart text { font-family:Consolas, monospace; }
+  .delta { margin:6px 0 0; font-size:11px; line-height:1.35; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:11px 13px; }
+  .card .mode { margin:0 0 8px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 7px; font:700 17px/1.2 "Segoe UI", sans-serif; }
+  .card p { margin:0 0 7px; font-size:12px; line-height:1.45; color:var(--muted); }
+  .card p b { color:var(--ink); font-weight:600; }
+  .controls { display:grid; gap:6px; margin-top:10px; }
+  .ctl { display:grid; grid-template-columns:104px 1fr 30px; gap:8px; align-items:center; font-size:11px; color:var(--muted); }
+  .ctl output { font:600 12px/1 Consolas, monospace; color:var(--ink); text-align:right; }
+  input[type=range] { width:100%; accent-color:var(--accent); }
+  input[type=range]:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+  .readout { margin-top:9px; padding-top:8px; border-top:1px solid #E4DCC9; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:11px 11px 9px; }
+    .layout { grid-template-columns:1fr; }
+    .ctl { grid-template-columns:92px 1fr 28px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Команда · каналы и формат встреч</p>
+  <div class="layout">
+    <div class="panel">
+      <div class="metric"><span class="num" id="channels">21</span><span class="unit">двусторонних каналов</span></div>
+      <p class="formula" id="formula">7 × 6 / 2 = 21</p>
+      <svg class="chart" viewBox="0 0 360 160" role="img" aria-label="Рост числа каналов с размером команды">
+        <line x1="34" y1="126" x2="344" y2="126" stroke="#CFC5AE" stroke-width="1"/>
+        <line x1="34" y1="73" x2="344" y2="73" stroke="#E4DCC9" stroke-width="1"/>
+        <line x1="34" y1="20" x2="344" y2="20" stroke="#E4DCC9" stroke-width="1"/>
+        <line x1="34" y1="20" x2="34" y2="126" stroke="#CFC5AE" stroke-width="1"/>
+        <text x="30" y="130" text-anchor="end" font-size="9" fill="#8A8272">0</text>
+        <text x="30" y="76" text-anchor="end" font-size="9" fill="#8A8272">33</text>
+        <text x="30" y="23" text-anchor="end" font-size="9" fill="#8A8272">66</text>
+        <text x="34" y="140" text-anchor="middle" font-size="9" fill="#8A8272">2</text>
+        <text x="189" y="140" text-anchor="middle" font-size="9" fill="#8A8272">7</text>
+        <text x="344" y="140" text-anchor="middle" font-size="9" fill="#8A8272">12</text>
+        <text x="189" y="154" text-anchor="middle" font-size="9" fill="#8A8272">человек в команде</text>
+        <polyline id="curve" fill="none" stroke="#9A7300" stroke-width="2" points=""/>
+        <circle id="marker" r="4.6" fill="#B23A2F" stroke="#FFFDF7" stroke-width="1.6"/>
+      </svg>
+      <p class="delta" id="delta">Новый участник добавил 6 каналов.</p>
+    </div>
+    <div class="card" aria-live="polite">
+      <p class="mode" id="mode">повестка и протокол</p>
+      <h3 id="title">Общая встреча с записью</h3>
+      <p id="what">Круг ещё работает, но разговор начинает распадаться на параллельные темы.</p>
+      <p><b>Формат:</b> <span id="format">повестка, фасилитатор, протокол решений</span></p>
+      <p><b>Риск:</b> <span id="risk">обсуждение без владельца решения</span></p>
+    </div>
+  </div>
+  <div class="controls">
+    <label class="ctl" for="n">участников<input type="range" id="n" min="2" max="12" step="1" value="7"><output id="nOut" for="n">7</output></label>
+  </div>
+  <p class="readout" id="readout">7 человек · 21 канал · у каждого 6 связей</p>
+</div>
+<script>
+  const REC = [
+    { max:4, mode:"общий круг", title:"Вся команда в одном разговоре", what:"Пока людей мало, каждый слышит каждого и может переспросить сразу.", format:"короткая общая встреча, решение в чат", risk:"решение остаётся в памяти и расходится" },
+    { max:7, mode:"повестка и протокол", title:"Общая встреча с записью", what:"Круг ещё работает, но разговор начинает распадаться на параллельные темы.", format:"повестка, фасилитатор, протокол решений", risk:"обсуждение без владельца решения" },
+    { max:9, mode:"рабочие группы", title:"Группы и один владелец решения", what:"Общий круг слышит не всех. Вопросы готовят в группах, а на встречу выносят варианты.", format:"рабочая группа, затем короткая общая встреча", risk:"решение теряется между группами" },
+    { max:12, mode:"представители и письмо", title:"Асинхронно и через представителей", what:"Сеть слишком плотная для общего разговора. Контекст передают письменно, а встреча нужна для выбора.", format:"письменный документ, представители, решение на встрече", risk:"шум и потеря контекста при передаче" }
+  ];
+  const nEl = document.getElementById("n");
+  const nOut = document.getElementById("nOut");
+  const channelsEl = document.getElementById("channels");
+  const formulaEl = document.getElementById("formula");
+  const deltaEl = document.getElementById("delta");
+  const modeEl = document.getElementById("mode");
+  const titleEl = document.getElementById("title");
+  const whatEl = document.getElementById("what");
+  const formatEl = document.getElementById("format");
+  const riskEl = document.getElementById("risk");
+  const readoutEl = document.getElementById("readout");
+  const curve = document.getElementById("curve");
+  const marker = document.getElementById("marker");
+
+  function plural(k, one, few, many) {
+    const a = Math.abs(k) % 100, b = a % 10;
+    if (a > 10 && a < 20) return many;
+    if (b === 1) return one;
+    if (b >= 2 && b <= 4) return few;
+    return many;
+  }
+  function channels(n) { return n * (n - 1) / 2; }
+  function xOf(n) { return 34 + (n - 2) * 31; }
+  function yOf(c) { return 126 - (c / 66) * 106; }
+
+  function update() {
+    const n = Number(nEl.value);
+    const c = channels(n);
+    const links = n - 1;
+    const rec = REC.find(r => n <= r.max);
+    nOut.textContent = String(n);
+    channelsEl.textContent = String(c);
+    formulaEl.textContent = n + " × " + links + " / 2 = " + c;
+    deltaEl.textContent = n === 2
+      ? "Два человека дают один канал."
+      : "Новый участник добавил " + links + " " + plural(links, "канал", "канала", "каналов") + ".";
+    modeEl.textContent = rec.mode;
+    titleEl.textContent = rec.title;
+    whatEl.textContent = rec.what;
+    formatEl.textContent = rec.format;
+    riskEl.textContent = rec.risk;
+    readoutEl.innerHTML = n + " " + plural(n, "человек", "человека", "человек") + " · <b>" + c + "</b> " + plural(c, "канал", "канала", "каналов") + " · у каждого " + links + " " + plural(links, "связь", "связи", "связей");
+    const pts = [];
+    for (let k = 2; k <= 12; k++) pts.push(xOf(k) + "," + yOf(channels(k)).toFixed(1));
+    curve.setAttribute("points", pts.join(" "));
+    marker.setAttribute("cx", xOf(n).toFixed(1));
+    marker.setAttribute("cy", yOf(c).toFixed(1));
+  }
+
+  nEl.addEventListener("input", update);
+  update();
+</script>
+</body>
+</html>

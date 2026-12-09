@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Матрица вероятность и влияние</title><style>
+:root{--paper:#f7f3e8;--ink:#24303a;--muted:#65717c;--line:#c3bca9;--accent:#9a7300;--card:#fffdf7;--red:#b23a2f;--green:#2f7d54;--blue:#2f5d8a;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:780px;margin:0 auto;padding:16px}
+.plate{position:relative;border:1px solid var(--line);background:linear-gradient(150deg,#fffdf7,#f0ead9);border-radius:10px;padding:16px 14px 18px}
+.head{display:flex;justify-content:space-between;gap:12px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.stage{display:block;width:100%;height:auto;touch-action:pan-y;outline:none}
+.stage:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.cell{stroke:#fffdf7;stroke-width:1.4}
+.cell-mark{fill:none;stroke:#9a7300;stroke-width:3}
+text{stroke:none;stroke-width:0;paint-order:fill}
+.small{font-size:10px;fill:#65717c}
+.tiny{font-size:9px;fill:#8a8272}
+.mid{font-size:11px;font-weight:600;fill:#24303a}
+.big{font-size:30px;font-weight:700;fill:#24303a}
+.card-t{font-size:17px;font-weight:700;fill:#24303a}
+.dot{stroke:#fffdf7;stroke-width:1.5}
+.controls{display:grid;gap:12px;margin-top:10px}
+.row{display:grid;grid-template-columns:112px 1fr 34px;gap:10px;align-items:center;font-size:12px;color:var(--ink)}
+.row label{color:var(--muted);letter-spacing:.02em}
+input[type=range]{width:100%;margin:0;accent-color:#9a7300;cursor:pointer}
+output{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.scale{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:#8a8272;margin:2px 0 0 122px}
+.cap{margin:10px 0 0;font-size:12px;color:var(--muted)}
+.keys{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;margin:6px 0;padding:0;font-size:12px;color:var(--muted)}
+.keys li::before{content:"◇";color:#a8823d;margin-right:5px}
+@media (max-width:560px){.wrap{padding:8px}.plate{padding:12px 6px 14px}.row{grid-template-columns:96px 1fr 28px;font-size:11px}.scale{margin-left:106px;font-size:9px}}
+</style></head>
+<body><div class="wrap"><figure class="fig"><div class="plate">
+<div class="head"><span>Fig 07</span><span>Вероятность и влияние</span></div>
+<svg class="stage" viewBox="0 0 760 438" role="group" aria-label="Матрица риска 5 на 5 с ползунками вероятности и влияния">
+<rect x="6" y="6" width="748" height="426" rx="10" fill="#f8f3e6" stroke="#d8cfba"/>
+<text class="small" x="250" y="32" text-anchor="middle">ДВИГАЙТЕ ПОЛЗУНКИ, КАРТОЧКА СЛЕДУЕТ ЗА ТОЧКОЙ</text>
+<g id="grid"></g>
+<text class="small" x="250" y="414" text-anchor="middle">влияние →</text>
+<text class="small" x="42" y="230" text-anchor="middle" transform="rotate(-90 42 230)">вероятность →</text>
+<g id="card">
+<rect x="452" y="52" width="284" height="314" rx="10" fill="#fffdf7" stroke="#c9c1ac"/>
+<text class="tiny" x="470" y="76" letter-spacing="1">КАРТОЧКА РИСКА</text>
+<text id="c-point" class="card-t" x="470" y="108">P 4 × I 4</text>
+<text id="c-score" class="big" x="470" y="148">16</text>
+<text id="c-zone" class="mid" x="470" y="176">красная зона</text>
+<circle id="c-dot" class="dot" cx="592" cy="171" r="6" fill="#b23a2f"/>
+<text class="tiny" x="470" y="202" letter-spacing="1">СТРАТЕГИЯ</text>
+<text id="c-strategy" class="mid" x="470" y="224">снизить, план до начала работ</text>
+<text id="c-strategy2" class="tiny" x="470" y="242">траты согласуют со спонсором</text>
+<text class="tiny" x="470" y="270" letter-spacing="1">ПРИРОДА РИСКА</text>
+<text id="c-nature" class="mid" x="470" y="292">частое и дорогое: худшее сочетание</text>
+<text id="c-note" class="tiny" x="470" y="312">произведение баллов, а не деньги</text>
+<text class="tiny" x="470" y="344">ниже 10: наблюдение, 10 и выше: план</text>
+</g>
+<circle id="marker" cx="250" cy="294" r="24" fill="#9a7300" fill-opacity="0.16" stroke="#9a7300" stroke-width="2.5"/>
+</svg>
+<div class="controls">
+<div class="row"><label for="p">вероятность</label><input id="p" type="range" min="1" max="5" step="1" value="4" aria-describedby="p-scale"><output id="po" for="p">4</output></div>
+<div class="scale" id="p-scale"><span>1 редко</span><span>5 почти всегда</span></div>
+<div class="row"><label for="i">влияние</label><input id="i" type="range" min="1" max="5" step="1" value="4" aria-describedby="i-scale"><output id="io" for="i">4</output></div>
+<div class="scale" id="i-scale"><span>1 внутри резерва</span><span>5 остановка работ</span></div>
+</div>
+<div class="readout" aria-live="polite" data-readout>P 4 × I 4 = 16: красная зона, стратегия снизить.</div>
+</div><figcaption class="cap"><ul class="keys"><li>25 клеток</li><li>два ползунка</li><li>зона и стратегия</li></ul>Произведение вероятности и влияния ставит точку в клетку. Цвет задаёт режим работы: зелёный переживают в рабочем порядке, жёлтый требует владельца, красный требует плана до начала работ.</figcaption></figure></div>
+<script>
+const GB={x:90,y:52,s:64};
+const COLORS={green:"#cfe3c8",yellow:"#f4e7ae",red:"#e8b7ad",deep:"#d98f84"};
+const grid=document.getElementById("grid");
+const NS="http://www.w3.org/2000/svg";
+function el(tag,attrs){const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);return n;}
+let cells=[];
+for(let row=0;row<5;row++){
+  for(let col=0;col<5;col++){
+    const p=5-row, i=col+1, prod=p*i;
+    const x=GB.x+col*GB.s, y=GB.y+row*GB.s;
+    const r=el("rect",{x:x,y:y,width:GB.s,height:GB.s,fill:color(prod),class:"cell"});
+    const t=el("text",{x:x+GB.s/2,y:y+GB.s/2+4,"text-anchor":"middle",class:"small",fill:"#5d5646"});
+    t.textContent=prod;
+    grid.appendChild(r);
+    grid.appendChild(t);
+    cells.push({p:p,i:i,prod:prod,rect:r});
+  }
+}
+for(let i=1;i<=5;i++){
+  const t=el("text",{x:GB.x+(i-1)*GB.s+GB.s/2,y:GB.y+GB.s*5+18,"text-anchor":"middle",class:"small"});
+  t.textContent=i;grid.appendChild(t);
+}
+for(let p=1;p<=5;p++){
+  const t=el("text",{x:GB.x-14,y:GB.y+(5-p)*GB.s+GB.s/2+4,"text-anchor":"end",class:"small"});
+  t.textContent=p;grid.appendChild(t);
+}
+function color(prod){
+  if(prod<=4)return COLORS.green;
+  if(prod<=9)return COLORS.yellow;
+  if(prod<=14)return COLORS.red;
+  return COLORS.deep;
+}
+function zone(prod){
+  if(prod<=4)return {name:"зелёная зона",color:"#2f7d54",strategy:"принять и наблюдать",second:"пересмотр на воротах"};
+  if(prod<=9)return {name:"жёлтая зона",color:"#9a7300",strategy:"снизить и назначить владельца",second:"владелец, триггер и план на случай"};
+  if(prod<=14)return {name:"красная зона",color:"#b23a2f",strategy:"снизить, план до начала работ",second:"траты согласуют со спонсором"};
+  return {name:"красная зона",color:"#b23a2f",strategy:"избежать или снизить, решение спонсора",second:"мера и резерв до старта"};
+}
+function strategy(p,i,prod){
+  if(prod>9)return null;
+  if(prod<=4)return null;
+  if(p>=4&&i<=2)return {strategy:"принять, следить по расписанию",second:"частое и мелкое: хватит расписания"};
+  if(p<=2&&i>=4)return {strategy:"принять, держать резерв",second:"редкое и дорогое: нужен резерв"};
+  return null;
+}
+function nature(p,i,prod){
+  if(p>=4&&i<=2)return "частое и мелкое: помогает расписание";
+  if(p<=2&&i>=4)return "редкое и дорогое: помогают резерв и план";
+  if(p>=4&&i>=4)return "частое и дорогое: худшее сочетание";
+  if(p<=2&&i<=2)return "мелкое и редкое: хватит наблюдения";
+  return "умеренное: владелец и триггер";
+}
+const PR=document.getElementById("p"), IR=document.getElementById("i");
+const PO=document.getElementById("po"), IO=document.getElementById("io");
+const marker=document.getElementById("marker");
+const readout=document.querySelector("[data-readout]");
+function render(){
+  const p=+PR.value, i=+IR.value, prod=p*i, z=zone(prod), s=strategy(p,i,prod);
+  PO.textContent=p;IO.textContent=i;
+  document.getElementById("c-point").textContent="P "+p+" × I "+i;
+  document.getElementById("c-score").textContent=prod;
+  document.getElementById("c-zone").textContent=z.name;
+  document.getElementById("c-dot").setAttribute("fill",z.color);
+  document.getElementById("c-strategy").textContent=s?s.strategy:z.strategy;
+  document.getElementById("c-strategy2").textContent=s?s.second:z.second;
+  document.getElementById("c-nature").textContent=nature(p,i,prod);
+  const cx=GB.x+(i-1)*GB.s+GB.s/2;
+  const cy=GB.y+(5-p)*GB.s+GB.s/2;
+  marker.setAttribute("cx",cx);marker.setAttribute("cy",cy);
+  cells.forEach(c=>c.rect.setAttribute("stroke",c.p===p&&c.i===i?"#9a7300":"#fffdf7"));
+  cells.forEach(c=>c.rect.setAttribute("stroke-width",c.p===p&&c.i===i?3:1.4));
+  readout.textContent="P "+p+" × I "+i+" = "+prod+": "+z.name+", стратегия "+(s?s.strategy:z.strategy)+".";
+}
+PR.addEventListener("input",render);
+IR.addEventListener("input",render);
+render();
+</script></body></html>

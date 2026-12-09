@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Стоимость качества</title><style>
+:root{--paper:#f7f3e8;--ink:#24303a;--muted:#65717c;--line:#c3bca9;--card:#fffdf7;--green:#2f7d54;--red:#b23a2f;--accent:#9a7300}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:14px}
+.card{position:relative;border:1px solid var(--line);background:linear-gradient(150deg,#fffdf7,#f0ead9);border-radius:10px;padding:18px 16px 16px}
+.head{display:flex;justify-content:space-between;gap:12px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.title{margin:0 0 4px;font-size:15px;font-weight:700;color:var(--ink)}
+.sub{margin:0 0 14px;font-size:12px;color:var(--muted)}
+.control{display:grid;gap:6px;margin:0 0 16px}
+.control label{font-size:12px;color:var(--muted)}
+.control b{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;margin:0;accent-color:var(--accent);cursor:pointer}
+input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.rows{display:grid;gap:9px}
+.row{display:grid;grid-template-columns:160px 1fr 112px;gap:10px;align-items:center}
+.label{font-size:12px;color:var(--muted)}
+.track{height:12px;background:#eee6d5;border-radius:6px;overflow:hidden}
+.bar{height:100%;width:0;border-radius:6px;transition:width .16s ease}
+.bar.prevent{background:var(--green)}
+.bar.rework{background:var(--red)}
+.bar.total{background:var(--accent)}
+.val{text-align:right;font-weight:600;font-size:13px;font-variant-numeric:tabular-nums}
+.row.total .label{color:var(--ink);font-weight:600}
+.row.total .val{font-size:15px;color:var(--accent)}
+.note{margin:14px 0 0;font-size:12px;color:var(--muted);border-top:1px solid #e0d8c6;padding-top:10px}
+@media (max-width:540px){
+  .wrap{padding:8px}.card{padding:14px 10px 12px}
+  .row{grid-template-columns:1fr auto;grid-template-areas:"l v" "t t";gap:4px 8px}
+  .row .track{grid-area:t}.row .label{grid-area:l}.row .val{grid-area:v}
+}
+@media (prefers-reduced-motion:reduce){.bar{transition:none}}
+</style></head>
+<body><div class="wrap"><div class="card">
+<div class="head"><span>Fig 08</span><span>Стоимость качества</span></div>
+<p class="title">Профилактика против переделки</p>
+<p class="sub">Одна и та же сумма видна с двух сторон: чем больше вложено в предотвращение, тем меньше остаётся на исправление.</p>
+<div class="control">
+<label for="prevention">Уровень предотвращения дефектов: <b id="pct">70%</b></label>
+<input id="prevention" type="range" min="0" max="100" step="5" value="70" aria-describedby="note">
+</div>
+<div class="rows">
+<div class="row"><span class="label">Профилактика</span><div class="track"><div id="bp" class="bar prevent"></div></div><span id="vp" class="val">0 ₽</span></div>
+<div class="row"><span class="label">Переделка и поддержка</span><div class="track"><div id="br" class="bar rework"></div></div><span id="vr" class="val">0 ₽</span></div>
+<div class="row total"><span class="label">Суммарные затраты</span><div class="track"><div id="bt" class="bar total"></div></div><span id="vt" class="val">0 ₽</span></div>
+</div>
+<p class="note" id="note">Минимум около 84 процентов: дальше профилактика дорожает быстрее, чем падают потери.</p>
+</div></div>
+<script>
+(function(){
+  var input=document.getElementById('prevention');
+  var pct=document.getElementById('pct');
+  var bp=document.getElementById('bp'),br=document.getElementById('br'),bt=document.getElementById('bt');
+  var vp=document.getElementById('vp'),vr=document.getElementById('vr'),vt=document.getElementById('vt');
+  var note=document.getElementById('note');
+  var SCALE=105000;
+  function rub(n){return Math.round(n).toLocaleString('ru-RU')+' ₽';}
+  function cost(x){
+    var prevention=300*x+0.1*x*x;
+    var rework=100000*Math.pow(1-x/100,2)+3000;
+    return {prevention:prevention,rework:rework,total:prevention+rework};
+  }
+  var best=0,bestTotal=Infinity;
+  for(var i=0;i<=100;i++){var c=cost(i);if(c.total<bestTotal){bestTotal=c.total;best=i;}}
+  function paint(el,value){el.style.width=Math.min(100,value/SCALE*100).toFixed(1)+'%';}
+  function show(){
+    var x=Number(input.value),c=cost(x);
+    pct.textContent=x+'%';
+    vp.textContent=rub(c.prevention);
+    vr.textContent=rub(c.rework);
+    vt.textContent=rub(c.total);
+    paint(bp,c.prevention);paint(br,c.rework);paint(bt,c.total);
+    note.textContent='Минимум около '+best+' процентов: дальше профилактика дорожает быстрее, чем падают потери.';
+  }
+  input.addEventListener('input',show);
+  show();
+})();
+</script></body></html>
