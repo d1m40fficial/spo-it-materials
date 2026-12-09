@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Режимы процессора</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0077D6; --soft:#D9E7EE; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+  .switch button { border:1px solid var(--line); border-radius:7px; background:#fff; padding:7px 10px; font:11px/1.3 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B4C86; }
+  .rings { display:grid; grid-template-columns:1fr; gap:6px; margin-bottom:10px; }
+  .ring { border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:#fff; display:flex; justify-content:space-between; align-items:center; gap:10px; }
+  .ring.active { border-color:var(--accent); background:var(--soft); }
+  .ring .lvl { font:600 11px/1.2 Consolas, monospace; color:var(--muted); min-width:44px; }
+  .ring .name { flex:1; font:600 12px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .ring .tag { font:10px/1.3 Consolas, monospace; color:var(--muted); text-align:right; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .card { border:1px solid var(--line); border-radius:8px; background:#fff; padding:9px 10px; font:10px/1.45 Consolas, monospace; color:var(--muted); }
+  .card h3 { margin:0 0 5px; font:600 12px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .card ul { margin:0; padding-left:14px; }
+  .card li { margin-bottom:3px; }
+  .path { margin-top:8px; border:1px dashed var(--line); border-radius:8px; padding:8px 10px; font:10px/1.5 Consolas, monospace; color:var(--muted); background:#fff; }
+  .readout { margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Лекция 2 · граница привилегий</p>
+  <div class="switch" role="group" aria-label="Режим процессора">
+    <button data-m="user" aria-pressed="true">Пользовательский режим</button>
+    <button data-m="kernel" aria-pressed="false">Ядерный режим</button>
+  </div>
+  <div class="rings">
+    <div class="ring" id="r3"><span class="lvl">ring 3</span><span class="name">Приложение</span><span class="tag">безопасные инструкции</span></div>
+    <div class="ring" id="r0"><span class="lvl">ring 0</span><span class="name">Ядро и драйверы</span><span class="tag">полный доступ</span></div>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Что может код</h3><ul id="can"></ul></div>
+    <div class="card"><h3>Что ограничено</h3><ul id="cant"></ul></div>
+  </div>
+  <div class="path">путь вызова: <span id="path"></span></div>
+  <div class="readout">граница: <b id="v"></b></div>
+</div>
+
+<script>
+  const data = {
+    user: {
+      can: [
+        "читать и писать свою память",
+        "вызывать библиотеки",
+        "просить файл через libc"
+      ],
+      cant: [
+        "выполнять hlt и cli",
+        "писать в cr3 и порты ввода-вывода",
+        "читать память ядра и других процессов"
+      ],
+      path: "read() → libc → <b>syscall</b> → ядро",
+      v: "переход в ядро только через системный вызов"
+    },
+    kernel: {
+      can: [
+        "управлять таблицей страниц",
+        "принимать прерывания",
+        "программировать контроллер устройства"
+      ],
+      cant: [
+        "доверять аргументам приложения без проверки",
+        "оставлять ресурсы после выгрузки",
+        "обходиться без обработки ошибок"
+      ],
+      path: "обработчик вызова → подсистема → <b>драйвер</b> → устройство",
+      v: "полные права означают полную ответственность"
+    }
+  };
+  const buttons = [...document.querySelectorAll(".switch button")];
+  const can = document.getElementById("can"), cant = document.getElementById("cant");
+  const path = document.getElementById("path"), v = document.getElementById("v");
+  const r0 = document.getElementById("r0"), r3 = document.getElementById("r3");
+  function render(key) {
+    const d = data[key];
+    can.innerHTML = d.can.map(x => `<li>${x}</li>`).join("");
+    cant.innerHTML = d.cant.map(x => `<li>${x}</li>`).join("");
+    path.innerHTML = d.path;
+    v.textContent = d.v;
+    r0.classList.toggle("active", key === "kernel");
+    r3.classList.toggle("active", key === "user");
+    buttons.forEach(x => x.setAttribute("aria-pressed", x.dataset.m === key ? "true" : "false"));
+  }
+  buttons.forEach(x => x.addEventListener("click", () => render(x.dataset.m)));
+  render("user");
+</script>
+</body>
+</html>

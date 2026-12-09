@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Квант времени</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#2F6F5E; --soft:#E1F5EE; --line:rgba(45,49,66,.16); }
+  *{box-sizing:border-box} html,body{margin:0;background:transparent;color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif}
+  .frame{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px 12px}
+  .eyebrow{margin:0 0 9px;font:600 9px/1.2 Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  svg{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:7px}
+  label{display:block;margin-top:8px;font:11px/1.4 Consolas,monospace;color:var(--muted)}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .readout{margin-top:7px;font:11px/1.45 Consolas,monospace;color:var(--muted)}
+  .readout b{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">RR · квант и переключения</p>
+  <svg id="plot" viewBox="0 0 520 220" role="img" aria-label="Временная диаграмма кругового планирования"></svg>
+  <label>Квант времени = <b id="qlab">2</b>
+    <input id="qr" type="range" min="1" max="8" step="1" value="2">
+  </label>
+  <div class="readout">среднее ожидание: <b id="wait">8,5</b> · переключений: <b id="sw">6</b></div>
+</div>
+<script>
+  const tasks=[[ "P1",8],["P2",4],["P3",2],["P4",1]];
+  const plot=document.getElementById("plot"),qr=document.getElementById("qr"),qlab=document.getElementById("qlab"),wait=document.getElementById("wait"),sw=document.getElementById("sw");
+  function render(){
+    const q=Number(qr.value);let time=0, done=[], remain=tasks.map(x=>x[1]), started=tasks.map(()=>0), first=tasks.map(()=>null), switches=0;
+    while(done.length<tasks.length){
+      for(let i=0;i<tasks.length;i++){
+        if(remain[i]<=0) continue;
+        if(first[i]===null) first[i]=time;
+        const run=Math.min(q,remain[i]); remain[i]-=run; time+=run;
+        if(remain[i]>0) switches++;
+        if(remain[i]===0 && !done.includes(i)) done.push(i);
+      }
+    }
+    const end=tasks.map(()=>0); let t2=0; let rem=tasks.map(x=>x[1]);
+    while(end.some(x=>x===0)){
+      for(let i=0;i<tasks.length;i++){
+        if(rem[i]<=0) continue; if(end[i]) continue;
+        const run=Math.min(q,rem[i]); rem[i]-=run; t2+=run;
+        if(rem[i]===0) end[i]=t2;
+      }
+    }
+    const waits=end.map((e,i)=>e-tasks[i][1]);
+    const avg=waits.reduce((s,x)=>s+x,0)/tasks.length;
+    const scale=480/time;
+    let svg=`<line x1="40" y1="170" x2="500" y2="170" stroke="#2D3142" stroke-width="1.5"/>`;
+    let cur=0;
+    const colors=["#2F6F5E","#2F5D8A","#9A7300","#A33A2B"];
+    // build real schedule for drawing
+    let rem2=tasks.map(x=>x[1]), pos=0, blocks=[];
+    while(rem2.some(x=>x>0)){
+      for(let i=0;i<tasks.length;i++){
+        if(rem2[i]<=0) continue;
+        const run=Math.min(q,rem2[i]); blocks.push([i,pos,run]); rem2[i]-=run; pos+=run;
+      }
+    }
+    blocks.forEach(([i,start,run])=>{
+      const x=40+start*scale, w=run*scale;
+      svg+=`<rect x="${x}" y="${100-i*20}" width="${Math.max(1,w)}" height="15" fill="${colors[i]}" opacity=".8"/>`;
+      if(w>18) svg+=`<text x="${x+w/2}" y="${111-i*20}" text-anchor="middle" font-family="Consolas, monospace" font-size="9" fill="#fff">${tasks[i][0]}</text>`;
+    });
+    svg+=`<text x="40" y="192" font-family="Consolas, monospace" font-size="10" fill="#5B5560">0</text><text x="495" y="192" text-anchor="end" font-family="Consolas, monospace" font-size="10" fill="#5B5560">${time}</text>`;
+    plot.innerHTML=svg;
+    qlab.textContent=q; wait.textContent=avg.toFixed(1).replace(".",","); sw.textContent=switches;
+  }
+  qr.addEventListener("input",render); render();
+</script>
+</body>
+</html>

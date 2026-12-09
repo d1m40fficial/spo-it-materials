@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Состояния процесса и переходы</title>
+<style>
+  :root { --paper:#f4f8fb; --card:#ffffff; --ink:#1a1916; --muted:#5b6b78; --rule:#cfdde8; --accent:#0077D6; --soft:#D9E7EE; --warn:#B45309; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:20px; line-height:1.2; }
+  .hint { font:11px/1.4 Consolas,monospace; color:var(--muted); white-space:nowrap; }
+  svg { display:block; width:100%; height:auto; margin-top:8px; }
+  .state { cursor:pointer; }
+  .state rect { fill:var(--card); stroke:#2d3142; stroke-width:1.3; transition:fill .2s, stroke .2s; }
+  .state text { font-family:"Segoe UI",system-ui,sans-serif; font-size:13px; font-weight:600; fill:var(--ink); text-anchor:middle; pointer-events:none; }
+  .state:hover rect { stroke:var(--accent); stroke-width:2; }
+  .state.on rect { fill:var(--accent); stroke:var(--accent); stroke-width:2; }
+  .state.on text { fill:#fff; }
+  .state:focus { outline:none; }
+  .state:focus-visible rect { stroke:var(--warn); stroke-width:2.6; }
+  .edge { stroke:#4A4740; stroke-width:1.4; fill:none; }
+  .edge-label { font-family:Consolas,monospace; font-size:10.5px; fill:#4A4740; text-anchor:middle; }
+  .note { font-family:Consolas,monospace; font-size:9px; fill:var(--muted); }
+  .panel { margin-top:10px; padding:12px 14px; border:1px solid var(--rule); border-radius:10px; background:var(--card); }
+  .panel-head { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .state-name { font-size:16px; font-weight:700; color:var(--accent); }
+  .state-desc { margin:6px 0 0; font-size:12.5px; line-height:1.5; color:var(--ink); }
+  .trans-title { margin:10px 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  ul.trans { list-style:none; margin:0; padding:0; display:grid; gap:5px; }
+  ul.trans li { display:grid; grid-template-columns:110px 1fr; gap:8px; align-items:baseline; padding:6px 8px; border-radius:7px; background:var(--paper); border:1px solid var(--rule); font-size:12px; line-height:1.4; }
+  ul.trans li b { color:var(--accent); font-size:11.5px; }
+  ul.trans li span em { color:var(--muted); font-style:normal; }
+  ul.trans li.terminal b { color:var(--warn); }
+  .controls { display:flex; gap:7px; flex-wrap:wrap; margin-top:10px; }
+  button { font:600 11.5px/1 "Segoe UI",system-ui,sans-serif; padding:8px 10px; border-radius:9px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:focus-visible { outline:2px solid var(--warn); outline-offset:2px; }
+  @media (max-width:560px) {
+    .demo { padding:12px; }
+    .head { align-items:flex-start; flex-direction:column; gap:4px; }
+    .hint { white-space:normal; }
+    ul.trans li { grid-template-columns:1fr; gap:2px; }
+  }
+</style>
+</head>
+<body>
+<div class="demo">
+  <div class="head">
+    <div><p class="eyebrow">Процесс · состояния</p><h3>Жизненный цикл задачи</h3></div>
+    <div class="hint">выберите состояние</div>
+  </div>
+
+  <svg viewBox="0 0 680 310" role="img" aria-label="Пять состояний процесса и переходы между ними">
+    <defs>
+      <marker id="ps-arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="#4A4740" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+
+    <g class="state" data-k="new" tabindex="0" role="button" aria-label="Состояние Новый">
+      <rect x="20" y="34" width="106" height="46" rx="9"/>
+      <text x="73" y="62">Новый</text>
+    </g>
+    <g class="state" data-k="ready" tabindex="0" role="button" aria-label="Состояние Готов">
+      <rect x="190" y="34" width="118" height="46" rx="9"/>
+      <text x="249" y="62">Готов</text>
+    </g>
+    <g class="state" data-k="running" tabindex="0" role="button" aria-label="Состояние Выполняется">
+      <rect x="392" y="34" width="150" height="46" rx="9"/>
+      <text x="467" y="62">Выполняется</text>
+    </g>
+    <g class="state" data-k="waiting" tabindex="0" role="button" aria-label="Состояние Ожидает">
+      <rect x="190" y="158" width="118" height="46" rx="9"/>
+      <text x="249" y="186">Ожидает</text>
+    </g>
+    <g class="state" data-k="terminated" tabindex="0" role="button" aria-label="Состояние Завершён">
+      <rect x="392" y="232" width="150" height="46" rx="9"/>
+      <text x="467" y="260">Завершён</text>
+    </g>
+
+    <line class="edge" x1="126" y1="57" x2="186" y2="57" marker-end="url(#ps-arw)"/>
+    <text class="edge-label" x="156" y="47">допуск</text>
+
+    <line class="edge" x1="308" y1="57" x2="388" y2="57" marker-end="url(#ps-arw)"/>
+    <text class="edge-label" x="348" y="47">запуск</text>
+
+    <path class="edge" d="M442 34 V18 H218 V32" marker-end="url(#ps-arw)"/>
+    <text class="edge-label" x="330" y="14">вытеснение</text>
+
+    <path class="edge" d="M392 66 V120 H270 V156" marker-end="url(#ps-arw)"/>
+    <text class="edge-label" x="324" y="112">ждать</text>
+
+    <line class="edge" x1="270" y1="158" x2="270" y2="84" marker-end="url(#ps-arw)"/>
+    <text class="edge-label" x="292" y="128">событие</text>
+
+    <path class="edge" d="M500 80 V230" marker-end="url(#ps-arw)"/>
+    <text class="edge-label" x="516" y="146">exit</text>
+
+    <path class="edge" d="M308 190 L388 246" marker-end="url(#ps-arw)"/>
+    <text class="edge-label" x="330" y="232">сигнал</text>
+
+    <text class="note" x="20" y="300">Пока родитель не вызовет wait, завершённая задача остаётся зомби.</text>
+  </svg>
+
+  <div class="panel" aria-live="polite">
+    <div class="panel-head"><span class="state-name" id="stateName"></span></div>
+    <p class="state-desc" id="stateDesc"></p>
+    <p class="trans-title">Допустимые переходы и события</p>
+    <ul class="trans" id="transList"></ul>
+  </div>
+
+  <div class="controls" role="group" aria-label="Выбор состояния">
+    <button type="button" data-k="new">Новый</button>
+    <button type="button" data-k="ready" class="on">Готов</button>
+    <button type="button" data-k="running">Выполняется</button>
+    <button type="button" data-k="waiting">Ожидает</button>
+    <button type="button" data-k="terminated">Завершён</button>
+  </div>
+</div>
+<script>
+(function () {
+  var data = {
+    new: {
+      name: 'Новый',
+      desc: 'Запись PCB уже создана, но адресное пространство и таблицы страниц ещё готовятся. Задача не стоит в очереди готовых и не может занять процессор.',
+      trans: [
+        ['Готов', 'ядро завершило создание и допуск', 'ядро'],
+        ['Завершён', 'ошибка создания или нехватка ресурсов', 'ядро']
+      ]
+    },
+    ready: {
+      name: 'Готов',
+      desc: 'Задача может выполняться, но процессора у неё нет: она стоит в очереди готовых и ждёт выбора планировщика. Именно здесь задача проводит большую часть жизни.',
+      trans: [
+        ['Выполняется', 'планировщик выбрал задачу из очереди', 'планировщик'],
+        ['Завершён', 'пришёл смертельный сигнал до запуска', 'сигнал']
+      ]
+    },
+    running: {
+      name: 'Выполняется',
+      desc: 'Задача занимает ядро процессора и выполняет инструкции. На одном ядре в этот момент находится ровно одна такая задача, на многих ядрах одновременно несколько.',
+      trans: [
+        ['Готов', 'истёк квант или нашлась более приоритетная работа', 'таймер, планировщик'],
+        ['Ожидает', 'блокирующий вызов: диск, сеть, мьютекс', 'сама задача'],
+        ['Завершён', 'вызов exit или смертельный сигнал', 'задача, сигнал']
+      ]
+    },
+    waiting: {
+      name: 'Ожидает',
+      desc: 'Задача зарегистрирована в очереди ожидания конкретного события и не занимает процессор. Ядро знает, чего именно она ждёт, поэтому не тратит квант на проверки.',
+      trans: [
+        ['Готов', 'событие наступило: диск ответил, мьютекс свободен, тайм-аут', 'драйвер, ядро'],
+        ['Завершён', 'смертельный сигнал, если сон прерываемый', 'сигнал']
+      ]
+    },
+    terminated: {
+      name: 'Завершён',
+      desc: 'Код возврата ждёт родителя. Память и файлы уже освобождены, но запись в таблице процессов осталась: пока родитель не вызовет wait, это зомби.',
+      trans: [
+        ['нет перехода', 'родитель забрал код возврата, запись удалена', 'родитель, ядро']
+      ]
+    }
+  };
+
+  var states = document.querySelectorAll('.state');
+  var buttons = document.querySelectorAll('button[data-k]');
+  var nameEl = document.getElementById('stateName');
+  var descEl = document.getElementById('stateDesc');
+  var listEl = document.getElementById('transList');
+  var current = 'ready';
+
+  function render(key) {
+    var item = data[key];
+    if (!item) return;
+    current = key;
+    states.forEach(function (s) { s.classList.toggle('on', s.dataset.k === key); });
+    buttons.forEach(function (b) {
+      var on = b.dataset.k === key;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    nameEl.textContent = item.name;
+    descEl.textContent = item.desc;
+    listEl.innerHTML = '';
+    item.trans.forEach(function (t) {
+      var li = document.createElement('li');
+      if (t[0] === 'нет перехода') li.className = 'terminal';
+      var to = document.createElement('b');
+      to.textContent = t[0];
+      var rest = document.createElement('span');
+      rest.textContent = t[1] + ' ';
+      var who = document.createElement('em');
+      who.textContent = '(' + t[2] + ')';
+      rest.appendChild(who);
+      li.appendChild(to);
+      li.appendChild(rest);
+      listEl.appendChild(li);
+    });
+  }
+
+  function bind(el) {
+    el.addEventListener('click', function () { render(el.dataset.k); });
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        render(el.dataset.k);
+      }
+    });
+  }
+
+  states.forEach(bind);
+  buttons.forEach(bind);
+  render(current);
+})();
+</script>
+</body>
+</html>

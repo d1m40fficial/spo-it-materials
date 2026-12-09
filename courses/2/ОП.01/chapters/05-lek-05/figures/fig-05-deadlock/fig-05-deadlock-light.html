@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Четыре условия взаимной блокировки</title><style>
+:root{--paper:#f7f3e8;--ink:#24303a;--muted:#65717c;--line:#c3bca9;--accent:#9a7300;--card:#fffdf7;--red:#b23a2f;--green:#2f7d54;--blue:#2f5d8a;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:780px;margin:0 auto;padding:16px}
+.plate{position:relative;border:1px solid var(--line);background:linear-gradient(150deg,#fffdf7,#f0ead9);border-radius:10px;padding:16px 14px 18px}
+.head{display:flex;justify-content:space-between;gap:12px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.stage{display:block;width:100%;height:auto;touch-action:pan-y}
+text{stroke:none;stroke-width:0;paint-order:fill}
+.small{font-size:10px;fill:#65717c}
+.tiny{font-size:9px;fill:#8a8272}
+.mid{font-size:11.5px;font-weight:600;fill:#24303a}
+.edge{fill:none;stroke-linecap:round}
+.controls{display:grid;gap:8px;margin-top:12px}
+.switch{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;padding:8px 10px;border:1px solid #d8cfba;border-radius:8px;background:#fffdf7;cursor:pointer}
+.switch input{position:absolute;opacity:0;width:1px;height:1px}
+.track{position:relative;display:block;width:32px;height:18px;margin-top:2px;border-radius:9px;background:#cfc6b2;transition:background .18s}
+.track::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fffdf7;box-shadow:0 1px 2px rgba(36,48,58,.35);transition:transform .18s}
+.switch input:checked + .track{background:var(--green)}
+.switch input:checked + .track::after{transform:translateX(14px)}
+.switch input:focus-visible + .track{outline:2px solid var(--accent);outline-offset:3px}
+.switch b{display:block;font-size:12.5px;font-weight:700}
+.switch span.note{display:block;font-size:11.5px;color:var(--muted);line-height:1.35}
+.state{margin-top:12px;padding:10px 12px;border-radius:8px;border:1px solid #d8cfba;background:#fffdf7}
+.state.ok{border-color:#9dc3ae;background:#f0f7f2}
+.state.bad{border-color:#d9a79e;background:#fbf0ee}
+.state-head{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;background:var(--green)}
+.state.bad .dot{background:var(--red)}
+.state p{margin:6px 0 0;font-size:12px;color:#3c4852}
+.readout{margin-top:8px;font-size:11.5px;color:var(--muted)}
+.keys{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;margin:10px 0 0;padding:0;font-size:12px;color:var(--muted)}
+.keys li::before{content:"◇";color:#a8823d;margin-right:5px}
+@media (max-width:560px){.wrap{padding:8px}.plate{padding:12px 8px 14px}.switch{grid-template-columns:30px 1fr;padding:7px 8px}.switch b{font-size:12px}.switch span.note{font-size:11px}}
+@media (prefers-reduced-motion:reduce){.track,.track::after{transition:none}}
+</style></head>
+<body><div class="wrap"><figure class="fig"><div class="plate">
+<div class="head"><span>Fig 05</span><span>Взаимная блокировка</span></div>
+<svg class="stage" id="graph" viewBox="0 0 680 300" role="img" aria-label="Два потока держат по одному ресурсу и ждут второй">
+<rect x="4" y="4" width="672" height="292" rx="10" fill="#f8f3e6" stroke="#d8cfba"/>
+<text class="small" x="340" y="26" text-anchor="middle" letter-spacing="1">T1 ДЕРЖИТ A И ЖДЁТ B, T2 ДЕРЖИТ B И ЖДЁТ A</text>
+
+<path id="e-hold-a" class="edge" d="M150 78 L292 78" stroke="#4A4740" stroke-width="2"/>
+<circle cx="292" cy="78" r="3.2" fill="#4A4740"/>
+<text class="tiny" x="218" y="69" text-anchor="middle">держит</text>
+
+<path id="e-hold-b" class="edge" d="M150 214 L292 214" stroke="#4A4740" stroke-width="2"/>
+<circle cx="292" cy="214" r="3.2" fill="#4A4740"/>
+<text class="tiny" x="218" y="205" text-anchor="middle">держит</text>
+
+<path id="e-wait-b" class="edge" d="M98 104 C98 160 180 200 290 208" stroke="#4A4740" stroke-width="1.8" stroke-dasharray="6 4"/>
+<path d="M290 208 L280 203 L282 213 Z" fill="#4A4740" id="arrow-wait-b"/>
+<text class="tiny" x="112" y="170">ждёт B</text>
+
+<path id="e-wait-a" class="edge" d="M98 188 C98 132 180 92 290 84" stroke="#4A4740" stroke-width="1.8" stroke-dasharray="6 4"/>
+<path d="M290 84 L280 79 L282 89 Z" fill="#4A4740" id="arrow-wait-a"/>
+<text class="tiny" x="112" y="126">ждёт A</text>
+
+<rect x="46" y="54" width="104" height="48" rx="8" fill="#D9E7EE" stroke="#0077D6" stroke-width="1.2"/>
+<text x="98" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#1A1916">T1</text>
+<text x="98" y="92" text-anchor="middle" font-size="9.5" fill="#4A4740">поток 1</text>
+<rect x="46" y="190" width="104" height="48" rx="8" fill="#D9E7EE" stroke="#0077D6" stroke-width="1.2"/>
+<text x="98" y="212" text-anchor="middle" font-size="13" font-weight="700" fill="#1A1916">T2</text>
+<text x="98" y="228" text-anchor="middle" font-size="9.5" fill="#4A4740">поток 2</text>
+
+<circle id="r-a" cx="330" cy="78" r="34" fill="#D9E7EE" stroke="#0077D6" stroke-width="1.4"/>
+<text x="330" y="84" text-anchor="middle" font-size="13" font-weight="700" fill="#1A1916">A</text>
+<text class="tiny" x="330" y="128" text-anchor="middle">ресурс</text>
+<circle id="r-b" cx="330" cy="214" r="34" fill="#D9E7EE" stroke="#0077D6" stroke-width="1.4"/>
+<text x="330" y="220" text-anchor="middle" font-size="13" font-weight="700" fill="#1A1916">B</text>
+<text class="tiny" x="330" y="264" text-anchor="middle">ресурс</text>
+
+<circle id="cycle-ring" cx="216" cy="146" r="26" fill="none" stroke="#b23a2f" stroke-width="2" stroke-dasharray="4 4"/>
+<text id="cycle-word" x="216" y="151" text-anchor="middle" font-size="10" font-weight="700" fill="#b23a2f">цикл</text>
+
+<rect id="badge-bg" x="470" y="66" width="178" height="76" rx="10" fill="#fbf0ee" stroke="#d9a79e"/>
+<text class="tiny" x="486" y="88" letter-spacing="1">ГРАФ ОЖИДАНИЯ</text>
+<text id="badge-1" x="486" y="110" font-size="13" font-weight="700" fill="#b23a2f">цикл замкнут</text>
+<text id="badge-2" x="486" y="128" font-size="10.5" fill="#4A4740">тупик возможен</text>
+<text class="tiny" x="470" y="170">Уберите одно условие,</text>
+<text class="tiny" x="470" y="184">и цикл перестанет держать потоки.</text>
+</svg>
+
+<div class="controls" id="controls">
+<label class="switch"><input id="c1" type="checkbox" checked><span class="track" aria-hidden="true"></span><span><b>Взаимное исключение</b><span class="note">A и B нельзя использовать совместно: пока ресурс занят, второй поток ждёт.</span></span></label>
+<label class="switch"><input id="c2" type="checkbox" checked><span class="track" aria-hidden="true"></span><span><b>Удержание и ожидание</b><span class="note">T1 уже держит A и просит B, не отпуская взятое.</span></span></label>
+<label class="switch"><input id="c3" type="checkbox" checked><span class="track" aria-hidden="true"></span><span><b>Отсутствие отъёма</b><span class="note">Ресурс нельзя забрать силой: владелец освобождает его только сам.</span></span></label>
+<label class="switch"><input id="c4" type="checkbox" checked><span class="track" aria-hidden="true"></span><span><b>Циклическое ожидание</b><span class="note">T1 ждёт ресурс T2, а T2 ждёт ресурс T1: цепочка замыкается.</span></span></label>
+</div>
+
+<div class="state bad" id="state" aria-live="polite">
+<div class="state-head"><span class="dot"></span><span id="state-title">Тупик возможен</span></div>
+<p id="state-why">Все четыре условия выполняются. T1 держит A и ждёт B, T2 держит B и ждёт A. Ни один поток не отпустит ресурс первым, поэтому ожидание не закончится.</p>
+</div>
+<div class="readout" id="readout">Условий активно: 4 из 4. Цикл ожидания замкнут.</div>
+
+<figcaption class="cap"><ul class="keys"><li>четыре переключателя</li><li>граф ожидания</li><li>индикатор тупика</li></ul>Взаимная блокировка возможна только при всех четырёх условиях сразу. Отключите любое, и карточка покажет, какое правило снимает цикл на практике.</figcaption>
+</div></figure></div>
+<script>
+(function(){
+  var ids=["c1","c2","c3","c4"];
+  var off=[
+    "Взаимное исключение снято: ресурс разделяемый, оба потока читают его одновременно, и очередь за ним не выстраивается.",
+    "Удержание с ожиданием снято: поток захватывает все нужные ресурсы сразу или не берёт ни один, поэтому держать A и просить B он не может.",
+    "Отъём разрешён: ресурс можно забрать у владельца с откатом его работы, и ожидание не длится вечно.",
+    "Циклическое ожидание снято: все потоки захватывают ресурсы в одном порядке, поэтому цепочка T1 ждёт T2, T2 ждёт T1 не замыкается."
+  ];
+  var state=document.getElementById("state");
+  var title=document.getElementById("state-title");
+  var why=document.getElementById("state-why");
+  var readout=document.getElementById("readout");
+  var badge1=document.getElementById("badge-1");
+  var badge2=document.getElementById("badge-2");
+  var badgeBg=document.getElementById("badge-bg");
+  var ring=document.getElementById("cycle-ring");
+  var word=document.getElementById("cycle-word");
+  var edgeA=document.getElementById("e-hold-a");
+  var edgeB=document.getElementById("e-hold-b");
+  var edgeWA=document.getElementById("e-wait-a");
+  var edgeWB=document.getElementById("e-wait-b");
+  var arrowA=document.getElementById("arrow-wait-a");
+  var arrowB=document.getElementById("arrow-wait-b");
+
+  function render(){
+    var active=0, notes=[];
+    for(var i=0;i<4;i++){
+      if(document.getElementById(ids[i]).checked){active++;}else{notes.push(off[i]);}
+    }
+    var possible=active===4;
+    state.className="state "+(possible?"bad":"ok");
+    title.textContent=possible?"Тупик возможен":"Тупик исключён";
+    why.textContent=possible
+      ? "Все четыре условия выполняются. T1 держит A и ждёт B, T2 держит B и ждёт A. Ни один поток не отпустит ресурс первым, поэтому ожидание не закончится."
+      : notes.join(" ");
+    readout.textContent="Условий активно: "+active+" из 4. "+(possible?"Цикл ожидания замкнут.":"Цикл разорван, очередь рассыпается.");
+    badge1.textContent=possible?"цикл замкнут":"цикл разорван";
+    badge1.setAttribute("fill",possible?"#b23a2f":"#2f7d54");
+    badge2.textContent=possible?"тупик возможен":"тупик исключён";
+    badgeBg.setAttribute("fill",possible?"#fbf0ee":"#f0f7f2");
+    badgeBg.setAttribute("stroke",possible?"#d9a79e":"#9dc3ae");
+    ring.style.display=possible?"":"none";
+    word.style.display=possible?"":"none";
+    var hot=possible?"#b23a2f":"#7d877f";
+    edgeA.setAttribute("stroke",possible?"#b23a2f":"#4A4740");
+    edgeB.setAttribute("stroke",possible?"#b23a2f":"#4A4740");
+    edgeWA.setAttribute("stroke",hot);
+    edgeWB.setAttribute("stroke",hot);
+    arrowA.setAttribute("fill",hot);
+    arrowB.setAttribute("fill",hot);
+  }
+  ids.forEach(function(id){document.getElementById(id).addEventListener("change",render);});
+  render();
+})();
+</script></body></html>

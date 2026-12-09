@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Выбор алгоритма планирования</title>
+<style>
+  :root { --paper:#FAF7F2; --ink:#242220; --muted:#5C5750; --line:rgba(36,34,32,.16); --p1:#0077D6; --p2:#0F8A63; --p3:#B26A00; --p4:#6B4FA0; --soft:#EDF3F8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .controls { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .controls button { border:1px solid var(--line); border-radius:6px; background:#fff; color:var(--muted); font:600 11px/1 "Segoe UI", sans-serif; padding:7px 11px; cursor:pointer; }
+  .controls button[aria-pressed="true"] { border-color:var(--p1); background:var(--p1); color:#fff; }
+  .controls button:focus-visible { outline:2px solid var(--p3); outline-offset:2px; }
+  .track { display:flex; width:100%; height:34px; border:1px solid var(--line); border-radius:6px; overflow:hidden; background:#fff; }
+  .seg { display:flex; align-items:center; justify-content:center; min-width:0; font:700 10px/1 Consolas, monospace; color:#fff; border-right:1px solid rgba(255,255,255,.55); }
+  .seg:last-child { border-right:0; }
+  .seg span { overflow:hidden; white-space:nowrap; }
+  .axis { position:relative; height:18px; margin-top:2px; }
+  .axis i { position:absolute; top:0; width:1px; height:4px; background:var(--line); }
+  .axis b { position:absolute; top:5px; transform:translateX(-50%); font:10px/1 Consolas, monospace; color:var(--muted); font-weight:400; }
+  .axis b:first-of-type { transform:none; }
+  .axis b:last-of-type { transform:translateX(-100%); }
+  .readout { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 14px; margin-top:8px; }
+  .readout .big { font:700 15px/1.2 Consolas, monospace; color:var(--p1); }
+  .readout .lbl { font:10px/1.3 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
+  .order { margin:6px 0 0; font:10.5px/1.5 Consolas, monospace; color:var(--muted); word-spacing:4px; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:9px; }
+  .chip { border:1px solid var(--line); border-radius:999px; background:#fff; padding:3px 9px; font:10.5px/1.4 Consolas, monospace; color:var(--ink); white-space:nowrap; }
+  .chip em { font-style:normal; color:var(--muted); }
+  .hint { margin:9px 0 0; font:10.5px/1.5 "Segoe UI", sans-serif; color:var(--muted); }
+  @media (max-width:430px) {
+    .frame { padding:12px 11px; }
+    .controls button { flex:1 1 28%; padding:7px 6px; }
+    .track { height:30px; }
+    .seg { font-size:9px; }
+    .chip { font-size:10px; padding:3px 7px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Планирование · очередь 8, 4, 2, 1</p>
+  <div class="controls" role="group" aria-label="Алгоритм планирования">
+    <button type="button" data-alg="fcfs" aria-pressed="true">FCFS</button>
+    <button type="button" data-alg="sjf" aria-pressed="false">SJF</button>
+    <button type="button" data-alg="rr" aria-pressed="false">RR, квант 2</button>
+  </div>
+
+  <div class="track" id="track" aria-hidden="true"></div>
+  <div class="axis" id="axis" aria-hidden="true"></div>
+
+  <div class="readout">
+    <span class="big" id="avg">8,5</span>
+    <span class="lbl">среднее ожидание</span>
+  </div>
+  <p class="order" id="order"></p>
+  <div class="chips" id="chips"></div>
+  <p class="hint" id="hint"></p>
+</div>
+
+<script>
+  var TOTAL = 15;
+  var BURST = { P1: 8, P2: 4, P3: 2, P4: 1 };
+  var COLOR = { P1: "var(--p1)", P2: "var(--p2)", P3: "var(--p3)", P4: "var(--p4)" };
+  var DATA = {
+    fcfs: {
+      segs: [["P1", 8], ["P2", 4], ["P3", 2], ["P4", 1]],
+      hint: "Одна длинная задача держит процессор, короткие стоят в конце очереди. Отклик P4 равен 14."
+    },
+    sjf: {
+      segs: [["P4", 1], ["P3", 2], ["P2", 4], ["P1", 8]],
+      hint: "Короткие задачи идут первыми, среднее ожидание минимально. Длительность известна заранее."
+    },
+    rr: {
+      segs: [["P1", 2], ["P2", 2], ["P3", 2], ["P4", 1], ["P1", 2], ["P1", 2], ["P2", 2], ["P1", 2]],
+      hint: "Каждый получает по 2 единицы. Отклик быстрый, но задача P1 завершается последней."
+    }
+  };
+
+  var track = document.getElementById("track");
+  var axis = document.getElementById("axis");
+  var chips = document.getElementById("chips");
+  var avgEl = document.getElementById("avg");
+  var orderEl = document.getElementById("order");
+  var hintEl = document.getElementById("hint");
+
+  function fillAxis() {
+    [0, 3, 6, 9, 12, 15].forEach(function (t) {
+      var tick = document.createElement("i");
+      tick.style.left = (t / TOTAL * 100) + "%";
+      var label = document.createElement("b");
+      label.style.left = (t / TOTAL * 100) + "%";
+      label.textContent = t;
+      axis.appendChild(tick);
+      axis.appendChild(label);
+    });
+  }
+
+  function render(key) {
+    var alg = DATA[key];
+    track.textContent = "";
+    var pos = 0;
+    var done = {};
+    alg.segs.forEach(function (seg) {
+      var name = seg[0], len = seg[1];
+      var cell = document.createElement("div");
+      cell.className = "seg";
+      cell.style.width = (len / TOTAL * 100) + "%";
+      cell.style.background = COLOR[name];
+      if (len <= 2) {
+        cell.innerHTML = '<span aria-hidden="true">' + name + "</span>";
+        cell.setAttribute("aria-label", name + ", " + len + " единицы");
+      } else {
+        cell.innerHTML = '<span>' + name + "</span>";
+        cell.setAttribute("aria-label", name + ", " + len + " единицы");
+      }
+      track.appendChild(cell);
+      pos += len;
+      done[name] = pos;
+    });
+
+    chips.textContent = "";
+    var sum = 0;
+    ["P1", "P2", "P3", "P4"].forEach(function (p) {
+      var wait = done[p] - BURST[p];
+      sum += wait;
+      var chip = document.createElement("span");
+      chip.className = "chip";
+      chip.innerHTML = p + " <em>ожидание</em> " + wait;
+      chip.style.borderColor = COLOR[p];
+      chips.appendChild(chip);
+    });
+    avgEl.textContent = (sum / 4).toFixed(1).replace(".", ",");
+    orderEl.textContent = alg.segs.map(function (s) { return s[0]; }).join(" ");
+    hintEl.textContent = alg.hint;
+  }
+
+  document.querySelectorAll(".controls button").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      document.querySelectorAll(".controls button").forEach(function (b) {
+        b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+      });
+      render(btn.getAttribute("data-alg"));
+    });
+  });
+
+  fillAxis();
+  render("fcfs");
+</script>
+</body>
+</html>
