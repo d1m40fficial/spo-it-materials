@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сравнение файловых систем</title>
+<style>
+  :root { --paper:#f4f8fb; --card:#ffffff; --ink:#1a1916; --muted:#5b6b78; --rule:#cfdde8; --accent:#0077D6; --soft:#D9E7EE; --warn:#B45309; --ok:#0F7B4F; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:20px; line-height:1.2; }
+  .hint { font:11px/1.4 Consolas,monospace; color:var(--muted); white-space:nowrap; }
+  .opts { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:12px; }
+  .opt { border:1px solid var(--rule); border-radius:9px; background:var(--card); padding:9px 10px; cursor:pointer; text-align:left; min-height:62px; }
+  .opt b { display:block; font:700 14px/1.2 "Segoe UI",system-ui,sans-serif; color:var(--ink); }
+  .opt small { display:block; font:10px/1.35 Consolas,monospace; color:var(--muted); margin-top:3px; }
+  .opt:hover { border-color:var(--accent); }
+  .opt.on { border-color:var(--accent); background:var(--soft); box-shadow:inset 0 0 0 1px var(--accent); }
+  .opt:focus-visible { outline:2px solid var(--warn); outline-offset:2px; }
+  .panel { margin-top:10px; padding:12px 14px; border:1px solid var(--rule); border-radius:10px; background:var(--card); }
+  .panel-head { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .fs-name { font-size:17px; font-weight:700; color:var(--accent); }
+  .flags { display:flex; gap:6px; flex-wrap:wrap; margin-left:auto; }
+  .flag { font:600 10px/1 Consolas,monospace; padding:5px 8px; border-radius:999px; border:1px solid var(--rule); color:var(--muted); background:var(--paper); }
+  .flag.yes { border-color:#9CCDB6; background:#E6F4EC; color:var(--ok); }
+  .flag.no { border-color:#E2B8A8; background:#FBEDE8; color:var(--warn); }
+  .fs-desc { margin:7px 0 0; font-size:12.5px; line-height:1.5; color:var(--ink); }
+  dl.rows { margin:10px 0 0; display:grid; grid-template-columns:160px 1fr; border-top:1px solid var(--rule); }
+  dl.rows dt { margin:0; padding:6px 0; border-bottom:1px solid var(--rule); font-size:11px; color:var(--muted); }
+  dl.rows dd { margin:0; padding:6px 0; border-bottom:1px solid var(--rule); font:11.5px/1.4 Consolas,monospace; color:var(--ink); }
+  .note { margin:9px 0 0; font:10px/1.4 Consolas,monospace; color:var(--muted); }
+  @media (max-width:640px) {
+    .demo { padding:12px; }
+    .head { align-items:flex-start; flex-direction:column; gap:4px; }
+    .hint { white-space:normal; }
+    .opts { grid-template-columns:1fr 1fr; }
+    .flags { margin-left:0; }
+    dl.rows { grid-template-columns:1fr; }
+    dl.rows dt { padding-bottom:2px; border-bottom:0; }
+    dl.rows dd { padding-top:0; }
+  }
+</style>
+</head>
+<body>
+<div class="demo">
+  <div class="head">
+    <div><p class="eyebrow">Файловая система · выбор</p><h3>Журнал, права и пределы</h3></div>
+    <div class="hint">выберите систему</div>
+  </div>
+
+  <div class="opts" role="group" aria-label="Файловые системы">
+    <button class="opt on" type="button" data-k="ext4"><b>ext4</b><small>Linux, журнал</small></button>
+    <button class="opt" type="button" data-k="ntfs"><b>NTFS</b><small>Windows, журнал</small></button>
+    <button class="opt" type="button" data-k="fat32"><b>FAT32</b><small>обмен, без журнала</small></button>
+    <button class="opt" type="button" data-k="exfat"><b>exFAT</b><small>флешки, без журнала</small></button>
+  </div>
+
+  <div class="panel" aria-live="polite">
+    <div class="panel-head">
+      <span class="fs-name" id="fsName"></span>
+      <span class="flags">
+        <span class="flag" id="flagJournal"></span>
+        <span class="flag" id="flagRights"></span>
+      </span>
+    </div>
+    <p class="fs-desc" id="fsDesc"></p>
+    <dl class="rows" id="fsRows"></dl>
+    <p class="note" id="fsNote"></p>
+  </div>
+</div>
+<script>
+(function () {
+  var data = {
+    ext4: {
+      name: 'ext4',
+      journal: 'журнал: да',
+      rights: 'права: POSIX и ACL',
+      desc: 'Основная файловая система Linux. Экстенты и отложенное выделение уменьшают фрагментацию, журнал защищает метаданные после сбоя питания.',
+      rows: [
+        ['Журнал', 'да, метаданные, режим data=ordered'],
+        ['Права', 'POSIX, ACL, расширенные атрибуты'],
+        ['Максимальный файл', '16 ТиБ'],
+        ['Максимальный том', '1 ЭиБ'],
+        ['Кластер', '4 КиБ'],
+        ['Когда выбирать', 'системный раздел Linux, сервер без снапшотов']
+      ],
+      note: 'Ограничение: штатных снапшотов нет, проверка fsck большого раздела занимает время.'
+    },
+    ntfs: {
+      name: 'NTFS',
+      journal: 'журнал: да',
+      rights: 'права: ACL',
+      desc: 'Основная файловая система Windows. Метаданные собраны в главной таблице файлов MFT, изменения журналируются в $LogFile.',
+      rows: [
+        ['Журнал', 'да, $LogFile'],
+        ['Права', 'ACL, наследование, дескрипторы безопасности'],
+        ['Максимальный файл', '16 ЭиБ'],
+        ['Максимальный том', '8 ПиБ, зависит от кластера'],
+        ['Кластер', '4 КиБ'],
+        ['Когда выбирать', 'системный раздел Windows и общий том для Windows']
+      ],
+      note: 'Ограничение: восстановление вне Windows сложнее, MFT чувствительна к сбоям и повреждениям.'
+    },
+    fat32: {
+      name: 'FAT32',
+      journal: 'журнал: нет',
+      rights: 'права: нет',
+      desc: 'Старая и очень совместимая файловая система. Таблица размещения хранит цепочки кластеров, поэтому фрагментация напрямую влияет на скорость.',
+      rows: [
+        ['Журнал', 'нет'],
+        ['Права', 'нет, владелец задаётся только при монтировании'],
+        ['Максимальный файл', '4 ГиБ минус 1 байт'],
+        ['Максимальный том', '2 ТиБ, форматирование Windows до 32 ГиБ'],
+        ['Кластер', '4-32 КиБ'],
+        ['Когда выбирать', 'обмен мелкими файлами со старыми устройствами']
+      ],
+      note: 'Ограничение: нет журнала и прав, большой файл не поместится, цепочки кластеров фрагментируются.'
+    },
+    exfat: {
+      name: 'exFAT',
+      journal: 'журнал: нет',
+      rights: 'права: нет',
+      desc: 'Файловая система для флеш-носителей и внешних дисков. Снимает предел 4 ГиБ у FAT32 и лучше переносит большие файлы.',
+      rows: [
+        ['Журнал', 'нет'],
+        ['Права', 'нет, владелец задаётся только при монтировании'],
+        ['Максимальный файл', '16 ЭиБ'],
+        ['Максимальный том', '128 ПиБ'],
+        ['Кластер', '4 КиБ-32 МиБ'],
+        ['Когда выбирать', 'флешки, камеры, перенос файлов между Linux и Windows']
+      ],
+      note: 'Ограничение: нет журнала и прав, при извлечении без отключения возможны ошибки структуры.'
+    }
+  };
+
+  var buttons = document.querySelectorAll('.opt');
+  var nameEl = document.getElementById('fsName');
+  var descEl = document.getElementById('fsDesc');
+  var rowsEl = document.getElementById('fsRows');
+  var noteEl = document.getElementById('fsNote');
+  var journalEl = document.getElementById('flagJournal');
+  var rightsEl = document.getElementById('flagRights');
+  var current = 'ext4';
+
+  function render(key) {
+    var item = data[key];
+    if (!item) return;
+    current = key;
+    buttons.forEach(function (b) {
+      var on = b.dataset.k === key;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    nameEl.textContent = item.name;
+    descEl.textContent = item.desc;
+    noteEl.textContent = item.note;
+    journalEl.textContent = item.journal;
+    rightsEl.textContent = item.rights;
+    journalEl.className = 'flag ' + (item.journal.indexOf('нет') === -1 ? 'yes' : 'no');
+    rightsEl.className = 'flag ' + (item.rights.indexOf('нет') === -1 ? 'yes' : 'no');
+    rowsEl.innerHTML = '';
+    item.rows.forEach(function (row) {
+      var dt = document.createElement('dt');
+      dt.textContent = row[0];
+      var dd = document.createElement('dd');
+      dd.textContent = row[1];
+      rowsEl.appendChild(dt);
+      rowsEl.appendChild(dd);
+    });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { render(b.dataset.k); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        render(b.dataset.k);
+      }
+    });
+  });
+  render(current);
+})();
+</script>
+</body>
+</html>

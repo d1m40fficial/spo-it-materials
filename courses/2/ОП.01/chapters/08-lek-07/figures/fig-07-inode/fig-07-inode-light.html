@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Имя, inode и блоки</title>
+<style>
+  :root { --paper:#f4f8fb; --card:#ffffff; --ink:#1a1916; --muted:#5b6b78; --rule:#cfdde8; --accent:#0077D6; --soft:#D9E7EE; --warn:#B45309; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:20px; line-height:1.2; }
+  .hint { font:11px/1.4 Consolas,monospace; color:var(--muted); white-space:nowrap; }
+  svg { display:block; width:100%; height:auto; margin-top:10px; }
+  .node { cursor:pointer; }
+  .node rect { fill:var(--card); stroke:#2d3142; stroke-width:1.3; transition:fill .2s, stroke .2s; }
+  .node text { font-family:"Segoe UI",system-ui,sans-serif; text-anchor:middle; pointer-events:none; }
+  .node .big { font-size:13px; font-weight:700; fill:var(--ink); }
+  .node .small { font-size:10px; fill:var(--muted); }
+  .node:hover rect { stroke:var(--accent); stroke-width:2; }
+  .node.on rect { fill:var(--accent); stroke:var(--accent); stroke-width:2; }
+  .node.on .big, .node.on .small { fill:#fff; }
+  .node:focus { outline:none; }
+  .node:focus-visible rect { stroke:var(--warn); stroke-width:2.6; }
+  .edge { stroke:#4A4740; stroke-width:1.4; fill:none; }
+  .edge-label { font-family:Consolas,monospace; font-size:9.5px; fill:var(--muted); text-anchor:middle; }
+  .note { font-family:Consolas,monospace; font-size:9px; fill:var(--muted); text-anchor:middle; }
+  .panel { margin-top:10px; padding:12px 14px; border:1px solid var(--rule); border-radius:10px; background:var(--card); }
+  .panel-head { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .layer-name { font-size:16px; font-weight:700; color:var(--accent); }
+  .layer-desc { margin:6px 0 0; font-size:12.5px; line-height:1.5; color:var(--ink); }
+  dl.rows { margin:10px 0 0; display:grid; grid-template-columns:150px 1fr; gap:0; border-top:1px solid var(--rule); }
+  dl.rows dt { margin:0; padding:6px 0; border-bottom:1px solid var(--rule); font-size:11px; color:var(--muted); }
+  dl.rows dd { margin:0; padding:6px 0; border-bottom:1px solid var(--rule); font:11.5px/1.4 Consolas,monospace; color:var(--ink); }
+  .controls { display:flex; gap:7px; flex-wrap:wrap; margin-top:10px; }
+  button { font:600 11.5px/1 "Segoe UI",system-ui,sans-serif; padding:8px 12px; border-radius:9px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:focus-visible { outline:2px solid var(--warn); outline-offset:2px; }
+  @media (max-width:560px) {
+    .demo { padding:12px; }
+    .head { align-items:flex-start; flex-direction:column; gap:4px; }
+    .hint { white-space:normal; }
+    dl.rows { grid-template-columns:1fr; }
+    dl.rows dt { padding-bottom:2px; border-bottom:0; }
+    dl.rows dd { padding-top:0; }
+  }
+</style>
+</head>
+<body>
+<div class="demo">
+  <div class="head">
+    <div><p class="eyebrow">Файл · три уровня</p><h3>Имя, inode и блоки</h3></div>
+    <div class="hint">выберите элемент</div>
+  </div>
+
+  <svg viewBox="0 0 680 190" role="img" aria-label="Имя файла в каталоге связано с inode, а inode указывает на блоки данных">
+    <defs>
+      <marker id="in-arw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="#4A4740" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+
+    <g class="node" data-k="name" tabindex="0" role="button" aria-label="Имя файла">
+      <rect x="20" y="38" width="170" height="66" rx="10"/>
+      <text class="big" x="105" y="66">otchet.docx</text>
+      <text class="small" x="105" y="86">запись каталога docs</text>
+    </g>
+
+    <line class="edge" x1="190" y1="71" x2="248" y2="71" marker-end="url(#in-arw)"/>
+    <text class="edge-label" x="219" y="58">номер</text>
+
+    <g class="node" data-k="inode" tabindex="0" role="button" aria-label="Inode 1042">
+      <rect x="255" y="38" width="170" height="66" rx="10"/>
+      <text class="big" x="340" y="66">inode 1042</text>
+      <text class="small" x="340" y="86">права, размер, адреса</text>
+    </g>
+
+    <line class="edge" x1="425" y1="71" x2="483" y2="71" marker-end="url(#in-arw)"/>
+    <text class="edge-label" x="454" y="58">блоки</text>
+
+    <g class="node" data-k="blocks" tabindex="0" role="button" aria-label="Блоки данных 7, 8, 9">
+      <rect x="490" y="38" width="170" height="66" rx="10"/>
+      <text class="big" x="575" y="66">блоки 7, 8, 9</text>
+      <text class="small" x="575" y="86">по 4 КиБ</text>
+    </g>
+
+    <text class="note" x="340" y="140">Каталог знает имя и номер. Inode знает адреса блоков, но не имя.</text>
+    <text class="note" x="340" y="160">Блоки хранят байты файла и не знают ни имени, ни прав.</text>
+  </svg>
+
+  <div class="panel" aria-live="polite">
+    <div class="panel-head"><span class="layer-name" id="layerName"></span></div>
+    <p class="layer-desc" id="layerDesc"></p>
+    <dl class="rows" id="layerRows"></dl>
+  </div>
+
+  <div class="controls" role="group" aria-label="Выбор элемента">
+    <button type="button" data-k="name">имя</button>
+    <button type="button" data-k="inode" class="on">inode</button>
+    <button type="button" data-k="blocks">блоки</button>
+  </div>
+</div>
+<script>
+(function () {
+  var data = {
+    name: {
+      name: 'Имя: otchet.docx',
+      desc: 'Запись в каталоге docs хранит только имя и номер inode. При переименовании меняется эта запись, а inode и блоки остаются прежними.',
+      rows: [
+        ['Где хранится', 'каталог docs, запись каталога'],
+        ['Что содержит', 'otchet.docx и номер 1042'],
+        ['Чего не содержит', 'прав и адресов блоков']
+      ]
+    },
+    inode: {
+      name: 'Inode 1042',
+      desc: 'Служебная структура описывает объект: тип, права, владельца, размер, счётчик ссылок и адреса блоков. Имени файла здесь нет.',
+      rows: [
+        ['Тип', 'обычный файл'],
+        ['Права', '-rw-r--r--'],
+        ['Размер', '18 КБ'],
+        ['Ссылки', '1'],
+        ['Адреса', 'блоки 7, 8, 9']
+      ]
+    },
+    blocks: {
+      name: 'Блоки 7, 8, 9',
+      desc: 'Данные лежат в трёх блоках по 4 КиБ. Последний блок заполнен частично, но целиком принадлежит файлу и не делится с другим.',
+      rows: [
+        ['Блок 7', 'первые 4 КиБ'],
+        ['Блок 8', 'следующие 4 КиБ'],
+        ['Блок 9', 'остаток, занят целиком'],
+        ['Блоки 10-14', 'свободны, файлу не принадлежат']
+      ]
+    }
+  };
+
+  var nodes = document.querySelectorAll('.node');
+  var buttons = document.querySelectorAll('button[data-k]');
+  var nameEl = document.getElementById('layerName');
+  var descEl = document.getElementById('layerDesc');
+  var rowsEl = document.getElementById('layerRows');
+  var current = 'inode';
+
+  function render(key) {
+    var item = data[key];
+    if (!item) return;
+    current = key;
+    nodes.forEach(function (n) { n.classList.toggle('on', n.dataset.k === key); });
+    buttons.forEach(function (b) {
+      var on = b.dataset.k === key;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    nameEl.textContent = item.name;
+    descEl.textContent = item.desc;
+    rowsEl.innerHTML = '';
+    item.rows.forEach(function (row) {
+      var dt = document.createElement('dt');
+      dt.textContent = row[0];
+      var dd = document.createElement('dd');
+      dd.textContent = row[1];
+      rowsEl.appendChild(dt);
+      rowsEl.appendChild(dd);
+    });
+  }
+
+  function bind(el) {
+    el.addEventListener('click', function () { render(el.dataset.k); });
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        render(el.dataset.k);
+      }
+    });
+  }
+
+  nodes.forEach(bind);
+  buttons.forEach(bind);
+  render(current);
+})();
+</script>
+</body>
+</html>

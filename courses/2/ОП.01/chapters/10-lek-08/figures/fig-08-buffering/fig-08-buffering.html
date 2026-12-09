@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Размер буфера, число обращений и выигрыш</title>
+<style>
+  :root { --paper:#FAF7F2; --ink:#1A1916; --muted:#4A4740; --accent:#0077D6; --soft:#E4F0F8; --line:rgba(26,25,22,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; }
+  .control { margin-top:8px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .control label { font:600 11px/1.2 "Segoe UI", sans-serif; color:var(--muted); }
+  .control input { flex:1 1 240px; min-width:160px; accent-color:var(--accent); }
+  .control output { font:700 12px/1.2 Consolas, monospace; color:#084A82; min-width:64px; text-align:right; }
+  .card { margin-top:9px; border:1px solid var(--line); border-radius:8px; background:#fff; padding:9px 11px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px 14px; }
+  .cell { font:10.5px/1.35 Consolas, monospace; color:var(--muted); }
+  .cell b { display:block; font:600 9px/1.4 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:#6E6A60; }
+  .cell span { color:var(--ink); font:700 12.5px/1.3 "Segoe UI", sans-serif; }
+  .hint { margin:8px 0 0; font:11px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .hint b { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Буферизация · один мегабайт файла</p>
+  <svg viewBox="0 0 680 150" role="img" aria-label="Один мегабайт файла, разбитый на порции по размеру буфера">
+    <rect x="24" y="18" width="632" height="26" rx="5" fill="#EDE8DF" stroke="#C6D2DA"/>
+    <g id="chunks" font-family="Consolas, monospace" font-size="9" fill="#084A82" text-anchor="middle"></g>
+    <text x="24" y="66" font-family="Arial, sans-serif" font-size="9.5" fill="#6E6A60">файл 1 МиБ, каждая порция это один системный вызов read</text>
+    <text x="24" y="92" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#1A1916">Накладные расходы на вызовы</text>
+    <rect x="24" y="100" width="448" height="10" rx="5" fill="#EDE8DF"/>
+    <rect id="barCalls" x="24" y="100" width="448" height="10" rx="5" fill="#A33A2B"/>
+    <text x="482" y="109" font-family="Consolas, monospace" font-size="10" fill="#A33A2B" id="callsBarLabel">2048 вызовов</text>
+    <text x="24" y="132" font-family="Arial, sans-serif" font-size="10" font-weight="bold" fill="#1A1916">Передача данных</text>
+    <rect x="24" y="138" width="448" height="10" rx="5" fill="#0077D6" opacity="0.85"/>
+    <text x="482" y="147" font-family="Consolas, monospace" font-size="10" fill="#084A82">5,0 мс при 200 МиБ/с</text>
+  </svg>
+  <div class="control">
+    <label for="buf">Размер буфера</label>
+    <input id="buf" type="range" min="0" max="7" step="1" value="0">
+    <output id="size" for="buf">512 Б</output>
+  </div>
+  <div class="card">
+    <div class="grid">
+      <div class="cell"><b>Обращений read</b><span id="calls">2048</span></div>
+      <div class="cell"><b>Накладные расходы</b><span id="over">3,07 мс</span></div>
+      <div class="cell"><b>Общее время</b><span id="total">8,07 мс</span></div>
+      <div class="cell"><b>Выигрыш</b><span id="gain">1,00×</span></div>
+    </div>
+    <p class="hint" id="hint"><b>512 Б:</b> вызовов много, почти половину времени занимает вход в ядро и возврат.</p>
+  </div>
+</div>
+
+<script>
+  const SIZES = [512, 1024, 2048, 4096, 8192, 16384, 32768, 65536];
+  const FILE = 1024 * 1024;
+  const SYSCALL = 0.0015;
+  const RATE = 200 * 1024 * 1024;
+  const transfer = FILE / RATE * 1000;
+  const base = FILE / SIZES[0] * SYSCALL + transfer;
+  const slider = document.getElementById("buf");
+  const sizeOut = document.getElementById("size");
+  const callsOut = document.getElementById("calls");
+  const overOut = document.getElementById("over");
+  const totalOut = document.getElementById("total");
+  const gainOut = document.getElementById("gain");
+  const hint = document.getElementById("hint");
+  const barCalls = document.getElementById("barCalls");
+  const callsLabel = document.getElementById("callsBarLabel");
+  const chunks = document.getElementById("chunks");
+  const nf = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
+  const nfi = new Intl.NumberFormat("ru-RU");
+
+  function label(bytes) { return bytes >= 1024 ? (bytes / 1024) + " КиБ" : bytes + " Б"; }
+
+  function render(i) {
+    const size = SIZES[i];
+    const calls = Math.ceil(FILE / size);
+    const overhead = calls * SYSCALL;
+    const total = overhead + transfer;
+    const gain = base / total;
+    sizeOut.textContent = label(size);
+    callsOut.textContent = nfi.format(calls);
+    overOut.textContent = nf.format(overhead) + " мс";
+    totalOut.textContent = nf.format(total) + " мс";
+    gainOut.textContent = nf.format(gain) + "×";
+    barCalls.setAttribute("width", String(Math.max(4, 448 * calls / 2048)));
+    callsLabel.textContent = nfi.format(calls) + (calls === 1 ? " вызов" : " вызовов");
+    const show = Math.min(calls, 64);
+    let markup = "";
+    const w = 632 / show;
+    for (let k = 0; k < show; k += 1) {
+      markup += '<rect x="' + (24 + k * w + 0.6) + '" y="19" width="' + Math.max(0.8, w - 1.2) + '" height="24" fill="' +
+        (k % 2 ? "#D9E7EE" : "#E4F0F8") + '" stroke="#C6D2DA" stroke-width="0.4"/>';
+    }
+    if (calls > show) {
+      markup += '<text x="340" y="35" text-anchor="middle" font-family="Consolas, monospace" font-size="9" fill="#084A82">показаны первые 64 порции из ' + nfi.format(calls) + '</text>';
+    }
+    chunks.innerHTML = markup;
+    if (size <= 1024) hint.innerHTML = "<b>" + label(size) + ":</b> вызовов много, заметная часть времени уходит на вход в ядро и возврат.";
+    else if (size < 16384) hint.innerHTML = "<b>" + label(size) + ":</b> вызовы укрупняются, накладные расходы падают, но буфер занимает память.";
+    else hint.innerHTML = "<b>" + label(size) + ":</b> выигрыш почти не растёт, зато растёт задержка до начала обработки и расход памяти.";
+  }
+  slider.addEventListener("input", function () { render(Number(slider.value)); });
+  render(0);
+</script>
+</body>
+</html>

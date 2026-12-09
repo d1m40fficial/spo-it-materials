@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сборка команды</title>
+<style>
+  :root { --paper:#f7fafc; --card:#fffdfb; --ink:#1a1916; --muted:#5f6b74; --rule:#d7e2ea; --accent:#0077D6; --soft:#D9E7EE; --bad:#B3261E; --badtint:#F7E0DE; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:20px; line-height:1.2; }
+  .goal { max-width:250px; font:12px/1.4 "Segoe UI",system-ui,sans-serif; color:var(--muted); text-align:right; }
+  .goal b { color:var(--ink); }
+  .line { display:flex; align-items:center; gap:8px; margin:14px 0 10px; padding:11px 13px; border:1px solid var(--rule); border-radius:9px; background:var(--card); font:13px/1.4 Consolas,monospace; min-height:44px; overflow-wrap:anywhere; }
+  .prompt { color:var(--accent); font-weight:700; }
+  .typed { color:var(--ink); }
+  .caret { display:inline-block; width:7px; height:15px; background:var(--accent); animation:blink 1.1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity:0; } }
+  .palette { display:flex; flex-wrap:wrap; gap:6px; }
+  .tok { font:12.5px/1 Consolas,monospace; padding:8px 10px; border-radius:8px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  .tok:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+  .tok:disabled { opacity:.38; cursor:default; }
+  .card { margin-top:12px; padding:11px 12px; border-radius:9px; background:var(--soft); min-height:132px; }
+  .readout { font:12px/1.4 Consolas,monospace; color:var(--ink); margin:0 0 8px; }
+  .readout b { color:var(--accent); }
+  .rows { display:flex; flex-direction:column; gap:5px; }
+  .row { display:flex; align-items:flex-start; gap:8px; font-size:12.5px; line-height:1.4; }
+  .role { flex:0 0 auto; min-width:78px; padding:2px 7px; border-radius:6px; font:600 10.5px/1.5 "Segoe UI",system-ui,sans-serif; text-align:center; color:#fff; background:var(--accent); }
+  .role.param { background:#7A5C00; }
+  .role.arg { background:#2D3142; }
+  .role.bad { background:var(--bad); }
+  .row code { font:12px/1.45 Consolas,monospace; color:var(--ink); background:#fff; padding:0 4px; border-radius:4px; border:1px solid var(--rule); }
+  .row span.txt { color:#33424c; }
+  .row.bad span.txt { color:var(--bad); }
+  .verdict { margin:9px 0 0; font-size:12.5px; line-height:1.45; color:#33424c; }
+  .verdict.ok { color:#1B5E20; font-weight:600; }
+  .verdict.bad { color:var(--bad); }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  button.act { font:600 12.5px/1 "Segoe UI",system-ui,sans-serif; padding:9px 13px; border-radius:9px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button.act:hover { border-color:var(--accent); color:var(--accent); }
+  button.act.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.act.primary:hover { background:#005fa8; color:#fff; }
+  .foot { margin:10px 0 0; font-size:11.5px; line-height:1.45; color:var(--muted); }
+  @media (max-width:560px) { .demo { padding:12px; } .head { flex-direction:column; align-items:flex-start; gap:6px; } .goal { text-align:left; max-width:none; } }
+</style>
+</head>
+<body>
+<div class="demo">
+  <div class="head">
+    <div><p class="eyebrow">ОП.01 · устройство команды</p><h3>Соберите команду</h3></div>
+    <div class="goal">Цель: показать все файлы, включая скрытые, в каталоге <b>os-lab</b></div>
+  </div>
+  <div class="line"><span class="prompt">$</span><span class="typed" id="typed"></span><span class="caret" aria-hidden="true"></span></div>
+  <div class="palette" id="palette"></div>
+  <div class="card">
+    <p class="readout" id="readout">Разбор: программа не выбрана, параметров 0, аргументов 0</p>
+    <div class="rows" id="rows"><div class="row"><span class="role" style="background:#5f6b74">карточка</span><span class="txt">Нажимайте слова ниже: карточка покажет роль каждого элемента и его смысл.</span></div></div>
+    <p class="verdict" id="verdict"></p>
+  </div>
+  <div class="controls">
+    <button class="act primary" id="check">Проверить</button>
+    <button class="act" id="hint">Подсказка</button>
+    <button class="act" id="reset">Сброс</button>
+  </div>
+  <p class="foot">Оболочка разбирает строку до запуска программы: имя, параметры, аргументы. Программа получает готовый список слов и о синтаксисе строки ничего не знает.</p>
+</div>
+<script>
+(function () {
+  var TOKENS = [
+    { id: 'ls', text: 'ls', role: 'программа', cls: '', ok: true,
+      note: 'Имя программы. Оболочка ищет файл ls в каталогах из PATH.' },
+    { id: 'grep', text: 'grep', role: 'программа', cls: '', ok: false,
+      note: 'grep ищет текст внутри файлов. Список каталога выводит ls.' },
+    { id: '-la', text: '-la', role: 'параметр', cls: 'param', ok: true,
+      note: 'Два коротких параметра в одном: -l длинный формат, -a скрытые файлы.' },
+    { id: '-r', text: '-r', role: 'параметр', cls: 'param', ok: false,
+      note: 'У ls нет параметра -r. Такой ключ есть у grep и rm, но означает другое.' },
+    { id: '~/os-lab', text: '~/os-lab', role: 'аргумент', cls: 'arg', ok: true,
+      note: 'Каталог, с которым работает программа. Тильду оболочка заменит на домашний путь.' },
+    { id: '*.log', text: '*.log', role: 'аргумент', cls: 'arg', ok: false,
+      note: 'Шаблон имён относится к поиску файлов. Здесь аргумент задаёт каталог os-lab.' }
+  ];
+  var TARGET = 'ls -la ~/os-lab';
+  var placed = [];
+  var typed = document.getElementById('typed');
+  var palette = document.getElementById('palette');
+  var rows = document.getElementById('rows');
+  var readout = document.getElementById('readout');
+  var verdict = document.getElementById('verdict');
+
+  function token(id) {
+    for (var i = 0; i < TOKENS.length; i++) if (TOKENS[i].id === id) return TOKENS[i];
+    return null;
+  }
+
+  function renderPalette() {
+    palette.innerHTML = '';
+    TOKENS.forEach(function (t) {
+      var b = document.createElement('button');
+      b.className = 'tok';
+      b.type = 'button';
+      b.textContent = t.text;
+      b.disabled = placed.indexOf(t.id) >= 0 || placed.length >= 4;
+      b.addEventListener('click', function () { add(t.id); });
+      palette.appendChild(b);
+    });
+  }
+
+  function render() {
+    typed.textContent = placed.map(function (id) { return token(id).text; }).join(' ');
+    var programs = 0, params = 0, args = 0;
+    rows.innerHTML = '';
+    if (!placed.length) {
+      var empty = document.createElement('div');
+      empty.className = 'row';
+      empty.innerHTML = '<span class="role" style="background:#5f6b74">карточка</span>' +
+        '<span class="txt">Нажимайте слова ниже: карточка покажет роль каждого элемента и его смысл.</span>';
+      rows.appendChild(empty);
+    }
+    placed.forEach(function (id) {
+      var t = token(id);
+      if (t.role === 'программа') programs += 1;
+      else if (t.role === 'параметр') params += 1;
+      else args += 1;
+      var row = document.createElement('div');
+      row.className = 'row' + (t.ok ? '' : ' bad');
+      var badge = document.createElement('span');
+      badge.className = 'role ' + (t.ok ? t.cls : 'bad');
+      badge.textContent = t.ok ? t.role : 'лишнее';
+      var code = document.createElement('code');
+      code.textContent = t.text;
+      var txt = document.createElement('span');
+      txt.className = 'txt';
+      txt.textContent = t.note;
+      row.appendChild(badge);
+      row.appendChild(code);
+      row.appendChild(txt);
+      rows.appendChild(row);
+    });
+    readout.innerHTML = 'Разбор: программ <b>' + programs + '</b>, параметров <b>' + params + '</b>, аргументов <b>' + args + '</b>';
+    renderPalette();
+  }
+
+  function add(id) {
+    if (placed.length >= 4 || placed.indexOf(id) >= 0) return;
+    placed.push(id);
+    verdict.textContent = '';
+    verdict.className = 'verdict';
+    render();
+  }
+
+  function check() {
+    var seq = placed.map(token);
+    if (!seq.length) {
+      verdict.className = 'verdict bad';
+      verdict.textContent = 'Строка пуста. Начните с программы.';
+      return;
+    }
+    if (placed.join(' ') === TARGET) {
+      verdict.className = 'verdict ok';
+      verdict.textContent = 'Верно: программа ls, параметры -l и -a, аргумент ~/os-lab. Оболочка подставит домашний путь, запустит ls, и код возврата будет 0.';
+      return;
+    }
+    verdict.className = 'verdict bad';
+    if (seq[0].id !== 'ls') {
+      verdict.textContent = 'Команда начинается с программы. Выберите программу, которая выводит содержимое каталога.';
+      return;
+    }
+    for (var i = 1; i < seq.length; i++) {
+      if (!seq[i].ok) { verdict.textContent = seq[i].note; return; }
+    }
+    var sorted = placed.slice().sort().join(' ');
+    if (sorted === TARGET.split(' ').sort().join(' ')) {
+      verdict.textContent = 'Элементы верные, но порядок другой. Сначала программа, затем параметры, затем аргумент: ls -la ~/os-lab.';
+      return;
+    }
+    if (placed.indexOf('-la') < 0) {
+      verdict.textContent = 'Программа выбрана, а скрытые файлы показывает параметр -a. Длинный формат включает -l; вместе они записываются как -la.';
+      return;
+    }
+    verdict.textContent = 'Остался аргумент: каталог, в котором работает программа. Это ~/os-lab.';
+  }
+
+  document.getElementById('check').addEventListener('click', check);
+  document.getElementById('hint').addEventListener('click', function () {
+    verdict.className = 'verdict';
+    verdict.textContent = 'Подсказка: строка читается как программа, затем параметры, затем аргумент. Параметр меняет поведение, аргумент задаёт объект работы.';
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    placed = [];
+    verdict.textContent = '';
+    verdict.className = 'verdict';
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конвейер: движение данных</title>
+<style>
+  :root { --paper:#f7fafc; --card:#fffdfb; --ink:#1a1916; --muted:#5f6b74; --rule:#d7e2ea; --accent:#0077D6; --soft:#D9E7EE; --alt:#2D3142; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:20px; line-height:1.2; }
+  .modes { display:flex; gap:5px; flex-wrap:wrap; }
+  .mode { font:600 11.5px/1 "Segoe UI",system-ui,sans-serif; padding:7px 10px; border-radius:8px; border:1px solid var(--rule); background:var(--card); color:var(--muted); cursor:pointer; }
+  .mode[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .flow { display:flex; align-items:stretch; flex-wrap:wrap; gap:6px; margin:16px 0 10px; min-height:92px; }
+  .node { flex:0 1 auto; min-width:104px; padding:8px 10px; border:1px solid var(--rule); border-radius:9px; background:var(--card); display:flex; flex-direction:column; gap:3px; cursor:pointer; }
+  .node.source { border-color:var(--alt); cursor:default; }
+  .node.active { border-color:var(--accent); box-shadow:0 0 0 2px var(--soft) inset; }
+  .node .k { font:600 10px/1.3 "Segoe UI",system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  .node .cmd { font:11.5px/1.35 Consolas,monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .node .n { font:600 11px/1.3 Consolas,monospace; color:var(--accent); }
+  .arw { display:flex; flex-direction:column; align-items:center; justify-content:center; min-width:40px; color:var(--muted); font-size:16px; line-height:1; }
+  .arw em { font:9.5px/1.2 Consolas,monospace; font-style:normal; margin-top:2px; white-space:nowrap; }
+  .card { padding:11px 12px; border-radius:9px; background:var(--soft); min-height:118px; }
+  .readout { font:12px/1.4 Consolas,monospace; color:var(--ink); margin:0 0 7px; }
+  .readout b { color:var(--accent); }
+  .what { margin:0; font-size:12.5px; line-height:1.5; color:#33424c; }
+  .what b { color:var(--ink); }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  button.act { font:600 12.5px/1 "Segoe UI",system-ui,sans-serif; padding:9px 13px; border-radius:9px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button.act:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+  button.act.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.act.primary:hover:not(:disabled) { background:#005fa8; color:#fff; }
+  button.act:disabled { opacity:.4; cursor:default; }
+  .foot { margin:10px 0 0; font-size:11.5px; line-height:1.45; color:var(--muted); }
+  @media (max-width:560px) { .demo { padding:12px; } .head { flex-direction:column; align-items:flex-start; gap:8px; } }
+</style>
+</head>
+<body>
+<div class="demo">
+  <div class="head">
+    <div><p class="eyebrow">ОП.01 · конвейер</p><h3>Соберите цепочку</h3></div>
+    <div class="modes" role="group" aria-label="Модель конвейера">
+      <button class="mode" id="m-bash" aria-pressed="true">bash · текст</button>
+      <button class="mode" id="m-ps" aria-pressed="false">PowerShell · объекты</button>
+    </div>
+  </div>
+  <div class="flow" id="flow"></div>
+  <div class="card">
+    <p class="readout" id="readout">Шаг 0 из 4: данные ещё не обработаны</p>
+    <p class="what" id="what">В журнале <b>app.log</b> лежит 128 строк. Добавляйте шаги по одному и смотрите, сколько данных переходит в трубу после каждого.</p>
+  </div>
+  <div class="controls">
+    <button class="act primary" id="add">Добавить шаг</button>
+    <button class="act" id="remove">Убрать шаг</button>
+    <button class="act" id="reset">Сброс</button>
+  </div>
+  <p class="foot" id="foot">Конвейер запускает команды одновременно: каждая читает вход по мере поступления. В bash единица передачи это текст, в PowerShell объект.</p>
+</div>
+<script>
+(function () {
+  var SRC = { lines: 128 };
+  var STAGES = [
+    { key: 'отбор', bash: 'grep ERROR', ps: 'Select-String ERROR', in: 128, out: 12,
+      bashWhat: 'grep оставляет строки, в которых есть ERROR: из 128 строк остаётся 12.',
+      psWhat: 'Select-String оставляет объекты, в которых найдено ERROR: из 128 объектов остаётся 12.' },
+    { key: 'сортировка', bash: 'sort', ps: 'Sort-Object Line', in: 12, out: 12,
+      bashWhat: 'sort упорядочивает строки, чтобы одинаковые шли рядом. Число строк не меняется.',
+      psWhat: 'Sort-Object упорядочивает объекты по свойству Line. Число объектов не меняется.' },
+    { key: 'подсчёт', bash: 'uniq -c', ps: 'Group-Object Line', in: 12, out: 5,
+      bashWhat: 'uniq -c схлопывает соседние повторы и печатает счётчик перед каждой строкой: 12 строк превращаются в 5.',
+      psWhat: 'Group-Object собирает объекты в группы по значению Line: 12 объектов превращаются в 5 групп.' },
+    { key: 'срез', bash: 'head -n 3', ps: 'Select-Object -First 3', in: 5, out: 3,
+      bashWhat: 'head -n 3 оставляет первые три строки из пяти, остальные отбрасывает.',
+      psWhat: 'Select-Object -First 3 оставляет три первых объекта из пяти.' }
+  ];
+  var steps = 0;
+  var resume = 0;
+  var mode = 'bash';
+  var flow = document.getElementById('flow');
+  var readout = document.getElementById('readout');
+  var what = document.getElementById('what');
+  var foot = document.getElementById('foot');
+  var addBtn = document.getElementById('add');
+  var removeBtn = document.getElementById('remove');
+
+  function unit(n) {
+    var word = mode === 'bash' ? 'строк' : 'объектов';
+    if (n % 10 === 1 && n % 100 !== 11) word = mode === 'bash' ? 'строка' : 'объект';
+    else if (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14)) word = mode === 'bash' ? 'строки' : 'объекта';
+    return word;
+  }
+
+  function cmd(s) { return mode === 'bash' ? s.bash : s.ps; }
+
+  function node(label, text, count, opts) {
+    var d = document.createElement('div');
+    d.className = 'node' + (opts && opts.cls ? ' ' + opts.cls : '');
+    if (opts && opts.active) d.className += ' active';
+    var k = document.createElement('span');
+    k.className = 'k';
+    k.textContent = label;
+    var c = document.createElement('span');
+    c.className = 'cmd';
+    c.textContent = text;
+    var n = document.createElement('span');
+    n.className = 'n';
+    n.textContent = count + ' ' + unit(count);
+    d.appendChild(k);
+    d.appendChild(c);
+    d.appendChild(n);
+    if (opts && opts.onClick) d.addEventListener('click', opts.onClick);
+    return d;
+  }
+
+  function arrow(count) {
+    var a = document.createElement('div');
+    a.className = 'arw';
+    var s = document.createElement('span');
+    s.textContent = '→';
+    var e = document.createElement('em');
+    e.textContent = count + ' ' + unit(count);
+    a.appendChild(s);
+    a.appendChild(e);
+    return a;
+  }
+
+  function render() {
+    flow.innerHTML = '';
+    flow.appendChild(node('источник', 'app.log', SRC.lines, { cls: 'source' }));
+    var prev = SRC.lines;
+    for (var i = 0; i < steps; i++) {
+      flow.appendChild(arrow(prev));
+      (function (idx) {
+        flow.appendChild(node(STAGES[idx].key, cmd(STAGES[idx]), STAGES[idx].out, {
+          active: idx === resume,
+          onClick: function () { resume = idx; render(); }
+        }));
+      })(i);
+      prev = STAGES[i].out;
+    }
+    addBtn.disabled = steps >= STAGES.length;
+    removeBtn.disabled = steps === 0;
+    var total = STAGES.length;
+    if (steps === 0) {
+      readout.innerHTML = 'Шаг 0 из ' + total + ': данные ещё не обработаны';
+      what.innerHTML = 'В журнале <b>app.log</b> лежит ' + SRC.lines + ' ' + unit(SRC.lines) + '. Добавляйте шаги по одному и смотрите, сколько данных переходит в трубу после каждого.';
+    } else {
+      var s = STAGES[resume];
+      readout.innerHTML = 'Шаг <b>' + (resume + 1) + '</b> из ' + total + ': ' + cmd(s) +
+        ', на входе ' + s.in + ' ' + unit(s.in) + ', на выходе ' + s.out + ' ' + unit(s.out);
+      what.innerHTML = mode === 'bash' ? s.bashWhat : s.psWhat;
+    }
+    foot.textContent = mode === 'bash'
+      ? 'В bash по трубе идёт поток байтов: следующая команда читает текст и разбирает его по строкам. Ошибки идут мимо трубы, на терминал.'
+      : 'В PowerShell по трубе идут объекты: следующая команда видит свойства, а не колонки текста. Поэтому сортировка идёт по имени свойства.';
+  }
+
+  addBtn.addEventListener('click', function () {
+    if (steps >= STAGES.length) return;
+    steps += 1;
+    resume = steps - 1;
+    render();
+  });
+  removeBtn.addEventListener('click', function () {
+    if (steps === 0) return;
+    steps -= 1;
+    if (resume >= steps) resume = Math.max(0, steps - 1);
+    render();
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    steps = 0;
+    resume = 0;
+    render();
+  });
+  document.getElementById('m-bash').addEventListener('click', function () { setMode('bash'); });
+  document.getElementById('m-ps').addEventListener('click', function () { setMode('ps'); });
+
+  function setMode(m) {
+    mode = m;
+    document.getElementById('m-bash').setAttribute('aria-pressed', String(m === 'bash'));
+    document.getElementById('m-ps').setAttribute('aria-pressed', String(m === 'ps'));
+    render();
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

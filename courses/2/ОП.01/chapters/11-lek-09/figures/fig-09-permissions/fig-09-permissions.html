@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Девять бит прав</title>
+<style>
+  :root { --paper:#F7FAFC; --ink:#1A1916; --muted:#4A4740; --accent:#0077D6; --soft:#D9E7EE; --line:#C6D2DA; --on:#0077D6; --off:#E4EBF0; color-scheme:light; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .mode-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; margin-bottom:10px; }
+  .mode { font:700 18px/1 Consolas, monospace; letter-spacing:.06em; color:var(--accent); background:#fff; border:1px solid var(--line); border-radius:8px; padding:9px 12px; }
+  .kind { display:flex; gap:4px; }
+  .kind button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:7px 11px; font:600 11px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .kind button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#084A80; }
+  .grid { border:1px solid var(--line); border-radius:9px; background:#fff; padding:8px; }
+  .row { display:grid; grid-template-columns:78px repeat(3, 1fr); gap:6px; align-items:center; margin-bottom:6px; }
+  .row:last-child { margin-bottom:0; }
+  .row.head { margin-bottom:5px; }
+  .who { font:600 11px/1.25 "Segoe UI", sans-serif; color:var(--muted); }
+  .who span { display:block; font:600 9px/1.2 Consolas, monospace; letter-spacing:.08em; color:#7A8790; }
+  .col { text-align:center; font:600 9px/1.2 "Segoe UI", sans-serif; letter-spacing:.04em; color:#7A8790; text-transform:uppercase; }
+  .bit { border:1px solid var(--line); border-radius:6px; background:var(--off); color:#6A767E; padding:8px 0; font:700 14px/1 Consolas, monospace; cursor:pointer; }
+  .bit[aria-pressed="true"] { background:var(--on); border-color:var(--on); color:#fff; }
+  .bit:focus-visible, .kind button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .card { margin-top:9px; border:1px solid var(--line); border-radius:8px; background:#fff; padding:9px 11px; }
+  .card-head { margin:0 0 6px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.06em; color:#7A8790; }
+  .line { display:grid; grid-template-columns:76px 1fr; gap:8px; padding:3px 0; font:11.5px/1.35 "Segoe UI", sans-serif; }
+  .line b { font-size:11.5px; }
+  .line .allow { color:#0B6B3A; }
+  .line .deny { color:#A33A2B; }
+  .note { margin:7px 0 0; padding-top:7px; border-top:1px solid #E4EBF0; font:11px/1.4 "Segoe UI", sans-serif; color:var(--muted); }
+  .readout { margin-top:8px; display:flex; flex-wrap:wrap; gap:4px 14px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">sales.csv · владелец admin · группа analysts</p>
+  <div class="mode-row">
+    <div class="mode" id="mode">-rw-r-----</div>
+    <div class="kind" role="group" aria-label="Тип объекта">
+      <button data-kind="file" aria-pressed="true">файл</button>
+      <button data-kind="dir" aria-pressed="false">каталог</button>
+    </div>
+  </div>
+
+  <div class="grid" id="grid">
+    <div class="row head" aria-hidden="true">
+      <span class="who"></span><span class="col">чтение</span><span class="col">запись</span><span class="col">выполнение</span>
+    </div>
+    <div class="row">
+      <span class="who">владелец<span>u</span></span>
+      <button class="bit" data-who="u" data-bit="r" aria-pressed="true">r</button>
+      <button class="bit" data-who="u" data-bit="w" aria-pressed="true">w</button>
+      <button class="bit" data-who="u" data-bit="x" aria-pressed="false">x</button>
+    </div>
+    <div class="row">
+      <span class="who">группа<span>g</span></span>
+      <button class="bit" data-who="g" data-bit="r" aria-pressed="true">r</button>
+      <button class="bit" data-who="g" data-bit="w" aria-pressed="false">w</button>
+      <button class="bit" data-who="g" data-bit="x" aria-pressed="false">x</button>
+    </div>
+    <div class="row">
+      <span class="who">остальные<span>o</span></span>
+      <button class="bit" data-who="o" data-bit="r" aria-pressed="false">r</button>
+      <button class="bit" data-who="o" data-bit="w" aria-pressed="false">w</button>
+      <button class="bit" data-who="o" data-bit="x" aria-pressed="false">x</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <p class="card-head">ЧТО СМОЖЕТ СДЕЛАТЬ</p>
+    <div class="line"><b>владелец</b><span id="u-act" class="allow">читать и писать</span></div>
+    <div class="line"><b>группа</b><span id="g-act" class="allow">читать</span></div>
+    <div class="line"><b>остальные</b><span id="o-act" class="deny">нет доступа</span></div>
+    <p class="note" id="note">Проверка идёт по первому совпадению: владелец, затем группа, затем остальные. Класс ниже не добавляет прав.</p>
+  </div>
+
+  <div class="readout">
+    <span>символьная: <b id="sym">-rw-r-----</b></span>
+    <span>числовая: <b id="oct">640</b></span>
+  </div>
+</div>
+
+<script>
+(function(){
+  var kind = "file";
+  var bits = { u:{r:true,w:true,x:false}, g:{r:true,w:false,x:false}, o:{r:false,w:false,x:false} };
+  var mode = document.getElementById("mode");
+  var sym = document.getElementById("sym");
+  var oct = document.getElementById("oct");
+  var note = document.getElementById("note");
+  var acts = { u:document.getElementById("u-act"), g:document.getElementById("g-act"), o:document.getElementById("o-act") };
+
+  var fileRules = [
+    { test:function(b){ return b.r && b.w && b.x; }, text:"читать, писать и запускать" },
+    { test:function(b){ return b.r && b.w; }, text:"читать и писать" },
+    { test:function(b){ return b.r && b.x; }, text:"читать и запускать" },
+    { test:function(b){ return b.w && b.x; }, text:"писать и запускать" },
+    { test:function(b){ return b.r; }, text:"только читать" },
+    { test:function(b){ return b.w; }, text:"только писать" },
+    { test:function(b){ return b.x; }, text:"только запускать" }
+  ];
+  var dirRules = [
+    { test:function(b){ return b.r && b.w && b.x; }, text:"видеть список, создавать, удалять и открывать файлы" },
+    { test:function(b){ return b.r && b.w; }, text:"видеть список, создавать и удалять файлы" },
+    { test:function(b){ return b.r && b.x; }, text:"видеть список и открывать файлы по имени" },
+    { test:function(b){ return b.w && b.x; }, text:"создавать, удалять и открывать файлы, но не видеть список" },
+    { test:function(b){ return b.x; }, text:"открывать файлы по имени, но не видеть список" },
+    { test:function(b){ return b.r; }, text:"видеть список имён, но не открывать файлы" },
+    { test:function(b){ return b.w; }, text:"создавать и удалять записи, но не входить в каталог" }
+  ];
+
+  function describe(b){
+    var rules = kind === "file" ? fileRules : dirRules;
+    for (var i=0;i<rules.length;i++){ if (rules[i].test(b)) return rules[i].text; }
+    return "нет доступа";
+  }
+  function octal(b){ return (b.r?4:0)+(b.w?2:0)+(b.x?1:0); }
+  function render(){
+    var s = (kind === "file" ? "-" : "d");
+    var num = "";
+    ["u","g","o"].forEach(function(w){
+      s += (bits[w].r?"r":"-") + (bits[w].w?"w":"-") + (bits[w].x?"x":"-");
+      num += String(octal(bits[w]));
+      var allowed = bits[w].r || bits[w].w || bits[w].x;
+      acts[w].textContent = describe(bits[w]);
+      acts[w].className = allowed ? "allow" : "deny";
+    });
+    mode.textContent = s;
+    sym.textContent = s;
+    oct.textContent = num;
+    if (kind === "dir" && bits.u.r && !bits.u.x){
+      note.textContent = "Список имён виден, но без бита x открыть файл внутри не получится.";
+    } else if (kind === "dir" && !bits.u.x){
+      note.textContent = "У владельца нет бита x: войти в каталог нельзя, даже зная точное имя файла.";
+    } else {
+      note.textContent = "Проверка идёт по первому совпадению: владелец, затем группа, затем остальные. Класс ниже не добавляет прав.";
+    }
+  }
+  document.querySelectorAll(".bit").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var w = btn.dataset.who, b = btn.dataset.bit;
+      bits[w][b] = !bits[w][b];
+      btn.setAttribute("aria-pressed", bits[w][b] ? "true" : "false");
+      render();
+    });
+  });
+  document.querySelectorAll(".kind button").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      kind = btn.dataset.kind;
+      document.querySelectorAll(".kind button").forEach(function(x){ x.setAttribute("aria-pressed", x === btn ? "true" : "false"); });
+      render();
+    });
+  });
+  render();
+})();
+</script>
+</body>
+</html>

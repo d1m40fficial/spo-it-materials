@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Ручной запуск и запуск по расписанию</title><style>
+:root{--paper:#f7f3e8;--ink:#24303a;--muted:#65717c;--line:#c3bca9;--accent:#9a7300;--card:#fffdf7;--red:#b23a2f;--green:#2f7d54;--blue:#2f5d8a;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
+.wrap{max-width:780px;margin:0 auto;padding:16px}
+.plate{position:relative;border:1px solid var(--line);background:linear-gradient(150deg,#fffdf7,#f0ead9);border-radius:10px;padding:16px 14px 18px}
+.head{display:flex;justify-content:space-between;gap:12px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.stage{display:block;width:100%;height:auto;touch-action:pan-y}
+text{stroke:none;stroke-width:0;paint-order:fill}
+.small{font-size:10px;fill:#65717c}
+.tiny{font-size:9px;fill:#8a8272}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.mode{border:1px solid #b9ae94;border-radius:8px;background:#fffdf7;color:var(--ink);padding:9px 10px;font:600 13px/1.2 "Segoe UI",system-ui,sans-serif;cursor:pointer}
+.mode[aria-pressed="true"]{background:#24303a;border-color:#24303a;color:#fffdf7}
+.mode:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.fix{display:flex;gap:8px;align-items:flex-start;margin:0 0 10px;padding:8px 10px;border:1px dashed #c9bda2;border-radius:8px;background:#fbf7ea;font-size:12px;color:#3c4852}
+.fix input{margin:3px 0 0;flex:none}
+.fix.hidden{display:none}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.card{border:1px solid #d8cfba;border-radius:8px;background:#fffdf7;padding:10px 12px}
+.card h3{margin:0 0 5px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.card p{margin:0;font-size:12px;color:#3c4852;line-height:1.45}
+.card p b{font-size:13px;color:#24303a}
+.risk{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;background:var(--green)}
+.risk.mid .dot{background:#b8860b}
+.risk.high .dot{background:var(--red)}
+.risk.mid{color:#8a6508}
+.risk.high{color:var(--red)}
+.risk.low{color:var(--green)}
+.readout{margin-top:9px;font-size:11.5px;color:var(--muted)}
+figcaption{margin-top:10px;font-size:12px;color:#3c4852;line-height:1.45}
+figcaption ul{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;margin:0 0 6px;padding:0;color:var(--muted)}
+figcaption li::before{content:"◇";color:#a8823d;margin-right:5px}
+@media (max-width:560px){.wrap{padding:8px}.plate{padding:12px 8px 14px}.cards{grid-template-columns:1fr}.mode{font-size:12.5px;padding:8px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body><div class="wrap"><figure class="fig"><div class="plate">
+<div class="head"><span>Fig 12</span><span>Ручной запуск и расписание</span></div>
+
+<div class="modes" role="group" aria-label="Способ запуска сценария">
+<button type="button" class="mode" data-mode="manual" aria-pressed="true">Вручную</button>
+<button type="button" class="mode" data-mode="cron" aria-pressed="false">По расписанию</button>
+</div>
+<label class="fix hidden" id="fixrow"><input type="checkbox" id="fix"><span>явный PATH и полные пути в сценарии</span></label>
+
+<svg class="stage" viewBox="0 0 680 250" role="img" aria-label="Сравнение ручного запуска в 08:40 и запуска по расписанию в 08:00">
+<rect x="4" y="4" width="672" height="242" rx="10" fill="#f8f3e6" stroke="#d8cfba"/>
+<text class="small" x="340" y="22" text-anchor="middle" letter-spacing="1">ОДИН СЦЕНАРИЙ, ДВА РАЗНЫХ ОКРУЖЕНИЯ</text>
+
+<line x1="58" y1="45" x2="58" y2="220" stroke="#b9ae94" stroke-width="2"/>
+<circle cx="58" cy="60" r="4" fill="#4A4740"/>
+<text class="tiny" x="44" y="63" text-anchor="end">08:00</text>
+<circle cx="58" cy="130" r="4" fill="#4A4740"/>
+<text class="tiny" x="44" y="133" text-anchor="end">08:40</text>
+<circle cx="58" cy="205" r="4" fill="#c9bda2"/>
+<text class="tiny" x="44" y="208" text-anchor="end">12:00</text>
+
+<rect id="laneCron" x="82" y="38" width="286" height="50" rx="8" fill="#eef2f5" stroke="#9fb2c0" stroke-width="1.2" opacity=".45"/>
+<text x="96" y="58" font-size="11.5" font-weight="700" fill="#1A1916">По расписанию, 08:00</text>
+<text x="96" y="75" font-size="9.5" fill="#4A4740">cron, минимальный PATH, без терминала</text>
+<rect id="badgeCron" x="300" y="46" width="54" height="18" rx="9" fill="#dfe7ec"/>
+<text x="327" y="59" text-anchor="middle" font-size="8.5" fill="#4A4740">cron</text>
+
+<rect id="laneManual" x="82" y="108" width="286" height="50" rx="8" fill="#eef6f0" stroke="#9dc3ae" stroke-width="1.4" opacity="1"/>
+<text x="96" y="128" font-size="11.5" font-weight="700" fill="#1A1916">Вручную, 08:40</text>
+<text x="96" y="145" font-size="9.5" fill="#4A4740">полный PATH, терминал, вывод на экран</text>
+<rect id="badgeManual" x="300" y="116" width="54" height="18" rx="9" fill="#d8eadf"/>
+<text x="327" y="129" text-anchor="middle" font-size="8.5" fill="#2f7d54">человек</text>
+
+<rect x="392" y="38" width="262" height="120" rx="9" fill="#fffdf7" stroke="#d8cfba"/>
+<text class="tiny" x="408" y="58" letter-spacing="1">ЧТО МЕНЯЕТСЯ</text>
+<text id="row1" x="408" y="80" font-size="10.5" fill="#24303a">Кто запускает: человек</text>
+<text id="row2" x="408" y="100" font-size="10.5" fill="#24303a">PATH: как в терминале</text>
+<text id="row3" x="408" y="120" font-size="10.5" fill="#24303a">Диалоги: возможны</text>
+<text id="row4" x="408" y="140" font-size="10.5" fill="#24303a">След: вывод на экране</text>
+
+<text class="tiny" x="82" y="190" letter-spacing="1">ПРОВЕРКА НЕ ЗАВИСИТ ОТ ТОГО, КТО ОТКРЫЛ КАБИНЕТ</text>
+<text class="tiny" x="82" y="208">Расписание даёт след в журнале, но забирает привычное окружение.</text>
+</svg>
+
+<div class="cards">
+<div class="card"><h3>Результат</h3><p id="result"><b>Проверка выполнена</b><br>Диск проверен, служба ssh активна, журнал дописан в каталог пользователя.</p></div>
+<div class="card"><h3>Риск</h3><div class="risk mid" id="risk"><span class="dot"></span><span id="riskText">средний</span></div><p id="riskWhy">Запуск зависит от человека: в спешке проверку пропустят, а вывод останется только на экране.</p></div>
+</div>
+<div class="readout" id="readout">Окружение: интерактивная оболочка, PATH из профиля, терминал доступен.</div>
+
+<figcaption>
+<ul><li>две кнопки режима</li><li>флажок исправления</li><li>карточки результата и риска</li></ul>
+Расписание снимает зависимость от человека, но запускает сценарий в другом окружении. Сравните результат и риск до и после явного PATH.
+</figcaption>
+</div></figure></div>
+<script>
+(function(){
+  var mode="manual";
+  var buttons=[].slice.call(document.querySelectorAll(".mode"));
+  var fix=document.getElementById("fix");
+  var fixrow=document.getElementById("fixrow");
+  var result=document.getElementById("result");
+  var risk=document.getElementById("risk");
+  var riskText=document.getElementById("riskText");
+  var riskWhy=document.getElementById("riskWhy");
+  var readout=document.getElementById("readout");
+  var laneCron=document.getElementById("laneCron");
+  var laneManual=document.getElementById("laneManual");
+  var badgeCron=document.getElementById("badgeCron");
+  var badgeManual=document.getElementById("badgeManual");
+  var row1=document.getElementById("row1");
+  var row2=document.getElementById("row2");
+  var row3=document.getElementById("row3");
+  var row4=document.getElementById("row4");
+
+  function show(){
+    buttons.forEach(function(b){b.setAttribute("aria-pressed",String(b.dataset.mode===mode));});
+    fixrow.className="fix"+(mode==="cron"?"":" hidden");
+
+    var manual=(mode==="manual");
+    laneManual.setAttribute("opacity",manual?"1":".4");
+    laneManual.setAttribute("stroke",manual?"#9dc3ae":"#d8cfba");
+    laneCron.setAttribute("opacity",manual?".4":"1");
+    laneCron.setAttribute("stroke",manual?"#d8cfba":"#9fb2c0");
+    badgeManual.setAttribute("fill",manual?"#d8eadf":"#ece7d8");
+    badgeCron.setAttribute("fill",manual?"#ece7d8":"#dfe7ec");
+
+    if(manual){
+      row1.textContent="Кто запускает: человек";
+      row2.textContent="PATH: как в терминале";
+      row3.textContent="Диалоги: возможны";
+      row4.textContent="След: вывод на экране";
+      result.innerHTML="<b>Проверка выполнена</b><br>Диск проверен, служба ssh активна, журнал дописан в каталог пользователя.";
+      risk.className="risk mid";
+      riskText.textContent="средний";
+      riskWhy.textContent="Запуск зависит от человека: в спешке проверку пропустят, а вывод останется только на экране.";
+      readout.textContent="Окружение: интерактивная оболочка, PATH из профиля, терминал доступен.";
+      return;
+    }
+
+    row1.textContent="Кто запускает: служба cron";
+    row3.textContent="Диалоги: невозможны";
+    row4.textContent="След: файл cron.log";
+
+    if(fix.checked){
+      row2.textContent="PATH: задан явно в сценарии";
+      result.innerHTML="<b>Проверка выполнена в 08:00</b><br>Сценарий нашёл df и systemctl, дописал журнал и вернул код 0.";
+      risk.className="risk low";
+      riskText.textContent="низкий";
+      riskWhy.textContent="Остались обычные меры: запрет перекрытия запусков и ротация журнала, чтобы файл не вырос без предела.";
+      readout.textContent="Окружение: cron, PATH задан в сценарии, полные пути к программам, вывод в файл.";
+    }else{
+      row2.textContent="PATH: /usr/bin:/bin";
+      result.innerHTML="<b>Сценарий упал на первой команде</b><br>Оболочка не нашла df, потому что каталог с программой не входит в PATH службы.";
+      risk.className="risk high";
+      riskText.textContent="высокий";
+      riskWhy.textContent="Ошибка не видна на экране: код возврата и сообщение остаются в журнале задания, куда редко смотрят.";
+      readout.textContent="Окружение: cron, PATH службы, без терминала. Профиль пользователя не читается.";
+    }
+  }
+
+  buttons.forEach(function(b){b.addEventListener("click",function(){mode=b.dataset.mode;show();});});
+  fix.addEventListener("change",show);
+  show();
+})();
+</script></body></html>
