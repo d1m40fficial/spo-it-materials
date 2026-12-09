@@ -375,7 +375,7 @@ outcomes:
 5. Руководство по архитектуре Azure. Microsoft Learn. https://learn.microsoft.com/ru-ru/azure/architecture/guide/
 6. ISO/IEC Directives, Part 2. Principles and rules for the structure and drafting of ISO and IEC documents. https://www.iso.org/sites/directives/current/part2/index.xhtml
 7. ISO/IEC 25010:2011. Systems and software engineering. Systems and software Quality Requirements and Evaluation (SQuaRE). System and software quality models. https://www.iso.org/standard/35733.html
-8. Земляной К. Г., Эпов А. Э. Метрология, стандартизация и сертификация: учебное пособие. Екатеринбург: УрФУ, 2022. https://elar.urfu.ru/bitstream/10995/117118/1/978-5-7996-3541-1_2022.pdf
+8. Земляной К. Г., Глызина А. Э. Метрология, стандартизация и сертификация: учебное пособие. Екатеринбург: Издательство Уральского университета, 2022. https://elar.urfu.ru/handle/10995/117118
 
 ## Тест
 
