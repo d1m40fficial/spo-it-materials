@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Механизмы автозапуска</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0077D6; --soft:#D9E7EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warnbg:#FBE9E5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .tab { border:1px solid var(--line); border-radius:999px; background:#fff; padding:5px 10px; font:600 10.5px/1.3 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .tab:hover { border-color:var(--accent); }
+  .tab[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B4F8A; }
+  .card { border:1px solid var(--line); border-radius:9px; background:#fff; padding:11px 12px; }
+  .card h3 { margin:0 0 2px; font:600 13.5px/1.25 "Segoe UI", sans-serif; }
+  .card .sub { margin:0 0 9px; font:10px/1.35 Consolas, monospace; color:var(--muted); }
+  .rows { display:grid; grid-template-columns:118px minmax(0,1fr); gap:0 8px; }
+  .rows b { font:600 9px/1.5 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding:6px 0; border-top:1px solid var(--line); }
+  .rows span { font:11px/1.5 "Segoe UI", sans-serif; padding:6px 0; border-top:1px solid var(--line); }
+  .rows b:first-child, .rows span:first-of-type { border-top:0; }
+  .rows code { font:10.5px/1.5 Consolas, monospace; background:var(--paper); border:1px solid var(--line); border-radius:4px; padding:0 4px; }
+  .note { margin-top:8px; padding:6px 8px; border-radius:6px; background:var(--soft); color:#0B4F8A; font:10.5px/1.45 "Segoe UI", sans-serif; }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:8px; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) { .rows { grid-template-columns:1fr; } .rows b { padding-bottom:0; border-top:1px solid var(--line); } .rows span { padding-top:2px; } .rows b:first-child { border-top:0; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Автозапуск · четыре механизма</p>
+  <div class="tabs" role="group" aria-label="Механизм автозапуска">
+    <button type="button" class="tab" data-mech="systemd" aria-pressed="true">systemd</button>
+    <button type="button" class="tab" data-mech="windows" aria-pressed="false">Службы Windows</button>
+    <button type="button" class="tab" data-mech="task" aria-pressed="false">Планировщик задач</button>
+    <button type="button" class="tab" data-mech="folder" aria-pressed="false">Папка автозагрузки</button>
+  </div>
+  <div class="card">
+    <h3 id="title">systemd</h3>
+    <p class="sub" id="sub">единица .service в Linux</p>
+    <div class="rows">
+      <b>Момент запуска</b><span id="moment"></span>
+      <b>Права</b><span id="rights"></span>
+      <b>Журнал</b><span id="log"></span>
+      <b>Проверка</b><span id="check"></span>
+    </div>
+    <div class="note" id="note"></div>
+  </div>
+  <div class="readout"><span>раньше всех: <b id="early">systemd и службы Windows</b></span><span>папка автозагрузки ждёт входа пользователя</span></div>
+</div>
+
+<script>
+  const data = {
+    systemd: {
+      title: "systemd",
+      sub: "единица .service в Linux",
+      moment: "При переходе к target, до входа пользователя. Зависимости задают порядок, но не готовность сети.",
+      rights: "Учётная запись из User=, обычно отдельный пользователь без права входа.",
+      log: "journalctl -u имя.service, при необходимости с -b и --since.",
+      check: "systemctl is-enabled имя, systemctl status имя.",
+      note: "enable создаёт ссылку автозагрузки, start запускает сейчас. Это разные действия.",
+      early: "systemd и службы Windows"
+    },
+    windows: {
+      title: "Службы Windows",
+      sub: "диспетчер служб, services.msc",
+      moment: "Диспетчер служб стартует их до входа пользователя. Automatic (Delayed Start) сдвигает запуск позже.",
+      rights: "LocalSystem, NetworkService, LocalService или отдельная учётная запись.",
+      log: "Просмотр событий, источник Service Control Manager; события 7000, 7031, 7034.",
+      check: "Get-Service, Win32_Service с полями StartName и PathName.",
+      note: "Тип запуска и действия восстановления настраиваются отдельно.",
+      early: "systemd и службы Windows"
+    },
+    task: {
+      title: "Планировщик задач",
+      sub: "задание с триггером",
+      moment: "По триггеру: вход, старт системы, расписание, событие или простой. Без входа только при сохранённых учётных данных.",
+      rights: "Учётная запись задания и уровень прав, включая «выполнять с наивысшими правами».",
+      log: "Вкладка «История» или журнал Microsoft-Windows-TaskScheduler/Operational.",
+      check: "Get-ScheduledTask, состояния Ready, Running, Disabled.",
+      note: "Если задача не срабатывает, проверьте условие «только при подключении к сети».",
+      early: "зависит от триггера"
+    },
+    folder: {
+      title: "Папка автозагрузки",
+      sub: "shell:startup и ключи Run",
+      moment: "Только после входа пользователя в графический сеанс.",
+      rights: "Права вошедшего пользователя, без системных привилегий.",
+      log: "Системного журнала нет, остаются события входа и журналы самого приложения.",
+      check: "shell:startup, Win32_StartupCommand, ветки Run и RunOnce.",
+      note: "Не перезапускает программу при падении и не работает без входа пользователя.",
+      early: "после входа пользователя"
+    }
+  };
+  const tabs = [...document.querySelectorAll(".tab")];
+  function show(key) {
+    const d = data[key];
+    document.getElementById("title").textContent = d.title;
+    document.getElementById("sub").textContent = d.sub;
+    document.getElementById("moment").textContent = d.moment;
+    document.getElementById("rights").textContent = d.rights;
+    document.getElementById("log").textContent = d.log;
+    document.getElementById("check").textContent = d.check;
+    document.getElementById("note").textContent = d.note;
+    document.getElementById("early").textContent = d.early;
+    tabs.forEach(t => t.setAttribute("aria-pressed", t.dataset.mech === key ? "true" : "false"));
+  }
+  tabs.forEach(t => t.addEventListener("click", () => show(t.dataset.mech)));
+  show("systemd");
+</script>
+</body>
+</html>

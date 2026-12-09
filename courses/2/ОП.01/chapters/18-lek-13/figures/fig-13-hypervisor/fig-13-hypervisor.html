@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Гипервизор типа 1 и типа 2</title>
+<style>
+  :root { --paper:#FAF7F2; --ink:#1A1916; --muted:#4A4740; --accent:#0077D6; --soft:#E4F0F8; --line:rgba(26,25,22,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; }
+  .actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .actions button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:6px 10px; font:600 11px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .actions button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#084A82; }
+  .card { margin-top:9px; border:1px solid var(--line); border-radius:8px; background:#fff; padding:9px 11px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:8px 14px; }
+  .cell { font:10.5px/1.35 Consolas, monospace; color:var(--muted); }
+  .cell b { display:block; font:600 9px/1.4 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:#6E6A60; }
+  .cell span { color:var(--ink); font:600 12px/1.3 "Segoe UI", sans-serif; }
+  .bar { margin-top:8px; height:9px; border-radius:5px; background:#EDE8DF; overflow:hidden; }
+  .bar i { display:block; height:100%; background:var(--accent); transition:width .25s; }
+  .barlabel { margin:4px 0 0; font:9.5px/1.3 Consolas, monospace; color:#6E6A60; }
+  .hint { margin:8px 0 0; font:11px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .hint b { color:var(--accent); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Виртуализация · где проходит граница</p>
+  <svg viewBox="0 0 680 306" role="img" aria-label="Слои гипервизора типа 1 и типа 2">
+    <defs>
+      <marker id="arw-hv" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="#4A4740" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+      <marker id="arw-hv-a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="#0077D6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+
+    <rect x="60" y="18" width="150" height="44" rx="8" fill="#D9E7EE" stroke="#0077D6" stroke-width="1.2"/>
+    <text x="135" y="38" text-anchor="middle" font-family="Arial, sans-serif" font-size="11.5" fill="#1A1916" font-weight="bold">Гость Linux</text>
+    <text x="135" y="53" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#4A4740">своё ядро</text>
+    <rect x="250" y="18" width="150" height="44" rx="8" fill="#D9E7EE" stroke="#0077D6" stroke-width="1.2"/>
+    <text x="325" y="38" text-anchor="middle" font-family="Arial, sans-serif" font-size="11.5" fill="#1A1916" font-weight="bold">Гость Windows</text>
+    <text x="325" y="53" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#4A4740">своё ядро</text>
+
+    <g id="t1layers">
+      <line x1="135" y1="62" x2="135" y2="96" stroke="#4A4740" stroke-width="1.5" marker-end="url(#arw-hv)"/>
+      <line x1="325" y1="62" x2="325" y2="96" stroke="#4A4740" stroke-width="1.5" marker-end="url(#arw-hv)"/>
+      <rect x="60" y="98" width="560" height="60" rx="8" fill="#0077D6" stroke="#0077D6" stroke-width="1.2"/>
+      <text x="340" y="120" text-anchor="middle" font-family="Arial, sans-serif" font-size="12.5" fill="#FFFFFF" font-weight="bold">Гипервизор типа 1</text>
+      <text x="340" y="138" text-anchor="middle" font-family="Arial, sans-serif" font-size="9.5" fill="#E4F0F8">VMware ESXi · Hyper-V · Xen · KVM</text>
+      <text x="340" y="150" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#E4F0F8">сам управляет железом и расписанием гостей</text>
+      <line x1="340" y1="158" x2="340" y2="198" stroke="#0077D6" stroke-width="1.8"/>
+      <text x="350" y="182" font-family="Arial, sans-serif" font-size="9" fill="#084A82">прямой доступ к устройствам</text>
+    </g>
+
+    <g id="t2layers" style="display:none">
+      <line x1="135" y1="62" x2="135" y2="88" stroke="#4A4740" stroke-width="1.5" marker-end="url(#arw-hv)"/>
+      <line x1="325" y1="62" x2="325" y2="88" stroke="#4A4740" stroke-width="1.5" marker-end="url(#arw-hv)"/>
+      <rect x="60" y="90" width="560" height="46" rx="8" fill="#0077D6" stroke="#0077D6" stroke-width="1.2"/>
+      <text x="340" y="110" text-anchor="middle" font-family="Arial, sans-serif" font-size="12" fill="#FFFFFF" font-weight="bold">VirtualBox как приложение</text>
+      <text x="340" y="126" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#E4F0F8">процесс VirtualBoxVM, служба VBoxSVC</text>
+      <line x1="340" y1="136" x2="340" y2="154" stroke="#4A4740" stroke-width="1.5" marker-end="url(#arw-hv)"/>
+      <rect x="60" y="156" width="560" height="40" rx="8" fill="#D9E7EE" stroke="#0077D6" stroke-width="1.2"/>
+      <text x="340" y="173" text-anchor="middle" font-family="Arial, sans-serif" font-size="11.5" fill="#1A1916" font-weight="bold">Хост-ОС: Windows, Linux, macOS</text>
+      <text x="340" y="189" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#4A4740">планировщик, драйверы, файловая система</text>
+    </g>
+
+    <rect x="60" y="230" width="560" height="46" rx="8" fill="#E4EBF0" stroke="#0077D6" stroke-width="1.2"/>
+    <text x="340" y="250" text-anchor="middle" font-family="Arial, sans-serif" font-size="11.5" fill="#1A1916" font-weight="bold">Железо: VT-x или AMD-V, EPT или NPT, RAM, диск, сеть</text>
+    <text x="340" y="267" text-anchor="middle" font-family="Arial, sans-serif" font-size="9" fill="#4A4740">режим виртуализации процессора отделяет гипервизор от гостя</text>
+    <line x1="340" y1="196" x2="340" y2="228" stroke="#4A4740" stroke-width="1.5" marker-end="url(#arw-hv)"/>
+
+    <text x="60" y="296" font-family="Arial, sans-serif" font-size="9" fill="#6E6A60">Разница не в функциях, а в том, сколько слоёв стоит между гостем и процессором</text>
+  </svg>
+  <div class="actions" role="group" aria-label="Тип гипервизора">
+    <button data-mode="t1" aria-pressed="true">Тип 1</button>
+    <button data-mode="t2" aria-pressed="false">Тип 2</button>
+  </div>
+  <div class="card">
+    <div class="grid">
+      <div class="cell"><b>Слои</b><span id="layers">железо, гипервизор, гости</span></div>
+      <div class="cell"><b>Примеры</b><span id="examples">ESXi, Hyper-V, Xen, KVM</span></div>
+      <div class="cell"><b>Цена работы</b><span id="price">низкие накладные расходы</span></div>
+      <div class="cell"><b>Цена владения</b><span id="cost">лицензия и отдельный сервер</span></div>
+      <div class="cell"><b>Когда выбирают</b><span id="when">серверы и облака</span></div>
+    </div>
+    <div class="bar"><i id="depthBar" style="width:66%"></i></div>
+    <p class="barlabel" id="depthLabel">Слоёв между гостем и железом: 2</p>
+    <p class="hint" id="hint"><b>Тип 1:</b> гипервизор сам является операционной системой и напрямую распоряжается устройствами.</p>
+  </div>
+</div>
+
+<script>
+  const modes = {
+    t1: {
+      layers: "железо, гипервизор, гости",
+      examples: "ESXi, Hyper-V, Xen, KVM",
+      price: "низкие накладные расходы",
+      cost: "лицензия и отдельный сервер",
+      when: "серверы, облака, десятки машин",
+      bar: 66,
+      depth: "Слоёв между гостем и железом: 2",
+      hint: "<b>Тип 1:</b> гипервизор сам является операционной системой и напрямую распоряжается устройствами."
+    },
+    t2: {
+      layers: "железо, хост-ОС, приложение, гости",
+      examples: "VirtualBox, VMware Workstation, Parallels",
+      price: "выше: каждый вызов идёт через хост-ОС",
+      cost: "бесплатно на обычном ноутбуке",
+      when: "учебный стенд, отладка, одна или две машины",
+      bar: 100,
+      depth: "Слоёв между гостем и железом: 3",
+      hint: "<b>Тип 2:</b> гипервизор это обычная программа, поэтому гость получает ресурсы через системные вызовы хоста."
+    }
+  };
+  const buttons = [...document.querySelectorAll(".actions button")];
+  const out = {
+    layers: document.getElementById("layers"),
+    examples: document.getElementById("examples"),
+    price: document.getElementById("price"),
+    cost: document.getElementById("cost"),
+    when: document.getElementById("when"),
+    hint: document.getElementById("hint"),
+    depthLabel: document.getElementById("depthLabel"),
+    bar: document.getElementById("depthBar"),
+    t1: document.getElementById("t1layers"),
+    t2: document.getElementById("t2layers")
+  };
+  function render(mode) {
+    const m = modes[mode];
+    out.bar.style.width = m.bar + "%";
+    out.depthLabel.textContent = m.depth;
+    out.t1.style.display = mode === "t1" ? "inline" : "none";
+    out.t2.style.display = mode === "t2" ? "inline" : "none";
+    ["layers", "examples", "price", "cost", "when"].forEach(function (k) { out[k].textContent = m[k]; });
+    out.hint.innerHTML = m.hint;
+    buttons.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.mode === mode ? "true" : "false"); });
+  }
+  buttons.forEach(function (b) { b.addEventListener("click", function () { render(b.dataset.mode); }); });
+  render("t1");
+</script>
+</body>
+</html>
