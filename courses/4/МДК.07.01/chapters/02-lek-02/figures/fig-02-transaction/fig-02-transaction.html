@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Транзакция и три журнала</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#8E5BC8; --soft:#EBE0EC; --line:rgba(45,49,66,.16); --warn:#A33A2B; --ok:#0F8A63; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .steps { display:flex; gap:5px; }
+  .steps button { flex:1; border:1px solid var(--line); border-radius:7px; background:#fff; padding:7px 4px; font:600 11px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .steps button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#4B2C66; }
+  .steps button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .value { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin:9px 0 0; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .value b { color:var(--ink); }
+  .value .seen { color:var(--warn); }
+  .value .seen.ok { color:var(--ok); }
+  .grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin-top:9px; }
+  .card { border:1px solid var(--line); border-top:3px solid var(--line); border-radius:8px; background:#fff; padding:8px 9px; }
+  .card h3 { margin:0 0 3px; font:600 11px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .card .tag { display:inline-block; margin-bottom:5px; padding:1px 5px; border-radius:4px; background:#F0EBE5; color:var(--muted); font:600 8px/1.5 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; }
+  .card p { margin:0; font:10.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .card.live { border-top-color:var(--accent); }
+  .card.live .tag { background:var(--soft); color:#4B2C66; }
+  .card.done { border-top-color:var(--ok); }
+  .card.done .tag { background:#E1F5EE; color:#0B6047; }
+  .out { margin-top:9px; border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:8px; background:#fff; padding:8px 10px; }
+  .out b { display:block; margin-bottom:3px; font:600 12px/1.3 "Segoe UI", sans-serif; }
+  .out p { margin:0; font:11px/1.5 "Segoe UI", sans-serif; color:var(--muted); }
+  .hint { margin:8px 0 0; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:520px) {
+    .grid { grid-template-columns:1fr; }
+    .value { flex-direction:column; gap:2px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Транзакция · что пишут redo, undo и binlog</p>
+  <div class="steps" role="group" aria-label="Шаг транзакции">
+    <button data-step="0" aria-pressed="true">BEGIN</button>
+    <button data-step="1" aria-pressed="false">UPDATE</button>
+    <button data-step="2" aria-pressed="false">COMMIT</button>
+  </div>
+  <p class="value"><span>строка <b>payments.id = 7</b>, сумма <b id="val">5000</b></span><span id="seen" class="seen">другие видят 5000</span></p>
+  <div class="grid" id="grid"></div>
+  <div class="out"><b id="outTitle">Транзакция открыта</b><p id="outText"></p></div>
+  <p class="hint">Переключайте шаги или нажимайте ← →. Карточка показывает, какой журнал что делает на этом шаге и что увидит другая сессия.</p>
+</div>
+
+<script>
+  var steps = [
+    {
+      val: "5000", seen: "другие видят 5000", seenOk: false,
+      title: "Транзакция открыта",
+      text: "Сервер выделил транзакции номер и запомнил список активных транзакций. Ни одна страница ещё не изменена, поэтому журналы пусты. Сбой на этом шаге нечего восстанавливать, а откат ничего не меняет.",
+      cards: [
+        ["redo log", "пусто", "Записей нет: изменения страниц ещё не было.", ""],
+        ["undo log", "ждёт", "Готов принять прежние версии строк, если транзакция начнёт менять данные.", ""],
+        ["binary log", "молчит", "Незафиксированные изменения сюда не попадают. Журнал ведёт сервер, а не движок.", ""]
+      ]
+    },
+    {
+      val: "4500", seen: "другие видят 5000", seenOk: false,
+      title: "Изменение в памяти",
+      text: "Страница изменена в буферном пуле и помечена грязной, на строке стоит исключительная блокировка до конца транзакции. Другая сессия читает прежнюю версию из undo и видит 5000. Если сейчас пропадёт питание, при запуске транзакция будет откачена.",
+      cards: [
+        ["redo log", "пишется", "Появляется запись об изменении страницы: её можно повторить после сбоя. Сначала в буфер журнала, затем на диск.", "live"],
+        ["undo log", "пишется", "Сохранена прежняя версия строки: она нужна для ROLLBACK и для чтения другими сессиями.", "live"],
+        ["binary log", "молчит", "В журнал попадут только зафиксированные изменения, поэтому записи пока нет.", ""]
+      ]
+    },
+    {
+      val: "4500", seen: "другие видят 4500", seenOk: true,
+      title: "Коммит подтверждён",
+      text: "Сервер сбросил redo на диск, записал изменение в binary log и только после этого ответил клиенту. Страница в пуле остаётся грязной: её запишет checkpoint. Сбой после коммита не потеряет изменение, его повторит redo.",
+      cards: [
+        ["redo log", "на диске", "Записи об изменении и метка коммита сброшены на диск. При сбое сервер повторит их при запуске.", "done"],
+        ["undo log", "хранится", "Прежняя версия нужна читателям со старым снимком, позже её удалит purge. Долгая транзакция задерживает очистку.", ""],
+        ["binary log", "на диске", "Логическая запись об изменении и метка коммита. Отсюда её получает реплика и восстановление на момент.", "done"]
+      ]
+    }
+  ];
+
+  var buttons = [].slice.call(document.querySelectorAll(".steps button"));
+  var grid = document.getElementById("grid");
+  var outTitle = document.getElementById("outTitle");
+  var outText = document.getElementById("outText");
+  var val = document.getElementById("val");
+  var seen = document.getElementById("seen");
+  var current = 0;
+
+  function render(i) {
+    current = (i + steps.length) % steps.length;
+    var s = steps[current];
+    val.textContent = s.val;
+    seen.textContent = s.seen;
+    seen.className = "seen" + (s.seenOk ? " ok" : "");
+    outTitle.textContent = s.title;
+    outText.textContent = s.text;
+    grid.innerHTML = s.cards.map(function (c) {
+      return '<div class="card ' + c[3] + '"><h3>' + c[0] + '</h3><span class="tag">' + c[1] + '</span><p>' + c[2] + '</p></div>';
+    }).join("");
+    buttons.forEach(function (b) {
+      b.setAttribute("aria-pressed", Number(b.dataset.step) === current ? "true" : "false");
+    });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () { render(Number(b.dataset.step)); });
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") { render(current + 1); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { render(current - 1); e.preventDefault(); }
+    if (e.key === "Home") { render(0); e.preventDefault(); }
+    if (e.key === "End") { render(steps.length - 1); e.preventDefault(); }
+  });
+
+  render(0);
+</script>
+</body>
+</html>

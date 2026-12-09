@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RPO, RTO и цена копирования</title>
+<style>
+  :root {
+    --paper:#F7F5EE; --card:#FFFDF8; --ink:#24221D; --muted:#6B6456;
+    --rule:#DED5C1; --accent:#8A6512; --soft:#EFE8D6; --active:#2E2A22;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:18px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 14px; font-size:15px; line-height:1.3; font-weight:700; }
+  .controls { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  .ctl { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:11px 12px; }
+  .ctl-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .ctl-head label { font:600 11px/1.2 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  .val { font:700 13px/1 "Segoe UI",system-ui,sans-serif; color:var(--accent); }
+  input[type="range"] { width:100%; margin:0; accent-color:var(--accent); }
+  .scale { display:flex; justify-content:space-between; margin-top:5px; font:500 9.5px/1.2 Consolas,monospace; color:var(--muted); }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:14px 15px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .num { font:600 11px/1 Consolas,monospace; color:var(--accent); letter-spacing:.08em; }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; font-weight:700; }
+  .badge { margin-left:auto; font:600 10px/1 "Segoe UI",system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  dl { margin:0; }
+  .row { display:grid; grid-template-columns:132px minmax(0,1fr); gap:10px; padding:10px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:2px; }
+  dt { font:600 11px/1.4 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  dd { margin:0; font-size:12.5px; line-height:1.5; }
+  .price dd { font-weight:600; }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:13px; }
+    .controls { grid-template-columns:1fr; gap:10px; }
+    .row { grid-template-columns:1fr; gap:4px; }
+    dt { font-size:10px; }
+    dd { font-size:12px; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <p class="eyebrow">МДК.07.01 · копирование</p>
+  <h1>Два требования задают стратегию и её цену</h1>
+
+  <div class="controls">
+    <div class="ctl">
+      <div class="ctl-head">
+        <label for="rpo">RPO · потеря данных</label>
+        <span class="val" id="rpo-val">24 часа</span>
+      </div>
+      <input id="rpo" type="range" min="0" max="4" step="1" value="0">
+      <div class="scale"><span>сутки</span><span>минута</span></div>
+    </div>
+    <div class="ctl">
+      <div class="ctl-head">
+        <label for="rto">RTO · простой сервиса</label>
+        <span class="val" id="rto-val">8 часов</span>
+      </div>
+      <input id="rto" type="range" min="0" max="4" step="1" value="0">
+      <div class="scale"><span>8 часов</span><span>30 минут</span></div>
+    </div>
+  </div>
+
+  <div class="card" id="rr-card" aria-live="polite">
+    <div class="card-head">
+      <span class="num" id="rr-num">01</span>
+      <h2 id="rr-name">Ночной дамп на отдельный диск</h2>
+      <span class="badge" id="rr-badge">цена 1 из 4</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Что даёт</dt><dd id="rr-gives"></dd></div>
+      <div class="row"><dt>Что нужно</dt><dd id="rr-need"></dd></div>
+      <div class="row price"><dt>Цена</dt><dd id="rr-price"></dd></div>
+      <div class="row"><dt>Слабое место</dt><dd id="rr-risk"></dd></div>
+    </dl>
+  </div>
+
+  <p class="note">Карточка выбирает стратегию по более строгому из двух требований. Шкала цены условная, для сравнения вариантов, а не тариф.</p>
+</div>
+
+<script>
+(function () {
+  var rpoSteps = [
+    { label: '24 часа', level: 1 },
+    { label: '6 часов', level: 1 },
+    { label: '1 час', level: 2 },
+    { label: '15 минут', level: 3 },
+    { label: '1 минута', level: 4 }
+  ];
+  var rtoSteps = [
+    { label: '8 часов', level: 1 },
+    { label: '4 часа', level: 1 },
+    { label: '2 часа', level: 2 },
+    { label: '1 час', level: 3 },
+    { label: '30 минут', level: 4 }
+  ];
+  var plans = {
+    1: {
+      num: '01', name: 'Ночной дамп на отдельный диск', badge: 'цена 1 из 4',
+      gives: 'База восстанавливается на момент последнего дампа. Подходит, когда потеря суток работы допустима.',
+      need: 'Скрипт mysqldump, второй носитель, monthly проверка восстановления в отдельную базу.',
+      price: 'Один диск и ночной скрипт. Дешевле всех вариантов, но восстановление целиком.',
+      risk: 'Без двоичного журнала нельзя вернуться на момент сбоя: теряется всё после дампа.'
+    },
+    2: {
+      num: '02', name: 'Дамп плюс двоичный журнал', badge: 'цена 2 из 4',
+      gives: 'Дамп возвращает базу, журнал проигрывает изменения до минуты перед сбоем.',
+      need: 'log-bin в my.ini, место под журналы, отрепетированный сценарий восстановления и сверка строк.',
+      price: 'Отдельный носитель, настройка журнала, регулярные учения. Средняя стоимость.',
+      risk: 'Журнал включён задним числом не бывает: без него окно потери остаётся равным суткам.'
+    },
+    3: {
+      num: '03', name: 'Реплика и журнал', badge: 'цена 3 из 4',
+      gives: 'Копия почти в реальном времени, переключение на второй сервер вручную по runbook.',
+      need: 'Второй сервер, репликация, контроль отставания, проверка копии и описание переключения.',
+      price: 'Второй сервер, администрирование и учения. Заметно дороже дампа.',
+      risk: 'Отставание реплики и ошибка оператора повторяются на обоих серверах, если нет задержки применения.'
+    },
+    4: {
+      num: '04', name: 'Синхронная репликация и переключение', badge: 'цена 4 из 4',
+      gives: 'Потеря измеряется секундами, сервис возвращается за минуты без ручных команд.',
+      need: 'Два сервера, синхронная репликация, автоматическое переключение, дежурство и разбор ложных срабатываний.',
+      price: 'Максимальная: оборудование, сеть, дежурство 24/7 и регулярные учения.',
+      risk: 'Сложность растёт быстрее надёжности: неверная настройка кворума останавливает запись.'
+    }
+  };
+
+  var rpo = document.getElementById('rpo');
+  var rto = document.getElementById('rto');
+  var out = {
+    rpoVal: document.getElementById('rpo-val'),
+    rtoVal: document.getElementById('rto-val'),
+    num: document.getElementById('rr-num'),
+    name: document.getElementById('rr-name'),
+    badge: document.getElementById('rr-badge'),
+    gives: document.getElementById('rr-gives'),
+    need: document.getElementById('rr-need'),
+    price: document.getElementById('rr-price'),
+    risk: document.getElementById('rr-risk')
+  };
+
+  function render() {
+    var r = rpoSteps[Number(rpo.value)];
+    var t = rtoSteps[Number(rto.value)];
+    out.rpoVal.textContent = r.label;
+    out.rtoVal.textContent = t.label;
+    var plan = plans[Math.max(r.level, t.level)];
+    out.num.textContent = plan.num;
+    out.name.textContent = plan.name;
+    out.badge.textContent = plan.badge;
+    out.gives.textContent = plan.gives;
+    out.need.textContent = plan.need;
+    out.price.textContent = plan.price;
+    out.risk.textContent = plan.risk;
+  }
+
+  rpo.addEventListener('input', render);
+  rto.addEventListener('input', render);
+  render();
+})();
+</script>
+</body>
+</html>
