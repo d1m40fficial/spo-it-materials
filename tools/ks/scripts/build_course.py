@@ -290,7 +290,11 @@ def build_course(root: Path) -> Path:
                      f'<h3>{esc(ch.get("title", ""))}</h3>'
                      f'<div class="mins">{mins}</div>'
                      f'<p>{esc(ch.get("summary", ""))}</p>{card_art(ch)}')
-            card = (f'<a class="lesson-card" href="{link}">{inner}</a>' if link
+            pinned_href = ch.get("href")
+            if pinned_href and not (root / pinned_href).exists():
+                pinned_href = None
+            card_href = pinned_href or link
+            card = (f'<a class="lesson-card" href="{card_href}">{inner}</a>' if card_href
                     else f'<div class="lesson-card lesson-card-static">{inner}</div>')
             pinned_items.append(f'<li class="pinned">{card}</li>')
             continue
