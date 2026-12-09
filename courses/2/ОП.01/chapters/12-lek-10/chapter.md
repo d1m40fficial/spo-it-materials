@@ -19,7 +19,7 @@ outcomes:
 
 **Командная строка это способ управлять системой текстовыми командами, где каждая команда имеет имя, параметры, аргументы и код возврата.** Разобрав эту структуру один раз, легче переносить знания между bash и PowerShell, даже если имена команд различаются.
 
-К этому стоит добавить практическую причину. Серверы, контейнеры и учебные виртуальные машины часто не имеют графической панели, а доступ к ним идёт по SSH. Системы сборки тоже описывают шаги текстовыми командами и повторяют их без человека. Поэтому умение читать и собирать команду ценнее, чем память на десяток имён.
+К этому стоит добавить практическую причину. Серверы, контейнеры и учебные виртуальные машины часто не имеют графической панели, а доступ к ним идёт по SSH. Поэтому умение читать и собирать команду ценнее, чем память на десяток имён.
 
 ## Терминал, оболочка и программа
 
@@ -496,13 +496,13 @@ Linux и Windows выросли из разных традиций, поэтом
 ## Источники
 
 1. Microsoft Learn. Документация PowerShell. https://learn.microsoft.com/ru-ru/powershell/
-2. Википедия. Командная оболочка. https://ru.wikipedia.org/wiki/Командная_оболочка
-3. Википедия. Bash. https://ru.wikipedia.org/wiki/Bash
-4. Википедия. PowerShell. https://ru.wikipedia.org/wiki/PowerShell
+2. Википедия. Командная оболочка. [ru.wikipedia.org](https://ru.wikipedia.org/wiki/Командная_оболочка)
+3. Википедия. Bash. [ru.wikipedia.org](https://ru.wikipedia.org/wiki/Bash)
+4. Википедия. PowerShell. [ru.wikipedia.org](https://ru.wikipedia.org/wiki/PowerShell)
 5. Хабр. Хаб «Операционные системы». https://habr.com/ru/hubs/os/
-6. GNU. Bash Reference Manual. https://www.gnu.org/software/bash/manual/bash.html
-7. Microsoft Learn. about_Pipelines. https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pipelines
-8. Tanenbaum A. S. Modern Operating Systems: страница автора. https://www.cs.vu.nl/~ast/
+6. GNU. [Bash Reference Manual](https://www.gnu.org/software/bash/manual/bash.html).
+7. Microsoft Learn. [about_Pipelines](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.core/about/about_pipelines).
+8. Tanenbaum A. S. Modern Operating Systems: страница автора. [cs.vu.nl](https://www.cs.vu.nl/~ast/)
 
 ## Тест
 

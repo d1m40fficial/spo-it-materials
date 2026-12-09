@@ -331,7 +331,7 @@ Get-LocalGroupMember -Group Administrators
 5. Операционные системы. Хабр. https://habr.com/ru/hubs/os/
 6. Silberschatz A., Galvin P., Gagne G. Operating System Concepts. 10th ed. Wiley, 2018.
 7. Tanenbaum A., Bos H. Modern Operating Systems. 4th ed. Pearson, 2014.
-8. NIST SP 800-63B. Digital Identity Guidelines: Authentication and Lifecycle Management. https://pages.nist.gov/800-63-3/sp800-63b.html
+8. NIST SP 800-63B-4. Digital Identity Guidelines: Authentication and Lifecycle Management. 2025. https://pages.nist.gov/800-63-4/sp800-63b.html
 
 ## Тест
 
