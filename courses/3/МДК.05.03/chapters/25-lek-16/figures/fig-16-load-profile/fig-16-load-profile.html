@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Профиль нагрузки и время отклика</title>
+<style>
+  :root { --paper:#E8EDF6; --card:#FFFFFF; --ink:#1C2438; --muted:#5A6685; --rule:#BCC7DE; --accent:#2F5DA8; --soft:#F0F4FB; --bad:#A6402F; --ok:#2E7D5B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+
+  .chart { background:var(--card); border:1px solid var(--rule); border-radius:9px; padding:6px 6px 2px; }
+  .chart svg { display:block; width:100%; height:auto; }
+  .axis { stroke:var(--rule); stroke-width:1; }
+  .grid { stroke:var(--rule); stroke-width:0.6; stroke-dasharray:3 3; }
+  .tick { font:500 9px/1 Consolas,monospace; fill:var(--muted); }
+  .cap { font:600 9px/1 Consolas,monospace; fill:var(--muted); letter-spacing:.06em; }
+  .curve { fill:none; stroke:var(--accent); stroke-width:2.2; }
+  .limit { stroke:var(--bad); stroke-width:1.2; stroke-dasharray:5 4; }
+  .limit-t { font:600 9px/1 Consolas,monospace; fill:var(--bad); }
+  .pt { fill:var(--card); stroke:var(--accent); stroke-width:1.6; }
+  .pt.now { fill:var(--accent); }
+  .pt-l { font:600 9px/1 Consolas,monospace; fill:var(--muted); }
+  .mark { fill:var(--accent); opacity:.08; }
+
+  .ctrl { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:9px 0 0; }
+  .ctrl label { font:600 10.5px/1.2 Consolas,monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  input[type=range] { flex:1 1 180px; min-width:120px; accent-color:var(--accent); }
+  .users { margin:0; font:700 12px/1 Consolas,monospace; color:var(--ink); }
+  .users b { color:var(--accent); }
+
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:9px; }
+  .card { padding:9px 11px; border:1px solid var(--rule); border-radius:9px; background:var(--card); }
+  .card.result { background:var(--soft); border-color:var(--accent); }
+  .card.wide { grid-column:1 / -1; }
+  .lbl { margin:0 0 4px; font:600 9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .card.result .lbl { color:var(--accent); }
+  .card p { margin:0; font-size:12px; line-height:1.45; }
+  .big { font-size:13px; font-weight:600; line-height:1.35; margin-bottom:4px; }
+  .state { display:inline-block; margin-left:5px; padding:1px 6px; border-radius:5px; font:600 9.5px/1.5 Consolas,monospace; }
+  .s-ok { background:#E1EFE7; color:var(--ok); }
+  .s-warn { background:#F6EBD9; color:#8C5A1E; }
+  .s-bad { background:#F6E1DD; color:var(--bad); }
+
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+
+  @media (max-width:560px) {
+    .frame { padding:10px; }
+    .cards { grid-template-columns:1fr; }
+    .card.wide { grid-column:auto; }
+    .tick, .cap, .pt-l, .limit-t { font-size:17px; }
+    .curve { stroke-width:3; }
+    .limit { stroke-width:1.8; }
+    .pt { stroke-width:2.4; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">МДК.05.03 · нагрузка</p>
+  <h3>Профиль нагрузки: где кривая отклика ломается</h3>
+  <p class="sub">Двигайте ползунок: карточка покажет режим, время отклика и узкое место.</p>
+
+  <div class="chart">
+    <svg viewBox="0 0 680 250" role="img" aria-labelledby="ttl">
+      <title id="ttl">Время отклика p95 в зависимости от числа пользователей</title>
+      <rect class="mark" id="mark" x="60" y="20" width="0" height="180"></rect>
+      <line class="grid" x1="60" y1="125" x2="650" y2="125"></line>
+      <line class="grid" x1="60" y1="50" x2="650" y2="50"></line>
+      <line class="axis" x1="60" y1="20" x2="60" y2="200"></line>
+      <line class="axis" x1="60" y1="200" x2="650" y2="200"></line>
+      <text class="tick" x="52" y="203" text-anchor="end">1,0</text>
+      <text class="tick" x="52" y="128" text-anchor="end">2,0</text>
+      <text class="tick" x="52" y="53" text-anchor="end">3,0</text>
+      <text class="cap" x="60" y="14">p95, секунды</text>
+      <text class="tick" x="81" y="214" text-anchor="middle">10</text>
+      <text class="tick" x="186" y="214" text-anchor="middle">20</text>
+      <text class="tick" x="397" y="214" text-anchor="middle">40</text>
+      <text class="tick" x="608" y="214" text-anchor="middle">60</text>
+      <text class="cap" x="650" y="228" text-anchor="end">пользователи</text>
+      <line class="limit" x1="60" y1="125" x2="650" y2="125"></line>
+      <text class="limit-t" x="66" y="110" text-anchor="start">норма p95 = 2 с</text>
+      <path class="curve" id="curve" d=""></path>
+      <circle class="pt" cx="186" cy="161" r="3" id="p20"></circle>
+      <circle class="pt" cx="397" cy="150" r="3" id="p40"></circle>
+      <circle class="pt" cx="608" cy="61" r="3" id="p60"></circle>
+      <text class="pt-l" x="186" y="175" text-anchor="middle" id="l20">20</text>
+      <text class="pt-l" x="397" y="164" text-anchor="middle" id="l40">40</text>
+      <text class="pt-l" x="608" y="75" text-anchor="middle" id="l60">60</text>
+      <circle class="pt now" id="now" cx="397" cy="150" r="5"></circle>
+    </svg>
+  </div>
+
+  <div class="ctrl">
+    <label for="load">Нагрузка</label>
+    <input id="load" type="range" min="10" max="60" step="1" value="40" aria-describedby="ro">
+    <p class="users" id="ro"><b id="ro-u">40</b> виртуальных пользователей</p>
+  </div>
+
+  <div class="cards" aria-live="polite">
+    <div class="card result">
+      <p class="lbl">Режим прогона</p>
+      <p class="big"><span id="m-title">Нагрузочный</span> <span class="state s-warn" id="m-state">запас тонкий</span></p>
+      <p id="m-text">Требование выполняется, но до порога p95 остаётся меньше трети секунды, а p99 уже выше нормы.</p>
+    </div>
+    <div class="card">
+      <p class="lbl">Отклик и пропускная способность</p>
+      <p class="big" id="r-title">p95 1,67 с · 14,7 запроса в секунду</p>
+      <p id="r-text">Доля ответов дольше двух секунд 2,3 процента, ошибок сервера нет.</p>
+    </div>
+    <div class="card wide">
+      <p class="lbl">Узкое место</p>
+      <p id="b-text">Очередь за обработчиками: отчёт занимает обработчик, остальные запросы ждут освобождения.</p>
+    </div>
+  </div>
+  <p class="note">Точки 20, 40 и 60 это замеры учебной модели «Склад+», между ними кривая интерполирована. Без отчёта по остаткам тот же сервер выдержал бы больше пользователей.</p>
+</div>
+<script>
+(function () {
+  var P = [
+    { u: 10, p95: 1.51, tps: 4.1 },
+    { u: 20, p95: 1.52, tps: 8.2 },
+    { u: 40, p95: 1.67, tps: 14.7 },
+    { u: 60, p95: 2.86, tps: 17.4 }
+  ];
+  var load = document.getElementById('load');
+  var curve = document.getElementById('curve');
+  var now = document.getElementById('now');
+  var mark = document.getElementById('mark');
+  var mTitle = document.getElementById('m-title');
+  var mState = document.getElementById('m-state');
+  var mText = document.getElementById('m-text');
+  var rTitle = document.getElementById('r-title');
+  var rText = document.getElementById('r-text');
+  var bText = document.getElementById('b-text');
+  var roU = document.getElementById('ro-u');
+
+  var X0 = 60, X1 = 650, U0 = 8, U1 = 64, YT = 20, YB = 200, VMIN = 1.0, VMAX = 3.4;
+  function x(u) { return X0 + (u - U0) / (U1 - U0) * (X1 - X0); }
+  function y(v) { return YB - (v - VMIN) / (VMAX - VMIN) * (YB - YT); }
+  function at(u, key) {
+    for (var i = 1; i < P.length; i++) {
+      if (u <= P[i].u || i === P.length - 1) {
+        var a = P[i - 1], b = P[i];
+        return a[key] + (u - a.u) / (b.u - a.u) * (b[key] - a[key]);
+      }
+    }
+    return P[0][key];
+  }
+  function fmt(v, d) { return v.toFixed(d).replace('.', ','); }
+
+  var d = [];
+  for (var u = 10; u <= 60; u += 1) { d.push((d.length ? 'L' : 'M') + x(u).toFixed(1) + ' ' + y(at(u, 'p95')).toFixed(1)); }
+  curve.setAttribute('d', d.join(' '));
+
+  [[P[1], 'p20', 'l20'], [P[2], 'p40', 'l40'], [P[3], 'p60', 'l60']].forEach(function (it) {
+    var el = document.getElementById(it[1]);
+    el.setAttribute('cy', y(it[0].p95).toFixed(1));
+    document.getElementById(it[2]).setAttribute('y', (y(it[0].p95) + 16).toFixed(1));
+  });
+
+  function mode(u) {
+    if (u < 20) {
+      return { name: 'Дымовой', cls: 's-ok', state: 'запас',
+        text: 'Проверка, что сценарий вообще работает. Цель не отклик, а работоспособность и отсутствие ошибок.',
+        b: 'Предел ещё далеко: нагрузка ниже мощности, отчёт по остаткам выполняется без очереди.' };
+    }
+    if (u < 35) {
+      return { name: 'Нагрузочный', cls: 's-ok', state: 'в норме',
+        text: 'Требование выполняется с запасом: очередь не растёт, пропускная способность ниже предела четырёх обработчиков.',
+        b: 'Отчёт по остаткам: 8 процентов запросов забирают больше половины мощности обработчиков.' };
+    }
+    if (u < 50) {
+      return { name: 'Нагрузочный', cls: 's-warn', state: 'запас тонкий',
+        text: 'Требование выполняется, но до порога p95 остаётся меньше трети секунды, а p99 уже выше нормы.',
+        b: 'Очередь за обработчиками: отчёт занимает обработчик, остальные запросы ждут освобождения.' };
+    }
+    if (u < 58) {
+      return { name: 'Стресс', cls: 's-bad', state: 'насыщение',
+        text: 'Пропускная способность почти не растёт, время отклика растёт быстрее нагрузки. Система у предела.',
+        b: 'Процессор приложения: четыре обработчика заняты, очередь запросов растёт.' };
+    }
+    return { name: 'Стресс', cls: 's-bad', state: 'перегрузка',
+      text: 'Требование не выполняется: каждый пятый ответ медленнее двух секунд, появляются таймауты.',
+      b: 'Очередь и пул соединений: запросы стоят дольше, чем выполняются, часть обрывается по таймауту.' };
+  }
+
+  function apply() {
+    var u = Number(load.value);
+    var p = at(u, 'p95'), t = at(u, 'tps');
+    var m = mode(u);
+    roU.textContent = String(u);
+    now.setAttribute('cx', x(u).toFixed(1));
+    now.setAttribute('cy', y(p).toFixed(1));
+    mark.setAttribute('x', x(u).toFixed(1));
+    mark.setAttribute('width', Math.max(0, X1 - x(u)).toFixed(1));
+    mTitle.textContent = m.name;
+    mState.textContent = m.state;
+    mState.className = 'state ' + m.cls;
+    mText.textContent = m.text;
+    rTitle.textContent = 'p95 ' + fmt(p, 2) + ' с · ' + fmt(t, 1) + ' запроса в секунду';
+    if (u >= 58) {
+      rText.textContent = 'Доля ответов дольше двух секунд 20,5 процента, появляются таймауты и ошибки сервера.';
+    } else if (u >= 50) {
+      rText.textContent = 'Доля ответов дольше двух секунд растёт, ошибок сервера пока почти нет.';
+    } else if (u >= 35) {
+      rText.textContent = 'Доля ответов дольше двух секунд 2,3 процента, ошибок сервера нет.';
+    } else {
+      rText.textContent = 'Доля ответов дольше двух секунд 0,2 процента, ошибок сервера нет.';
+    }
+    bText.textContent = m.b;
+  }
+
+  load.addEventListener('input', apply);
+  apply();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Конвейер запуска автотестов</title>
+<style>
+  :root { --paper:#E8EDF6; --card:#FFFFFF; --ink:#1C2438; --muted:#5A6685; --rule:#BCC7DE; --accent:#2F5DA8; --ok:#2E7D5B; --soft:#F0F4FB; --oks:#EAF5EF; --warn:#A33A2B; --warnsoft:#FBEDE1; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+
+  .rail { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:5px; margin:0 0 9px; }
+  .step { display:flex; align-items:flex-start; gap:6px; padding:7px 8px; border:1px solid var(--rule); border-radius:8px; background:var(--card); color:var(--muted); text-align:left; cursor:pointer; font:600 10.5px/1.25 "Segoe UI",system-ui,sans-serif; }
+  .step i { font:700 9.5px/1 Consolas,monospace; font-style:normal; color:var(--accent); padding-top:2px; }
+  .step b { display:block; font-weight:600; color:var(--ink); }
+  .step small { display:block; margin-top:2px; font:500 9px/1.2 Consolas,monospace; color:var(--muted); }
+  .step:hover { border-color:var(--accent); }
+  .step:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .step.on { background:var(--accent); border-color:var(--accent); }
+  .step.on b, .step.on i, .step.on small { color:#FFFFFF; }
+
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .card { padding:10px 11px; border:1px solid var(--rule); border-radius:9px; background:var(--card); min-height:96px; }
+  .card.res { background:var(--oks); border-color:var(--ok); }
+  .card.wide { grid-column:1 / -1; background:var(--warnsoft); border-color:#E3C4AE; min-height:0; }
+  .lbl { margin:0 0 5px; font:600 9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .card.res .lbl { color:var(--ok); }
+  .card.wide .lbl { color:var(--warn); }
+  .card p { margin:0; font-size:12px; line-height:1.45; }
+  .card .big { font-size:13px; font-weight:600; line-height:1.35; margin-bottom:5px; color:var(--ink); }
+
+  .foot { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:10px; }
+  .nav { display:flex; gap:6px; }
+  .nav button { padding:5px 11px; border:1px solid var(--rule); border-radius:7px; background:var(--card); color:var(--ink); font:600 11px/1.3 "Segoe UI",system-ui,sans-serif; cursor:pointer; }
+  .nav button:hover { border-color:var(--accent); color:var(--accent); }
+  .nav button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .readout { font-size:10.5px; color:var(--muted); margin-left:auto; }
+  .readout b { color:var(--accent); font-weight:700; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+
+  @media (max-width:560px) {
+    .frame { padding:10px; }
+    .rail { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .cards { grid-template-columns:1fr; }
+    .card.wide { grid-column:auto; }
+    .readout { margin-left:0; width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Автотесты · конвейер сборки</p>
+  <h3>Конвейер: от коммита до решения о слиянии</h3>
+  <p class="sub">Пройдите конвейер: карточка показывает вопрос и результат каждого шага.</p>
+
+  <div class="rail" id="rail" role="tablist" aria-label="Шаги конвейера">
+    <button class="step" data-k="change" role="tab" aria-selected="false" aria-controls="panel"><i>01</i><span><b>Изменение</b><small>0 с</small></span></button>
+    <button class="step" data-k="build" role="tab" aria-selected="false" aria-controls="panel"><i>02</i><span><b>Сборка</b><small>20 с</small></span></button>
+    <button class="step on" data-k="unit" role="tab" aria-selected="true" aria-controls="panel"><i>03</i><span><b>Модульные</b><small>0,6 с</small></span></button>
+    <button class="step" data-k="integ" role="tab" aria-selected="false" aria-controls="panel"><i>04</i><span><b>Интеграционные</b><small>7,2 с</small></span></button>
+    <button class="step" data-k="ui" role="tab" aria-selected="false" aria-controls="panel"><i>05</i><span><b>Сквозные</b><small>125 с</small></span></button>
+    <button class="step" data-k="report" role="tab" aria-selected="false" aria-controls="panel"><i>06</i><span><b>Отчёт</b><small>решение</small></span></button>
+  </div>
+
+  <div class="cards" id="panel" role="tabpanel" aria-live="polite">
+    <div class="card">
+      <p class="lbl">Вопрос шага</p>
+      <p class="big" id="q-title">Не сломана ли логика?</p>
+      <p id="q-text">Запускается 28 модульных тестов. Они проверяют функции без базы и браузера.</p>
+    </div>
+    <div class="card res">
+      <p class="lbl">Результат</p>
+      <p class="big" id="r-title">0,6 с и точная строка</p>
+      <p id="r-text">Красный тест называет функцию и ожидание. Причина видна без запуска системы.</p>
+    </div>
+    <div class="card wide">
+      <p class="lbl">Что может сломаться</p>
+      <p id="w-text">Тест зависит от текущего времени или порядка запуска и падает не на каждом прогоне.</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="nav">
+      <button id="prev" type="button">← Назад</button>
+      <button id="next" type="button">Далее →</button>
+    </div>
+    <p class="readout">Шаг <b id="ro-n">3</b> из 6 · сигнал через <b id="ro-t">21 с</b></p>
+  </div>
+  <p class="note">Полный путь до решения занимает около 155 с. Модульные и интеграционные проверки дают первый сигнал за 21 и 28 с, сквозные добавляют две минуты.</p>
+</div>
+<script>
+(function () {
+  var order = ['change', 'build', 'unit', 'integ', 'ui', 'report'];
+  var data = {
+    change: {
+      name: 'Изменение',
+      qTitle: 'Что изменилось и что проверять?',
+      qText: 'Хук перед коммитом смотрит список файлов и номер задачи. Он решает, какой набор запустить первым.',
+      rTitle: 'Выбран набор и сборка',
+      rText: 'Быстрый набор привязан к номеру сборки, поэтому отчёт потом можно сравнить с прошлым.',
+      wText: 'На каждый коммит запускают весь набор. Сигнал приходит позже, а очередь сборок растёт.',
+      t: '0 с'
+    },
+    build: {
+      name: 'Сборка',
+      qTitle: 'Собирается ли проект из этих файлов?',
+      qText: 'Конвейер ставит зависимости, компилирует код и готовит пакет. Тесты запускаются только после успешной сборки.',
+      rTitle: 'Пакет готов к проверке',
+      rText: 'Ошибка импорта или синтаксиса видна раньше тестов и стоит дешевле в разборе.',
+      wText: 'Зависимости ставятся из сети без фиксации версий. Сборка падает на чужой машине и проходит на машине автора.',
+      t: '20 с'
+    },
+    unit: {
+      name: 'Модульные',
+      qTitle: 'Не сломана ли логика?',
+      qText: 'Запускается 28 модульных тестов. Они проверяют функции без базы и браузера.',
+      rTitle: '0,6 с и точная строка',
+      rText: 'Красный тест называет функцию и ожидание. Причина видна без запуска системы.',
+      wText: 'Тест зависит от текущего времени или порядка запуска и падает не на каждом прогоне.',
+      t: '21 с'
+    },
+    integ: {
+      name: 'Интеграционные',
+      qTitle: 'Не сломаны ли стыки?',
+      qText: 'Запускается 9 проверок API и базы: создание приёмки, чтение, отказ на чужую площадку.',
+      rTitle: '7,2 с и имя стыка',
+      rText: 'Видно, какой запрос и какой код ответа разошлись с ожиданием. База и токен готовятся фикстурой.',
+      wText: 'Пустая таблица или истёкший токен выглядят как дефект продукта. Данные не очищены после прошлого прогона.',
+      t: '28 с'
+    },
+    ui: {
+      name: 'Сквозные',
+      qTitle: 'Работает ли путь пользователя?',
+      qText: '5 сценариев открывают браузер, входят в систему, заполняют форму и проверяют сообщение.',
+      rTitle: '125 с, снимок и трассировка',
+      rText: 'При падении остаются скриншот, журнал и запись шагов. Видно, на каком экране остановился сценарий.',
+      wText: 'Хрупкий селектор ломается от смены вёрстки, а фиксированная пауза то хватает, то нет.',
+      t: '153 с'
+    },
+    report: {
+      name: 'Отчёт',
+      qTitle: 'Можно ли вливать изменение?',
+      qText: 'Конвейер собирает машинный отчёт и публикует артефакты прогона. Защита ветки читает статус.',
+      rTitle: 'Зелёный статус или блок',
+      rText: 'При красном статусе слияние запрещено, а отчёт хранит имя теста, время и текст ошибки.',
+      wText: 'Красный результат перезапускают до зелёного. Причина не найдена, доверие к набору падает.',
+      t: '155 с'
+    }
+  };
+  var steps = [].slice.call(document.querySelectorAll('.step'));
+  var qTitle = document.getElementById('q-title');
+  var qText = document.getElementById('q-text');
+  var rTitle = document.getElementById('r-title');
+  var rText = document.getElementById('r-text');
+  var wText = document.getElementById('w-text');
+  var roN = document.getElementById('ro-n');
+  var roT = document.getElementById('ro-t');
+  var current = 2;
+
+  function apply(i) {
+    current = (i + order.length) % order.length;
+    var d = data[order[current]];
+    steps.forEach(function (b, j) {
+      var on = j === current;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    qTitle.textContent = d.qTitle;
+    qText.textContent = d.qText;
+    rTitle.textContent = d.rTitle;
+    rText.textContent = d.rText;
+    wText.textContent = d.wText;
+    roN.textContent = String(current + 1);
+    roT.textContent = d.t;
+  }
+
+  steps.forEach(function (b, i) {
+    b.addEventListener('click', function () { apply(i); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); apply(i + 1); steps[current].focus(); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); apply(i - 1); steps[current].focus(); }
+      if (e.key === 'Home') { e.preventDefault(); apply(0); steps[current].focus(); }
+      if (e.key === 'End') { e.preventDefault(); apply(order.length - 1); steps[current].focus(); }
+    });
+  });
+  document.getElementById('prev').addEventListener('click', function () { apply(current - 1); });
+  document.getElementById('next').addEventListener('click', function () { apply(current + 1); });
+  apply(2);
+})();
+</script>
+</body>
+</html>

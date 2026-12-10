@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Стратегии поиска элемента</title>
+<style>
+  :root { --paper:#E8EDF6; --card:#FFFFFF; --ink:#1C2438; --muted:#5A6685; --rule:#BCC7DE; --accent:#2F5DA8; --soft:#F0F4FB; --warn:#9A4B2E; --ok:#2E6B4F; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+
+  .chips { display:flex; flex-wrap:wrap; gap:5px; margin:0 0 10px; }
+  .loc { display:flex; align-items:baseline; gap:6px; padding:7px 10px; border:1px solid var(--rule); border-radius:999px; background:var(--card); color:var(--muted); font:600 11px/1.2 "Segoe UI",system-ui,sans-serif; cursor:pointer; transition:background .15s, color .15s, border-color .15s; }
+  .loc i { font:500 9.5px/1 Consolas,monospace; font-style:normal; color:var(--muted); }
+  .loc:hover { border-color:var(--accent); }
+  .loc:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .loc.on { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .loc.on i { color:#DCE6F7; }
+
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .card { padding:10px 11px; border:1px solid var(--rule); border-radius:9px; background:var(--card); }
+  .card.rate { background:var(--soft); border-color:var(--accent); }
+  .card.wide { grid-column:1 / -1; border-color:#D7B9A8; background:#FBF3EE; }
+  .lbl { margin:0 0 5px; font:600 9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .card.rate .lbl { color:var(--accent); }
+  .card.wide .lbl { color:var(--warn); }
+  .card p { margin:0; font-size:12px; line-height:1.5; }
+  .card .big { font-size:13px; font-weight:600; line-height:1.4; margin-bottom:5px; }
+  .card .big.high { color:var(--ok); }
+  .card .big.mid { color:var(--accent); }
+  .card .big.low { color:var(--warn); }
+  code { display:block; padding:6px 7px; border:1px solid var(--rule); border-radius:6px; background:#F7F9FC; font:500 10.5px/1.5 Consolas,monospace; color:var(--ink); white-space:pre-wrap; word-break:break-word; }
+
+  .foot { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:10px; }
+  .nav { display:flex; gap:6px; }
+  .nav button { padding:5px 11px; border:1px solid var(--rule); border-radius:7px; background:var(--card); color:var(--ink); font:600 11px/1.3 "Segoe UI",system-ui,sans-serif; cursor:pointer; }
+  .nav button:hover { border-color:var(--accent); color:var(--accent); }
+  .nav button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .readout { font-size:10.5px; color:var(--muted); margin-left:auto; }
+  .readout b { color:var(--accent); font-weight:700; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+
+  @media (max-width:560px) {
+    .frame { padding:10px; }
+    .loc { flex:1 1 calc(50% - 5px); }
+    .cards { grid-template-columns:1fr; }
+    .card.wide { grid-column:auto; }
+    .readout { margin-left:0; width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Лекция 22 · локаторы</p>
+  <h3>Шесть способов найти элемент на экране</h3>
+  <p class="sub">Выбирайте локатор: карточка показывает надёжность и типичный сбой.</p>
+
+  <div class="chips" id="chips" role="tablist" aria-label="Стратегии поиска элемента">
+    <button class="loc on" data-k="role" role="tab" aria-selected="true" aria-controls="panel">Роль и имя<i>role</i></button>
+    <button class="loc" data-k="test" role="tab" aria-selected="false" aria-controls="panel" tabindex="-1">data-testid<i>attr</i></button>
+    <button class="loc" data-k="id" role="tab" aria-selected="false" aria-controls="panel" tabindex="-1">id<i>attr</i></button>
+    <button class="loc" data-k="css" role="tab" aria-selected="false" aria-controls="panel" tabindex="-1">CSS-класс<i>sel</i></button>
+    <button class="loc" data-k="text" role="tab" aria-selected="false" aria-controls="panel" tabindex="-1">Текст<i>text</i></button>
+    <button class="loc" data-k="xpath" role="tab" aria-selected="false" aria-controls="panel" tabindex="-1">XPath<i>path</i></button>
+  </div>
+
+  <div class="cards" id="panel" role="tabpanel" aria-live="polite">
+    <div class="card rate">
+      <p class="lbl">Надёжность</p>
+      <p class="big high" id="r-title">Высокая</p>
+      <p id="r-text">Локатор опирается на смысл элемента: роль кнопки и её видимое имя. Его понимает и автотест, и программа экрана.</p>
+    </div>
+    <div class="card">
+      <p class="lbl">Пример</p>
+      <code id="x-code">page.get_by_role("button", name="Провести приёмку")</code>
+    </div>
+    <div class="card wide">
+      <p class="lbl">Типичный сбой</p>
+      <p id="f-text">Видимое имя меняется при переводе или правке текста, и поиск перестаёт находить кнопку.</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="nav">
+      <button id="prev" type="button">Назад</button>
+      <button id="next" type="button">Дальше</button>
+    </div>
+    <p class="readout">Стратегия <b id="ro-n">1</b> из 6 · <b id="ro-name">Роль и имя</b></p>
+  </div>
+  <p class="note">Чем меньше локатор зависит от вёрстки и оформления, тем реже он ломается при редизайне.</p>
+</div>
+<script>
+(function () {
+  var order = ['role', 'test', 'id', 'css', 'text', 'xpath'];
+  var data = {
+    role: {
+      name: 'Роль и имя',
+      rate: 'Высокая',
+      cls: 'high',
+      rText: 'Локатор опирается на смысл элемента: роль кнопки и её видимое имя. Его понимает и автотест, и программа экрана.',
+      code: 'page.get_by_role("button", name="Провести приёмку")',
+      fail: 'Видимое имя меняется при переводе или правке текста, и поиск перестаёт находить кнопку.'
+    },
+    test: {
+      name: 'data-testid',
+      rate: 'Высокая',
+      cls: 'high',
+      rText: 'Отдельный атрибут для тестов не связан с оформлением. Разработчик и тестировщик договариваются о нём заранее.',
+      code: '<button data-testid="accept-submit">Провести приёмку</button>',
+      fail: 'Атрибут забыли добавить на новую кнопку или переименовали при рефакторинге.'
+    },
+    id: {
+      name: 'id',
+      rate: 'Средняя',
+      cls: 'mid',
+      rText: 'Идентификатор устойчив, пока его задают вручную. В компонентах фреймворка он часто собирается из случайного значения.',
+      code: '#accept-submit',
+      fail: 'id генерируется фреймворком и меняется между сборками, поэтому тест падает без изменения поведения.'
+    },
+    css: {
+      name: 'CSS-класс',
+      rate: 'Низкая',
+      cls: 'low',
+      rText: 'Класс описывает оформление и меняется при редизайне. Один класс часто стоит у нескольких элементов сразу.',
+      code: '.btn.btn-primary',
+      fail: 'Классы переименовали, и локатор нашёл три кнопки вместо одной.'
+    },
+    text: {
+      name: 'Текст',
+      rate: 'Средняя',
+      cls: 'mid',
+      rText: 'Поиск по видимому тексту читается человеком, но зависит от формулировки и перевода интерфейса.',
+      code: 'page.get_by_text("Провести приёмку")',
+      fail: 'Текст переводят или сокращают, а поиск находит подпись рядом, а не саму кнопку.'
+    },
+    xpath: {
+      name: 'XPath',
+      rate: 'Низкая',
+      cls: 'low',
+      rText: 'Путь по узлам дерева привязан к структуре разметки. Любая обёртка ломает весь путь.',
+      code: '//div[3]/form/button[2]',
+      fail: 'Лишний div вокруг формы сдвигает путь, и тест ищет несуществующий элемент.'
+    }
+  };
+  var steps = [].slice.call(document.querySelectorAll('.loc'));
+  var rTitle = document.getElementById('r-title');
+  var rText = document.getElementById('r-text');
+  var xCode = document.getElementById('x-code');
+  var fText = document.getElementById('f-text');
+  var roN = document.getElementById('ro-n');
+  var roName = document.getElementById('ro-name');
+  var current = 0;
+
+  function apply(i) {
+    current = (i + order.length) % order.length;
+    var d = data[order[current]];
+    steps.forEach(function (b, j) {
+      var on = j === current;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    rTitle.textContent = d.rate;
+    rTitle.className = 'big ' + d.cls;
+    rText.textContent = d.rText;
+    xCode.textContent = d.code;
+    fText.textContent = d.fail;
+    roN.textContent = String(current + 1);
+    roName.textContent = d.name;
+  }
+
+  steps.forEach(function (b, i) {
+    b.addEventListener('click', function () { apply(i); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); apply(i + 1); steps[current].focus(); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); apply(i - 1); steps[current].focus(); }
+      if (e.key === 'Home') { e.preventDefault(); apply(0); steps[current].focus(); }
+      if (e.key === 'End') { e.preventDefault(); apply(order.length - 1); steps[current].focus(); }
+    });
+  });
+  document.getElementById('prev').addEventListener('click', function () { apply(current - 1); });
+  document.getElementById('next').addEventListener('click', function () { apply(current + 1); });
+  apply(0);
+})();
+</script>
+</body>
+</html>

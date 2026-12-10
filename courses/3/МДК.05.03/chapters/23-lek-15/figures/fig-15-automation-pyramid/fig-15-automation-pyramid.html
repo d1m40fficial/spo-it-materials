@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Экономика уровней автотестов</title>
+<style>
+  :root { --paper:#E8EDF6; --card:#FFFFFF; --ink:#1C2438; --muted:#5A6685; --rule:#BCC7DE; --accent:#2F5DA8; --soft:#F0F4FB; --warn:#A33A2B; --warnsoft:#FBEDE1; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+
+  .pyr { display:flex; flex-direction:column; align-items:center; gap:4px; margin:0 0 8px; }
+  .lvl { display:flex; align-items:baseline; justify-content:center; gap:7px; padding:9px 10px; border:1px solid var(--rule); border-radius:8px; background:var(--card); color:var(--muted); font:600 11px/1.2 "Segoe UI",system-ui,sans-serif; cursor:pointer; transition:background .15s, color .15s, border-color .15s; }
+  .lvl b { font-weight:700; color:var(--ink); }
+  .lvl i { font:500 9.5px/1 Consolas,monospace; font-style:normal; letter-spacing:.04em; }
+  .lvl:hover { border-color:var(--accent); }
+  .lvl:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .lvl.on { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .lvl.on b, .lvl.on i { color:#FFFFFF; }
+
+  .bar { height:5px; margin:0 0 4px; border-radius:4px; background:var(--card); border:1px solid var(--rule); overflow:hidden; }
+  .bar span { display:block; height:100%; width:4%; background:var(--accent); transition:width .2s; }
+  .bar-note { margin:0 0 9px; font:500 9px/1.3 Consolas,monospace; color:var(--muted); }
+
+  .cards { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+  .card { padding:10px 11px; border:1px solid var(--rule); border-radius:9px; background:var(--card); }
+  .card.result { background:var(--soft); border-color:var(--accent); }
+  .card.wide { grid-column:1 / -1; }
+  .lbl { margin:0 0 5px; font:600 9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .card.result .lbl, .card.wide .lbl { color:var(--accent); }
+  .card p { margin:0; font-size:12px; line-height:1.45; }
+  .card .big { font-size:14px; font-weight:600; line-height:1.3; margin-bottom:5px; color:var(--ink); }
+
+  .foot { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:10px; }
+  .nav { display:flex; gap:6px; }
+  .nav button { padding:5px 11px; border:1px solid var(--rule); border-radius:7px; background:var(--card); color:var(--ink); font:600 11px/1.3 "Segoe UI",system-ui,sans-serif; cursor:pointer; }
+  .nav button:hover { border-color:var(--accent); color:var(--accent); }
+  .nav button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .readout { font-size:10.5px; color:var(--muted); margin-left:auto; }
+  .readout b { color:var(--accent); font-weight:700; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+
+  @media (max-width:560px) {
+    .frame { padding:10px; }
+    .lvl { width:100% !important; padding:8px 6px; }
+    .cards { grid-template-columns:1fr; }
+    .card.wide { grid-column:auto; }
+    .readout { margin-left:0; width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Автотесты · экономика уровней</p>
+  <h3>Пирамида автотестов: скорость, цена, окупаемость</h3>
+  <p class="sub">Нажмите уровень: карточка покажет скорость прогона, стоимость написания и срок окупаемости.</p>
+
+  <div class="pyr" id="pyr" role="tablist" aria-label="Уровни автотестов">
+    <button class="lvl" data-k="ui" role="tab" aria-selected="false" aria-controls="panel" style="width:46%"><b>Сквозные UI</b><i>5 тестов</i></button>
+    <button class="lvl" data-k="integ" role="tab" aria-selected="false" aria-controls="panel" style="width:72%"><b>Интеграционные</b><i>9 тестов</i></button>
+    <button class="lvl on" data-k="unit" role="tab" aria-selected="true" aria-controls="panel" style="width:100%"><b>Модульные</b><i>28 тестов</i></button>
+  </div>
+  <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+  <p class="bar-note">полоса: доля времени набора, которую занимает выбранный уровень</p>
+
+  <div class="cards" id="panel" role="tabpanel" aria-live="polite">
+    <div class="card">
+      <p class="lbl">Скорость</p>
+      <p class="big" id="s-title">0,02 с на тест</p>
+      <p id="s-text">28 тестов выполняются за 0,6 с, это меньше половины процента времени набора.</p>
+    </div>
+    <div class="card">
+      <p class="lbl">Стоимость</p>
+      <p class="big" id="c-title">5,5 ч написания</p>
+      <p id="c-text">Поддержка около 0,5 ч на релиз: правки при изменении правила и данных.</p>
+    </div>
+    <div class="card result">
+      <p class="lbl">Окупаемость</p>
+      <p class="big" id="p-title">около 2 релизов</p>
+      <p id="p-text">Ручной прогон 28 случаев занимает 4,2 ч на релиз. Экономия 3,7 ч за релиз.</p>
+    </div>
+    <div class="card wide">
+      <p class="lbl">Что решает уровень</p>
+      <p id="e-text">Проверить функцию в изоляции: расчёт остатка, разбор строки, правило валидации.</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="nav">
+      <button id="prev" type="button">← Выше</button>
+      <button id="next" type="button">Ниже →</button>
+    </div>
+    <p class="readout">Уровень <b id="ro-n">3</b> из 3 · <b id="ro-name">Модульные</b></p>
+  </div>
+  <p class="note">Весь набор: 28 × 0,02 + 9 × 0,8 + 5 × 25 = 133 с. Стоимость и окупаемость даны для учебного проекта «Склад+»; общие расходы на каркас и окружение в срок уровня не входят.</p>
+</div>
+<script>
+(function () {
+  var order = ['ui', 'integ', 'unit'];
+  var data = {
+    ui: {
+      name: 'Сквозные UI',
+      sTitle: '25 с на тест',
+      sText: '5 сценариев в браузере дают 125 с, около 94 процентов времени набора. Запуск движка и отрисовка дороже самой проверки.',
+      cTitle: '7,5 ч написания',
+      cText: 'Поддержка около 0,3 ч на релиз, пока селекторы и ожидания устойчивы. Смена вёрстки может обнулить эту оценку.',
+      pTitle: 'около 17 релизов',
+      pText: 'Ручной прогон 5 сценариев занимает 0,75 ч на релиз. С такими числами набор окупается почти за год.',
+      eText: 'Проверить путь пользователя целиком: форма приёмки, сообщение об ошибке, переход между экранами.'
+    },
+    integ: {
+      name: 'Интеграционные',
+      sTitle: '0,8 с на тест',
+      sText: '9 проверок идут 7,2 с, около 5 процентов времени набора. Уже нужны база, тестовый клиент и подготовленные данные.',
+      cTitle: '4,5 ч написания',
+      cText: 'Поддержка около 0,9 ч на релиз: схема базы, токены, изменения контракта API.',
+      pTitle: 'около 9 релизов',
+      pText: 'Ручная проверка тех же стыков занимает 1,4 ч на релиз. Экономия 0,5 ч за релиз, поэтому окупаемость медленнее.',
+      eText: 'Проверить стык модулей и API: сохраняется ли приёмка в базе, приходит ли отказ на чужую площадку.'
+    },
+    unit: {
+      name: 'Модульные',
+      sTitle: '0,02 с на тест',
+      sText: '28 тестов выполняются за 0,6 с, это меньше половины процента времени набора. Ошибка видна на строке кода.',
+      cTitle: '5,5 ч написания',
+      cText: 'Поддержка около 0,5 ч на релиз: правки при изменении правила и набора данных.',
+      pTitle: 'около 2 релизов',
+      pText: 'Ручной прогон 28 случаев занимает 4,2 ч на релиз. Экономия 3,7 ч за релиз, окупаемость почти сразу.',
+      eText: 'Проверить функцию в изоляции: расчёт остатка, разбор строки, правило валидации.'
+    }
+  };
+  var steps = [].slice.call(document.querySelectorAll('.lvl'));
+  var sTitle = document.getElementById('s-title');
+  var sText = document.getElementById('s-text');
+  var cTitle = document.getElementById('c-title');
+  var cText = document.getElementById('c-text');
+  var pTitle = document.getElementById('p-title');
+  var pText = document.getElementById('p-text');
+  var eText = document.getElementById('e-text');
+  var roN = document.getElementById('ro-n');
+  var roName = document.getElementById('ro-name');
+  var bar = document.getElementById('bar');
+  var current = 2;
+  var share = { ui: 94, integ: 5, unit: 0.5 };
+
+  function apply(i) {
+    current = (i + order.length) % order.length;
+    var key = order[current];
+    var d = data[key];
+    steps.forEach(function (b, j) {
+      var on = j === current;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    sTitle.textContent = d.sTitle;
+    sText.textContent = d.sText;
+    cTitle.textContent = d.cTitle;
+    cText.textContent = d.cText;
+    pTitle.textContent = d.pTitle;
+    pText.textContent = d.pText;
+    eText.textContent = d.eText;
+    roN.textContent = String(current + 1);
+    roName.textContent = d.name;
+    bar.style.width = Math.max(share[key], 0.5) + '%';
+  }
+
+  steps.forEach(function (b, i) {
+    b.addEventListener('click', function () { apply(i); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); apply(i + 1); steps[current].focus(); }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); apply(i - 1); steps[current].focus(); }
+      if (e.key === 'Home') { e.preventDefault(); apply(0); steps[current].focus(); }
+      if (e.key === 'End') { e.preventDefault(); apply(order.length - 1); steps[current].focus(); }
+    });
+  });
+  document.getElementById('prev').addEventListener('click', function () { apply(current - 1); });
+  document.getElementById('next').addEventListener('click', function () { apply(current + 1); });
+  apply(2);
+})();
+</script>
+</body>
+</html>

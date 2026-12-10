@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Цепочка прослеживаемости</title>
+<style>
+  :root { --paper:#E8EDF6; --card:#FFFFFF; --ink:#1C2438; --muted:#5A6685; --rule:#BCC7DE; --accent:#2F5DA8; --soft:#F0F4FB; --ok:#2E7D5B; --bad:#A6402F; --badsoft:#FBEDEA; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+
+  .chain { display:flex; align-items:stretch; gap:4px; margin:0 0 8px; }
+  .node { flex:1 1 0; min-width:0; display:flex; flex-direction:column; gap:1px; padding:7px 6px; border:1px solid var(--rule); border-radius:8px; background:var(--card); color:var(--muted); font-family:inherit; text-align:left; cursor:pointer; transition:border-color .15s, background .15s; }
+  .node b { font-size:11px; font-weight:700; line-height:1.25; color:var(--ink); }
+  .node i { font:600 9px/1.3 Consolas,monospace; font-style:normal; letter-spacing:.03em; }
+  .node span { font-size:9.5px; line-height:1.3; color:var(--muted); }
+  .node:hover { border-color:var(--accent); }
+  .node:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .node.on { background:var(--accent); border-color:var(--accent); }
+  .node.on b, .node.on i, .node.on span { color:#FFFFFF; }
+  .arrow { align-self:center; flex:0 0 auto; font:700 12px/1 Consolas,monospace; color:var(--rule); }
+
+  .bar { height:4px; margin:0 0 10px; border-radius:4px; background:var(--card); border:1px solid var(--rule); overflow:hidden; }
+  .bar span { display:block; height:100%; width:25%; background:var(--accent); transition:width .2s; }
+
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .card { padding:9px 11px; border:1px solid var(--rule); border-radius:9px; background:var(--card); }
+  .card.gap { background:var(--badsoft); border-color:#E0BDB5; }
+  .card.wide { grid-column:1 / -1; }
+  .lbl { margin:0 0 4px; font:600 9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .card.gap .lbl { color:var(--bad); }
+  .card p { margin:0; font-size:11.5px; line-height:1.45; }
+  .card .big { font-size:12.5px; font-weight:600; line-height:1.35; margin-bottom:3px; }
+
+  .foot { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:9px; }
+  .nav { display:flex; gap:6px; }
+  .nav button { padding:5px 10px; border:1px solid var(--rule); border-radius:7px; background:var(--card); color:var(--ink); font:600 11px/1.3 "Segoe UI",system-ui,sans-serif; cursor:pointer; }
+  .nav button:hover { border-color:var(--accent); color:var(--accent); }
+  .nav button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .readout { font-size:10.5px; color:var(--muted); margin-left:auto; }
+  .readout b { color:var(--accent); font-weight:700; }
+
+  @media (max-width:560px) {
+    .frame { padding:10px; }
+    .chain { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+    .arrow { display:none; }
+    .node { flex:auto; }
+    .cards { grid-template-columns:1fr; }
+    .card.wide { grid-column:auto; }
+    .readout { margin-left:0; width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Тестирование · прослеживаемость</p>
+  <h3>Цепочка: требование, тест, дефект, исправление</h3>
+  <p class="sub">Пройдите цепочку: карточка показывает состояние и пробел прослеживаемости.</p>
+
+  <div class="chain" id="chain" role="tablist" aria-label="Шаги цепочки">
+    <button class="node on" type="button" role="tab" data-k="req" aria-selected="true"><b>Требование</b><i>REQ-11</i><span>предел массы</span></button>
+    <span class="arrow" aria-hidden="true">→</span>
+    <button class="node" type="button" role="tab" data-k="test" aria-selected="false"><b>Тест</b><i>TC-24</i><span>граница 1200</span></button>
+    <span class="arrow" aria-hidden="true">→</span>
+    <button class="node" type="button" role="tab" data-k="bug" aria-selected="false"><b>Дефект</b><i>BUG-42</i><span>отказ на 1200</span></button>
+    <span class="arrow" aria-hidden="true">→</span>
+    <button class="node" type="button" role="tab" data-k="fix" aria-selected="false"><b>Исправление</b><i>FIX-7</i><span>предел в настройке</span></button>
+  </div>
+  <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+
+  <div class="cards">
+    <div class="card">
+      <p class="lbl">Состояние шага</p>
+      <p class="big" id="state-title">Согласовано, версия 3</p>
+      <p id="state-text">Требование задаёт предел массы и из него должны получиться проверки границы.</p>
+    </div>
+    <div class="card gap">
+      <p class="lbl">Пробел прослеживаемости</p>
+      <p class="big" id="gap-title">Нет обратной ссылки</p>
+      <p id="gap-text">В строке нет ссылки на REQ-05 с пределом 1000 кг, поэтому противоречие не видно в матрице.</p>
+    </div>
+    <div class="card wide">
+      <p class="lbl">Что показывает шаг</p>
+      <p id="what-text">Из требования строят проверки: 1200 кг проходит, 1201 кг отклоняется. Если проверки нет, строка матрицы остаётся пустой.</p>
+    </div>
+    <div class="card wide">
+      <p class="lbl">Итог цепочки</p>
+      <p id="chain-text">Цепочка замкнута на трёх шагах из четырёх: код исправлен, но TC-20 по-прежнему ждёт отказа на 1000 кг.</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="nav">
+      <button id="prev" type="button">← Назад</button>
+      <button id="next" type="button">Дальше →</button>
+    </div>
+    <p class="readout">Шаг <b id="ro-n">1</b> из 4 · <b id="ro-name">Требование</b></p>
+  </div>
+</div>
+<script>
+(function () {
+  var order = ['req', 'test', 'bug', 'fix'];
+  var data = {
+    req: {
+      name: 'Требование',
+      stateTitle: 'Согласовано, версия 3',
+      stateText: 'Строка принята заказчиком и передана в разработку вместе с остальным набором.',
+      gapTitle: 'Нет обратной ссылки',
+      gapText: 'В строке нет ссылки на REQ-05 с пределом 1000 кг, поэтому противоречие не видно в матрице.',
+      whatText: 'Из требования строят проверки: 1200 кг проходит, 1201 кг отклоняется. Если проверки нет, строка матрицы остаётся пустой.'
+    },
+    test: {
+      name: 'Тест',
+      stateTitle: 'TC-24 написан и проходит',
+      stateText: 'Проверка берёт границу 1200 и 1201 кг и сверяет сообщение об отказе.',
+      gapTitle: 'Не покрыто исключение',
+      gapText: 'Нет проверки для пустой массы и для повторной приёмки той же паллеты: связь с требованием есть, а часть условий не покрыта.',
+      whatText: 'Тест подтверждает, что граница работает. Пробел показывает, какие условия требования остались без проверки.'
+    },
+    bug: {
+      name: 'Дефект',
+      stateTitle: 'BUG-42 закрыт, сборка 2.4.2',
+      stateText: 'Приёмка на 1200 кг отклонялась, потому что в коде остался предел 1000 кг.',
+      gapTitle: 'Нет кода требования',
+      gapText: 'В записи дефекта нет ссылки на REQ-11: по требованию дефект не найти, а по дефекту не видно, какое правило нарушено.',
+      whatText: 'Дефект связывает отказ с требованием. Без этой связи история исправления теряется, и при следующем изменении её не найти.'
+    },
+    fix: {
+      name: 'Исправление',
+      stateTitle: 'Предел вынесен в настройку',
+      stateText: 'Значение 1200 кг хранится в настройке площадки, код читает его при старте.',
+      gapTitle: 'Тест остался на старом пределе',
+      gapText: 'TC-20 по-прежнему ждёт отказа на 1000 кг, поэтому после исправления он проверяет устаревшее поведение.',
+      whatText: 'Исправление закрывает дефект, но цепочка замыкается только тогда, когда обновлены код, тесты, документ и обучение.'
+    }
+  };
+  var steps = [].slice.call(document.querySelectorAll('.node'));
+  var stateTitle = document.getElementById('state-title');
+  var stateText = document.getElementById('state-text');
+  var gapTitle = document.getElementById('gap-title');
+  var gapText = document.getElementById('gap-text');
+  var whatText = document.getElementById('what-text');
+  var roN = document.getElementById('ro-n');
+  var roName = document.getElementById('ro-name');
+  var bar = document.getElementById('bar');
+  var current = 0;
+
+  function apply(i) {
+    current = (i + order.length) % order.length;
+    var d = data[order[current]];
+    steps.forEach(function (b, j) {
+      var on = j === current;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    stateTitle.textContent = d.stateTitle;
+    stateText.textContent = d.stateText;
+    gapTitle.textContent = d.gapTitle;
+    gapText.textContent = d.gapText;
+    whatText.textContent = d.whatText;
+    roN.textContent = String(current + 1);
+    roName.textContent = d.name;
+    bar.style.width = ((current + 1) / order.length * 100) + '%';
+  }
+
+  steps.forEach(function (b, i) {
+    b.addEventListener('click', function () { apply(i); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); apply(i + 1); steps[current].focus(); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); apply(i - 1); steps[current].focus(); }
+      if (e.key === 'Home') { e.preventDefault(); apply(0); steps[current].focus(); }
+      if (e.key === 'End') { e.preventDefault(); apply(order.length - 1); steps[current].focus(); }
+    });
+  });
+  document.getElementById('prev').addEventListener('click', function () { apply(current - 1); });
+  document.getElementById('next').addEventListener('click', function () { apply(current + 1); });
+  apply(0);
+})();
+</script>
+</body>
+</html>

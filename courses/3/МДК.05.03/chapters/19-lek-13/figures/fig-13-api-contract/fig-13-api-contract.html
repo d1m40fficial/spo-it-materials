@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Части контракта API в «Склад+»</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warnsoft:#FBEDE9; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .lane { display:grid; grid-template-columns:56px minmax(0,1fr); gap:8px; align-items:start; margin-bottom:8px; }
+  .lane-label { font:600 10px/1.4 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; padding-top:9px; }
+  .rail { display:grid; gap:6px; }
+  .rail.req { grid-template-columns:repeat(3, minmax(0,1fr)); }
+  .rail.res { grid-template-columns:repeat(4, minmax(0,1fr)); }
+  .part { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 6px; cursor:pointer; color:var(--ink); font:600 11.5px/1.25 "Segoe UI", sans-serif; text-align:left; }
+  .part small { display:block; margin-top:3px; font:500 9.5px/1.2 Consolas, monospace; color:var(--muted); }
+  .part[aria-pressed="true"] { background:var(--soft); border-color:var(--accent); color:#0B5C44; }
+  .part[aria-pressed="true"] small { color:#0B5C44; }
+  .part:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1.05fr .95fr; gap:12px; margin-top:10px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:168px; }
+  .panel h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; }
+  .panel p { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p b { color:var(--ink); font-weight:600; }
+  .panel .sub { margin:0 0 6px; font:11px/1.3 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
+  .defect { color:var(--warn); }
+  .defect b { color:var(--warn); }
+  .example { font:12px/1.5 Consolas, monospace; background:var(--paper); border:1px solid var(--line); border-radius:6px; padding:6px 8px; color:var(--ink); overflow-wrap:anywhere; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .rail.req, .rail.res { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .lane { grid-template-columns:1fr; }
+    .lane-label { padding:0; }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Склад+ · контракт API · часть за частью</p>
+
+  <div class="lane">
+    <span class="lane-label">запрос</span>
+    <div class="rail req" role="group" aria-label="Части запроса">
+      <button class="part" data-part="0" aria-pressed="true">Метод<small>GET, POST</small></button>
+      <button class="part" data-part="1" aria-pressed="false">Путь<small>/api/products</small></button>
+      <button class="part" data-part="2" aria-pressed="false">Параметры<small>?site=...</small></button>
+      <button class="part" data-part="3" aria-pressed="false">Заголовки<small>Accept</small></button>
+      <button class="part" data-part="4" aria-pressed="false">Токен<small>Bearer</small></button>
+      <button class="part" data-part="5" aria-pressed="false">Тело запроса<small>JSON</small></button>
+    </div>
+  </div>
+
+  <div class="lane">
+    <span class="lane-label">ответ</span>
+    <div class="rail res" role="group" aria-label="Части ответа">
+      <button class="part" data-part="6" aria-pressed="false">Код<small>201</small></button>
+      <button class="part" data-part="7" aria-pressed="false">Заголовки<small>Content-Type</small></button>
+      <button class="part" data-part="8" aria-pressed="false">Тело ответа<small>схема</small></button>
+      <button class="part" data-part="9" aria-pressed="false">Последствия<small>повторное чтение</small></button>
+    </div>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <p class="sub">что проверяет тест</p>
+      <h3 id="p-name">Метод</h3>
+      <p><b>Проверка:</b> <span id="p-check"></span></p>
+      <p class="defect"><b>Типичный дефект:</b> <span id="p-defect"></span></p>
+    </div>
+    <div class="panel">
+      <p class="sub">пример в «Склад+»</p>
+      <p class="example" id="p-example"></p>
+      <p><b>Если проверять вслепую:</b> <span id="p-risk"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>часть: <b id="p-tag">метод</b></span><span id="p-count">1 из 10</span></div>
+</div>
+
+<script>
+  const parts = [
+    { name:"Метод", tag:"метод",
+      check:"соответствует операции и не меняет данные при чтении.",
+      defect:"GET создаёт документ или POST используется для чтения, поэтому повторы дают дубли.",
+      example:"GET /api/products?site=Тверь",
+      risk:"клиент и прокси начинают кешировать и повторять изменяющий запрос." },
+    { name:"Путь", tag:"путь",
+      check:"адрес существует, версия одна, опечаток и лишних сегментов нет.",
+      defect:"в одном API живут /api/product и /api/products, клиент угадывает адрес.",
+      example:"GET /api/products",
+      risk:"часть клиентов получает 404 и показывает пустой экран." },
+    { name:"Параметры", tag:"параметры",
+      check:"обязательные параметры на месте, значения допустимы, кириллица закодирована.",
+      defect:"site=Тверь сравнивается с Tver, фильтр не находит совпадений и отдаёт пустой список.",
+      example:"/api/products?site=Тверь&page=1",
+      risk:"пустой список выглядит как отсутствие товара, а не как ошибка." },
+    { name:"Заголовки", tag:"заголовки",
+      check:"Accept, Content-Type и X-Request-Id описаны в контракте и учитываются сервером.",
+      defect:"сервер игнорирует Content-Type и разбирает тело как получится.",
+      example:"Accept: application/json",
+      risk:"один и тот же запрос срабатывает в Postman и падает в мобильном клиенте." },
+    { name:"Токен", tag:"токен",
+      check:"токен есть, не истёк, принадлежит роли, у которой есть право на операцию.",
+      defect:"истёкший токен даёт 403 вместо 401, клиент не обновляет сессию.",
+      example:"Authorization: Bearer manager-token",
+      risk:"пользователь видит ложный отказ в правах вместо повторного входа." },
+    { name:"Тело запроса", tag:"тело",
+      check:"обязательные поля, типы, границы и лишние поля обрабатываются по контракту.",
+      defect:"qty = \"12\" принимается как 12, а лишнее поле role меняет права.",
+      example:"{\"supply_id\": 505, \"qty\": 12}",
+      risk:"ошибка ввода проходит молча или превращается в 500." },
+    { name:"Код ответа", tag:"код",
+      check:"201 при создании, 400 на ошибку ввода, 403 на запрет, 409 на конфликт.",
+      defect:"200 с телом error внутри: клиент и мониторинг считают операцию успешной.",
+      example:"HTTP/1.1 201 Created",
+      risk:"успех и отказ неразличимы для автоматики." },
+    { name:"Заголовки ответа", tag:"заголовки",
+      check:"Content-Type совпадает с телом, есть идентификатор запроса для журнала.",
+      defect:"ошибка 405 приходит в HTML, клиент не разбирает сообщение.",
+      example:"Content-Type: application/json",
+      risk:"клиент падает на разборе ошибки и показывает общий текст." },
+    { name:"Тело ответа", tag:"тело",
+      check:"схема, обязательные поля, значения и отсутствие лишнего.",
+      defect:"null вместо пустого массива, клиент падает на разборе списка.",
+      example:"{\"items\": [], \"total\": 0}",
+      risk:"пустой набор и отсутствие данных выглядят одинаково." },
+    { name:"Последствия", tag:"последствия",
+      check:"повторное чтение подтверждает одно изменение и верный остаток.",
+      defect:"повторный POST создаёт вторую приёмку, остаток растёт дважды.",
+      example:"GET /api/acceptance/9001",
+      risk:"код 201 получен, а данные в базе не те." }
+  ];
+
+  const buttons = [...document.querySelectorAll(".part")];
+  let current = 0;
+
+  function render(i) {
+    current = i;
+    const p = parts[i];
+    document.getElementById("p-name").textContent = p.name;
+    document.getElementById("p-check").textContent = p.check;
+    document.getElementById("p-defect").textContent = p.defect;
+    document.getElementById("p-example").textContent = p.example;
+    document.getElementById("p-risk").textContent = p.risk;
+    document.getElementById("p-tag").textContent = p.tag;
+    document.getElementById("p-count").textContent = (i + 1) + " из " + parts.length;
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % parts.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + parts.length - 1) % parts.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

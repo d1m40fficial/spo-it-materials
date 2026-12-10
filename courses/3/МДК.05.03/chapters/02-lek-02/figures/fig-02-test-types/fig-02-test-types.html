@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Виды тестирования по цели</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#B4472A; --soft:#F7E3DA; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:14px; }
+  .stop { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:10px 6px 9px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .stop small { display:block; margin-top:4px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .stop[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#7A2E19; }
+  .stop:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:160px; }
+  .panel h3 { margin:0 0 6px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel b { color:var(--ink); font-weight:600; }
+  .fail { color:var(--warn); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:520px) {
+    .rail { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Вид · цель · пример · риск</p>
+  <div class="rail" role="group" aria-label="Виды тестирования">
+    <button class="stop" data-kind="0" aria-pressed="true">Функциональное<small>что делает</small></button>
+    <button class="stop" data-kind="1" aria-pressed="false">Нефункциональное<small>как делает</small></button>
+    <button class="stop" data-kind="2" aria-pressed="false">Регрессионное<small>что сломалось</small></button>
+    <button class="stop" data-kind="3" aria-pressed="false">Приёмочное<small>можно ли принять</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">Функциональное</h3>
+      <p><b>Цель:</b> <span id="d-goal"></span></p>
+      <p><b>Пример для «Склад+»:</b> <span id="d-example"></span></p>
+    </div>
+    <div class="panel">
+      <p><b>Что остаётся без проверки:</b> <span id="d-gap"></span></p>
+      <p class="fail"><b>Риск:</b> <span id="d-risk"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>вид: <b id="d-kind">функциональное</b></span><span id="d-count">1 из 4</span></div>
+</div>
+
+<script>
+  const kinds = [
+    { name:"функциональное", title:"Функциональное", goal:"убедиться, что система выполняет описанные действия и выдаёт ожидаемый результат", example:"приёмка на 30 единиц сохраняется, количество минус пять отклоняется с сообщением", gap:"скорость, надёжность, права и удобство", risk:"логика верна, но система падает при сорока пользователях или отдаёт чужие остатки" },
+    { name:"нефункциональное", title:"Нефункциональное", goal:"измерить свойства системы: время отклика, устойчивость, безопасность, совместимость", example:"список товаров открывается не дольше двух секунд при сорока пользователях, пароль хранится хешем", gap:"правильность самих функций", risk:"быстрая система считает остаток неверно, и скорость только ускоряет неверные накладные" },
+    { name:"регрессионное", title:"Регрессионное", goal:"проверить, что изменение не сломало то, что работало до него", example:"после нового расчёта остатка прежние приёмки и отгрузки сохраняют суммы и отчёт сходится", gap:"новую функцию, которой ещё нет в наборе", risk:"исправление одной зоны тихо ломает соседнюю, и поломку находят пользователи" },
+    { name:"приёмочное", title:"Приёмочное", goal:"подтвердить выполнение согласованных критериев приёмки, а не перебрать все проверки", example:"заказчик подтверждает, что кладовщик закрывает день от приёмки до накладной без обходных путей", gap:"редкие ветви и технические детали реализации", risk:"система технически исправна, но заказчик не считает задачу решённой, и спор идёт о вкусах" }
+  ];
+  const buttons = [...document.querySelectorAll(".stop")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const k = kinds[i];
+    document.getElementById("d-title").textContent = k.title;
+    document.getElementById("d-goal").textContent = k.goal;
+    document.getElementById("d-example").textContent = k.example;
+    document.getElementById("d-gap").textContent = k.gap;
+    document.getElementById("d-risk").textContent = k.risk;
+    document.getElementById("d-kind").textContent = k.name;
+    document.getElementById("d-count").textContent = `${i + 1} из ${kinds.length}`;
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % kinds.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + kinds.length - 1) % kinds.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

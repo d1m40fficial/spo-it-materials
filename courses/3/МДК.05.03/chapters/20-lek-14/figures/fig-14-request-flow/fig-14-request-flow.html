@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Путь запроса в Postman: от окружения до отчёта</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warnsoft:#FBEDE1; --amber:#8A5A12; --ambersoft:#FAEEDA; --done:#8A7FB0; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .flow { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:5px; margin-bottom:10px; }
+  .step { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 5px 6px; cursor:pointer; color:var(--muted); font:600 10px/1.2 "Segoe UI", sans-serif; text-align:center; }
+  .step span { display:block; font:700 13px/1.2 Consolas, monospace; color:var(--ink); margin-bottom:3px; }
+  .step[aria-pressed="true"] { background:var(--soft); border-color:var(--accent); color:#0B5C44; }
+  .step[aria-pressed="true"] span { color:#0B5C44; }
+  .step:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .bar { display:flex; gap:4px; margin:0 0 12px; }
+  .bar i { flex:1; height:4px; border-radius:2px; background:rgba(45,49,66,.14); }
+  .bar i.on { background:var(--accent); }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 13px; min-height:150px; }
+  .panel h3 { margin:0 0 3px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel .sub { margin:0 0 8px; font:10px/1.4 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
+  .q { border-left:4px solid var(--amber); background:var(--ambersoft); }
+  .q .label { color:var(--amber); }
+  .r { border-left:4px solid var(--accent); background:var(--soft); }
+  .r .label { color:#0B5C44; }
+  .label { display:block; margin-bottom:5px; font:700 10px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; }
+  .panel p { margin:0; font:13px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .fail { margin-top:10px; padding:8px 11px; border:1px dashed rgba(163,58,43,.4); border-radius:8px; background:#fff; font:12px/1.45 "Segoe UI", sans-serif; color:var(--warn); }
+  .fail b { color:var(--ink); }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:600px) {
+    .flow { grid-template-columns:repeat(4, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Postman · путь одного запроса «Склад+» · от окружения до отчёта</p>
+  <div class="flow" role="group" aria-label="Шаги запроса">
+    <button class="step" data-step="0" aria-pressed="true"><span>1</span>Окружение</button>
+    <button class="step" data-step="1" aria-pressed="false"><span>2</span>Запрос</button>
+    <button class="step" data-step="2" aria-pressed="false"><span>3</span>Скрипт</button>
+    <button class="step" data-step="3" aria-pressed="false"><span>4</span>Отправка</button>
+    <button class="step" data-step="4" aria-pressed="false"><span>5</span>Проверки</button>
+    <button class="step" data-step="5" aria-pressed="false"><span>6</span>Прогон</button>
+    <button class="step" data-step="6" aria-pressed="false"><span>7</span>Сохранение</button>
+  </div>
+  <div class="bar" aria-hidden="true">
+    <i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">Окружение</h3>
+      <p class="sub" id="d-sub">шаг 1 из 7</p>
+      <div class="q">
+        <span class="label">Вопрос шага</span>
+        <p id="d-q"></p>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="r">
+        <span class="label">Результат</span>
+        <p id="d-r"></p>
+      </div>
+    </div>
+  </div>
+  <div class="fail"><b>Если сломалось:</b> <span id="d-f"></span></div>
+  <div class="readout"><span>шаг: <b id="d-name">окружение</b></span><span id="d-count">1 из 7</span></div>
+</div>
+
+<script>
+  const steps = [
+    { name:"окружение", title:"Окружение", q:"Куда и от чьего имени уйдёт запрос?",
+      r:"Выбрано sklad-test: baseUrl указывает на тестовый контур, token принадлежит кладовщику.",
+      f:"в адресе видно {{baseUrl}} буквально, значит окружение не выбрано или имя переменной написано иначе" },
+    { name:"запрос", title:"Запрос", q:"Что именно отправляем?",
+      r:"Метод POST, адрес /api/acceptance, заголовок Content-Type: application/json, тело с supply_id и qty.",
+      f:"сервер отвечает 415, значит выбран form-data вместо raw JSON" },
+    { name:"скрипт", title:"Скрипт до запроса", q:"Какие данные нужны до отправки?",
+      r:"Токен обновлён, номер поставки сгенерирован как уникальное значение, адрес проверен в консоли.",
+      f:"запрос не уходит вовсе, смотрите сообщение скрипта в консоли Postman" },
+    { name:"отправка", title:"Отправка", q:"Что ответил сервис?",
+      r:"Код 201, время 180 мс, в теле пришёл id созданной приёмки.",
+      f:"код 401 указывает на токен, 403 на роль, 500 на сервер, но сначала проверяют окружение" },
+    { name:"проверки", title:"Проверки", q:"Сходится ли ответ с контрактом?",
+      r:"Четыре проверки прошли, id сохранён в переменную acceptanceId для следующего запроса.",
+      f:"зелёный код 200 при пустом items означает, что тест проверяет только статус" },
+    { name:"прогон", title:"Прогон коллекции", q:"Проходят ли проверки на всех данных?",
+      r:"Девять запросов и двадцать четыре проверки на четырёх площадках, две ошибки с номерами запросов.",
+      f:"число проверок упало без объяснения, значит часть тестов потерялась при слиянии" },
+    { name:"сохранение", title:"Сохранение результата", q:"Что останется после проверки?",
+      r:"Пример ответа обновлён, отчёт приложен, версия коллекции 2.8.3 записана в журнал изменений.",
+      f:"отчёт без окружения и версии нельзя сравнить со следующим прогоном" }
+  ];
+  const buttons = [...document.querySelectorAll(".step")];
+  const bars = [...document.querySelectorAll(".bar i")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const s = steps[i];
+    document.getElementById("d-title").textContent = s.title;
+    document.getElementById("d-sub").textContent = "шаг " + (i + 1) + " из " + steps.length;
+    document.getElementById("d-q").textContent = s.q;
+    document.getElementById("d-r").textContent = s.r;
+    document.getElementById("d-f").textContent = s.f;
+    document.getElementById("d-name").textContent = s.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из " + steps.length;
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+    bars.forEach((b, j) => b.className = j <= i ? "on" : "");
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % steps.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + steps.length - 1) % steps.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

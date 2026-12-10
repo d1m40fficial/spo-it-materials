@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта системного тестирования</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .stop { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 8px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.25 "Segoe UI", sans-serif; }
+  .stop small { display:block; margin-top:3px; font:500 10px/1.25 Consolas, monospace; color:var(--muted); }
+  .stop[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .stop:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:150px; }
+  .panel h3 { margin:0 0 6px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel b { color:var(--ink); font-weight:600; }
+  .tag { display:inline-block; margin:0 4px 4px 0; padding:2px 7px; border:1px solid var(--line); border-radius:999px; font:11px/1.4 Consolas, monospace; color:var(--muted); background:var(--paper); }
+  .fail { color:var(--warn); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  .outside { margin-top:8px; font:11px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  @media (max-width:520px) {
+    .rail { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Склад+ · что входит в системную проверку</p>
+  <div class="rail" role="group" aria-label="Области системного тестирования">
+    <button class="stop" data-area="0" aria-pressed="true">Функции<small>путь целиком</small></button>
+    <button class="stop" data-area="1" aria-pressed="false">Роли и права<small>доступ</small></button>
+    <button class="stop" data-area="2" aria-pressed="false">Данные и объём<small>4800 позиций</small></button>
+    <button class="stop" data-area="3" aria-pressed="false">Внешние системы<small>обмен</small></button>
+    <button class="stop" data-area="4" aria-pressed="false">Установка<small>обновление</small></button>
+    <button class="stop" data-area="5" aria-pressed="false">Свойства<small>время, удобство</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">Сквозные функции</h3>
+      <p><b>Цель проверки:</b> <span id="d-goal"></span></p>
+      <p><b>Свидетельство:</b> <span id="d-proof"></span></p>
+    </div>
+    <div class="panel">
+      <p><b>Требования:</b> <span id="d-req"></span></p>
+      <p class="fail"><b>Что останется непроверенным:</b> <span id="d-risk"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>область: <b id="d-name">функции</b></span><span id="d-count">1 из 6</span></div>
+  <p class="outside">За границей: внутренний код модулей, стиль, инфраструктура площадок. Их проверяют на модульном уровне или описывают как окружение.</p>
+</div>
+
+<script>
+  const areas = [
+    { name:"функции", title:"Сквозные функции", req:"R-07 приёмка, R-09 отгрузка, R-11 возврат, R-15 отчёт",
+      goal:"пройти путь от действия пользователя до результата, важного бизнесу, и увидеть передачу работы между ролями",
+      proof:"остаток в базе, номер накладной, запись в журнале, файл печати",
+      risk:"стык ролей: статус изменился, а список у соседней роли не обновился" },
+    { name:"роли и права", title:"Роли и права", req:"R-18 кладовщик видит только свою площадку",
+      goal:"убедиться, что каждая роль может сделать только разрешённое и на всех путях, включая прямой запрос",
+      proof:"отказ доступа с причиной, запись в журнале, отсутствие чужих данных в ответе",
+      risk:"кнопка скрыта, но сервер принимает запрос по чужому идентификатору" },
+    { name:"данные и объём", title:"Данные и объём", req:"рабочий объём: 4800 позиций, 120 учётных записей",
+      goal:"проверить поведение на объёме и сочетаниях, близких к рабочему дню, а не на двадцати строках",
+      proof:"время отчёта, границы списка, результат на редких сочетаниях, паспорт набора",
+      risk:"медленный запрос и ошибка пагинации видны только на большом наборе" },
+    { name:"внешние системы", title:"Внешние системы", req:"обмен накладными с бухгалтерией",
+      goal:"проверить успех, ошибку, таймаут и повтор так, как ведёт себя настоящий сервис",
+      proof:"код и тело ответа, отсутствие дублей, очередь и время ожидания",
+      risk:"повтор после таймаута создаёт вторую накладную" },
+    { name:"установка", title:"Установка и восстановление", req:"R-17 восстановление из копии, обновление с прошлой версии",
+      goal:"проверить, что систему можно поднять с нуля, обновить и вернуть данные после сбоя",
+      proof:"протокол установки, версия схемы, время восстановления, сохранность документов",
+      risk:"обновление теряет настройки прав, и роли начинают видеть лишнее" },
+    { name:"свойства", title:"Нефункциональные свойства", req:"отчёт не более 5 секунд, 40 пользователей, ошибок не более 1 процента",
+      goal:"измерить время отклика, устойчивость под нагрузкой, удобство основных задач и совместимость",
+      proof:"девяносто пятый процентиль, доля ошибок, выполненные задачи, матрица браузеров и принтеров",
+      risk:"среднее время в норме, а редкие зависания портят рабочий день" }
+  ];
+  const buttons = [...document.querySelectorAll(".stop")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const a = areas[i];
+    document.getElementById("d-title").textContent = a.title;
+    document.getElementById("d-goal").textContent = a.goal;
+    document.getElementById("d-proof").textContent = a.proof;
+    document.getElementById("d-req").textContent = a.req;
+    document.getElementById("d-risk").textContent = a.risk;
+    document.getElementById("d-name").textContent = a.name;
+    document.getElementById("d-count").textContent = `${i + 1} из ${areas.length}`;
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(j === i)));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % areas.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + areas.length - 1) % areas.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

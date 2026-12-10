@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Жизненный цикл дефекта: статус, владелец, следующее действие</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFFFF; --ink:#2D3142; --muted:#6B6459; --line:#E2D8CF; --accent:#0F8A63; --soft:#E1F5EE; --warn:#A33A2B; --warnbg:#FBE9E5; --amber:#7A4F00; --amberbg:#FBF0D8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 3px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 2px; font-size:19px; line-height:1.2; }
+  .sub { margin:0 0 12px; font:11px/1.45 Consolas, monospace; color:var(--muted); }
+  .flow { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .flow button { flex:1 1 86px; min-width:78px; padding:7px 7px 6px; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--ink); text-align:left; cursor:pointer; transition:border-color .18s, background .18s; }
+  .flow button:hover { border-color:var(--accent); }
+  .flow button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); }
+  .flow .name { display:block; font:600 11.5px/1.25 "Segoe UI", system-ui, sans-serif; }
+  .flow .who { display:block; margin-top:2px; font:9.5px/1.3 Consolas, monospace; color:var(--muted); }
+  .flow button[aria-pressed="true"] .who { color:#0B5C44; }
+  .alt { margin:2px 0 10px; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:11px 12px; }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .title { font:600 13.5px/1.25 "Segoe UI", system-ui, sans-serif; }
+  .tag { font:10px/1.3 Consolas, monospace; padding:3px 8px; border-radius:999px; }
+  .ok { background:var(--soft); color:#0B5C44; }
+  .work { background:var(--amberbg); color:var(--amber); }
+  .stop { background:var(--warnbg); color:var(--warn); }
+  .grid { display:grid; grid-template-columns:116px minmax(0,1fr); gap:4px 10px; margin-top:8px; font-size:11.5px; line-height:1.4; }
+  .key { font:10px/1.4 Consolas, monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  .val { color:var(--ink); }
+  .val b { color:var(--accent); }
+  .note { margin:9px 0 0; font-size:11px; line-height:1.45; color:var(--muted); }
+  @media (max-width:520px) { .frame { padding:12px; } .flow button { flex:1 1 44%; } .grid { grid-template-columns:1fr; gap:1px; } .key { margin-top:5px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Статус · владелец · доказательство</p>
+  <h3>Путь дефекта от записи до закрытия</h3>
+  <p class="sub">Нажимайте статус: карточка показывает смысл и следующее действие.</p>
+
+  <div class="flow" role="group" aria-label="Статусы дефекта">
+    <button data-k="new" aria-pressed="true"><span class="name">Новый</span><span class="who">триаж</span></button>
+    <button data-k="assigned" aria-pressed="false"><span class="name">Назначен</span><span class="who">разработчик</span></button>
+    <button data-k="work" aria-pressed="false"><span class="name">В работе</span><span class="who">разработчик</span></button>
+    <button data-k="fixed" aria-pressed="false"><span class="name">Исправлен</span><span class="who">тестировщик</span></button>
+    <button data-k="verify" aria-pressed="false"><span class="name">На проверке</span><span class="who">тестировщик</span></button>
+    <button data-k="closed" aria-pressed="false"><span class="name">Закрыт</span><span class="who">никто</span></button>
+  </div>
+  <p class="alt">Ветки: переоткрыт, отклонён, отложен, дубликат, не воспроизводится.</p>
+
+  <div class="card">
+    <div class="top"><span class="title" id="title">Новый</span><span class="tag work" id="tag">решение впереди</span></div>
+    <div class="grid">
+      <span class="key">Смысл</span><span class="val" id="sense">Запись создана, но ещё не разобрана.</span>
+      <span class="key">Владелец</span><span class="val" id="owner"><b>руководитель тестирования или триаж</b></span>
+      <span class="key">Доказательство</span><span class="val" id="proof">шаги, окружение и фактический результат заполнены</span>
+      <span class="key">Дальше</span><span class="val" id="next">проверить дубликат, назначить серьёзность и исполнителя</span>
+    </div>
+    <p class="note" id="note">Пока дефект новый, никто не обязан его исправлять. Сначала запись должна пройти разбор.</p>
+  </div>
+</div>
+<script>
+(function () {
+  var data = {
+    new: {
+      title: 'Новый', tag: ['решение впереди', 'work'],
+      sense: 'Запись создана, но ещё не разобрана.',
+      owner: 'руководитель тестирования или триаж',
+      proof: 'шаги, окружение и фактический результат заполнены',
+      next: 'проверить дубликат, назначить серьёзность и исполнителя',
+      note: 'Пока дефект новый, никто не обязан его исправлять. Сначала запись должна пройти разбор.'
+    },
+    assigned: {
+      title: 'Назначен', tag: ['есть исполнитель', 'work'],
+      sense: 'Определён человек, который будет искать причину.',
+      owner: 'разработчик',
+      proof: 'исполнитель и срок понятны, вопросов по воспроизведению нет',
+      next: 'воспроизвести случай и записать причину в комментарии',
+      note: 'Назначение без срока и без подтверждения воспроизведения часто возвращает запись в триаж.'
+    },
+    work: {
+      title: 'В работе', tag: ['идёт исправление', 'work'],
+      sense: 'Разработчик воспроизвёл дефект и меняет код или данные.',
+      owner: 'разработчик',
+      proof: 'комментарий о причине, план правки и затронутые модули',
+      next: 'внести изменение, собрать сборку и указать её номер',
+      note: 'Если причина оказалась в требовании, разработчик возвращает запись на уточнение, а не придумывает поведение сам.'
+    },
+    fixed: {
+      title: 'Исправлен', tag: ['правка внесена', 'ok'],
+      sense: 'Изменение попало в сборку, но ещё не проверено.',
+      owner: 'тестировщик',
+      proof: 'номер сборки или коммита с исправлением',
+      next: 'повторить исходные шаги и проверить соседние функции',
+      note: 'Слово «исправлен» означает обещание разработчика, а не подтверждённый результат.'
+    },
+    verify: {
+      title: 'На проверке', tag: ['идёт проверка', 'work'],
+      sense: 'Тестировщик повторяет случай на сборке с исправлением.',
+      owner: 'тестировщик',
+      proof: 'шаги повторной проверки и наблюдение на новой сборке',
+      next: 'закрыть запись или переоткрыть с новыми данными',
+      note: 'Проверяют не только исходный шаг, но и регрессию: не сломалось ли то, что зависело от изменённого кода.'
+    },
+    closed: {
+      title: 'Закрыт', tag: ['проверено', 'ok'],
+      sense: 'Повторная проверка подтвердила, что дефект не проявляется.',
+      owner: 'никто, запись уходит в историю',
+      proof: 'результат проверки, снимок или вывод, номер сборки',
+      next: 'вернуться к записи, если дефект появится снова',
+      note: 'Закрытие не удаляет историю. Через месяц по ней можно понять, почему принимали решение.'
+    }
+  };
+  var current = 'new';
+  var buttons = document.querySelectorAll('.flow button');
+  function paint(key) {
+    var d = data[key];
+    current = key;
+    document.getElementById('title').textContent = d.title;
+    var tag = document.getElementById('tag');
+    tag.textContent = d.tag[0];
+    tag.className = 'tag ' + d.tag[1];
+    document.getElementById('sense').textContent = d.sense;
+    document.getElementById('owner').innerHTML = '<b>' + d.owner + '</b>';
+    document.getElementById('proof').textContent = d.proof;
+    document.getElementById('next').textContent = d.next;
+    document.getElementById('note').textContent = d.note;
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.k === key ? 'true' : 'false'); });
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { paint(b.dataset.k); }); });
+  paint(current);
+})();
+</script>
+</body>
+</html>

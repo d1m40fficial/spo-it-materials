@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Статусы тест-кейса</title>
+<style>
+  :root { --paper:#FAF6EC; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#9A7300; --soft:#E7F1E4; --cell:#FFFDF7; --green:#2F7D54; --red:#B23A2F; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .steps { display:flex; flex-wrap:wrap; gap:4px; align-items:center; margin:0 0 11px; }
+  .step { border:1px solid var(--line); border-radius:999px; background:#fff; padding:5px 9px; font:600 10.5px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .step[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#5C4600; }
+  .step:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .arw { color:#B7AC94; font-size:12px; }
+  .grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:12px; align-items:start; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:11px 13px; }
+  .mode { margin:0 0 4px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 8px; font:700 16px/1.2 "Segoe UI", sans-serif; }
+  .card p { margin:0 0 8px; font-size:11.5px; line-height:1.45; color:var(--muted); }
+  .card p b { color:var(--ink); font-weight:600; }
+  .next { background:var(--soft); border-radius:7px; padding:7px 8px; }
+  .next b { color:var(--green); }
+  .note { margin:0; font-size:11px; line-height:1.45; color:var(--muted); }
+  .note b { color:var(--red); }
+  .foot { margin:10px 0 0; font-size:11px; line-height:1.45; color:var(--muted); border-top:1px solid #E7DFCC; padding-top:8px; }
+  @media (max-width:560px) {
+    .frame { padding:11px 11px 9px; }
+    .grid { grid-template-columns:1fr; }
+    .arw { display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">TC-ART-04 · жизненный цикл</p>
+  <div class="steps" role="group" aria-label="Статусы тест-кейса">
+    <button class="step" data-key="draft" aria-pressed="true">Черновик</button>
+    <span class="arw">→</span>
+    <button class="step" data-key="review" aria-pressed="false">На ревью</button>
+    <span class="arw">→</span>
+    <button class="step" data-key="approved" aria-pressed="false">Утверждён</button>
+    <span class="arw">→</span>
+    <button class="step" data-key="outdated" aria-pressed="false">Устарел</button>
+    <span class="arw">→</span>
+    <button class="step" data-key="archive" aria-pressed="false">Архив</button>
+  </div>
+  <div class="grid">
+    <div class="card" aria-live="polite">
+      <p class="mode" id="st">статус</p>
+      <h3 id="name">Черновик</h3>
+      <p><b>Что значит.</b> <span id="sense"></span></p>
+      <p class="next"><b>Следующее действие.</b> <span id="next"></span></p>
+    </div>
+    <div class="card">
+      <p class="mode">чем это не является</p>
+      <p class="note">Это статус документа, а не статус прогона. У прогона свои отметки: пройден, не пройден, заблокирован, не выполнен.</p>
+      <p class="note"><b>Нельзя</b> помечать черновик пройденным: его ещё никто не проверял, и отчёт покажет покрытие, которого нет.</p>
+      <p class="note">Утверждённый тест-кейс может быть не пройден. Это нормально и означает дефект или изменение стенда.</p>
+    </div>
+  </div>
+  <p class="foot" id="foot">Нажмите статус сверху. Версия тест-кейса меняется при изменении смысла, а не при исправлении опечатки.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    draft: {
+      name: 'Черновик',
+      sense: 'запись создана: поля заполнены, но коллега её ещё не читал.',
+      next: 'отправить на ревью и указать, какое требование проверяется.'
+    },
+    review: {
+      name: 'На ревью',
+      sense: 'тест-кейс читают по чек-листу и ищут неоднозначность до первого прогона.',
+      next: 'исправить блокирующие замечания или утвердить запись.'
+    },
+    approved: {
+      name: 'Утверждён',
+      sense: 'запись готова к выполнению, данные и ожидание согласованы с требованием.',
+      next: 'включить в набор регресса и назначить приоритет прогона.'
+    },
+    outdated: {
+      name: 'Устарел',
+      sense: 'требование изменилось, и тест-кейс больше не описывает актуальное правило.',
+      next: 'обновить и поднять версию или найти замену и перевести запись в архив.'
+    },
+    archive: {
+      name: 'Архив',
+      sense: 'проверка больше не нужна, но её история и ссылки сохраняются.',
+      next: 'оставить причину вывода и ссылку на тест, который её заменил.'
+    }
+  };
+
+  var steps = [].slice.call(document.querySelectorAll('.step'));
+
+  function render(key) {
+    var d = data[key];
+    steps.forEach(function (s) {
+      s.setAttribute('aria-pressed', s.dataset.key === key ? 'true' : 'false');
+    });
+    document.getElementById('st').textContent = 'статус документа';
+    document.getElementById('name').textContent = d.name;
+    document.getElementById('sense').textContent = d.sense;
+    document.getElementById('next').textContent = d.next;
+  }
+
+  steps.forEach(function (s) {
+    s.addEventListener('click', function () { render(s.dataset.key); });
+  });
+})();
+</script>
+</body>
+</html>

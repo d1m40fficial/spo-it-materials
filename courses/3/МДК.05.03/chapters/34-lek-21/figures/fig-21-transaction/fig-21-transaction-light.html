@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шаги транзакции: данные, блокировки, последствия</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFFFF; --ink:#2D3142; --muted:#6B6459; --line:#E2D8CF; --accent:#0F8A63; --soft:#E1F5EE; --bad:#A33A2B; --badbg:#FBE9E5; --amber:#7A4F00; --amberbg:#FBF0D8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 3px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 2px; font-size:19px; line-height:1.2; }
+  .sub { margin:0 0 12px; font:11px/1.45 Consolas, monospace; color:var(--muted); }
+  .steps { display:flex; flex-wrap:wrap; gap:6px; }
+  .steps button { flex:1 1 92px; min-width:84px; padding:7px 8px 6px; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--ink); text-align:left; cursor:pointer; transition:border-color .18s, background .18s; }
+  .steps button:hover { border-color:var(--accent); }
+  .steps button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); }
+  .steps .name { display:block; font:600 11.5px/1.22 "Segoe UI", system-ui, sans-serif; }
+  .steps .hint { display:block; margin-top:2px; font:9.5px/1.3 Consolas, monospace; color:var(--muted); }
+  .steps button[aria-pressed="true"] .hint { color:#0B5C44; }
+  .branch { margin:8px 0 10px; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:11px 12px; }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .title { font:600 13.5px/1.25 "Segoe UI", system-ui, sans-serif; }
+  .tag { font:10px/1.3 Consolas, monospace; padding:3px 8px; border-radius:999px; }
+  .work { background:var(--amberbg); color:var(--amber); }
+  .ok { background:var(--soft); color:#0B5C44; }
+  .fail { background:var(--badbg); color:var(--bad); }
+  .grid { display:grid; grid-template-columns:110px minmax(0,1fr); gap:4px 10px; margin-top:8px; font-size:11.5px; line-height:1.4; }
+  .key { font:10px/1.4 Consolas, monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  .val { color:var(--ink); }
+  .val b { color:var(--accent); }
+  .val.bad { color:var(--bad); }
+  .note { margin:9px 0 0; font-size:11px; line-height:1.45; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .steps button { flex:1 1 44%; }
+    .grid { grid-template-columns:1fr; gap:1px; }
+    .key { margin-top:5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">BEGIN · изменение · ошибка · ROLLBACK · COMMIT</p>
+  <h3>Приёмка внутри транзакции: что видят данные и блокировки</h3>
+  <p class="sub">Пройдите транзакцию: карточка показывает данные, блокировки и последствия.</p>
+
+  <div class="steps" role="group" aria-label="Шаги транзакции">
+    <button data-k="begin" aria-pressed="true"><span class="name">BEGIN</span><span class="hint">начало</span></button>
+    <button data-k="doc" aria-pressed="false"><span class="name">Документ</span><span class="hint">строка ПР-505</span></button>
+    <button data-k="stock" aria-pressed="false"><span class="name">Остаток</span><span class="hint">пересчёт</span></button>
+    <button data-k="error" aria-pressed="false"><span class="name">Ошибка</span><span class="hint">CHECK</span></button>
+    <button data-k="rollback" aria-pressed="false"><span class="name">ROLLBACK</span><span class="hint">откат</span></button>
+    <button data-k="commit" aria-pressed="false"><span class="name">COMMIT</span><span class="hint">фиксация</span></button>
+  </div>
+  <p class="branch">После ошибки есть две ветки: откат и фиксация. Третьего пути нет.</p>
+
+  <div class="card">
+    <div class="top"><span class="title" id="title">BEGIN</span><span class="tag work" id="tag">транзакция открыта</span></div>
+    <div class="grid">
+      <span class="key">Шаг</span><span class="val" id="what">Соединение объявляет начало транзакции. Изменения пока не видны другим соединениям.</span>
+      <span class="key">Данные</span><span class="val" id="data">остаток KLG 1002 равен 10, движений по ПР-505 нет</span>
+      <span class="key">Блокировки</span><span class="val" id="locks">блокировок нет, транзакция только открыта</span>
+      <span class="key">Последствие</span><span class="val bad" id="effect">ничего не изменилось, откатывать нечего</span>
+    </div>
+    <p class="note" id="note">Перед первым шагом читают исходные числа. Без них не с чем сравнивать результат после отката.</p>
+  </div>
+</div>
+<script>
+(function () {
+  var data = {
+    begin: {
+      title: 'BEGIN', tag: ['транзакция открыта', 'work'],
+      what: 'Соединение объявляет начало транзакции. Изменения пока не видны другим соединениям.',
+      data: 'остаток KLG 1002 равен 10, движений по ПР-505 нет',
+      locks: 'блокировок нет, транзакция только открыта',
+      effect: 'ничего не изменилось, откатывать нечего',
+      note: 'Перед первым шагом читают исходные числа. Без них не с чем сравнивать результат после отката.'
+    },
+    doc: {
+      title: 'Документ приёмки', tag: ['изменение в работе', 'work'],
+      what: 'В movements появляется строка ПР-505 на 40 штук. Документ записан, остаток пока прежний.',
+      data: 'движение 40 штук, остаток KLG 1002 равен 10',
+      locks: 'SQLite держит запись целиком, InnoDB блокирует строку остатка',
+      effect: 'если следующий шаг упадет, останется документ без остатка',
+      note: 'Порядок шагов важен. Пока документ и остаток меняются в одной транзакции, половина операции не видна другим.'
+    },
+    stock: {
+      title: 'Пересчёт остатка', tag: ['изменение в работе', 'work'],
+      what: 'Обработчик прибавляет 40 к остатку. Внутри транзакции уже новое число, снаружи еще старое.',
+      data: 'остаток KLG 1002 равен 50, движений по ПР-505 на 40 штук',
+      locks: 'блокировка держится до COMMIT или ROLLBACK',
+      effect: 'другие соединения видят остаток 10, пока транзакция не завершена',
+      note: 'Именно на этом шаге чаще всего падает обработчик: документ записан, а пересчет не дошел до конца.'
+    },
+    error: {
+      title: 'Ошибка во второй строке', tag: ['операция не завершена', 'fail'],
+      what: 'Вторая строка документа приходит с количеством 0. Ограничение CHECK отклоняет вставку, транзакция остается открытой.',
+      data: 'первая строка есть, вторая отклонена, остаток 50 внутри транзакции',
+      locks: 'блокировка держится, транзакция еще не закрыта',
+      effect: 'без отката после разрыва соединения останется половина документа',
+      note: 'Сообщение об ошибке видит пользователь. Что останется в базе, зависит от того, кто закроет транзакцию.'
+    },
+    rollback: {
+      title: 'ROLLBACK', tag: ['изменения отменены', 'ok'],
+      what: 'Откат возвращает базу к состоянию до BEGIN. Документ, строка и остаток исчезают вместе.',
+      data: 'остаток KLG 1002 снова 10, строк по ПР-505 ноль',
+      locks: 'сняты, другие соединения снова могут писать',
+      effect: 'база как до операции, повтор безопасен',
+      note: 'После отката повторяют чтение и сравнивают числа с исходными. Совпадение и есть доказательство атомарности.'
+    },
+    commit: {
+      title: 'COMMIT', tag: ['изменения зафиксированы', 'ok'],
+      what: 'Фиксация делает изменение постоянным. Документ и новый остаток видны всем соединениям.',
+      data: 'остаток KLG 1002 равен 50, движение на 40 штук записано',
+      locks: 'сняты, изменение видно после переподключения',
+      effect: 'отменить операцию можно только новой операцией',
+      note: 'Успешную фиксацию тоже проверяют: иногда тест делает откат и радуется, а операция вообще не выполнялась.'
+    }
+  };
+  var current = 'begin';
+  var buttons = document.querySelectorAll('.steps button');
+  function paint(key) {
+    var d = data[key];
+    current = key;
+    document.getElementById('title').textContent = d.title;
+    var tag = document.getElementById('tag');
+    tag.textContent = d.tag[0];
+    tag.className = 'tag ' + d.tag[1];
+    document.getElementById('what').textContent = d.what;
+    document.getElementById('data').textContent = d.data;
+    document.getElementById('locks').textContent = d.locks;
+    var effect = document.getElementById('effect');
+    effect.textContent = d.effect;
+    effect.className = 'val' + (d.tag[1] === 'fail' ? ' bad' : '');
+    document.getElementById('note').textContent = d.note;
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.k === key ? 'true' : 'false'); });
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { paint(b.dataset.k); }); });
+  paint(current);
+})();
+</script>
+</body>
+</html>

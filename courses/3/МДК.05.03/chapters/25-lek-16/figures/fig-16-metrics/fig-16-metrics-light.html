@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Метрики нагрузочного теста</title>
+<style>
+  :root { --paper:#E8EDF6; --card:#FFFFFF; --ink:#1C2438; --muted:#5A6685; --rule:#BCC7DE; --accent:#2F5DA8; --soft:#F0F4FB; --bad:#A6402F; --ok:#2E7D5B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+
+  .chips { display:grid; grid-template-columns:repeat(4,1fr); gap:5px; margin:0 0 9px; }
+  .chip { display:flex; flex-direction:column; gap:2px; align-items:flex-start; padding:7px 8px; border:1px solid var(--rule); border-radius:8px; background:var(--card); color:var(--ink); font:600 11px/1.2 "Segoe UI",system-ui,sans-serif; cursor:pointer; text-align:left; transition:background .15s, border-color .15s, color .15s; }
+  .chip span { font:500 10px/1.2 Consolas,monospace; color:var(--muted); }
+  .chip:hover { border-color:var(--accent); }
+  .chip:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .chip.on { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .chip.on span { color:#DCE6F7; }
+
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .card { padding:10px 11px; border:1px solid var(--rule); border-radius:9px; background:var(--card); }
+  .card.result { background:var(--soft); border-color:var(--accent); }
+  .card.wide { grid-column:1 / -1; }
+  .lbl { margin:0 0 5px; font:600 9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .card.result .lbl { color:var(--accent); }
+  .card.bad { border-color:#D9B3AA; }
+  .card.bad .lbl { color:var(--bad); }
+  .card p { margin:0; font-size:12px; line-height:1.5; }
+  .big { font-size:13px; font-weight:600; line-height:1.4; margin-bottom:5px; }
+  .val { font:700 15px/1.2 Consolas,monospace; color:var(--accent); }
+
+  .foot { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:10px; }
+  .nav { display:flex; gap:6px; }
+  .nav button { padding:5px 11px; border:1px solid var(--rule); border-radius:7px; background:var(--card); color:var(--ink); font:600 11px/1.3 "Segoe UI",system-ui,sans-serif; cursor:pointer; }
+  .nav button:hover { border-color:var(--accent); color:var(--accent); }
+  .nav button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .readout { margin:0 0 0 auto; font-size:10.5px; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:700; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+
+  @media (max-width:560px) {
+    .frame { padding:10px; }
+    .chips { grid-template-columns:1fr 1fr; }
+    .cards { grid-template-columns:1fr; }
+    .card.wide { grid-column:auto; }
+    .readout { margin-left:0; width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">МДК.05.03 · метрики</p>
+  <h3>Метрики нагрузочного теста: что каждая значит</h3>
+  <p class="sub">Нажимайте метрику: карточка покажет смысл и типичную ошибку чтения.</p>
+
+  <div class="chips" id="chips" role="tablist" aria-label="Метрики нагрузочного теста">
+    <button class="chip on" data-k="mean" role="tab" aria-selected="true" aria-controls="panel">Среднее <span>0,51 с</span></button>
+    <button class="chip" data-k="p50" role="tab" aria-selected="false" aria-controls="panel">p50 <span>0,21 с</span></button>
+    <button class="chip" data-k="p95" role="tab" aria-selected="false" aria-controls="panel">p95 <span>1,67 с</span></button>
+    <button class="chip" data-k="p99" role="tab" aria-selected="false" aria-controls="panel">p99 <span>2,39 с</span></button>
+    <button class="chip" data-k="tps" role="tab" aria-selected="false" aria-controls="panel">Пропускная <span>14,7 в секунду</span></button>
+    <button class="chip" data-k="slow" role="tab" aria-selected="false" aria-controls="panel">Дольше 2 с <span>2,3 процента</span></button>
+    <button class="chip" data-k="err" role="tab" aria-selected="false" aria-controls="panel">Ошибки 5xx <span>0 процентов</span></button>
+    <button class="chip" data-k="cpu" role="tab" aria-selected="false" aria-controls="panel">Процессор <span>96 процентов</span></button>
+  </div>
+
+  <div class="cards" id="panel" role="tabpanel" aria-live="polite">
+    <div class="card result">
+      <p class="lbl">Смысл</p>
+      <p class="big"><span class="val" id="v-val">0,51 с</span> · <span id="v-name">Среднее</span></p>
+      <p id="v-text">Сумма времён всех ответов, делённая на их число. Одно число, которое удобно сравнивать между прогонами.</p>
+    </div>
+    <div class="card bad">
+      <p class="lbl">Типичная ошибка чтения</p>
+      <p id="e-text">Считать среднее доказательством: десять медленных ответов из ста почти не сдвигают среднее, но десять человек ждут по четыре секунды.</p>
+    </div>
+    <div class="card wide">
+      <p class="lbl">Что смотреть рядом</p>
+      <p id="w-text">p95 и долю ответов дольше нормы: они показывают, сколько людей почувствовали провал.</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="nav">
+      <button id="prev" type="button">← Назад</button>
+      <button id="next" type="button">Далее →</button>
+    </div>
+    <p class="readout">Метрика <b id="ro-n">1</b> из 8 · <b id="ro-name">Среднее</b></p>
+  </div>
+  <p class="note">Значения взяты из прогона «Склад+» при 40 пользователях. Перцентили считают по всем запросам прогона, а не по средним соседних ступеней.</p>
+</div>
+<script>
+(function () {
+  var order = ['mean', 'p50', 'p95', 'p99', 'tps', 'slow', 'err', 'cpu'];
+  var data = {
+    mean: {
+      name: 'Среднее', val: '0,51 с',
+      text: 'Сумма времён всех ответов, делённая на их число. Одно число, которое удобно сравнивать между прогонами.',
+      err: 'Считать среднее доказательством: десять медленных ответов из ста почти не сдвигают среднее, но десять человек ждут по четыре секунды.',
+      watch: 'p95 и долю ответов дольше нормы: они показывают, сколько людей почувствовали провал.'
+    },
+    p50: {
+      name: 'Медиана', val: '0,21 с',
+      text: 'Половина запросов быстрее медианы, половина медленнее. Это типичный, обычный ответ, а не самый быстрый и не самый плохой.',
+      err: 'Считать медиану ответом для всех: p50 описывает обычный запрос, но ничего не говорит о хвосте.',
+      watch: 'Расхождение p50 и p95: если оно большое, быстрые запросы соседствуют с очень медленными.'
+    },
+    p95: {
+      name: '95-й перцентиль', val: '1,67 с',
+      text: 'Девяносто пять процентов запросов быстрее этого времени. Порог, который чаще всего записывают в требование.',
+      err: 'Сравнивать p95 прогонов с разной смесью операций: после добавления тяжёлого отчёта перцентиль растёт без всякой деградации кода.',
+      watch: 'Смесь операций и число запросов в выборке: p95 по пятидесяти запросам почти не значит ничего.'
+    },
+    p99: {
+      name: '99-й перцентиль', val: '2,39 с',
+      text: 'Самый медленный процент запросов. Именно здесь живут таймауты, повторные попытки и жалобы отдельных пользователей.',
+      err: 'Усреднять p99 разных операций: средний перцентиль не равен перцентилю смеси, а иногда и вовсе не существует.',
+      watch: 'Абсолютное число медленных запросов: один процент от тысячи и от миллиона это очень разные сто человек.'
+    },
+    tps: {
+      name: 'Пропускная способность', val: '14,7 в секунду',
+      text: 'Сколько запросов система завершила за единицу времени, то есть реально выполненная работа, а не заявка на неё.',
+      err: 'Путать пропускную способность с числом пользователей: сорок пользователей с паузами создают меньше запросов, чем сорок потоков без пауз.',
+      watch: 'Рост пропускной способности при росте нагрузки: если она стоит, система уже насыщена.'
+    },
+    slow: {
+      name: 'Доля ответов дольше 2 с', val: '2,3 процента',
+      text: 'Какая часть запросов вышла за обещанное время. Метрика ближе к опыту человека, чем перцентиль: она считает людей, а не порядок.',
+      err: 'Смотреть только среднее или медиану и не замечать, что каждый сороковой пользователь ждёт втрое дольше нормы.',
+      watch: 'Критерий приёмки: если в требовании «не больше пяти процентов», эта доля и есть проверяемое число.'
+    },
+    err: {
+      name: 'Доля ошибок 5xx', val: '0 процентов',
+      text: 'Ответы, в которых сервер признал свою неспособность выполнить запрос: 500, 502, 503, 504 и таймауты клиента.',
+      err: 'Считать ошибками только 5xx и пропускать таймауты и обрывы соединения, которых в журнале сервера может не быть вовсе.',
+      watch: 'Коды 4xx: рост 401 и 429 при нагрузке часто означает, что генератор неверно работает с сессиями.'
+    },
+    cpu: {
+      name: 'Загрузка процессора', val: '96 процентов',
+      text: 'Использование ресурса приложения. Показывает, есть ли запас мощности или система работает на пределе.',
+      err: 'Читать низкую загрузку как здоровье: при 30 процентах процессора время отклика может расти из-за блокировок базы.',
+      watch: 'Очередь и ожидание ввода-вывода: насыщение видно по времени ожидания, а не только по проценту загрузки.'
+    }
+  };
+  var steps = [].slice.call(document.querySelectorAll('.chip'));
+  var els = {
+    val: document.getElementById('v-val'),
+    name: document.getElementById('v-name'),
+    text: document.getElementById('v-text'),
+    err: document.getElementById('e-text'),
+    watch: document.getElementById('w-text'),
+    n: document.getElementById('ro-n'),
+    rn: document.getElementById('ro-name')
+  };
+  var current = 0;
+
+  function apply(i) {
+    current = (i + order.length) % order.length;
+    var d = data[order[current]];
+    steps.forEach(function (b, j) {
+      var on = j === current;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    els.val.textContent = d.val;
+    els.name.textContent = d.name;
+    els.text.textContent = d.text;
+    els.err.textContent = d.err;
+    els.watch.textContent = d.watch;
+    els.n.textContent = String(current + 1);
+    els.rn.textContent = d.name;
+  }
+
+  steps.forEach(function (b, i) {
+    b.addEventListener('click', function () { apply(i); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); apply(i + 1); steps[current].focus(); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); apply(i - 1); steps[current].focus(); }
+      if (e.key === 'Home') { e.preventDefault(); apply(0); steps[current].focus(); }
+      if (e.key === 'End') { e.preventDefault(); apply(order.length - 1); steps[current].focus(); }
+    });
+  });
+  document.getElementById('prev').addEventListener('click', function () { apply(current - 1); });
+  document.getElementById('next').addEventListener('click', function () { apply(current + 1); });
+  apply(0);
+})();
+</script>
+</body>
+</html>

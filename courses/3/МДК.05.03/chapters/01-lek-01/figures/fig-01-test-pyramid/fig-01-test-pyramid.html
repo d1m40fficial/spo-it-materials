@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Пирамида тестирования</title>
+<style>
+  :root { --paper:#E8EDF6; --card:#FFFFFF; --ink:#1C2438; --muted:#5A6685; --rule:#BCC7DE; --accent:#2F5DA8; --soft:#F0F4FB; --ok:#2E7D5B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+
+  .pyr { display:flex; flex-direction:column; align-items:center; gap:4px; margin:0 0 8px; }
+  .lvl { display:flex; align-items:baseline; justify-content:center; gap:7px; padding:9px 10px; border:1px solid var(--rule); border-radius:8px; background:var(--card); color:var(--muted); font:600 11px/1.2 "Segoe UI",system-ui,sans-serif; cursor:pointer; transition:background .15s, color .15s, border-color .15s; }
+  .lvl b { font-weight:700; color:var(--ink); }
+  .lvl i { font:500 9.5px/1 Consolas,monospace; font-style:normal; letter-spacing:.04em; }
+  .lvl:hover { border-color:var(--accent); }
+  .lvl:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .lvl.on { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .lvl.on b, .lvl.on i { color:#FFFFFF; }
+
+  .bar { height:4px; margin:0 0 10px; border-radius:4px; background:var(--card); border:1px solid var(--rule); overflow:hidden; }
+  .bar span { display:block; height:100%; width:25%; background:var(--accent); transition:width .2s; margin-left:auto; }
+
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .card { padding:10px 11px; border:1px solid var(--rule); border-radius:9px; background:var(--card); }
+  .card.result { background:var(--soft); border-color:var(--accent); }
+  .card.wide { grid-column:1 / -1; }
+  .lbl { margin:0 0 5px; font:600 9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .card.result .lbl, .card.wide .lbl { color:var(--accent); }
+  .card p { margin:0; font-size:12px; line-height:1.5; }
+  .card .big { font-size:13px; font-weight:600; line-height:1.4; margin-bottom:5px; }
+
+  .foot { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:10px; }
+  .nav { display:flex; gap:6px; }
+  .nav button { padding:5px 11px; border:1px solid var(--rule); border-radius:7px; background:var(--card); color:var(--ink); font:600 11px/1.3 "Segoe UI",system-ui,sans-serif; cursor:pointer; }
+  .nav button:hover { border-color:var(--accent); color:var(--accent); }
+  .nav button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .readout { font-size:10.5px; color:var(--muted); margin-left:auto; }
+  .readout b { color:var(--accent); font-weight:700; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+
+  @media (max-width:560px) {
+    .frame { padding:10px; }
+    .lvl { width:100% !important; padding:8px 6px; }
+    .cards { grid-template-columns:1fr; }
+    .card.wide { grid-column:auto; }
+    .readout { margin-left:0; width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Тестирование · уровни</p>
+  <h3>Пирамида тестирования: много дешёвых, мало дорогих</h3>
+  <p class="sub">Нажмите уровень: карточка покажет цель, скорость и стоимость проверки.</p>
+
+  <div class="pyr" id="pyr" role="tablist" aria-label="Уровни проверок">
+    <button class="lvl" data-k="accept" role="tab" aria-selected="false" aria-controls="panel" style="width:44%"><b>Приёмочные</b><i>4 сценария</i></button>
+    <button class="lvl" data-k="system" role="tab" aria-selected="false" aria-controls="panel" style="width:62%"><b>Системные</b><i>8 сценариев</i></button>
+    <button class="lvl" data-k="integ" role="tab" aria-selected="false" aria-controls="panel" style="width:80%"><b>Интеграционные</b><i>30 проверок</i></button>
+    <button class="lvl on" data-k="unit" role="tab" aria-selected="true" aria-controls="panel" style="width:100%"><b>Модульные</b><i>120 проверок</i></button>
+  </div>
+  <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+
+  <div class="cards" id="panel" role="tabpanel" aria-live="polite">
+    <div class="card">
+      <p class="lbl">Цель уровня</p>
+      <p class="big" id="g-title">Проверить функцию в изоляции</p>
+      <p id="g-text">Расчёт остатка, разбор строки, правило валидации: одна функция без базы и интерфейса.</p>
+    </div>
+    <div class="card result">
+      <p class="lbl">Скорость и стоимость</p>
+      <p class="big" id="s-title">Миллисекунды, низкая цена</p>
+      <p id="s-text">Тысячи прогонов за один запуск. Причина видна на строке кода, тест живёт годами без правок.</p>
+    </div>
+    <div class="card wide">
+      <p class="lbl">Типичная ошибка</p>
+      <p id="e-text">Проверять только счастливый путь и подменять базу моками, которые ведут себя не так, как настоящая.</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="nav">
+      <button id="prev" type="button">← Выше</button>
+      <button id="next" type="button">Ниже →</button>
+    </div>
+    <p class="readout">Уровень <b id="ro-n">4</b> из 4 · <b id="ro-name">Модульные</b></p>
+  </div>
+  <p class="note">Пирамида это эвристика: в сервисе с богатым API доля интеграционных проверок выше, чем в настольном приложении.</p>
+</div>
+<script>
+(function () {
+  var order = ['accept', 'system', 'integ', 'unit'];
+  var data = {
+    accept: {
+      name: 'Приёмочные',
+      gTitle: 'Подтвердить пользу для заказчика',
+      gText: 'Решает ли система задачу заказчика по критериям, согласованным до начала работ.',
+      sTitle: 'Редко, самая высокая цена',
+      sText: 'Ручные сценарии, участие заказчика, подготовка данных. Прогон перед выпуском или крупной поставкой.',
+      eText: 'Подменять приёмку показом интерфейса без критериев и протокола.'
+    },
+    system: {
+      name: 'Системные',
+      gTitle: 'Пройти сценарий целиком',
+      gText: 'Проверить путь через интерфейс и реальные сервисы так, как это делает пользователь.',
+      sTitle: 'Минуты на сценарий',
+      sText: 'Прогон набора идёт десятки минут. Нестабильные ожидания, сложная диагностика, дорогая поддержка.',
+      eText: 'Держать почти все проверки на верхнем уровне: набор становится медленным и хрупким.'
+    },
+    integ: {
+      name: 'Интеграционные',
+      gTitle: 'Проверить стык модулей',
+      gText: 'Обработчик и база, сервис и очередь, приложение и API: доходят ли данные без потери и дублей.',
+      sTitle: 'Секунды на проверку',
+      sText: 'Десятки проверок в минуту. Нужны тестовые данные и управляемая среда, падение ищут в двух местах.',
+      eText: 'Подменять базу моками и не проверять ограничения, каскады и типы полей.'
+    },
+    unit: {
+      name: 'Модульные',
+      gTitle: 'Проверить функцию в изоляции',
+      gText: 'Расчёт остатка, разбор строки, правило валидации: одна функция без базы и интерфейса.',
+      sTitle: 'Миллисекунды, низкая цена',
+      sText: 'Тысячи прогонов за один запуск. Причина видна на строке кода, тест живёт годами без правок.',
+      eText: 'Проверять только счастливый путь и подменять базу моками, которые ведут себя не так, как настоящая.'
+    }
+  };
+  var steps = [].slice.call(document.querySelectorAll('.lvl'));
+  var gTitle = document.getElementById('g-title');
+  var gText = document.getElementById('g-text');
+  var sTitle = document.getElementById('s-title');
+  var sText = document.getElementById('s-text');
+  var eText = document.getElementById('e-text');
+  var roN = document.getElementById('ro-n');
+  var roName = document.getElementById('ro-name');
+  var bar = document.getElementById('bar');
+  var current = 3;
+
+  function apply(i) {
+    current = (i + order.length) % order.length;
+    var key = order[current];
+    var d = data[key];
+    steps.forEach(function (b, j) {
+      var on = j === current;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    gTitle.textContent = d.gTitle;
+    gText.textContent = d.gText;
+    sTitle.textContent = d.sTitle;
+    sText.textContent = d.sText;
+    eText.textContent = d.eText;
+    roN.textContent = String(current + 1);
+    roName.textContent = d.name;
+    bar.style.width = ((current + 1) / order.length * 100) + '%';
+  }
+
+  steps.forEach(function (b, i) {
+    b.addEventListener('click', function () { apply(i); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); apply(i + 1); steps[current].focus(); }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); apply(i - 1); steps[current].focus(); }
+      if (e.key === 'Home') { e.preventDefault(); apply(0); steps[current].focus(); }
+      if (e.key === 'End') { e.preventDefault(); apply(order.length - 1); steps[current].focus(); }
+    });
+  });
+  document.getElementById('prev').addEventListener('click', function () { apply(current - 1); });
+  document.getElementById('next').addEventListener('click', function () { apply(current + 1); });
+  apply(3);
+})();
+</script>
+</body>
+</html>

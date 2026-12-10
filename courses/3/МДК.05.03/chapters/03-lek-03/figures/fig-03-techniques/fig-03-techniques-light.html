@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Выбор техники тест-дизайна</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warnbg:#FBE9E5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .tabs { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-bottom:11px; }
+  .tabs button { border:1px solid var(--line); border-radius:8px; background:#fff; padding:7px 8px; font:600 12px/1.3 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; text-align:left; }
+  .tabs button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .detail { border:1px solid var(--line); border-radius:8px; background:#fff; padding:10px 12px; }
+  .detail h3 { margin:0 0 4px; font:600 14px/1.3 "Segoe UI", sans-serif; }
+  .detail .model { margin:0 0 9px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .row { border-top:1px solid var(--line); padding:6px 0 0; margin-top:6px; }
+  .row span { display:block; font:600 9px/1.3 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+  .row p { margin:0; font:13px/1.45 "Segoe UI", sans-serif; }
+  .row.give p { color:#0B5C44; }
+  .row.miss p { color:var(--warn); }
+  .note { margin:9px 0 0; font:11px/1.45 Consolas, monospace; color:var(--muted); }
+  @media (max-width:520px) { .tabs { grid-template-columns:1fr 1fr; } .tabs button { font-size:11px; padding:6px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Техника · когда · что даёт · чего не ловит</p>
+  <div class="tabs" role="group" aria-label="Техники тест-дизайна">
+    <button data-t="eq" aria-pressed="true">Классы эквивалентности</button>
+    <button data-t="bv" aria-pressed="false">Граничные значения</button>
+    <button data-t="dt" aria-pressed="false">Таблица решений</button>
+    <button data-t="pw" aria-pressed="false">Попарное тестирование</button>
+    <button data-t="st" aria-pressed="false">Состояния и переходы</button>
+    <button data-t="uc" aria-pressed="false">Сценарии использования</button>
+  </div>
+  <div class="detail">
+    <h3 id="d-title">Классы эквивалентности</h3>
+    <p class="model" id="d-model">модель: группы значений с одинаковым поведением</p>
+    <div class="row"><span>Когда применять</span><p id="d-when">Есть диапазон или список допустимых значений, и важно проверить каждое поведение, а не каждое число.</p></div>
+    <div class="row give"><span>Что даёт</span><p id="d-give">Пять классов вместо 999 значений: пусто, текст, меньше единицы, диапазон, больше 999.</p></div>
+    <div class="row miss"><span>Чего не ловит</span><p id="d-miss">Ошибки на краях диапазона и разное поведение внутри одного класса.</p></div>
+  </div>
+  <p class="note" id="d-note">Начните с классов: они показывают, какие поведения вообще бывают.</p>
+</div>
+
+<script>
+  const data = {
+    eq: {
+      title:"Классы эквивалентности",
+      model:"модель: группы значений с одинаковым поведением",
+      when:"Есть диапазон или список допустимых значений, и важно проверить каждое поведение, а не каждое число.",
+      give:"Пять классов вместо 999 значений: пусто, текст, меньше единицы, диапазон, больше 999.",
+      miss:"Ошибки на краях диапазона и разное поведение внутри одного класса.",
+      note:"Начните с классов: они показывают, какие поведения вообще бывают."
+    },
+    bv: {
+      title:"Граничные значения",
+      model:"модель: край диапазона и соседние точки",
+      when:"Условие задано сравнением: не меньше, не больше, от и до. Поведение меняется ровно на границе.",
+      give:"Проверяет места, где чаще всего живёт ошибка на единицу: 0 и 1, 999 и 1000.",
+      miss:"Середину диапазона и комбинации нескольких условий.",
+      note:"Границу берут из текста требования: включительно или строго больше."
+    },
+    dt: {
+      title:"Таблица решений",
+      model:"модель: условия и действия, собранные в правила",
+      when:"Результат зависит от сочетания нескольких условий, и порядок проверок важен.",
+      give:"Показывает все правила, невозможные комбинации и противоречия в требовании.",
+      miss:"Диапазоны внутри условия и последовательности действий во времени.",
+      note:"Если два правила дают разный результат при одинаковых условиях, требование неоднозначно."
+    },
+    pw: {
+      title:"Попарное тестирование",
+      model:"модель: независимые параметры и их значения",
+      when:"Параметров много, они независимы, и полный перебор не помещается в календарь.",
+      give:"Покрывает все пары значений: 12 строк вместо 24 сочетаний для трёх параметров.",
+      miss:"Тройные взаимодействия, запрещённые сочетания и зависимости между параметрами.",
+      note:"Проверка простая: выписать все пары и найти каждую хотя бы в одной строке."
+    },
+    st: {
+      title:"Состояния и переходы",
+      model:"модель: граф состояний и событий",
+      when:"У объекта есть жизненный цикл: черновик, подтверждена, отменена.",
+      give:"Проверяет разрешённые и запрещённые переходы, включая повторное событие.",
+      miss:"Поля внутри состояния и данные, не связанные с переходом.",
+      note:"Запрещённый переход проверяют так же тщательно, как разрешённый."
+    },
+    uc: {
+      title:"Сценарии использования",
+      model:"модель: путь пользователя от подготовки до завершения",
+      when:"Важен порядок действий и переход между функциями, а не отдельное поле.",
+      give:"Проверяет основной, альтернативные и исключительные потоки целиком.",
+      miss:"Границы отдельных полей и редкие сочетания параметров.",
+      note:"Сценарий без подготовки и очистки данных зависит от прошлого прогона."
+    }
+  };
+  const tabs = [...document.querySelectorAll(".tabs button")];
+  const t = document.getElementById("d-title");
+  const m = document.getElementById("d-model");
+  const w = document.getElementById("d-when");
+  const g = document.getElementById("d-give");
+  const x = document.getElementById("d-miss");
+  const n = document.getElementById("d-note");
+  function render(key) {
+    const d = data[key];
+    t.textContent = d.title; m.textContent = d.model; w.textContent = d.when;
+    g.textContent = d.give; x.textContent = d.miss; n.textContent = d.note;
+    tabs.forEach(b => b.setAttribute("aria-pressed", b.dataset.t === key ? "true" : "false"));
+  }
+  tabs.forEach(b => b.addEventListener("click", () => render(b.dataset.t)));
+  render("eq");
+</script>
+</body>
+</html>

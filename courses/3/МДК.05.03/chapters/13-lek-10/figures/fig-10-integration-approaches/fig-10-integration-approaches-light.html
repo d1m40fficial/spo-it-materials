@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Стратегии интеграции</title>
+<style>
+  :root { --paper:#FAF6EC; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#9A7300; --soft:#E7F1E4; --cell:#FFFDF7; --red:#B23A2F; --redsoft:#F6E3DF; --blue:#2F5D8A; --bluesoft:#E4EDF6; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .tabs { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin:0 0 10px; }
+  .tab { border:1px solid var(--line); border-radius:8px; background:var(--cell); color:var(--ink); padding:7px 8px; font:600 11px/1.25 "Segoe UI", sans-serif; cursor:pointer; text-align:center; }
+  .tab:hover { background:#F3EEDF; }
+  .tab[aria-pressed="true"] { background:var(--ink); border-color:var(--ink); color:#FAF6EC; }
+  .tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:11px 13px; }
+  .head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin:0 0 6px; }
+  .head h3 { margin:0; font:700 16px/1.2 "Segoe UI", sans-serif; }
+  .tag { font:600 9.5px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); background:#F3EEDF; border-radius:999px; padding:2px 8px; }
+  .order { display:flex; flex-wrap:wrap; gap:5px; margin:0 0 9px; }
+  .step { font:600 10px/1.3 Consolas, monospace; color:var(--ink); background:var(--bluesoft); border-radius:6px; padding:4px 6px; }
+  .step.double { background:#F3EEDF; }
+  .cols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
+  .box { border-radius:8px; padding:8px 9px; }
+  .pros { background:var(--soft); }
+  .cons { background:var(--redsoft); }
+  .box h4 { margin:0 0 4px; font:700 10px/1.3 Consolas, monospace; letter-spacing:.05em; text-transform:uppercase; }
+  .pros h4 { color:#3C6B37; }
+  .cons h4 { color:var(--red); }
+  .box ul { margin:0; padding-left:15px; }
+  .box li { font-size:11px; line-height:1.4; color:var(--ink); margin:0 0 3px; }
+  .fit { margin:9px 0 0; font-size:11.5px; line-height:1.45; color:var(--muted); }
+  .fit b { color:var(--ink); font-weight:600; }
+  .foot { margin:10px 0 0; font-size:11px; line-height:1.45; color:var(--muted); border-top:1px solid #E7DFCC; padding-top:8px; }
+  @media (max-width:560px) {
+    .frame { padding:11px 11px 9px; }
+    .tabs { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .cols { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">«Склад+» · 8 модулей · 11 стыков</p>
+  <div class="tabs" role="group" aria-label="Стратегии интеграции">
+    <button class="tab" data-key="bottom" aria-pressed="true">Снизу вверх</button>
+    <button class="tab" data-key="top" aria-pressed="false">Сверху вниз</button>
+    <button class="tab" data-key="sandwich" aria-pressed="false">Сэндвич</button>
+    <button class="tab" data-key="bigbang" aria-pressed="false">Большой скачок</button>
+  </div>
+  <div class="card" aria-live="polite">
+    <div class="head"><h3 id="name">Снизу вверх</h3><span class="tag" id="tag">сначала фундамент</span></div>
+    <div class="order" id="order"></div>
+    <div class="cols">
+      <div class="box pros"><h4>Плюсы</h4><ul id="pros"></ul></div>
+      <div class="box cons"><h4>Минусы</h4><ul id="cons"></ul></div>
+    </div>
+    <p class="fit" id="fit"></p>
+  </div>
+  <p class="foot">Нажимайте стратегию сверху: карточка меняет порядок сборки, плюсы, минусы и уместность. Порядок влияет на то, на каком стыке найдётся дефект и сколько мест придётся проверить.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    bottom: {
+      name: 'Снизу вверх', tag: 'сначала фундамент',
+      order: ['схема базы', 'справочники', 'репозитории', 'приёмка', 'отгрузка', 'интерфейс'],
+      pros: [
+        'данные и типы проверены рано',
+        'заглушек почти нет',
+        'низкие уровни стабильны'
+      ],
+      cons: [
+        'сценарий проверяется поздно',
+        'нужны драйверы',
+        'пользователь долго не видит систему'
+      ],
+      fit: 'Уместно, когда система держится на общих данных и справочниках: схема, ключи и типы важнее экранов.'
+    },
+    top: {
+      name: 'Сверху вниз', tag: 'сначала сценарий',
+      order: ['экран отгрузки', 'сценарий менеджера', 'заглушки склада', 'приёмка', 'база'],
+      pros: [
+        'рано виден сценарий',
+        'требования проверяются до кода',
+        'есть что показать заказчику'
+      ],
+      cons: [
+        'заглушки расходятся с реальностью',
+        'стыки всплывают поздно',
+        'риск зелёного театра'
+      ],
+      fit: 'Уместно, когда важен ранний показ и требования ещё уточняются, а соседи меняются часто.'
+    },
+    sandwich: {
+      name: 'Сэндвич', tag: 'верх и низ сразу',
+      order: ['интерфейс', 'ядро сценария', 'схема базы', 'середина', 'сборка'],
+      pros: [
+        'есть и сценарий, и данные',
+        'середина вставляется в готовый каркас',
+        'видны оба фронта работ'
+      ],
+      cons: [
+        'сбой ищется в середине',
+        'две готовые стороны сразу',
+        'сложнее планировать порядок'
+      ],
+      fit: 'Уместно в большой системе с двумя фронтами работ, когда верх и низ пишут разные команды.'
+    },
+    bigbang: {
+      name: 'Большой скачок', tag: 'всё сразу',
+      order: ['все 8 модулей', 'общая база', 'сквозной сценарий', 'разбор'],
+      pros: [
+        'не нужно планировать порядок',
+        'быстро проверяется связка целиком',
+        'годится для малой системы'
+      ],
+      cons: [
+        'дефекты маскируют друг друга',
+        'дорогая диагностика',
+        'виноватого искать долго'
+      ],
+      fit: 'Уместно для маленькой системы, позднего прогона или аварийной проверки, когда другой порядок уже не успеть.'
+    }
+  };
+
+  var tabs = [].slice.call(document.querySelectorAll('.tab'));
+
+  function render(key) {
+    var d = data[key];
+    tabs.forEach(function (t) {
+      t.setAttribute('aria-pressed', t.dataset.key === key ? 'true' : 'false');
+    });
+    document.getElementById('name').textContent = d.name;
+    document.getElementById('tag').textContent = d.tag;
+    document.getElementById('order').innerHTML = d.order.map(function (s) {
+      return '<span class="step">' + s + '</span>';
+    }).join('');
+    document.getElementById('pros').innerHTML = d.pros.map(function (s) {
+      return '<li>' + s + '</li>';
+    }).join('');
+    document.getElementById('cons').innerHTML = d.cons.map(function (s) {
+      return '<li>' + s + '</li>';
+    }).join('');
+    document.getElementById('fit').innerHTML = '<b>Уместность.</b> ' + d.fit;
+  }
+
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () { render(t.dataset.key); });
+  });
+})();
+</script>
+</body>
+</html>

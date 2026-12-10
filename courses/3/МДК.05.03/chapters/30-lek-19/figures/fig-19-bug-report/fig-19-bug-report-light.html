@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Анатомия отчёта о дефекте: назначение части и типичная ошибка</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFFFF; --ink:#2D3142; --muted:#6B6459; --line:#E2D8CF; --accent:#0F8A63; --soft:#E1F5EE; --bad:#A33A2B; --badbg:#FBE9E5; --amber:#7A4F00; --amberbg:#FBF0D8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 3px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 2px; font-size:19px; line-height:1.2; }
+  .sub { margin:0 0 12px; font:11px/1.45 Consolas, monospace; color:var(--muted); }
+  .parts { display:flex; flex-wrap:wrap; gap:6px; }
+  .parts button { flex:1 1 46%; min-width:0; padding:7px 9px 6px; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--ink); text-align:left; cursor:pointer; transition:border-color .18s, background .18s; }
+  .parts button:hover { border-color:var(--accent); }
+  .parts button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); }
+  .parts .name { display:block; font:600 11.5px/1.25 "Segoe UI", system-ui, sans-serif; }
+  .parts .hint { display:block; margin-top:2px; font:9.5px/1.3 Consolas, monospace; color:var(--muted); }
+  .parts button[aria-pressed="true"] .hint { color:#0B5C44; }
+  .card { margin-top:10px; border:1px solid var(--line); border-radius:10px; background:var(--card); padding:11px 12px; }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .title { font:600 13.5px/1.25 "Segoe UI", system-ui, sans-serif; }
+  .tag { font:10px/1.3 Consolas, monospace; padding:3px 8px; border-radius:999px; }
+  .must { background:var(--soft); color:#0B5C44; }
+  .often { background:var(--amberbg); color:var(--amber); }
+  .grid { display:grid; grid-template-columns:120px minmax(0,1fr); gap:4px 10px; margin-top:8px; font-size:11.5px; line-height:1.4; }
+  .key { font:10px/1.4 Consolas, monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  .val { color:var(--ink); }
+  .val b { color:var(--accent); }
+  .err { color:var(--bad); }
+  .note { margin:9px 0 0; font-size:11px; line-height:1.45; color:var(--muted); }
+  @media (max-width:520px) { .frame { padding:12px; } .grid { grid-template-columns:1fr; gap:1px; } .key { margin-top:5px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Заголовок · окружение · шаги · результат · доказательства</p>
+  <h3>Из чего собран отчёт, который повторят</h3>
+  <p class="sub">Нажимайте часть отчёта: карточка показывает назначение и типичную ошибку.</p>
+
+  <div class="parts" role="group" aria-label="Части отчёта о дефекте">
+    <button data-k="title" aria-pressed="true"><span class="name">Заголовок</span><span class="hint">где и что</span></button>
+    <button data-k="env" aria-pressed="false"><span class="name">Окружение</span><span class="hint">сборка и роль</span></button>
+    <button data-k="pre" aria-pressed="false"><span class="name">Предусловие</span><span class="hint">состояние данных</span></button>
+    <button data-k="steps" aria-pressed="false"><span class="name">Шаги</span><span class="hint">одно действие</span></button>
+    <button data-k="expect" aria-pressed="false"><span class="name">Ожидание</span><span class="hint">из требования</span></button>
+    <button data-k="fact" aria-pressed="false"><span class="name">Факт</span><span class="hint">только наблюдение</span></button>
+    <button data-k="repro" aria-pressed="false"><span class="name">Воспроизводимость</span><span class="hint">сколько раз</span></button>
+    <button data-k="proof" aria-pressed="false"><span class="name">Доказательства</span><span class="hint">снимок и журнал</span></button>
+  </div>
+
+  <div class="card">
+    <div class="top"><span class="title" id="title">Заголовок</span><span class="tag must" id="tag">обязательно</span></div>
+    <div class="grid">
+      <span class="key">Назначение</span><span class="val" id="purpose">найти запись в списке и понять суть без открытия карточки</span>
+      <span class="key">Пример</span><span class="val" id="sample">Приёмка сохраняет строку с пустой ячейкой</span>
+      <span class="key">Ошибка</span><span class="val err" id="error">«Не работает»: нет экрана, условия и наблюдения</span>
+    </div>
+    <p class="note" id="note">Формула заголовка: где, при каком условии, что не так. Оценки и догадки о причине в заголовок не попадают.</p>
+  </div>
+</div>
+<script>
+(function () {
+  var data = {
+    title: {
+      title: 'Заголовок', tag: ['обязательно', 'must'],
+      purpose: 'найти запись в списке и понять суть без открытия карточки',
+      sample: 'Приёмка сохраняет строку с пустой ячейкой',
+      error: '«Не работает»: нет экрана, условия и наблюдения',
+      note: 'Формула заголовка: где, при каком условии, что не так. Оценки и догадки о причине в заголовок не попадают.'
+    },
+    env: {
+      title: 'Окружение', tag: ['обязательно', 'must'],
+      purpose: 'повторить те же условия и отличить дефект сборки от дефекта данных',
+      sample: 'сборка 2.8, Chrome 120, Windows 10, роль кладовщика, площадка Тверь',
+      error: 'указана только версия без браузера, роли и площадки',
+      note: 'Если окружение не влияет на дефект, это всё равно нужно доказать. Чаще всего влияние есть.'
+    },
+    pre: {
+      title: 'Предусловие', tag: ['обязательно', 'must'],
+      purpose: 'описать состояние данных до первого действия',
+      sample: 'поставка 505 открыта, товар 4417 выбран, ячейка не заполнена',
+      error: 'предусловие спрятано внутри шагов, и его легко пропустить',
+      note: 'Предусловие отделяют от шагов, чтобы разработчик мог подготовить те же данные, не угадывая.'
+    },
+    steps: {
+      title: 'Шаги', tag: ['обязательно', 'must'],
+      purpose: 'дать минимальную последовательность, которая приводит к наблюдению',
+      sample: '1. Оставить ячейку пустой. 2. Ввести количество 12. 3. Нажать «Сохранить»',
+      error: 'один шаг содержит три действия и настройку системы',
+      note: 'Один шаг, одно действие. Чем короче путь, тем быстрее разработчик локализует причину.'
+    },
+    expect: {
+      title: 'Ожидание', tag: ['обязательно', 'must'],
+      purpose: 'зафиксировать, с чем сравнивают поведение',
+      sample: 'строка не сохраняется, поле ячейки подсвечено, остаток не меняется',
+      error: 'ожидание взято из привычки, а не из требования',
+      note: 'Если требование молчит, ожидание согласуют с владельцем продукта до создания записи.'
+    },
+    fact: {
+      title: 'Факт', tag: ['обязательно', 'must'],
+      purpose: 'описать только то, что видно на экране и в данных',
+      sample: 'строка сохранена, ячейка пустая, остаток вырос на 12',
+      error: 'в фактический результат вписана догадка о причине',
+      note: 'Наблюдение отделяют от вывода. Причину ищет разработчик, а не автор записи.'
+    },
+    repro: {
+      title: 'Воспроизводимость', tag: ['обязательно', 'must'],
+      purpose: 'показать, насколько устойчиво дефект повторяется',
+      sample: 'всегда, 5 из 5 попыток',
+      error: 'написано «иногда», без числа попыток и условий',
+      note: 'Три из пяти и один из десяти требуют разного подхода. Число попыток делает запись проверяемой.'
+    },
+    proof: {
+      title: 'Доказательства', tag: ['желательно', 'often'],
+      purpose: 'подтвердить наблюдение и ускорить поиск причины',
+      sample: 'снимок до и после, номер запроса 8841, фрагмент журнала',
+      error: 'снимок без сборки и имени пользователя или пароль в открытом виде',
+      note: 'Доказательство прикладывают, а не пересказывают. Персональные данные и секреты маскируют.'
+    }
+  };
+  var current = 'title';
+  var buttons = document.querySelectorAll('.parts button');
+  function paint(key) {
+    var d = data[key];
+    current = key;
+    document.getElementById('title').textContent = d.title;
+    var tag = document.getElementById('tag');
+    tag.textContent = d.tag[0];
+    tag.className = 'tag ' + d.tag[1];
+    document.getElementById('purpose').textContent = d.purpose;
+    document.getElementById('sample').textContent = d.sample;
+    document.getElementById('error').textContent = d.error;
+    document.getElementById('note').textContent = d.note;
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.k === key ? 'true' : 'false'); });
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { paint(b.dataset.k); }); });
+  paint(current);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта проверок базы: цель, запрос и риск</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFFFF; --ink:#2D3142; --muted:#6B6459; --line:#E2D8CF; --accent:#0F8A63; --soft:#E1F5EE; --bad:#A33A2B; --badbg:#FBE9E5; --amber:#7A4F00; --amberbg:#FBF0D8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 3px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 2px; font-size:19px; line-height:1.2; }
+  .sub { margin:0 0 12px; font:11px/1.45 Consolas, monospace; color:var(--muted); }
+  .map { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; }
+  .map button { position:relative; min-width:0; padding:8px 8px 7px 26px; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--ink); text-align:left; cursor:pointer; transition:border-color .18s, background .18s; }
+  .map button:hover { border-color:var(--accent); }
+  .map button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); }
+  .map .no { position:absolute; left:7px; top:8px; width:14px; height:14px; border-radius:50%; background:var(--line); color:var(--muted); font:600 8.5px/14px Consolas, monospace; text-align:center; }
+  .map button[aria-pressed="true"] .no { background:var(--accent); color:#FFFFFF; }
+  .map .name { display:block; font:600 11.5px/1.22 "Segoe UI", system-ui, sans-serif; }
+  .map .hint { display:block; margin-top:2px; font:9.5px/1.3 Consolas, monospace; color:var(--muted); }
+  .map button[aria-pressed="true"] .hint { color:#0B5C44; }
+  .card { margin-top:10px; border:1px solid var(--line); border-radius:10px; background:var(--card); padding:11px 12px; }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+  .title { font:600 13.5px/1.25 "Segoe UI", system-ui, sans-serif; }
+  .tag { font:10px/1.3 Consolas, monospace; padding:3px 8px; border-radius:999px; }
+  .base { background:var(--soft); color:#0B5C44; }
+  .check { background:var(--amberbg); color:var(--amber); }
+  .risk { background:var(--badbg); color:var(--bad); }
+  .grid { display:grid; grid-template-columns:96px minmax(0,1fr); gap:4px 10px; margin-top:8px; font-size:11.5px; line-height:1.4; }
+  .key { font:10px/1.4 Consolas, monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  .val { color:var(--ink); }
+  .val code { font:10.5px/1.35 Consolas, monospace; background:#F3EDE7; border-radius:4px; padding:1px 4px; }
+  .val.bad { color:var(--bad); }
+  .note { margin:9px 0 0; font-size:11px; line-height:1.45; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .map { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .grid { grid-template-columns:1fr; gap:1px; }
+    .key { margin-top:5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Схема · ограничения · типы · связи · транзакции</p>
+  <h3>Карта проверок базы: цель, запрос, риск</h3>
+  <p class="sub">Нажимайте область: карточка показывает цель, запрос и риск.</p>
+
+  <div class="map" role="group" aria-label="Области проверки базы">
+    <button data-k="schema" aria-pressed="true"><span class="no">1</span><span class="name">Схема</span><span class="hint">таблицы и колонки</span></button>
+    <button data-k="constraints" aria-pressed="false"><span class="no">2</span><span class="name">Ограничения</span><span class="hint">что запрещено</span></button>
+    <button data-k="types" aria-pressed="false"><span class="no">3</span><span class="name">Типы</span><span class="hint">число или текст</span></button>
+    <button data-k="links" aria-pressed="false"><span class="no">4</span><span class="name">Связи</span><span class="hint">ребёнок и родитель</span></button>
+    <button data-k="consistency" aria-pressed="false"><span class="no">5</span><span class="name">Согласованность</span><span class="hint">остаток и движения</span></button>
+    <button data-k="transactions" aria-pressed="false"><span class="no">6</span><span class="name">Транзакции</span><span class="hint">целое или ничего</span></button>
+    <button data-k="migrations" aria-pressed="false"><span class="no">7</span><span class="name">Миграции</span><span class="hint">схема до и после</span></button>
+    <button data-k="performance" aria-pressed="false"><span class="no">8</span><span class="name">Отклик</span><span class="hint">план и время</span></button>
+  </div>
+
+  <div class="card">
+    <div class="top"><span class="title" id="title">Схема</span><span class="tag base" id="tag">основа проверок</span></div>
+    <div class="grid">
+      <span class="key">Цель</span><span class="val" id="goal">убедиться, что нужные таблицы и колонки на месте после сборки</span>
+      <span class="key">Запрос</span><span class="val"><code id="query">PRAGMA table_info(stock)</code></span>
+      <span class="key">Риск</span><span class="val bad" id="risk">отчёт читает колонку, которой в базе уже нет</span>
+    </div>
+    <p class="note" id="note">Состав колонок сверяют с версией сборки. Новая колонка без значения и пропавшая колонка дают одинаковый симптом: пустой отчёт.</p>
+  </div>
+</div>
+<script>
+(function () {
+  var data = {
+    schema: {
+      title: 'Схема', tag: ['основа проверок', 'base'],
+      goal: 'убедиться, что нужные таблицы и колонки на месте после сборки',
+      query: 'PRAGMA table_info(stock)',
+      risk: 'отчёт читает колонку, которой в базе уже нет',
+      note: 'Состав колонок сверяют с версией сборки. Новая колонка без значения и пропавшая колонка дают одинаковый симптом: пустой отчёт.'
+    },
+    constraints: {
+      title: 'Ограничения', tag: ['проверка записью', 'check'],
+      goal: 'убедиться, что база сама отклоняет неверное значение',
+      query: "INSERT INTO stock VALUES ('MSK', 1003, -5)",
+      risk: 'отрицательный остаток проходит через API и скрипт импорта',
+      note: 'Ограничение проверяют попыткой записи. Объявленный внешний ключ в SQLite может быть выключен, и тогда запрет существует только в коде приложения.'
+    },
+    types: {
+      title: 'Типы значений', tag: ['расхождение незаметно', 'check'],
+      goal: 'найти значение, тип которого не совпадает с объявленным',
+      query: "SELECT qty, typeof(qty) FROM stock WHERE typeof(qty) <> 'integer'",
+      risk: 'число сравнивается как строка, сумма и фильтр дают неверный ответ',
+      note: 'В SQLite тип колонки это рекомендация. Запись «12 шт» принимается, сравнение с нулём даёт истину, а арифметика берёт числовое начало.'
+    },
+    links: {
+      title: 'Связи', tag: ['потерянный родитель', 'check'],
+      goal: 'найти дочернюю строку, у которой нет родителя в справочнике',
+      query: "SELECT m.id FROM movements m LEFT JOIN sites s ON s.code = m.site_code WHERE s.code IS NULL",
+      risk: 'отчёт по площадке теряет движения, а сверка не сходится',
+      note: 'Тот же результат даёт PRAGMA foreign_key_check. После импорта из файла проверку повторяют: загрузка часто идет в обход ограничений.'
+    },
+    consistency: {
+      title: 'Согласованность', tag: ['два источника', 'check'],
+      goal: 'сверить текущий остаток с историей движений по каждой позиции',
+      query: "SUM(CASE WHEN kind = 'приёмка' THEN qty ELSE -qty END) с GROUP BY",
+      risk: 'остаток и отчёт расходятся, недостача всплывает на инвентаризации',
+      note: 'Сверка сравнивает два независимых представления одного факта. Расхождение означает потерянный документ, дубль или правку остатка в обход движений.'
+    },
+    transactions: {
+      title: 'Транзакции', tag: ['целое или ничего', 'check'],
+      goal: 'убедиться, что неудачная операция не оставила половину документа',
+      query: 'BEGIN, вставка, ошибка, ROLLBACK, повторное чтение',
+      risk: 'документ приёмки есть, а остаток не пересчитан',
+      note: 'Проверяют обе ветки: откат возвращает исходные числа, фиксация делает изменение видимым после переподключения.'
+    },
+    migrations: {
+      title: 'Миграции', tag: ['схема и версия', 'base'],
+      goal: 'сравнить схему, индексы и версию до и после обновления',
+      query: 'PRAGMA user_version и PRAGMA index_list(stock)',
+      risk: 'пропал уникальный индекс, и повторная приёмка проходит',
+      note: 'После миграции повторяют число строк, суммы и проверку связей. Скрипт без ошибок все равно мог потерять колонку или ограничение.'
+    },
+    performance: {
+      title: 'Отклик', tag: ['цена запроса', 'base'],
+      goal: 'понять, укладывается ли сверка в допустимое время отклика',
+      query: 'EXPLAIN QUERY PLAN и замер выполнения',
+      risk: 'отчёт строится минутами и блокирует стенд во время прогона',
+      note: 'План показывает поиск по индексу или перебор таблицы. Внешние ключи в SQLite не индексируются автоматически, и соединение по коду площадки читает таблицу целиком.'
+    }
+  };
+  var current = 'schema';
+  var buttons = document.querySelectorAll('.map button');
+  function paint(key) {
+    var d = data[key];
+    current = key;
+    document.getElementById('title').textContent = d.title;
+    var tag = document.getElementById('tag');
+    tag.textContent = d.tag[0];
+    tag.className = 'tag ' + d.tag[1];
+    document.getElementById('goal').textContent = d.goal;
+    document.getElementById('query').textContent = d.query;
+    document.getElementById('risk').textContent = d.risk;
+    document.getElementById('note').textContent = d.note;
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.k === key ? 'true' : 'false'); });
+  }
+  buttons.forEach(function (b) { b.addEventListener('click', function () { paint(b.dataset.k); }); });
+  paint(current);
+})();
+</script>
+</body>
+</html>

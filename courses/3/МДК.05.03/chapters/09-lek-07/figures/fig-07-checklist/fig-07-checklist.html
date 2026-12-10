@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Чек-лист приёмки: полнота и риск</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F7A5A; --soft:#E3F3EC; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warn-soft:#F8E7E3; --amber:#8A5A00; --amber-soft:#FBF0D9; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr); gap:14px; align-items:start; }
+  .group { margin:0 0 9px; }
+  .group h3 { margin:0 0 4px; font:600 9px/1.3 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .group h3 b { color:var(--warn); font-weight:600; }
+  .item { display:grid; grid-template-columns:16px minmax(0,1fr); gap:8px; align-items:start; padding:4px 0; cursor:pointer; }
+  .item input { margin:2px 0 0; width:14px; height:14px; accent-color:var(--accent); }
+  .item span { font:11px/1.4 "Segoe UI", sans-serif; }
+  .item.crit span::after { content:" критичный"; font:600 9px/1 Consolas, monospace; letter-spacing:.06em; color:var(--warn); }
+  .panel { border:1px solid var(--line); border-radius:9px; background:#fff; padding:12px 13px; }
+  .score { display:flex; align-items:baseline; gap:6px; margin:0 0 4px; }
+  .score b { font:600 26px/1 Consolas, monospace; color:var(--accent); }
+  .score small { font:11px/1.3 Consolas, monospace; color:var(--muted); }
+  .bar { height:7px; border-radius:999px; background:#E9E4DC; overflow:hidden; margin:8px 0 10px; }
+  .bar i { display:block; height:100%; width:0; background:var(--accent); transition:width .18s ease; }
+  .risk { display:inline-block; margin:0 0 8px; padding:4px 10px; border-radius:999px; font:600 11.5px/1.2 "Segoe UI", sans-serif; }
+  .risk.high { background:var(--warn-soft); color:var(--warn); border:1px solid #E8C4BC; }
+  .risk.mid { background:var(--amber-soft); color:var(--amber); border:1px solid #E8D3A8; }
+  .risk.low { background:var(--soft); color:#0B5C44; border:1px solid #B7D8C3; }
+  .left { padding:9px 10px; border:1px solid #E8C4BC; border-radius:7px; background:var(--warn-soft); margin:0 0 8px; }
+  .left.ok { border-color:#B7D8C3; background:var(--soft); }
+  .lbl { display:block; margin-bottom:2px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--warn); }
+  .left.ok .lbl { color:#0B5C44; }
+  .left p { margin:0; font:11px/1.4 "Segoe UI", sans-serif; color:#6E2B20; }
+  .left.ok p { color:#0B5C44; }
+  .hint { margin:0; font:10.5px/1.45 Consolas, monospace; color:var(--muted); }
+  .reset { margin-top:8px; border:1px solid var(--line); border-radius:6px; background:#fff; padding:4px 9px; font:600 10px/1.2 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .reset:hover, .reset:focus-visible { border-color:var(--accent); color:var(--ink); outline:none; }
+  @media (max-width:560px) { .grid { grid-template-columns:1fr; } }
+  @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Приёмка · десять проверок, пять критичных</p>
+  <div class="grid">
+    <div>
+      <div class="group">
+        <h3>Документ</h3>
+        <label class="item crit"><input type="checkbox" data-cat="Документ" data-crit="1"><span>Приёмка без поставщика не создаётся</span></label>
+        <label class="item crit"><input type="checkbox" data-cat="Документ" data-crit="1"><span>Приёмка с пустой ячейкой остаётся черновиком</span></label>
+      </div>
+      <div class="group">
+        <h3>Строки и сумма</h3>
+        <label class="item crit"><input type="checkbox" data-cat="Строки и сумма" data-crit="1"><span>Сумма накладной равна сумме строк с учётом скидки</span></label>
+        <label class="item"><input type="checkbox" data-cat="Строки и сумма"><span>Количество строки больше нуля</span></label>
+      </div>
+      <div class="group">
+        <h3>Вес и остаток</h3>
+        <label class="item crit"><input type="checkbox" data-cat="Вес и остаток" data-crit="1"><span>Паллета тяжелее 1200 кг отклоняется с сообщением</span></label>
+        <label class="item crit"><input type="checkbox" data-cat="Вес и остаток" data-crit="1"><span>Остаток растёт на количество принятого товара</span></label>
+        <label class="item"><input type="checkbox" data-cat="Вес и остаток"><span>Отменённая приёмка не меняет остаток</span></label>
+      </div>
+      <div class="group">
+        <h3>Печать</h3>
+        <label class="item"><input type="checkbox" data-cat="Печать"><span>Накладная печатается с номером и датой</span></label>
+        <label class="item"><input type="checkbox" data-cat="Печать"><span>Печатная форма совпадает с экраном по сумме</span></label>
+        <label class="item"><input type="checkbox" data-cat="Печать"><span>Копия накладной помечена как копия</span></label>
+      </div>
+    </div>
+    <div class="panel" aria-live="polite">
+      <p class="score"><b id="score">0</b><small>процентов полноты</small></p>
+      <div class="bar"><i id="fill"></i></div>
+      <span class="risk high" id="risk">риск высокий</span>
+      <div class="left" id="left">
+        <span class="lbl">Остаточный риск</span>
+        <p id="left-text">Пока не отмечено ни одного пункта, критичные условия не проверены.</p>
+      </div>
+      <p class="hint" id="hint">Отмечайте пункты: карточка показывает полноту и оставшийся риск.</p>
+      <button class="reset" type="button" id="reset">Снять все отметки</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const boxes = [...document.querySelectorAll('input[type="checkbox"]')];
+  const scoreEl = document.getElementById("score");
+  const fill = document.getElementById("fill");
+  const riskEl = document.getElementById("risk");
+  const left = document.getElementById("left");
+  const leftText = document.getElementById("left-text");
+  const hint = document.getElementById("hint");
+
+  function render() {
+    const total = boxes.length;
+    const done = boxes.filter(b => b.checked).length;
+    const score = Math.round((done / total) * 100);
+    scoreEl.textContent = String(score);
+    fill.style.width = score + "%";
+
+    const openCrit = boxes.filter(b => b.dataset.crit && !b.checked);
+    const openOther = boxes.filter(b => !b.dataset.crit && !b.checked);
+
+    let level = "low";
+    let label = "риск низкий";
+    if (openCrit.length) { level = "high"; label = "риск высокий"; }
+    else if (openOther.length) { level = "mid"; label = "риск средний"; }
+    riskEl.textContent = label;
+    riskEl.className = "risk " + level;
+
+    if (openCrit.length) {
+      const names = openCrit.map(b => b.parentElement.querySelector("span").textContent.split(" критичный")[0].toLowerCase());
+      left.className = "left";
+      left.querySelector(".lbl").textContent = "Остаточный риск";
+      leftText.textContent = "Не проверено критичное: " + names.join("; ") + ". Полнота " + score + " процентов, риск высокий.";
+    } else if (openOther.length) {
+      const names = openOther.map(b => b.parentElement.querySelector("span").textContent.toLowerCase());
+      left.className = "left";
+      left.querySelector(".lbl").textContent = "Остаточный риск";
+      leftText.textContent = "Критичные пункты закрыты. Осталось обычное: " + names.join("; ") + ".";
+    } else {
+      left.className = "left ok";
+      left.querySelector(".lbl").textContent = "Остаточный риск";
+      leftText.textContent = "Все десять пунктов отмечены, критичных пропусков нет. Это подтверждает только то, что проверяющий не нашёл расхождения по этим строкам.";
+    }
+
+    if (score === 100) hint.textContent = "Полнота полная. Риск оценивают по критичным строкам, а не по проценту.";
+    else if (openCrit.length) hint.textContent = "Полнота " + score + " процентов, но один критичный пункт оставляет риск высоким.";
+    else hint.textContent = "Критичные пункты закрыты, остались второстепенные строки.";
+  }
+
+  boxes.forEach(b => b.addEventListener("change", render));
+  document.getElementById("reset").addEventListener("click", () => {
+    boxes.forEach(b => { b.checked = false; });
+    render();
+  });
+  render();
+</script>
+</body>
+</html>

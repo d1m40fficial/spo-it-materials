@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Этапы процесса тестирования</title>
+<style>
+  :root { --paper:#FAF6EC; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#2F6B4F; --soft:#E7F1E4; --cell:#FFFDF7; --red:#B23A2F; --redsoft:#F6E3DF; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:12px; align-items:start; }
+  .sheet { border:1px solid var(--line); border-radius:10px; background:var(--cell); overflow:hidden; }
+  .row { display:flex; width:100%; align-items:baseline; gap:8px; border:0; border-bottom:1px solid #E7DFCC; background:transparent; padding:7px 10px; text-align:left; cursor:pointer; font:inherit; color:var(--ink); }
+  .row:last-child { border-bottom:0; }
+  .row:hover { background:#F3EEDF; }
+  .row[aria-pressed="true"] { background:var(--soft); }
+  .row:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .k { flex:0 0 26px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.04em; color:var(--accent); }
+  .v { font-size:12.5px; line-height:1.35; }
+  .lvl { margin-left:auto; font:600 9px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:11px 13px; }
+  .mode { margin:0 0 4px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 6px; font:700 16px/1.2 "Segoe UI", sans-serif; }
+  .card p { margin:0 0 8px; font-size:12px; line-height:1.45; color:var(--muted); }
+  .card p b { display:block; font:600 10px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:2px; }
+  .err { background:var(--redsoft); border-radius:7px; padding:7px 8px; margin:0; }
+  .err b { color:var(--red); }
+  .foot { margin:10px 0 0; font-size:11px; line-height:1.45; color:var(--muted); border-top:1px solid #E7DFCC; padding-top:8px; }
+  @media (max-width:560px) {
+    .frame { padding:11px 11px 9px; }
+    .grid { grid-template-columns:1fr; }
+    .v { font-size:12px; }
+    .lvl { display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Процесс тестирования · уровни управления</p>
+  <div class="grid">
+    <div class="sheet" role="group" aria-label="Этапы процесса тестирования">
+      <button class="row" data-key="policy" aria-pressed="true"><span class="k">01</span><span class="v">Политика и организация</span><span class="lvl">организация</span></button>
+      <button class="row" data-key="plan" aria-pressed="false"><span class="k">02</span><span class="v">Планирование</span><span class="lvl">управление</span></button>
+      <button class="row" data-key="monitor" aria-pressed="false"><span class="k">03</span><span class="v">Мониторинг и управление</span><span class="lvl">управление</span></button>
+      <button class="row" data-key="analysis" aria-pressed="false"><span class="k">04</span><span class="v">Анализ</span><span class="lvl">проверки</span></button>
+      <button class="row" data-key="design" aria-pressed="false"><span class="k">05</span><span class="v">Проектирование</span><span class="lvl">проверки</span></button>
+      <button class="row" data-key="build" aria-pressed="false"><span class="k">06</span><span class="v">Реализация</span><span class="lvl">проверки</span></button>
+      <button class="row" data-key="run" aria-pressed="false"><span class="k">07</span><span class="v">Выполнение</span><span class="lvl">проверки</span></button>
+      <button class="row" data-key="done" aria-pressed="false"><span class="k">08</span><span class="v">Завершение</span><span class="lvl">управление</span></button>
+    </div>
+    <div class="card" aria-live="polite">
+      <p class="mode" id="level">уровень организации</p>
+      <h3 id="name">Политика и организация</h3>
+      <p><b>Вход</b><span id="in"></span></p>
+      <p><b>Результат</b><span id="out"></span></p>
+      <p class="err"><b>Риск этапа</b><span id="risk"></span></p>
+    </div>
+  </div>
+  <p class="foot" id="foot">Нажмите этап слева. Верхние этапы задают правила, средние превращают требования в проверки, нижние дают свидетельства для решения о выпуске.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    policy: {
+      level: 'уровень организации',
+      name: 'Политика и организация',
+      inp: 'Цели бизнеса, обязательства руководства, ограничения отрасли и договоров.',
+      out: 'Политика тестирования, общие правила, роли и требования к свидетельствам.',
+      risk: 'проверки держатся на личной договорённости и исчезают при смене команды.'
+    },
+    plan: {
+      level: 'уровень управления',
+      name: 'Планирование',
+      inp: 'Требования, риски, ограничения по времени и людям, история прошлых выпусков.',
+      out: 'План тестирования, оценка трудозатрат, критерии входа и выхода, реестр рисков.',
+      risk: 'план без исключений и резерва обещает больше, чем команда успеет.'
+    },
+    monitor: {
+      level: 'уровень управления',
+      name: 'Мониторинг и управление',
+      inp: 'Фактические результаты прогона, метрики, блокировки, изменения требований.',
+      out: 'Корректировка глубины проверок, перераспределение времени, записанные решения.',
+      risk: 'отчёт зелёный, а риск не снижается, потому что смотрят на объём, а не на покрытие.'
+    },
+    analysis: {
+      level: 'уровень динамических проверок',
+      name: 'Анализ',
+      inp: 'Требования, критерии приёмки, архитектура, данные о рисках и дефектах.',
+      out: 'Условия проверки и матрица покрытия: что именно должно быть проверено.',
+      risk: 'проверяют код и интерфейс, а рискованный стык с внешней системой остаётся без внимания.'
+    },
+    design: {
+      level: 'уровень динамических проверок',
+      name: 'Проектирование',
+      inp: 'Условия проверки, выбранные техники, ограничения окружения.',
+      out: 'Наборы проверок, тестовые данные, ожидаемые результаты и приоритеты.',
+      risk: 'проверка без ожидаемого результата: падение нельзя отличить от ошибки в тесте.'
+    },
+    build: {
+      level: 'уровень динамических проверок',
+      name: 'Реализация',
+      inp: 'Наборы проверок, сборка, требования к стенду и данным.',
+      out: 'Готовые скрипты, подготовленные данные, настроенное окружение, дымовая проверка.',
+      risk: 'стенд не похож на рабочую систему, и результаты нельзя перенести на пользователей.'
+    },
+    run: {
+      level: 'уровень динамических проверок',
+      name: 'Выполнение',
+      inp: 'Проверенная сборка, готовые наборы, стенд и учётные записи.',
+      out: 'Результаты проверок, оформленные дефекты, журналы и другие свидетельства.',
+      risk: 'падения списывают на окружение и не различают дефект продукта и дефект проверки.'
+    },
+    done: {
+      level: 'уровень управления',
+      name: 'Завершение',
+      inp: 'Результаты прогона, состояние дефектов, остаточные риски.',
+      out: 'Отчёт, архив наборов и данных, выводы для следующего цикла.',
+      risk: 'выводы не записаны, и следующая команда повторяет те же ошибки.'
+    }
+  };
+
+  var rows = [].slice.call(document.querySelectorAll('.row'));
+
+  function render(key) {
+    var d = data[key];
+    rows.forEach(function (r) {
+      r.setAttribute('aria-pressed', r.dataset.key === key ? 'true' : 'false');
+    });
+    document.getElementById('level').textContent = d.level;
+    document.getElementById('name').textContent = d.name;
+    document.getElementById('in').textContent = d.inp;
+    document.getElementById('out').textContent = d.out;
+    document.getElementById('risk').textContent = d.risk;
+  }
+
+  rows.forEach(function (r) {
+    r.addEventListener('click', function () { render(r.dataset.key); });
+  });
+})();
+</script>
+</body>
+</html>

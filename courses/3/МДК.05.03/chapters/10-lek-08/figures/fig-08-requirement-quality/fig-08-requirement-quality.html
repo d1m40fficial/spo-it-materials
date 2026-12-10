@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Качество требования</title>
+<style>
+  :root { --paper:#E8EDF6; --card:#FFFFFF; --ink:#1C2438; --muted:#5A6685; --rule:#BCC7DE; --accent:#2F5DA8; --soft:#F0F4FB; --ok:#2E7D5B; --bad:#A6402F; --badsoft:#FBEDEA; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+
+  .req { display:flex; gap:8px; align-items:baseline; padding:8px 10px; margin:0 0 9px; border:1px solid var(--rule); border-left:3px solid var(--accent); border-radius:8px; background:var(--card); }
+  .req .code { flex:0 0 auto; font:700 10px/1.4 Consolas,monospace; letter-spacing:.04em; color:var(--accent); }
+  .req p { margin:0; font-size:12px; line-height:1.45; }
+
+  .bar { height:4px; margin:0 0 9px; border-radius:4px; background:var(--card); border:1px solid var(--rule); overflow:hidden; }
+  .bar span { display:block; height:100%; width:0; background:var(--accent); transition:width .2s; }
+
+  .list { display:flex; flex-direction:column; gap:5px; margin:0 0 10px; }
+  .prop { display:grid; grid-template-columns:10px 1fr auto; gap:8px; align-items:center; width:100%; padding:7px 9px; border:1px solid var(--rule); border-radius:8px; background:var(--card); color:var(--ink); text-align:left; cursor:pointer; font-family:inherit; transition:border-color .15s, background .15s; }
+  .prop:hover { border-color:var(--accent); }
+  .prop:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .dot { width:10px; height:10px; border-radius:50%; border:1px solid var(--rule); background:var(--card); }
+  .prop .txt { display:flex; flex-direction:column; gap:1px; }
+  .prop b { font-size:11.5px; font-weight:700; line-height:1.25; }
+  .prop i { font:400 10.5px/1.3 "Segoe UI",system-ui,sans-serif; font-style:normal; color:var(--muted); }
+  .chip { padding:2px 7px; border-radius:999px; border:1px solid var(--rule); background:var(--soft); color:var(--muted); font:600 9px/1.5 Consolas,monospace; letter-spacing:.03em; white-space:nowrap; }
+  .prop.s1 { border-color:#B7D6C8; background:#F2F8F4; }
+  .prop.s1 .dot { background:var(--ok); border-color:var(--ok); }
+  .prop.s1 .chip { background:#E4F1E9; border-color:#B7D6C8; color:var(--ok); }
+  .prop.s2 { border-color:#E0BDB5; background:var(--badsoft); }
+  .prop.s2 .dot { background:var(--bad); border-color:var(--bad); }
+  .prop.s2 .chip { background:#F6DFDA; border-color:#E0BDB5; color:var(--bad); }
+
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .card { padding:9px 11px; border:1px solid var(--rule); border-radius:9px; background:var(--card); }
+  .card.result { background:var(--soft); border-color:var(--accent); }
+  .card.wide { grid-column:1 / -1; }
+  .lbl { margin:0 0 4px; font:600 9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .card.result .lbl { color:var(--accent); }
+  .card p { margin:0; font-size:11.5px; line-height:1.45; }
+  .card .big { font-size:13px; font-weight:600; line-height:1.35; margin-bottom:3px; }
+
+  .foot { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:9px; }
+  .nav { display:flex; gap:6px; }
+  .nav button { padding:5px 10px; border:1px solid var(--rule); border-radius:7px; background:var(--card); color:var(--ink); font:600 11px/1.3 "Segoe UI",system-ui,sans-serif; cursor:pointer; }
+  .nav button:hover { border-color:var(--accent); color:var(--accent); }
+  .nav button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .readout { font-size:10.5px; color:var(--muted); margin-left:auto; }
+  .readout b { color:var(--accent); font-weight:700; }
+
+  @media (max-width:560px) {
+    .frame { padding:10px; }
+    .cards { grid-template-columns:1fr; }
+    .card.wide { grid-column:auto; }
+    .readout { margin-left:0; width:100%; }
+    .prop { grid-template-columns:10px 1fr; }
+    .prop .chip { grid-column:2; justify-self:start; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Тестирование · требования</p>
+  <h3>Качество требования: шесть проверок</h3>
+  <p class="sub">Отмечайте свойства: карточка показывает качество требования и найденный дефект.</p>
+
+  <div class="req">
+    <span class="code">REQ-11</span>
+    <p>Приёмка принимает паллету массой до 1200 кг.</p>
+  </div>
+
+  <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+
+  <div class="list" id="list" role="group" aria-label="Свойства требования">
+    <button class="prop s0" type="button" data-k="full">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="txt"><b>Полнота</b><i>описаны ли отказы и исключения</i></span>
+      <span class="chip">не проверено</span>
+    </button>
+    <button class="prop s0" type="button" data-k="one">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="txt"><b>Однозначность</b><i>поймут ли двое одинаково</i></span>
+      <span class="chip">не проверено</span>
+    </button>
+    <button class="prop s0" type="button" data-k="cons">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="txt"><b>Непротиворечивость</b><i>совпадает ли предел с другими строками</i></span>
+      <span class="chip">не проверено</span>
+    </button>
+    <button class="prop s0" type="button" data-k="ver">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="txt"><b>Проверяемость</b><i>есть ли число и наблюдаемый результат</i></span>
+      <span class="chip">не проверено</span>
+    </button>
+    <button class="prop s0" type="button" data-k="trace">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="txt"><b>Трассируемость</b><i>есть ли проверка и модуль</i></span>
+      <span class="chip">не проверено</span>
+    </button>
+    <button class="prop s0" type="button" data-k="act">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="txt"><b>Актуальность</b><i>не ссылается ли на удалённое</i></span>
+      <span class="chip">не проверено</span>
+    </button>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <p class="lbl">Оценка качества</p>
+      <p class="big" id="score">0 из 6 свойств</p>
+      <p id="score-note">Отметьте свойства по одному: каждое нажатие переключает состояние.</p>
+    </div>
+    <div class="card result">
+      <p class="lbl">Найденный дефект</p>
+      <p class="big" id="defect">Пока не найден</p>
+      <p id="defect-note">Отмечайте дефект, если свойство нарушено.</p>
+    </div>
+    <div class="card wide">
+      <p class="lbl">Решение</p>
+      <p id="verdict">Проверка не завершена: отметьте шесть свойств или нажмите «Разобрать пример».</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="nav">
+      <button id="demo" type="button">Разобрать пример</button>
+      <button id="reset" type="button">Сбросить</button>
+    </div>
+    <p class="readout">Проверено <b id="ro">0</b> из 6</p>
+  </div>
+</div>
+<script>
+(function () {
+  var keys = ['full', 'one', 'cons', 'ver', 'trace', 'act'];
+  var names = {
+    full: 'Полнота',
+    one: 'Однозначность',
+    cons: 'Непротиворечивость',
+    ver: 'Проверяемость',
+    trace: 'Трассируемость',
+    act: 'Актуальность'
+  };
+  var defects = {
+    full: 'Не сказано, что происходит при массе выше предела, при пустой массе и при повторной приёмке.',
+    one: 'Слово «до» не говорит, входит ли 1200 кг в предел, и не назван способ взвешивания.',
+    cons: 'REQ-05 задаёт предел 1000 кг для той же величины, поэтому две строки спорят друг с другом.',
+    ver: '',
+    trace: 'У требования нет проверки: строка матрицы остаётся пустой.',
+    act: ''
+  };
+  var expert = { full: 2, one: 2, cons: 2, ver: 1, trace: 2, act: 1 };
+  var state = { full: 0, one: 0, cons: 0, ver: 0, trace: 0, act: 0 };
+
+  var rows = [].slice.call(document.querySelectorAll('.prop'));
+  var bar = document.getElementById('bar');
+  var score = document.getElementById('score');
+  var scoreNote = document.getElementById('score-note');
+  var defect = document.getElementById('defect');
+  var defectNote = document.getElementById('defect-note');
+  var verdict = document.getElementById('verdict');
+  var ro = document.getElementById('ro');
+
+  function render() {
+    var checked = 0, ok = 0, bad = [];
+    rows.forEach(function (row) {
+      var k = row.dataset.k, s = state[k];
+      row.classList.remove('s0', 's1', 's2');
+      row.classList.add('s' + s);
+      row.setAttribute('aria-label', names[k] + ': ' + (s === 0 ? 'не проверено' : s === 1 ? 'в порядке' : 'дефект'));
+      var chip = row.querySelector('.chip');
+      chip.textContent = s === 0 ? 'не проверено' : s === 1 ? 'в порядке' : 'дефект';
+      if (s > 0) checked++;
+      if (s === 1) ok++;
+      if (s === 2) bad.push(k);
+    });
+    bar.style.width = (checked / keys.length * 100) + '%';
+    ro.textContent = String(checked);
+
+    if (checked === 0) {
+      score.textContent = '0 из 6 свойств';
+      scoreNote.textContent = 'Отметьте свойства по одному: каждое нажатие переключает состояние.';
+    } else {
+      score.textContent = ok + ' из 6 свойств';
+      scoreNote.textContent = 'Без дефекта ' + ok + ', дефектов ' + bad.length + ', не проверено ' + (keys.length - checked) + '.';
+    }
+
+    if (!bad.length) {
+      defect.textContent = 'Пока не найден';
+      defectNote.textContent = checked === keys.length
+        ? 'Все свойства отмечены как исправные. Сверьте вывод с REQ-05 перед решением.'
+        : 'Отмечайте дефект, если свойство нарушено.';
+    } else {
+      defect.textContent = names[bad[0]];
+      defectNote.textContent = defects[bad[0]] + (bad.length > 1 ? ' Ещё дефекты: ' + bad.slice(1).map(function (k) { return names[k]; }).join(', ') + '.' : '');
+    }
+
+    if (bad.length) {
+      verdict.textContent = 'Вернуть автору: исправьте формулировку, сведите предел с REQ-05 и заведите проверку на границу 1200 кг.';
+    } else if (checked < keys.length) {
+      verdict.textContent = 'Проверка не завершена: осталось отметить ' + (keys.length - checked) + ' свойств.';
+    } else {
+      verdict.textContent = 'Требование можно передавать в разработку: все шесть проверок пройдены.';
+    }
+  }
+
+  rows.forEach(function (row, i) {
+    row.addEventListener('click', function () {
+      var k = row.dataset.k;
+      state[k] = (state[k] + 1) % 3;
+      render();
+    });
+    row.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); rows[(i + 1) % rows.length].focus(); }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); rows[(i - 1 + rows.length) % rows.length].focus(); }
+      if (e.key === 'Home') { e.preventDefault(); rows[0].focus(); }
+      if (e.key === 'End') { e.preventDefault(); rows[rows.length - 1].focus(); }
+    });
+  });
+
+  document.getElementById('demo').addEventListener('click', function () {
+    keys.forEach(function (k) { state[k] = expert[k]; });
+    render();
+  });
+  document.getElementById('reset').addEventListener('click', function () {
+    keys.forEach(function (k) { state[k] = 0; });
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
