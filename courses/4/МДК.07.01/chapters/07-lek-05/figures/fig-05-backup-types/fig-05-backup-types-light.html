@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Логическая и физическая копия</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#7A4FB0; --soft:#EDE2F7; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warnbg:#FBE9E5; --green:#0F7A58; --greenbg:#E1F3EC; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:flex; gap:6px; margin-bottom:10px; }
+  .switch button { flex:1 1 0; border:1px solid var(--line); border-radius:8px; background:#fff; padding:9px 8px; font:600 12px/1.3 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .switch button:hover { border-color:var(--accent); }
+  .switch button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#4B2A70; }
+  .card { border:1px solid var(--line); border-radius:9px; background:#fff; padding:11px 12px; }
+  .card h3 { margin:0 0 2px; font:600 15px/1.25 "Segoe UI", sans-serif; }
+  .card .sub { margin:0 0 9px; font:10.5px/1.35 Consolas, monospace; color:var(--muted); }
+  .row { display:grid; grid-template-columns:108px minmax(0,1fr); gap:8px; padding:6px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; }
+  .row b { font:600 9px/1.5 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .row span { font:11.5px/1.45 "Segoe UI", sans-serif; }
+  .note { margin-top:8px; padding:6px 8px; border-radius:6px; background:var(--soft); color:#4B2A70; font:11px/1.45 "Segoe UI", sans-serif; }
+  .note.bad { background:var(--warnbg); color:var(--warn); }
+  .note.ok { background:var(--greenbg); color:#0B5C44; }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:8px; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  .readout .yes { color:var(--green); font-weight:700; }
+  .readout .no { color:var(--warn); font-weight:700; }
+  @media (max-width:560px) {
+    .switch { flex-direction:column; }
+    .row { grid-template-columns:1fr; gap:2px; }
+    .readout { flex-direction:column; gap:3px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Копии MySQL · сравнение</p>
+  <div class="switch" role="group" aria-label="Тип резервной копии">
+    <button type="button" data-kind="logical" aria-pressed="true">Логическая</button>
+    <button type="button" data-kind="physical" aria-pressed="false">Физическая</button>
+  </div>
+  <div class="card">
+    <h3 id="title">Логическая копия</h3>
+    <p class="sub" id="sub">SQL-скрипт: структура и данные командами</p>
+    <div class="row"><b>Инструмент</b><span id="tool"></span></div>
+    <div class="row"><b>Что внутри</b><span id="what"></span></div>
+    <div class="row"><b>Создание</b><span id="create"></span></div>
+    <div class="row"><b>Восстановление</b><span id="restore"></span></div>
+    <div class="row"><b>Размер</b><span id="size"></span></div>
+    <div class="row"><b>Ограничения</b><span id="limits"></span></div>
+    <div class="row"><b>Когда выбирать</b><span id="when"></span></div>
+    <div class="note" id="note"></div>
+  </div>
+  <div class="readout">
+    <span>переносимость: <b id="portable">да</b></span>
+    <span>зависимость от версии: <span class="no" id="version">не зависит</span></span>
+  </div>
+</div>
+
+<script>
+  const data = {
+    logical: {
+      title: "Логическая копия",
+      sub: "SQL-скрипт: структура и данные командами",
+      tool: "mysqldump, экспорт phpMyAdmin",
+      what: "CREATE TABLE, INSERT, процедуры, триггеры, события",
+      create: "клиент читает строки через сервер, время зависит от объёма и сети",
+      restore: "медленнее: команды выполняются по одной, индексы строятся заново",
+      size: "текст, после сжатия обычно меньше каталога данных",
+      limits: "нужна пустая база; CREATE DATABASE и права не входят; долгий импорт",
+      when: "учебная база, перенос, отдельные таблицы, другая версия сервера",
+      note: "Переносится между версиями, но восстанавливается дольше.",
+      cls: "ok", portable: "да", version: "не зависит", versionCls: "yes"
+    },
+    physical: {
+      title: "Физическая копия",
+      sub: "файлы данных и журналов",
+      tool: "остановка MySQL и копирование каталога data, снимок тома",
+      what: "ibdata1, файлы .ibd, redo и undo, системные таблицы",
+      create: "ограничена скоростью диска, требует согласованного состояния",
+      restore: "быстрее: файлы возвращаются на место, InnoDB проверяет журнал",
+      size: "равен объёму данных, сжатие зависит от хранилища",
+      limits: "привязка к версии, ОС и размеру страницы; обычно весь сервер",
+      when: "большая база, жёсткое время восстановления, быстрый возврат",
+      note: "Копировать работающий сервер нельзя: файлы меняются во время чтения.",
+      cls: "bad", portable: "нет", version: "зависит", versionCls: "no"
+    }
+  };
+  const buttons = [...document.querySelectorAll(".switch button")];
+  function show(key) {
+    const d = data[key];
+    document.getElementById("title").textContent = d.title;
+    document.getElementById("sub").textContent = d.sub;
+    document.getElementById("tool").textContent = d.tool;
+    document.getElementById("what").textContent = d.what;
+    document.getElementById("create").textContent = d.create;
+    document.getElementById("restore").textContent = d.restore;
+    document.getElementById("size").textContent = d.size;
+    document.getElementById("limits").textContent = d.limits;
+    document.getElementById("when").textContent = d.when;
+    const n = document.getElementById("note");
+    n.textContent = d.note;
+    n.className = "note" + (d.cls ? " " + d.cls : "");
+    document.getElementById("portable").textContent = d.portable;
+    const v = document.getElementById("version");
+    v.textContent = d.version;
+    v.className = d.versionCls;
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.kind === key ? "true" : "false"));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => show(b.dataset.kind)));
+  show("logical");
+</script>
+</body>
+</html>

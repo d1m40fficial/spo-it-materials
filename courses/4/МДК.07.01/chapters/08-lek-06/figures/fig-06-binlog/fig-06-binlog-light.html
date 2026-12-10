@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Позиция в binary log: что применяется</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#2F6F5E; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warnbg:#FBE9E5; --skip:#C9BDB0; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .lede { margin:0 0 10px; font:11px/1.4 "Segoe UI", system-ui, sans-serif; color:var(--muted); }
+  .row { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+  .row label { font:600 12px/1.3 "Segoe UI", system-ui, sans-serif; color:var(--ink); }
+  .row output { font:600 14px/1 Consolas, monospace; color:var(--accent); }
+  input[type="range"] { width:100%; margin:9px 0 4px; accent-color:var(--accent); cursor:pointer; }
+  .scale { display:flex; justify-content:space-between; margin:0 0 9px; font:9px/1.2 Consolas, monospace; color:var(--muted); }
+  .bar { display:flex; height:12px; border-radius:6px; overflow:hidden; background:#E7E1D9; border:1px solid var(--line); }
+  .bar span { display:block; height:100%; transition:width .12s ease; }
+  .bar .ok { background:var(--accent); }
+  .bar .bad { background:var(--warn); }
+  .bar .rest { background:#E7E1D9; }
+  .legend { display:flex; flex-wrap:wrap; gap:10px; margin:5px 0 0; font:9px/1.2 Consolas, monospace; color:var(--muted); }
+  .legend i { display:inline-block; width:7px; height:7px; border-radius:2px; margin-right:4px; vertical-align:middle; }
+  .events { margin:10px 0 0; border:1px solid var(--line); border-radius:8px; background:#fff; overflow:hidden; }
+  .ev { display:grid; grid-template-columns:44px minmax(0,1fr) 62px; gap:7px; align-items:baseline; padding:5px 8px; border-bottom:1px solid var(--line); }
+  .ev:last-child { border-bottom:0; }
+  .ev .pos { font:9.5px/1.3 Consolas, monospace; color:var(--muted); }
+  .ev .what { font:10.5px/1.35 "Segoe UI", system-ui, sans-serif; }
+  .ev .what b { font-weight:600; }
+  .ev .tag { justify-self:end; font:600 8.5px/1 Consolas, monospace; letter-spacing:.04em; text-transform:uppercase; border-radius:999px; padding:3px 6px; }
+  .ev[data-state="applied"] .tag { background:var(--soft); color:#0B5C44; }
+  .ev[data-state="skipped"] .tag { background:#EEE9E1; color:var(--muted); }
+  .ev[data-state="skipped"] .what { color:var(--muted); }
+  .ev.bad .what { color:var(--warn); }
+  .ev.bad .tag { background:var(--warnbg); color:var(--warn); }
+  .card { margin-top:10px; border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:8px; background:#fff; padding:9px 11px; }
+  .card .label { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  #what { margin:0; font:12px/1.5 "Segoe UI", system-ui, sans-serif; }
+  .hint { margin:8px 0 0; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:430px) {
+    .frame { padding:12px; }
+    .ev { grid-template-columns:38px minmax(0,1fr) 54px; gap:5px; }
+    .ev .what { font-size:10px; }
+    .row { flex-direction:column; gap:2px; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <p class="eyebrow">Binary log · остановка на позиции</p>
+  <p class="lede">Дамп снят в 02:00, позиция старта 154. Ошибочное событие стоит на 4990.</p>
+  <div class="row">
+    <label for="pos">Остановить проигрывание на</label>
+    <output id="val" for="pos">154</output>
+  </div>
+  <input id="pos" type="range" min="0" max="7" step="1" value="0" aria-describedby="what">
+  <div class="scale"><span>154</span><span>2480</span><span>4100</span><span>5720</span><span>6400</span></div>
+  <div class="bar" aria-hidden="true"><span class="ok" id="okbar"></span><span class="bad" id="badbar"></span><span class="rest" id="restbar"></span></div>
+  <div class="legend">
+    <span><i style="background:#2F6F5E"></i>применяется</span>
+    <span><i style="background:#A33A2B"></i>ошибочное событие</span>
+    <span><i style="background:#E7E1D9"></i>пропускается</span>
+  </div>
+
+  <div class="events" id="events" aria-live="polite"></div>
+
+  <div class="card">
+    <p class="label">Что произойдёт с базой</p>
+    <p id="what"></p>
+  </div>
+  <p class="hint">Двигайте ползунок: зелёная часть журнала уже применена к дампу, серая ещё нет. Красное событие меняет оценки на NULL, и любая позиция после него возвращает ошибку в базу.</p>
+</div>
+
+<script>
+(function () {
+  var boundaries = [154, 1200, 2480, 3310, 4100, 4990, 5720, 6400];
+  var events = [
+    { end: 1200, pos: 712,  time: '09:12', what: '<b>INSERT</b> students: новая заявка', bad: false },
+    { end: 2480, pos: 1830, time: '10:05', what: '<b>INSERT</b> payments: оплата за семестр', bad: false },
+    { end: 3310, pos: 2900, time: '10:40', what: '<b>UPDATE</b> enrollments: выставлена оценка', bad: false },
+    { end: 4100, pos: 3720, time: '11:20', what: '<b>INSERT</b> enrollments: запись на курс', bad: false },
+    { end: 4990, pos: 4450, time: '11:40', what: '<b>UPDATE</b> enrollments SET grade = NULL <b>без WHERE</b>', bad: true },
+    { end: 5720, pos: 5210, time: '11:52', what: '<b>DELETE</b> payments: ручная попытка исправить', bad: false },
+    { end: 6400, pos: 6010, time: '12:00', what: '<b>INSERT</b> students: ещё одна заявка', bad: false }
+  ];
+
+  var slider = document.getElementById('pos');
+  var val = document.getElementById('val');
+  var okbar = document.getElementById('okbar');
+  var badbar = document.getElementById('badbar');
+  var restbar = document.getElementById('restbar');
+  var box = document.getElementById('events');
+  var what = document.getElementById('what');
+  var total = boundaries[boundaries.length - 1] - boundaries[0];
+
+  var rows = events.map(function (e) {
+    var row = document.createElement('div');
+    row.className = 'ev' + (e.bad ? ' bad' : '');
+    row.innerHTML = '<span class="pos">' + e.pos + '</span>' +
+      '<span class="what">' + e.time + ' · ' + e.what + '</span>' +
+      '<span class="tag">ждёт</span>';
+    box.appendChild(row);
+    return row;
+  });
+
+  function render() {
+    var stop = boundaries[Number(slider.value)];
+    val.textContent = String(stop);
+    var applied = 0;
+    events.forEach(function (e, i) {
+      var on = e.end <= stop;
+      if (on) applied++;
+      rows[i].dataset.state = on ? 'applied' : 'skipped';
+      rows[i].querySelector('.tag').textContent = on ? 'применено' : 'пропущено';
+    });
+
+    var okWidth = Math.max(0, Math.min(stop, 4450) - 154) / total * 100;
+    var badWidth = Math.min(Math.max(stop - 4450, 0), 540) / total * 100;
+    var restWidth = Math.max(0, 100 - okWidth - badWidth);
+    okbar.style.width = okWidth + '%';
+    badbar.style.width = badWidth + '%';
+    restbar.style.width = restWidth + '%';
+
+    var text;
+    if (stop === 154) {
+      text = 'Применено 0 событий из 7. База равна дампу на 02:00: оценки ещё целы, но нет новых заявок и платежей за девять часов.';
+    } else if (stop < 4990) {
+      text = 'Применено ' + applied + ' из 7 событий. База доходит до ' + events[applied - 1].time + ', ошибочное событие 11:40 остаётся за границей. Это и есть восстановление на момент времени.';
+    } else if (stop === 4990) {
+      text = 'Применено 5 из 7. Граница стоит на конце ошибочного события, и оно уже вошло в применение: оценки снова стали NULL, работа вернулась к аварии. Сдвиньте ползунок на шаг назад, до 4100.';
+    } else {
+      text = 'Применено ' + applied + ' из 7 событий. Журнал проигран дальше аварии: к базе добавились испорченные оценки и ручное удаление платежа. Восстановление вернуло не ту базу.';
+    }
+    what.textContent = text;
+  }
+
+  slider.addEventListener('input', render);
+  render();
+})();
+</script>
+</body>
+</html>

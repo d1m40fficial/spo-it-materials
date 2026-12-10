@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Путь события в репликации MySQL</title>
+<style>
+  :root {
+    --paper:#F7F5EE; --card:#FFFDF8; --ink:#24221D; --muted:#6B6456;
+    --rule:#DED5C1; --accent:#8A6512; --soft:#EFE8D6; --active:#2E2A22;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:18px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 12px; font-size:15px; line-height:1.3; font-weight:700; }
+  .track { display:flex; align-items:center; gap:6px; margin-bottom:12px; }
+  .dot { width:100%; height:4px; border-radius:2px; background:var(--rule); }
+  .dot.on { background:var(--accent); }
+  .stepno { font:600 10px/1 Consolas,monospace; color:var(--muted); letter-spacing:.08em; white-space:nowrap; }
+  .nav { display:flex; gap:6px; margin-bottom:12px; }
+  .nav button {
+    font:600 12px/1.15 "Segoe UI",system-ui,sans-serif; padding:8px 11px; border-radius:8px;
+    border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer;
+  }
+  .nav button:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+  .nav button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .nav button:disabled { opacity:.45; cursor:default; }
+  .nav .spacer { flex:1; }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:14px 15px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .num { font:600 11px/1 Consolas,monospace; color:var(--accent); letter-spacing:.08em; }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; font-weight:700; }
+  .badge { margin-left:auto; font:600 10px/1 "Segoe UI",system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  dl { margin:0; }
+  .row { display:grid; grid-template-columns:132px minmax(0,1fr); gap:10px; padding:10px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:2px; }
+  dt { font:600 11px/1.4 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  dd { margin:0; font-size:12.5px; line-height:1.5; }
+  .role dd { font-weight:600; }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:13px; }
+    .row { grid-template-columns:1fr; gap:4px; }
+    dt { font-size:10px; }
+    dd { font-size:12px; }
+    .badge { margin-left:0; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <p class="eyebrow">МДК.07.01 · репликация</p>
+  <h1>Путь события от записи до чтения</h1>
+
+  <div class="track" aria-hidden="true">
+    <span class="dot on"></span><span class="dot"></span><span class="dot"></span>
+    <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+  </div>
+
+  <div class="nav">
+    <button type="button" id="prev" aria-label="Предыдущий шаг">Шаг назад</button>
+    <button type="button" id="next" aria-label="Следующий шаг">Шаг вперёд</button>
+    <span class="spacer"></span>
+    <span class="stepno" id="stepno">шаг 1 из 6</span>
+  </div>
+
+  <div class="card" id="rf-card" aria-live="polite">
+    <div class="card-head">
+      <span class="num" id="rf-num">01</span>
+      <h2 id="rf-name">Запись на source</h2>
+      <span class="badge" id="rf-badge">журнал</span>
+    </div>
+    <dl>
+      <div class="row role"><dt>Роль</dt><dd id="rf-role"></dd></div>
+      <div class="row"><dt>Что происходит</dt><dd id="rf-what"></dd></div>
+      <div class="row"><dt>Где видно</dt><dd id="rf-where"></dd></div>
+      <div class="row"><dt>Что ломается</dt><dd id="rf-fail"></dd></div>
+    </dl>
+  </div>
+
+  <p class="note">Кнопки листают путь события. На каждом шаге карточка называет поток или журнал, место проверки и типичный сбой.</p>
+</div>
+
+<script>
+(function () {
+  var steps = [
+    {
+      num: '01', name: 'Запись на source', badge: 'журнал',
+      role: 'Транзакция и binary log на источнике',
+      what: 'Приложение фиксирует транзакцию, и сервер дописывает её событие в binary log. Журнал становится источником истины для всех копий.',
+      where: 'SHOW BINARY LOG STATUS на источнике, файлы mysql-bin в каталоге данных.',
+      fail: 'При sync_binlog=0 отключение питания теряет хвост журнала, хотя клиент уже получил успех.'
+    },
+    {
+      num: '02', name: 'Поток отдачи', badge: 'поток source',
+      role: 'Dump thread на источнике',
+      what: 'Отдельный поток читает binary log и отправляет события подключённой реплике. Он же ждёт новых записей, когда журнал дочитан до конца.',
+      where: 'SHOW PROCESSLIST на источнике, строка Binlog Dump для узла реплики.',
+      fail: 'У пользователя нет права REPLICATION SLAVE, сеть оборвалась или нужный файл журнала уже удалён по сроку хранения.'
+    },
+    {
+      num: '03', name: 'Приём событий', badge: 'поток replica',
+      role: 'Поток ввода (receiver) на реплике',
+      what: 'Реплика соединяется с источником, забирает события и складывает их в relay log. Применение в этот момент ещё не началось.',
+      where: 'Replica_IO_Running в SHOW REPLICA STATUS, Last_IO_Error при сбое.',
+      fail: 'Неверный пароль, старый плагин аутентификации клиента или закончилось место под relay log.'
+    },
+    {
+      num: '04', name: 'Relay log', badge: 'журнал',
+      role: 'Локальный журнал-посредник реплики',
+      what: 'Relay log хранит полученные события, пока поток применения до них не дошёл. Это буфер между быстрой сетью и медленным применением.',
+      where: 'Размер файлов relay-bin, таблица performance_schema.replication_connection_status.',
+      fail: 'Заполненный диск останавливает поток ввода, и отставание растёт уже не по сетевой причине.'
+    },
+    {
+      num: '05', name: 'Применение', badge: 'поток replica',
+      role: 'Поток применения и worker-потоки',
+      what: 'События выполняются на данных реплики. При log_replica_updates=ON они попадают и в собственный binary log копии.',
+      where: 'Replica_SQL_Running, Last_SQL_Error, replication_applier_status_by_worker.',
+      fail: 'Конфликт ключа, отсутствующая таблица, таблица без первичного ключа или одна очень большая транзакция.'
+    },
+    {
+      num: '06', name: 'Чтение с реплики', badge: 'маршрут',
+      role: 'Приложение и балансировщик чтения',
+      what: 'Отчёты и поиск идут на копию. Между записью и её появлением на реплике всегда есть пауза, и приложение обязано её учитывать.',
+      where: 'Seconds_Behind_Source, разница полученного и выполненного GTID, таблица heartbeat.',
+      fail: 'Чтение после записи уходит на отставшую копию, и пользователь видит старое состояние.'
+    }
+  ];
+
+  var i = 0;
+  var dots = document.querySelectorAll('.dot');
+  var out = {
+    num: document.getElementById('rf-num'),
+    name: document.getElementById('rf-name'),
+    badge: document.getElementById('rf-badge'),
+    role: document.getElementById('rf-role'),
+    what: document.getElementById('rf-what'),
+    where: document.getElementById('rf-where'),
+    fail: document.getElementById('rf-fail'),
+    stepno: document.getElementById('stepno'),
+    prev: document.getElementById('prev'),
+    next: document.getElementById('next')
+  };
+
+  function render() {
+    var s = steps[i];
+    out.num.textContent = s.num;
+    out.name.textContent = s.name;
+    out.badge.textContent = s.badge;
+    out.role.textContent = s.role;
+    out.what.textContent = s.what;
+    out.where.textContent = s.where;
+    out.fail.textContent = s.fail;
+    out.stepno.textContent = 'шаг ' + (i + 1) + ' из ' + steps.length;
+    out.prev.disabled = i === 0;
+    out.next.disabled = i === steps.length - 1;
+    dots.forEach(function (d, k) { d.classList.toggle('on', k <= i); });
+  }
+
+  out.prev.addEventListener('click', function () { if (i > 0) { i -= 1; render(); } });
+  out.next.addEventListener('click', function () { if (i < steps.length - 1) { i += 1; render(); } });
+  render();
+})();
+</script>
+</body>
+</html>

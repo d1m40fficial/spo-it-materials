@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Уровни привилегий MySQL</title>
+<style>
+  :root {
+    --paper:#F7F5EE; --card:#FFFDF8; --ink:#24221D; --muted:#6B6456;
+    --rule:#DED5C1; --accent:#8A6512; --soft:#EFE8D6; --active:#2E2A22;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:18px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 12px; font-size:15px; line-height:1.3; font-weight:700; }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .tabs button {
+    font:600 12px/1.15 "Segoe UI",system-ui,sans-serif; padding:8px 10px; border-radius:8px;
+    border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer;
+  }
+  .tabs button:hover { border-color:var(--accent); color:var(--accent); }
+  .tabs button[aria-pressed="true"] { background:var(--active); border-color:var(--active); color:#FFFDF8; }
+  .tabs button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:14px 15px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .num { font:600 11px/1 Consolas,monospace; color:var(--accent); letter-spacing:.08em; }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; font-weight:700; }
+  .badge { margin-left:auto; font:600 10px/1 "Segoe UI",system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  dl { margin:0; }
+  .row { display:grid; grid-template-columns:132px minmax(0,1fr); gap:10px; padding:10px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:2px; }
+  dt { font:600 11px/1.4 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  dd { margin:0; font-size:12.5px; line-height:1.5; }
+  dd code { font:600 11.5px/1.4 Consolas,monospace; color:var(--ink); }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:13px; }
+    .row { grid-template-columns:1fr; gap:4px; }
+    dt { font-size:10px; }
+    dd { font-size:12px; }
+    .badge { margin-left:0; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <p class="eyebrow">МДК.07.01 · привилегии</p>
+  <h1>Уровень привилегии сужает область действия</h1>
+
+  <div class="tabs" role="group" aria-label="Выбор уровня привилегии">
+    <button type="button" data-k="global" aria-pressed="true">Глобальный</button>
+    <button type="button" data-k="db" aria-pressed="false">База</button>
+    <button type="button" data-k="table" aria-pressed="false">Таблица</button>
+    <button type="button" data-k="column" aria-pressed="false">Столбец</button>
+  </div>
+
+  <div class="card" id="pl-card" aria-live="polite">
+    <div class="card-head">
+      <span class="num" id="pl-num">01</span>
+      <h2 id="pl-name">Глобальный</h2>
+      <span class="badge" id="pl-badge">весь сервер</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Область</dt><dd id="pl-scope"></dd></div>
+      <div class="row"><dt>Запись</dt><dd><code id="pl-code">*.*</code></dd></div>
+      <div class="row"><dt>Пример</dt><dd id="pl-example"></dd></div>
+      <div class="row"><dt>Что открывает</dt><dd id="pl-open"></dd></div>
+      <div class="row"><dt>Цена ошибки</dt><dd id="pl-risk"></dd></div>
+    </dl>
+  </div>
+
+  <p class="note">Нажмите уровень: одна и та же привилегия SELECT на разных уровнях разрешает разный объём данных, и цена ошибки растёт вместе с областью.</p>
+</div>
+
+<script>
+(function () {
+  var data = {
+    global: {
+      num: '01', name: 'Глобальный', badge: 'весь сервер', code: '*.*',
+      scope: 'Все базы и все таблицы сервера, включая служебные схемы mysql, information_schema и performance_schema.',
+      example: 'GRANT PROCESS ON *.* TO backup_agent;',
+      open: 'Право действует на любую базу, которая появится позже: новая схема наследует глобальную привилегию без отдельного GRANT.',
+      risk: 'Ошибка в одном запросе задевает чужие базы, а отзыв права затрагивает все схемы сразу.'
+    },
+    db: {
+      num: '02', name: 'Уровень базы', badge: 'одна схема', code: 'dean.*',
+      scope: 'Все таблицы, представления и процедуры одной схемы dean, но не другие базы сервера.',
+      example: 'GRANT SELECT, INSERT, UPDATE, DELETE ON dean.* TO dean_app;',
+      open: 'Приложение работает со всей схемой деканата: и с текущими таблицами, и с теми, что появятся в этой схеме позже.',
+      risk: 'Лишняя таблица в той же схеме автоматически попадает в область доступа приложения.'
+    },
+    table: {
+      num: '03', name: 'Уровень таблицы', badge: 'одна таблица', code: 'dean.payments',
+      scope: 'Только указанная таблица dean.payments, остальные таблицы схемы закрыты.',
+      example: 'GRANT INSERT ON dean.payments TO dean_app;',
+      open: 'Виден ровно один объект, поэтому таблица с оценками или персональными данными остаётся вне доступа.',
+      risk: 'Список таблиц приходится вести вручную: новая таблица не откроется, пока не добавлен отдельный GRANT.'
+    },
+    column: {
+      num: '04', name: 'Уровень столбца', badge: 'часть строки', code: 'dean.students (full_name, email)',
+      scope: 'Только перечисленные столбцы таблицы: остальные поля строки не читаются и не изменяются.',
+      example: 'GRANT SELECT (full_name, email) ON dean.students TO student_read;',
+      open: 'Отчёт получает имя и почту, но не видит паспорт, телефон и адрес, хотя это те же строки таблицы.',
+      risk: 'Столбцовые права поддерживаются не для всех команд и усложняют сопровождение: их легко забыть при изменении схемы.'
+    }
+  };
+
+  var buttons = document.querySelectorAll('.tabs button');
+  var out = {
+    num: document.getElementById('pl-num'),
+    name: document.getElementById('pl-name'),
+    badge: document.getElementById('pl-badge'),
+    scope: document.getElementById('pl-scope'),
+    code: document.getElementById('pl-code'),
+    example: document.getElementById('pl-example'),
+    open: document.getElementById('pl-open'),
+    risk: document.getElementById('pl-risk')
+  };
+
+  function apply(key) {
+    var d = data[key];
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.k === key ? 'true' : 'false'); });
+    out.num.textContent = d.num;
+    out.name.textContent = d.name;
+    out.badge.textContent = d.badge;
+    out.scope.textContent = d.scope;
+    out.code.textContent = d.code;
+    out.example.textContent = d.example;
+    out.open.textContent = d.open;
+    out.risk.textContent = d.risk;
+  }
+
+  buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.k); }); });
+  apply('global');
+})();
+</script>
+</body>
+</html>

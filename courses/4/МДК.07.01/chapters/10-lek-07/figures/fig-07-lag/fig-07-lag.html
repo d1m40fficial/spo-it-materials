@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Отставание реплики под нагрузкой</title>
+<style>
+  :root {
+    --paper:#F7F5EE; --card:#FFFDF8; --ink:#24221D; --muted:#6B6456;
+    --rule:#DED5C1; --accent:#8A6512; --soft:#EFE8D6; --active:#2E2A22;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:18px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 14px; font-size:15px; line-height:1.3; font-weight:700; }
+  .ctl { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:11px 12px; margin-bottom:12px; }
+  .ctl-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .ctl-head label { font:600 11px/1.2 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  .val { font:700 13px/1 "Segoe UI",system-ui,sans-serif; color:var(--accent); }
+  input[type="range"] { width:100%; margin:0; accent-color:var(--accent); }
+  .scale { display:flex; justify-content:space-between; margin-top:5px; font:500 9.5px/1.2 Consolas,monospace; color:var(--muted); }
+  .bar { height:10px; border-radius:5px; background:var(--soft); overflow:hidden; margin:0 0 12px; }
+  .bar i { display:block; height:100%; width:0; background:var(--accent); }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:14px 15px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .num { font:600 11px/1 Consolas,monospace; color:var(--accent); letter-spacing:.08em; }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; font-weight:700; }
+  .badge { margin-left:auto; font:600 10px/1 "Segoe UI",system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  dl { margin:0; }
+  .row { display:grid; grid-template-columns:148px minmax(0,1fr); gap:10px; padding:10px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:2px; }
+  dt { font:600 11px/1.4 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  dd { margin:0; font-size:12.5px; line-height:1.5; }
+  .lag dd { font-weight:600; }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:13px; }
+    .row { grid-template-columns:1fr; gap:4px; }
+    dt { font-size:10px; }
+    dd { font-size:12px; }
+    .badge { margin-left:0; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <p class="eyebrow">МДК.07.01 · отставание</p>
+  <h1>Нагрузка задаёт лаг, причину и способ проверки</h1>
+
+  <div class="ctl">
+    <div class="ctl-head">
+      <label for="load">Нагрузка на стенд</label>
+      <span class="val" id="load-val">тихий вечер</span>
+    </div>
+    <input id="load" type="range" min="0" max="4" step="1" value="0">
+    <div class="scale"><span>простой</span><span>авария</span></div>
+  </div>
+
+  <div class="bar" aria-hidden="true"><i id="lag-bar"></i></div>
+
+  <div class="card" id="lag-card" aria-live="polite">
+    <div class="card-head">
+      <span class="num" id="lg-num">01</span>
+      <h2 id="lg-name">Тихий вечер</h2>
+      <span class="badge" id="lg-badge">лаг 0,2 с</span>
+    </div>
+    <dl>
+      <div class="row lag"><dt>Отставание</dt><dd id="lg-lag"></dd></div>
+      <div class="row"><dt>Причина</dt><dd id="lg-cause"></dd></div>
+      <div class="row"><dt>Как проверить</dt><dd id="lg-check"></dd></div>
+      <div class="row"><dt>Что делать</dt><dd id="lg-fix"></dd></div>
+    </dl>
+  </div>
+
+  <p class="note">Ползунок задаёт режим стенда, а не замер конкретного сервера. Числа условные и нужны, чтобы сравнить причины отставания.</p>
+</div>
+
+<script>
+(function () {
+  var modes = [
+    {
+      num: '01', name: 'Тихий вечер', badge: 'лаг 0,2 с', label: 'тихий вечер', lag: 0.2,
+      lagText: 'Меньше секунды. Событие доезжает почти сразу после фиксации на источнике.',
+      cause: 'Записей мало, поток применения успевает за источником и большую часть времени ждёт.',
+      check: 'Seconds_Behind_Source близок к нулю, полученное и выполненное множества GTID совпадают.',
+      fix: 'Ничего не делать. Ноль лага на простое означает отсутствие новых событий, а не отсутствие проблем.'
+    },
+    {
+      num: '02', name: 'Отчёты на реплике', badge: 'лаг 3 с', label: 'отчёты', lag: 3,
+      lagText: 'Несколько секунд. Отчёт читает миллионы строк и конкурирует с применением за диск.',
+      cause: 'Чтение на копии занимает диск и буферный пул, применение ждёт освобождения ресурсов.',
+      check: 'Сравнить нагрузку на диск реплики и время выполнения отчётов, посмотреть план запроса.',
+      fix: 'Ограничить отчёты по времени и строкам, вынести тяжёлые выгрузки в отдельное окно.'
+    },
+    {
+      num: '03', name: 'Пиковая запись', badge: 'лаг 40 с', label: 'пик записи', lag: 40,
+      lagText: 'Десятки секунд. Источник принимает много мелких транзакций, применение идёт в один поток.',
+      cause: 'Одного потока применения не хватает. Транзакции пишут в разные строки, но применяются по очереди.',
+      check: 'Разница полученного и выполненного GTID растёт, relay log занимает всё больше места.',
+      fix: 'Включить параллельное применение, проверить replica_parallel_workers и порядок коммитов.'
+    },
+    {
+      num: '04', name: 'Большая транзакция', badge: 'лаг 600 с', label: 'большая транзакция', lag: 600,
+      lagText: 'Около десяти минут. Один UPDATE на миллион строк прошёл на источнике и применяется целиком.',
+      cause: 'Событие огромное, поток применения занят одной транзакцией и не может перейти к следующим.',
+      check: 'В списке процессов видна долгая транзакция, лаг растёт ступенькой и держится, пока она идёт.',
+      fix: 'Разбить изменение на порции по нескольку тысяч строк, следующую порцию запускать после паузы.'
+    },
+    {
+      num: '05', name: 'Смена схемы', badge: 'лаг 1800 с', label: 'ALTER TABLE', lag: 1800,
+      lagText: 'Практически стоит. Применение ждёт, пока на большой таблице завершится ALTER TABLE.',
+      cause: 'Смена схемы берёт блокировку метаданных, очередь событий копится, а чтение на реплике ждёт.',
+      check: 'Last_SQL_Error пуст, но лаг не падает; в процессах видна ожидающая операция со схемой.',
+      fix: 'Планировать смену схемы в окно обслуживания, применять её на реплике отдельно или использовать онлайн-инструмент.'
+    }
+  ];
+
+  var input = document.getElementById('load');
+  var bar = document.getElementById('lag-bar');
+  var out = {
+    val: document.getElementById('load-val'),
+    num: document.getElementById('lg-num'),
+    name: document.getElementById('lg-name'),
+    badge: document.getElementById('lg-badge'),
+    lag: document.getElementById('lg-lag'),
+    cause: document.getElementById('lg-cause'),
+    check: document.getElementById('lg-check'),
+    fix: document.getElementById('lg-fix')
+  };
+  var maxLag = 1800;
+
+  function render() {
+    var m = modes[Number(input.value)];
+    out.val.textContent = m.label;
+    out.num.textContent = m.num;
+    out.name.textContent = m.name;
+    out.badge.textContent = m.badge;
+    out.lag.textContent = m.lagText;
+    out.cause.textContent = m.cause;
+    out.check.textContent = m.check;
+    out.fix.textContent = m.fix;
+    var share = Math.sqrt(m.lag / maxLag);
+    bar.style.width = Math.round(share * 100) + '%';
+  }
+
+  input.addEventListener('input', render);
+  render();
+})();
+</script>
+</body>
+</html>

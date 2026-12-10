@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Путь соединения с MySQL</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#8E5BC8; --soft:#EBE0EC; --line:rgba(45,49,66,.16); --warn:#A33A2B; --ok:#0F8A63; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .steps { display:flex; gap:5px; }
+  .steps button { flex:1; border:1px solid var(--line); border-radius:7px; background:#fff; padding:7px 3px; font:600 10.5px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .steps button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#4B2C66; }
+  .steps button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .q { margin-top:10px; border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:8px; background:#fff; padding:9px 11px; }
+  .q h3 { margin:0 0 2px; font:600 12px/1.3 "Segoe UI", sans-serif; }
+  .q .sub { margin:0 0 7px; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  .q p.ask { margin:0 0 8px; font:11.5px/1.45 "Segoe UI", sans-serif; }
+  .opts { display:grid; gap:5px; }
+  .opts button { text-align:left; border:1px solid var(--line); border-radius:6px; background:#FAF6F3; padding:6px 8px; font:11px/1.4 "Segoe UI", sans-serif; color:var(--ink); cursor:pointer; }
+  .opts button:hover { border-color:var(--accent); }
+  .opts button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .opts button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); }
+  .opts button[disabled] { cursor:default; opacity:.75; }
+  .res { margin-top:9px; border:1px solid var(--line); border-radius:8px; background:#fff; padding:8px 10px; display:none; }
+  .res.show { display:block; }
+  .res .tag { display:inline-block; margin-bottom:4px; padding:1px 6px; border-radius:4px; font:600 8.5px/1.6 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; }
+  .res.good { border-left:3px solid var(--ok); }
+  .res.good .tag { background:#E1F5EE; color:#0B6047; }
+  .res.bad { border-left:3px solid var(--warn); }
+  .res.bad .tag { background:#F7E4E0; color:#8A2E21; }
+  .res b { display:block; margin-bottom:3px; font:600 11.5px/1.3 "Segoe UI", sans-serif; }
+  .res p { margin:0 0 4px; font:11px/1.5 "Segoe UI", sans-serif; color:var(--muted); }
+  .res p.err { margin:0; font:10.5px/1.45 Consolas, monospace; color:var(--warn); }
+  .hint { margin:8px 0 0; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:520px) {
+    .steps { flex-wrap:wrap; }
+    .steps button { flex:1 1 30%; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Путь соединения · от строки до таблицы</p>
+  <div class="steps" role="group" aria-label="Шаг соединения">
+    <button data-step="0" aria-pressed="true">Строка</button>
+    <button data-step="1" aria-pressed="false">Сеть</button>
+    <button data-step="2" aria-pressed="false">Порт</button>
+    <button data-step="3" aria-pressed="false">Вход</button>
+    <button data-step="4" aria-pressed="false">База</button>
+  </div>
+  <div class="q">
+    <h3 id="qTitle">Шаг 1 · Строка подключения</h3>
+    <p class="sub" id="qSub">на стороне приложения</p>
+    <p class="ask" id="qAsk"></p>
+    <div class="opts" id="opts" role="group" aria-label="Варианты ответа"></div>
+  </div>
+  <div class="res" id="res" aria-live="polite">
+    <span class="tag" id="resTag"></span>
+    <b id="resTitle"></b>
+    <p id="resText"></p>
+    <p class="err" id="resErr"></p>
+  </div>
+  <p class="hint">Выберите шаг и ответ на вопрос. Карточка покажет, что проверяется на шаге и какая ошибка появляется, если он не пройден.</p>
+</div>
+
+<script>
+  var steps = [
+    {
+      title: "Шаг 1 · Строка подключения",
+      sub: "на стороне приложения",
+      ask: "Что происходит на шаге «Строка подключения»?",
+      options: [
+        "Драйвер разбирает пары ключ-значение и проверяет обязательные поля",
+        "Сервер выбирает учётную запись по паролю",
+        "MySQL открывает файл таблицы на диске"
+      ],
+      correct: 0,
+      text: "Построитель проверяет имена параметров, экранирует значения и собирает строку. Сервер ещё не получил ни одного байта, поэтому ошибка на этом шаге видна до подключения.",
+      err: "Опечатка в ключе, например Databse, теряет настройку или даёт ошибку неизвестного параметра."
+    },
+    {
+      title: "Шаг 2 · Сеть",
+      sub: "имя узла и TCP",
+      ask: "Что проверяется на шаге «Сеть»?",
+      options: [
+        "Разрешается имя узла и устанавливается TCP-соединение",
+        "Сверяется кодировка столбцов таблицы",
+        "Проверяются права на каждую таблицу"
+      ],
+      correct: 0,
+      text: "Клиент получает IP-адрес, открывает сокет и ждёт приветствия сервера. Учётная запись и база на этом шаге ещё не проверяются.",
+      err: "Unable to connect to any of the specified MySQL hosts, если имя не разрешается или сервер не слушает адрес."
+    },
+    {
+      title: "Шаг 3 · Порт",
+      sub: "3306 и чужой сервер",
+      ask: "Что проверяется на шаге «Порт»?",
+      options: [
+        "Слушает ли этот адрес и порт нужный процесс mysqld",
+        "Какая версия .NET SDK установлена",
+        "Помещается ли значение в индекс"
+      ],
+      correct: 0,
+      text: "TCP-соединение попадает на процесс, который слушает 3306. Если порт занят другим MySQL, соединение состоится, но с другой базой и другими данными.",
+      err: "При занятом порте приложение подключается к чужому серверу и получает Unknown database 'dean'."
+    },
+    {
+      title: "Шаг 4 · Вход",
+      sub: "учётная запись и пароль",
+      ask: "Что проверяется на шаге «Вход»?",
+      options: [
+        "Учётная запись для этого узла, пароль и плагин аутентификации",
+        "Кодировка таблицы students",
+        "Свободное место на диске сервера"
+      ],
+      correct: 0,
+      text: "Сервер ищет строку user и host, проверяет пароль и выбирает учётную запись. Запрос CURRENT_USER() показывает, какая строка сработала.",
+      err: "Access denied for user при неверном пароле или пользователе, созданном для другого узла."
+    },
+    {
+      title: "Шаг 5 · База",
+      sub: "имя базы и права",
+      ask: "Что проверяется на шаге «База»?",
+      options: [
+        "Существует ли база и есть ли у учётной записи права на неё",
+        "Запущен ли Apache на порту 4433",
+        "Открыт ли phpMyAdmin в браузере"
+      ],
+      correct: 0,
+      text: "После входа сервер выбирает базу по умолчанию и проверяет права на таблицы. Запрос SHOW TABLES показывает, что доступно этой учётной записи.",
+      err: "Unknown database 'dean', если базы нет, или отказ при запросе к таблице без GRANT."
+    }
+  ];
+
+  var buttons = [].slice.call(document.querySelectorAll(".steps button"));
+  var opts = document.getElementById("opts");
+  var res = document.getElementById("res");
+  var resTag = document.getElementById("resTag");
+  var resTitle = document.getElementById("resTitle");
+  var resText = document.getElementById("resText");
+  var resErr = document.getElementById("resErr");
+  var qTitle = document.getElementById("qTitle");
+  var qSub = document.getElementById("qSub");
+  var qAsk = document.getElementById("qAsk");
+  var current = 0;
+
+  function showResult(ok) {
+    var s = steps[current];
+    res.className = "res show " + (ok ? "good" : "bad");
+    resTag.textContent = ok ? "Верно" : "Неверно";
+    resTitle.textContent = ok ? "Шаг пройден" : "Шаг не пройден";
+    resText.textContent = s.text;
+    resErr.textContent = s.err;
+  }
+
+  function render(i) {
+    current = (i + steps.length) % steps.length;
+    var s = steps[current];
+    qTitle.textContent = s.title;
+    qSub.textContent = s.sub;
+    qAsk.textContent = s.ask;
+    res.className = "res";
+    opts.innerHTML = "";
+    s.options.forEach(function (text, idx) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = text;
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", function () {
+        [].slice.call(opts.children).forEach(function (o) {
+          o.setAttribute("aria-pressed", "false");
+          o.disabled = true;
+        });
+        b.setAttribute("aria-pressed", "true");
+        showResult(idx === s.correct);
+      });
+      opts.appendChild(b);
+    });
+    buttons.forEach(function (b) {
+      b.setAttribute("aria-pressed", Number(b.dataset.step) === current ? "true" : "false");
+    });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () { render(Number(b.dataset.step)); });
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") { render(current + 1); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { render(current - 1); e.preventDefault(); }
+    if (e.key === "Home") { render(0); e.preventDefault(); }
+    if (e.key === "End") { render(steps.length - 1); e.preventDefault(); }
+  });
+
+  render(0);
+</script>
+</body>
+</html>
