@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Планировщик: нагрузка и квант</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --amber:#8A5A12; --card:#FFFFFF; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .controls { display:grid; grid-template-columns:1fr 1fr; gap:10px 16px; margin-bottom:10px; }
+  .control label { display:flex; justify-content:space-between; gap:8px; font:600 11px/1.3 Consolas, monospace; color:var(--muted); margin-bottom:4px; }
+  .control output { color:var(--accent); font-weight:700; }
+  input[type="range"] { width:100%; accent-color:var(--accent); margin:0; }
+  .timeline { border:1px solid var(--line); border-radius:8px; background:var(--card); padding:9px 10px 7px; }
+  .timeline-head { display:flex; justify-content:space-between; gap:8px; font:9.5px/1.3 Consolas, monospace; color:var(--muted); margin-bottom:6px; }
+  .track { display:flex; align-items:flex-end; gap:0; height:44px; }
+  .slot { position:relative; height:34px; min-width:2px; background:#DCEBE4; border:1px solid #9EC6B5; border-radius:4px; overflow:hidden; flex:0 0 auto; }
+  .slot.last { background:#F6E3D6; border-color:#D3A184; }
+  .slot span { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font:600 10px/1 Consolas, monospace; color:#2F5B4B; }
+  .slot.last span { color:#7A4426; }
+  .gap { flex:0 0 auto; width:2px; background:#C9C2B6; height:34px; align-self:flex-end; }
+  .axis { display:flex; justify-content:space-between; margin-top:5px; font:9.5px/1.2 Consolas, monospace; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:1.05fr .95fr; gap:14px; margin-top:10px; align-items:start; }
+  table { width:100%; border-collapse:collapse; font:11px/1.35 "Segoe UI", sans-serif; }
+  th, td { text-align:left; padding:4px 0; border-bottom:1px solid var(--line); }
+  th { font:600 9px/1.2 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  td:last-child, th:last-child { text-align:right; font-family:Consolas, monospace; }
+  .card { border:1px solid var(--line); border-radius:8px; background:var(--card); padding:10px 11px; }
+  .card h3 { margin:0 0 6px; font:700 12.5px/1.25 "Segoe UI", sans-serif; }
+  .badge { display:inline-block; padding:3px 7px; border-radius:5px; font:600 9.5px/1.2 Consolas, monospace; letter-spacing:.04em; }
+  .badge[data-tone="ok"] { background:var(--soft); color:#145C43; }
+  .badge[data-tone="warn"] { background:#FBF0DC; color:var(--amber); }
+  .badge[data-tone="bad"] { background:#FBEEEB; color:var(--warn); }
+  .card p { margin:8px 0 0; font:11.5px/1.5 "Segoe UI", sans-serif; color:#3A3742; }
+  .hint { margin:8px 0 0; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:560px) { .controls { grid-template-columns:1fr; } .grid { grid-template-columns:1fr; } .slot span { font-size:8.5px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Планировщик · очередь, квант, ожидание</p>
+  <div class="controls">
+    <div class="control">
+      <label for="procs">процессов: <output id="procs-out">5</output></label>
+      <input id="procs" type="range" min="2" max="12" step="1" value="5" aria-label="Число готовых процессов">
+    </div>
+    <div class="control">
+      <label for="quant">квант, мс: <output id="quant-out">4</output></label>
+      <input id="quant" type="range" min="1" max="20" step="1" value="4" aria-label="Квант времени в миллисекундах">
+    </div>
+  </div>
+
+  <div class="timeline">
+    <div class="timeline-head"><span>первый проход очереди</span><span>переключение 0,1 мс</span></div>
+    <div class="track" id="track" aria-hidden="true"></div>
+    <div class="axis"><span>0 мс</span><span id="axis-end">старт последнего: 0 мс</span></div>
+  </div>
+
+  <div class="grid">
+    <table>
+      <thead><tr><th>Показатель</th><th>Значение</th></tr></thead>
+      <tbody>
+        <tr><td>Полезная работа</td><td id="m-work"></td></tr>
+        <tr><td>Выдач кванта</td><td id="m-quanta"></td></tr>
+        <tr><td>Переключений</td><td id="m-switch"></td></tr>
+        <tr><td>Накладные расходы</td><td id="m-over"></td></tr>
+        <tr><td>Загрузка процессора</td><td id="m-load"></td></tr>
+        <tr><td>Среднее завершение</td><td id="m-avg"></td></tr>
+        <tr><td>Ожидание последнего</td><td id="m-last"></td></tr>
+      </tbody>
+    </table>
+    <div class="card" aria-live="polite">
+      <h3>Эффект планирования</h3>
+      <span class="badge" id="verdict" data-tone="ok">ровный компромисс</span>
+      <p id="verdict-text"></p>
+    </div>
+  </div>
+  <p class="hint">Модель: каждый процесс требует 10 мс процессорного времени, переключение стоит 0,1 мс, квант выдаётся по кругу. Меняйте нагрузку и квант: карточка показывает очередь и эффект планирования.</p>
+</div>
+
+<script>
+  const S = 0.1, WORK = 10;
+  const procs = document.getElementById("procs");
+  const quant = document.getElementById("quant");
+  const procsOut = document.getElementById("procs-out");
+  const quantOut = document.getElementById("quant-out");
+  const track = document.getElementById("track");
+  const el = id => document.getElementById(id);
+
+  function round1(x) { return (Math.round(x * 10) / 10).toFixed(1).replace(".", ","); }
+
+  function simulate(n, q) {
+    const rem = Array(n).fill(WORK);
+    const start = Array(n).fill(null);
+    const finish = Array(n).fill(0);
+    let t = 0, done = 0, i = 0, switches = 0, quanta = 0;
+    while (done < n) {
+      if (rem[i] > 0) {
+        if (start[i] === null) start[i] = t;
+        const run = Math.min(q, rem[i]);
+        rem[i] -= run; t += run; quanta += 1;
+        if (rem[i] === 0) { finish[i] = t; done += 1; }
+        if (done < n) { t += S; switches += 1; }
+      }
+      i = (i + 1) % n;
+    }
+    const useful = n * WORK;
+    const avg = finish.reduce((a, b) => a + b, 0) / n;
+    return { n, q, useful, t, quanta, switches, avg, last: start[n - 1], finish, start };
+  }
+
+  function render() {
+    const n = Number(procs.value), q = Number(quant.value);
+    procsOut.textContent = n;
+    quantOut.textContent = q;
+    const r = simulate(n, q);
+    const overhead = r.switches * S;
+    const load = r.useful / r.t * 100;
+
+    el("m-work").textContent = r.useful + " мс";
+    el("m-quanta").textContent = r.quanta;
+    el("m-switch").textContent = r.switches;
+    el("m-over").textContent = round1(overhead) + " мс";
+    el("m-load").textContent = round1(load) + " %";
+    el("m-avg").textContent = round1(r.avg) + " мс";
+    el("m-last").textContent = round1(r.last) + " мс";
+
+    const firstPassEnd = n * Math.min(q, WORK) + (n - 1) * S;
+    track.innerHTML = "";
+    for (let k = 0; k < n; k++) {
+      const slot = document.createElement("div");
+      slot.className = "slot" + (k === n - 1 ? " last" : "");
+      slot.style.flexGrow = String(Math.min(q, WORK));
+      slot.style.flexBasis = "0";
+      const label = document.createElement("span");
+      label.textContent = q >= 4 ? "P" + (k + 1) : "";
+      slot.appendChild(label);
+      track.appendChild(slot);
+      if (k < n - 1) {
+        const gap = document.createElement("div");
+        gap.className = "gap";
+        track.appendChild(gap);
+      }
+    }
+    el("axis-end").textContent = "очередь " + n + " · проход " + round1(firstPassEnd) + " мс";
+
+    const badge = el("verdict");
+    if (q <= 2) {
+      badge.textContent = "много переключений";
+      badge.dataset.tone = "bad";
+      el("verdict-text").textContent =
+        "Квант " + q + " мс даёт " + r.quanta + " выдач и " + r.switches +
+        " переключений. Ожидание последнего процесса небольшое, но " + round1(overhead) +
+        " мс уходит на смену задач, а загрузка падает до " + round1(load) + " процента.";
+    } else if (q >= 15) {
+      badge.textContent = "долгое ожидание";
+      badge.dataset.tone = "warn";
+      el("verdict-text").textContent =
+        "Квант " + q + " мс больше остатка работы, поэтому каждый процесс завершается за один проход. " +
+        "Переключений всего " + r.switches + ", загрузка " + round1(load) +
+        " процента, но последний процесс ждёт старта " + round1(r.last) + " мс и всё это время его запрос стоит в очереди.";
+    } else {
+      badge.textContent = "ровный компромисс";
+      badge.dataset.tone = "ok";
+      el("verdict-text").textContent =
+        "Квант " + q + " мс даёт " + r.switches + " переключений и загрузку " + round1(load) +
+        " процента. Последний процесс стартует через " + round1(r.last) +
+        " мс, среднее завершение " + round1(r.avg) + " мс. Сравните ожидание с требованиями службы: интерактивной важнее быстрый старт последнего, пакетной важнее загрузка.";
+    }
+  }
+
+  procs.addEventListener("input", render);
+  quant.addEventListener("input", render);
+  render();
+</script>
+</body>
+</html>

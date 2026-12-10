@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Узкое место под нагрузкой</title>
+<style>
+:root{color-scheme:light}
+html,body{background:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1f1f22;-webkit-font-smoothing:antialiased}
+.wrap{max-width:680px;margin:0 auto;padding:8px 10px 6px;box-sizing:border-box}
+.head h1{margin:0 0 2px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.head p{margin:0 0 10px;font-size:12.5px;line-height:1.45;color:#63636a}
+.profiles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.prof{appearance:none;font:inherit;font-size:12px;padding:6px 10px;border:1px solid #d8d8d3;border-radius:999px;background:#fff;color:#333338;cursor:pointer}
+.prof:hover{border-color:#b9b9b3}
+.prof:focus-visible{outline:2px solid #3e63dd;outline-offset:2px}
+.prof[aria-pressed="true"]{border-color:#3e63dd;background:#f3f6ff;box-shadow:inset 0 0 0 1px #3e63dd;color:#1c3fb8}
+.control{display:flex;align-items:center;gap:10px;font-size:12.5px;color:#4d4d53;margin-bottom:8px}
+.control input{flex:1;accent-color:#3e63dd;min-width:120px}
+.control output{min-width:118px;text-align:right;font-variant-numeric:tabular-nums;color:#26262a;font-weight:600}
+.bars{border:1px solid #d8d8d3;border-radius:10px;background:#fff;padding:10px 12px}
+.row{display:grid;grid-template-columns:86px 1fr 54px;align-items:center;gap:8px;margin:6px 0;font-size:12px}
+.row .lab{color:#4d4d53}
+.track{height:9px;border-radius:999px;background:#ececea;overflow:hidden}
+.fill{height:100%;width:0;border-radius:999px;background:#8a8a92;transition:width .18s ease,background .18s ease}
+.fill.warn{background:#c98a12}
+.fill.hot{background:#c2410c}
+.row .val{text-align:right;font-variant-numeric:tabular-nums;color:#3a3a40}
+.card{margin-top:10px;border:1px solid #d8d8d3;border-radius:10px;background:#fbfbfa;padding:12px 13px;min-height:176px;box-sizing:border-box}
+.card .tag{display:inline-block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#8a3410;background:#fff0e6;border:1px solid #f2c9ae;border-radius:4px;padding:2px 6px;margin-bottom:6px}
+.card h2{margin:0 0 4px;font-size:16px;font-weight:600}
+.card .load{margin:0 0 8px;font-size:12.5px;color:#5a5a61}
+.card .how{margin:0 0 6px;font-size:12.5px;line-height:1.45}
+.card .how b{font-weight:600}
+.card .fix{margin:0;font-size:12px;line-height:1.45;color:#4d4d53}
+.foot{margin-top:8px;font-size:11px;line-height:1.4;color:#7a7a80}
+@media (max-width:540px){
+.row{grid-template-columns:70px 1fr 48px;gap:6px}
+.control{flex-wrap:wrap}
+.control output{min-width:0;text-align:left}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>Где предел</h1>
+    <p>Меняйте нагрузку: карточка показывает, какой ресурс становится узким местом.</p>
+  </div>
+  <div class="profiles" role="group" aria-label="Профиль нагрузки">
+    <button class="prof" type="button" data-prof="db" aria-pressed="true">База данных</button>
+    <button class="prof" type="button" data-prof="files" aria-pressed="false">Файловый сервер</button>
+    <button class="prof" type="button" data-prof="web" aria-pressed="false">Веб-приложение</button>
+  </div>
+  <div class="control">
+    <label for="load">Нагрузка</label>
+    <input id="load" type="range" min="10" max="120" step="5" value="40">
+    <output id="loadOut" for="load">40 из 120</output>
+  </div>
+  <div class="bars" aria-label="Загрузка ресурсов">
+    <div class="row"><span class="lab">Процессор</span><span class="track"><span class="fill" id="bar-cpu"></span></span><span class="val" id="val-cpu">0%</span></div>
+    <div class="row"><span class="lab">Память</span><span class="track"><span class="fill" id="bar-ram"></span></span><span class="val" id="val-ram">0%</span></div>
+    <div class="row"><span class="lab">Диск</span><span class="track"><span class="fill" id="bar-disk"></span></span><span class="val" id="val-disk">0%</span></div>
+    <div class="row"><span class="lab">Сеть</span><span class="track"><span class="fill" id="bar-net"></span></span><span class="val" id="val-net">0%</span></div>
+  </div>
+  <section class="card" id="card" aria-live="polite"></section>
+  <p class="foot">Модель учебная: доли условные. Она показывает принцип, а не паспортные значения конкретной системы.</p>
+</div>
+<script>
+(function(){
+  var PROFILES = {
+    db: {
+      label: "база данных",
+      f: {
+        cpu: function(l){ return 0.50 * l; },
+        ram: function(l){ return 0.55 * l + Math.max(0, l - 70) * 1.30; },
+        disk: function(l){ return 1.05 * l; },
+        net: function(l){ return 0.35 * l; }
+      }
+    },
+    files: {
+      label: "файловый сервер",
+      f: {
+        cpu: function(l){ return 0.20 * l; },
+        ram: function(l){ return 0.40 * l; },
+        disk: function(l){ return 0.85 * l; },
+        net: function(l){ return 0.95 * l; }
+      }
+    },
+    web: {
+      label: "веб-приложение",
+      f: {
+        cpu: function(l){ return 0.95 * l; },
+        ram: function(l){ return 0.55 * l; },
+        disk: function(l){ return 0.40 * l; },
+        net: function(l){ return 0.55 * l; }
+      }
+    }
+  };
+  var KEYS = ["cpu", "ram", "disk", "net"];
+  var NAMES = { cpu: "Процессор", ram: "Память", disk: "Диск", net: "Сеть" };
+  var CHECK = {
+    cpu: "Смотреть загрузку по ядрам, длину очереди и время ответа. Очередь при свободных дисках и сети указывает на вычисления.",
+    ram: "Смотреть занятую память, страничные ошибки и своп. Рост подкачки при небольшой загрузке процессора указывает на память.",
+    disk: "Смотреть число операций в секунду, очередь и задержку. Рост задержки при небольшой полосе указывает на накопитель.",
+    net: "Смотреть загрузку портов, потери пакетов и задержку. Потери при свободных серверах указывают на сеть."
+  };
+  var FIX = {
+    cpu: "Помогают оптимизация кода, кэширование, больше ядер или второй сервер.",
+    ram: "Помогают добавление памяти, снижение числа одновременных сессий и настройка кэшей.",
+    disk: "Помогают быстрые накопители, разделение чтения и записи, оптимизация запросов.",
+    net: "Помогают широкий магистральный канал, сжатие трафика и разнесение нагрузки по портам."
+  };
+
+  var slider = document.getElementById("load");
+  var out = document.getElementById("loadOut");
+  var card = document.getElementById("card");
+  var profs = Array.prototype.slice.call(document.querySelectorAll(".prof"));
+  var profile = "db";
+
+  function pct(n){
+    var a = Math.abs(n) % 100, b = a % 10;
+    if (a > 10 && a < 20) return "процентов";
+    if (b === 1) return "процент";
+    if (b >= 2 && b <= 4) return "процента";
+    return "процентов";
+  }
+
+  function draw(){
+    var l = Number(slider.value);
+    var f = PROFILES[profile].f;
+    var utils = {};
+    var worst = KEYS[0];
+    KEYS.forEach(function(k){
+      var u = f[k](l);
+      utils[k] = u;
+      if (u > utils[worst]) worst = k;
+    });
+    KEYS.forEach(function(k){
+      var u = Math.max(0, Math.round(utils[k]));
+      var bar = document.getElementById("bar-" + k);
+      var val = document.getElementById("val-" + k);
+      bar.style.width = Math.min(100, u) + "%";
+      bar.className = "fill" + (u > 100 ? " hot" : u > 80 ? " warn" : "");
+      val.textContent = u + "%";
+    });
+    out.textContent = l + " из 120";
+    var over = utils[worst] > 100;
+    var tag = over ? "Узкое место" : "Ближе всего к пределу";
+    var used = Math.round(utils[worst]);
+    card.innerHTML =
+      "<span class=\"tag\">" + tag + "</span>" +
+      "<h2>" + NAMES[worst] + "</h2>" +
+      "<p class=\"load\">Профиль: " + PROFILES[profile].label + ". Нагрузка " + l + " из 120, загрузка ресурса " + used + " " + pct(used) + ".</p>" +
+      "<p class=\"how\"><b>Как проверить:</b> " + CHECK[worst] + "</p>" +
+      "<p class=\"fix\"><b>Что облегчит:</b> " + FIX[worst] + "</p>";
+  }
+
+  slider.addEventListener("input", draw);
+  profs.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      profile = btn.getAttribute("data-prof");
+      profs.forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      draw();
+    });
+  });
+  draw();
+})();
+</script>
+</body>
+</html>

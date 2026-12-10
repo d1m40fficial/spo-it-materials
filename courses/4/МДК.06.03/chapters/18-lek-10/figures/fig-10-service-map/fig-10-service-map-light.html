@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта сетевых служб</title>
+<style>
+  :root {
+    --paper:#f7f5f1; --card:#fffdfa; --ink:#26262a; --muted:#5f5b55; --line:#d9d3c9;
+    --blue:#3e63dd; --blue-soft:#eef2ff;
+    --green:#2f8f63; --green-soft:#eaf7f0;
+    --amber:#a56a12; --amber-soft:#fbf3e2;
+    --red:#b23a2b;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .demo { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--green); }
+  h3 { margin:0; font-size:19px; line-height:1.2; }
+  .hint { font:11px/1.4 Consolas,monospace; color:var(--muted); white-space:nowrap; }
+  svg { display:block; width:100%; height:auto; margin-top:6px; }
+  .node { outline:none; }
+  .node[data-svc] { cursor:pointer; }
+  .node .body { transition:fill .18s ease, stroke .18s ease; }
+  .node[data-svc]:hover .body, .node[data-svc]:focus-visible .body { stroke-width:1.6; }
+  .node.sel .body { stroke-width:2; }
+  .node[data-group="infra"].sel .body { fill:var(--blue-soft); stroke:var(--blue); }
+  .node[data-group="app"].sel .body { fill:var(--green-soft); stroke:var(--green); }
+  .node[data-group="data"].sel .body { fill:var(--amber-soft); stroke:var(--amber); }
+  .edge { fill:none; stroke:#c3bcb0; stroke-width:1; }
+  .edge.on { stroke:var(--green); stroke-width:1.7; }
+  .status { min-height:104px; margin-top:8px; padding:11px 13px; border-radius:9px; background:var(--card); border:1px solid var(--line); }
+  .card-head { display:flex; align-items:baseline; gap:10px; margin-bottom:6px; }
+  .card-head b { font-size:14px; }
+  .card-head span { font:10.5px/1 Consolas,monospace; color:var(--green); }
+  .status p { margin:3px 0; font-size:12.5px; line-height:1.45; }
+  .status p b { color:var(--muted); font-weight:600; }
+  .legend { margin-top:8px; font:10.5px/1.5 Consolas,monospace; color:var(--muted); }
+  @media (max-width:560px) { .demo { padding:12px; } .hint { display:none; } h3 { font-size:17px; } }
+</style>
+</head>
+<body>
+<div class="demo">
+  <div class="head">
+    <div><p class="eyebrow">Сеть · службы</p><h3>Кто от кого зависит</h3></div>
+    <div class="hint">нажмите узел</div>
+  </div>
+  <svg viewBox="0 0 680 410" role="img" aria-label="Карта сетевых служб и зависимостей">
+    <defs>
+      <marker id="arw" markerWidth="7" markerHeight="6" refX="6.4" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#b3ab9f"/></marker>
+      <marker id="arw-on" markerWidth="7" markerHeight="6" refX="6.4" refY="3" orient="auto"><polygon points="0 0, 7 3, 0 6" fill="#2f8f63"/></marker>
+    </defs>
+
+    <text x="20" y="36" font-family="Consolas,monospace" font-size="8.5" fill="#5f5b55" letter-spacing="1">ОПОРНЫЕ СЛУЖБЫ</text>
+    <text x="20" y="167" font-family="Consolas,monospace" font-size="8.5" fill="#5f5b55" letter-spacing="1">ПРИКЛАДНОЙ КОНТУР</text>
+    <text x="175" y="297" font-family="Consolas,monospace" font-size="8.5" fill="#5f5b55" letter-spacing="1">ДАННЫЕ И ОБМЕН</text>
+
+    <g class="edges" font-family="Consolas,monospace">
+      <path class="edge" data-a="client" data-b="dhcp" d="M60 185 V108" marker-end="url(#arw)"/>
+      <path class="edge" data-a="client" data-b="dns" d="M150 198 L205 108" marker-end="url(#arw)"/>
+      <path class="edge" data-a="client" data-b="proxy" d="M150 212 H175" marker-end="url(#arw)"/>
+      <path class="edge" data-a="proxy" data-b="app" d="M305 212 H330" marker-end="url(#arw)"/>
+      <path class="edge" data-a="app" data-b="db" d="M460 212 H485" marker-end="url(#arw)"/>
+      <path class="edge" data-a="app" data-b="ntp" d="M395 185 V108" marker-end="url(#arw)"/>
+      <path class="edge" data-a="app" data-b="dir" d="M458 193 L505 108" marker-end="url(#arw)"/>
+      <path class="edge" data-a="app" data-b="files" d="M370 239 L285 315" marker-end="url(#arw)"/>
+      <path class="edge" data-a="app" data-b="mail" d="M410 239 V315" marker-end="url(#arw)"/>
+      <path class="edge" data-a="dir" data-b="ntp" d="M485 81 H460" marker-end="url(#arw)"/>
+    </g>
+
+    <g class="node" data-svc="dhcp" data-group="infra" tabindex="0" role="button" aria-label="DHCP">
+      <rect class="body" x="20" y="54" width="130" height="54" rx="9" fill="#fffdfa" stroke="#3e63dd"/>
+      <rect x="20" y="54" width="4" height="54" rx="2" fill="#3e63dd"/>
+      <text x="34" y="79" font-size="13" font-weight="600" fill="#26262a">DHCP</text>
+      <text x="34" y="95" font-family="Consolas,monospace" font-size="9.5" fill="#5f5b55">UDP 67/68 · аренда</text>
+    </g>
+    <g class="node" data-svc="dns" data-group="infra" tabindex="0" role="button" aria-label="DNS">
+      <rect class="body" x="175" y="54" width="130" height="54" rx="9" fill="#fffdfa" stroke="#3e63dd"/>
+      <rect x="175" y="54" width="4" height="54" rx="2" fill="#3e63dd"/>
+      <text x="189" y="79" font-size="13" font-weight="600" fill="#26262a">DNS</text>
+      <text x="189" y="95" font-family="Consolas,monospace" font-size="9.5" fill="#5f5b55">53 · имя → адрес</text>
+    </g>
+    <g class="node" data-svc="ntp" data-group="infra" tabindex="0" role="button" aria-label="NTP">
+      <rect class="body" x="330" y="54" width="130" height="54" rx="9" fill="#fffdfa" stroke="#3e63dd"/>
+      <rect x="330" y="54" width="4" height="54" rx="2" fill="#3e63dd"/>
+      <text x="344" y="79" font-size="13" font-weight="600" fill="#26262a">NTP</text>
+      <text x="344" y="95" font-family="Consolas,monospace" font-size="9.5" fill="#5f5b55">UDP 123 · время</text>
+    </g>
+    <g class="node" data-svc="dir" data-group="infra" tabindex="0" role="button" aria-label="Каталог">
+      <rect class="body" x="485" y="54" width="130" height="54" rx="9" fill="#fffdfa" stroke="#3e63dd"/>
+      <rect x="485" y="54" width="4" height="54" rx="2" fill="#3e63dd"/>
+      <text x="499" y="79" font-size="13" font-weight="600" fill="#26262a">Каталог</text>
+      <text x="499" y="95" font-family="Consolas,monospace" font-size="9.5" fill="#5f5b55">389/636 · вход</text>
+    </g>
+
+    <g class="node" data-svc="client" data-group="app">
+      <rect class="body" x="20" y="185" width="130" height="54" rx="9" fill="#fffdfa" stroke="#9a948a"/>
+      <text x="34" y="210" font-size="13" font-weight="600" fill="#26262a">Клиент</text>
+      <text x="34" y="226" font-family="Consolas,monospace" font-size="9.5" fill="#5f5b55">браузер</text>
+    </g>
+    <g class="node" data-svc="proxy" data-group="app" tabindex="0" role="button" aria-label="Обратный прокси">
+      <rect class="body" x="175" y="185" width="130" height="54" rx="9" fill="#fffdfa" stroke="#2f8f63"/>
+      <rect x="175" y="185" width="4" height="54" rx="2" fill="#2f8f63"/>
+      <text x="189" y="210" font-size="12.5" font-weight="600" fill="#26262a">Обратный прокси</text>
+      <text x="189" y="226" font-family="Consolas,monospace" font-size="9.5" fill="#5f5b55">443 · TLS</text>
+    </g>
+    <g class="node" data-svc="app" data-group="app" tabindex="0" role="button" aria-label="Приложение">
+      <rect class="body" x="330" y="185" width="130" height="54" rx="9" fill="#fffdfa" stroke="#2f8f63"/>
+      <rect x="330" y="185" width="4" height="54" rx="2" fill="#2f8f63"/>
+      <text x="344" y="210" font-size="13" font-weight="600" fill="#26262a">Приложение</text>
+      <text x="344" y="226" font-family="Consolas,monospace" font-size="9.5" fill="#5f5b55">HTTP 8080</text>
+    </g>
+    <g class="node" data-svc="db" data-group="data" tabindex="0" role="button" aria-label="База данных">
+      <rect class="body" x="485" y="185" width="130" height="54" rx="9" fill="#fffdfa" stroke="#a56a12"/>
+      <rect x="485" y="185" width="4" height="54" rx="2" fill="#a56a12"/>
+      <text x="499" y="210" font-size="13" font-weight="600" fill="#26262a">База</text>
+      <text x="499" y="226" font-family="Consolas,monospace" font-size="9.5" fill="#5f5b55">3306 · данные</text>
+    </g>
+
+    <g class="node" data-svc="files" data-group="data" tabindex="0" role="button" aria-label="Файлы">
+      <rect class="body" x="175" y="315" width="130" height="54" rx="9" fill="#fffdfa" stroke="#a56a12"/>
+      <rect x="175" y="315" width="4" height="54" rx="2" fill="#a56a12"/>
+      <text x="189" y="340" font-size="13" font-weight="600" fill="#26262a">Файлы</text>
+      <text x="189" y="356" font-family="Consolas,monospace" font-size="9.5" fill="#5f5b55">445 / 2049</text>
+    </g>
+    <g class="node" data-svc="mail" data-group="data" tabindex="0" role="button" aria-label="Почта">
+      <rect class="body" x="330" y="315" width="130" height="54" rx="9" fill="#fffdfa" stroke="#a56a12"/>
+      <rect x="330" y="315" width="4" height="54" rx="2" fill="#a56a12"/>
+      <text x="344" y="340" font-size="13" font-weight="600" fill="#26262a">Почта</text>
+      <text x="344" y="356" font-family="Consolas,monospace" font-size="9.5" fill="#5f5b55">25/587 · уведомления</text>
+    </g>
+
+    <text x="20" y="397" font-family="Consolas,monospace" font-size="8.5" fill="#5f5b55">Стрелка: кто обращается к службе. Серый узел это клиент, а не служба.</text>
+  </svg>
+
+  <div class="status" id="card" aria-live="polite">
+    <div class="card-head"><b id="card-title">DNS</b><span id="card-port">UDP/TCP 53</span></div>
+    <p><b>Назначение.</b> <span id="card-role">Переводит имя узла в адрес.</span></p>
+    <p><b>Отказ.</b> <span id="card-fail">Имя не находится, браузер пишет «не удалось найти узел».</span></p>
+    <p><b>Проверка.</b> <span id="card-check">dig +short, getent hosts, resolvectl query.</span></p>
+  </div>
+  <div class="legend">Нажмите узел или используйте Tab и Enter. Карточка остаётся светлой независимо от темы страницы.</div>
+</div>
+<script>
+(function () {
+  var data = {
+    dhcp: {
+      title: 'DHCP', port: 'UDP 67/68',
+      role: 'Выдаёт адрес, маску, шлюз, DNS и другие параметры на время аренды.',
+      fail: 'Клиент остаётся с адресом 169.254.x.x и не знает шлюз. Новые устройства не входят в сеть.',
+      check: 'ip -4 addr, ip route, resolvectl status, журнал DHCP-сервера.'
+    },
+    dns: {
+      title: 'DNS', port: 'UDP/TCP 53',
+      role: 'Переводит имя узла в адрес и хранит записи зоны.',
+      fail: 'Имя не находится, браузер пишет «не удалось найти узел». По IP служба может работать.',
+      check: 'dig +short, dig +trace, getent hosts, resolvectl query.'
+    },
+    ntp: {
+      title: 'NTP', port: 'UDP 123',
+      role: 'Держит единое время на узлах сети.',
+      fail: 'Расходятся журналы, ломается вход Kerberos, проверка сертификатов и токенов.',
+      check: 'timedatectl, chronyc tracking, проверка UDP 123.'
+    },
+    dir: {
+      title: 'Каталог', port: 'LDAP 389/636, Kerberos 88',
+      role: 'Хранит пользователей, группы и политики, выдаёт билеты для входа.',
+      fail: 'Новый вход не проходит, политики не применяются. Открытая сессия может жить по кэшу.',
+      check: 'Запрос LDAP, вход тестовой учётной записью, журнал KDC.'
+    },
+    proxy: {
+      title: 'Обратный прокси', port: 'TCP 443',
+      role: 'Принимает соединение, завершает TLS, выбирает backend и ведёт журнал.',
+      fail: 'Клиент получает 502, 503, 504 или ошибку сертификата.',
+      check: 'curl -v, журнал прокси, доступность backend с узла прокси.'
+    },
+    app: {
+      title: 'Приложение', port: 'HTTP 8080',
+      role: 'Собирает страницы и ответы API, обращается к базе и другим службам.',
+      fail: 'Ответ 500, пустые данные или тайм-аут. Процесс при этом может быть active.',
+      check: 'Health endpoint, журнал приложения, тестовый запрос к нужному маршруту.'
+    },
+    db: {
+      title: 'База данных', port: 'TCP 3306',
+      role: 'Хранит данные ИС и выполняет запросы приложения.',
+      fail: 'Приложение отдаёт 500 или тайм-аут, часть страниц остаётся пустой.',
+      check: 'Подключение к базе, журнал СУБД, свободное место и блокировки.'
+    },
+    files: {
+      title: 'Файлы', port: 'TCP 445 / 2049',
+      role: 'Даёт общий доступ к каталогам и вложениям.',
+      fail: 'Сетевой диск не открывается, вложение не загружается, нет прав на запись.',
+      check: 'Порт 445 или 2049, вход, список каталога, пробная запись файла.'
+    },
+    mail: {
+      title: 'Почта', port: 'TCP 25/587, 143/993',
+      role: 'Принимает, хранит и доставляет уведомления и письма.',
+      fail: 'Письма остаются в очереди, пользователь видит отправку, адресат ничего не получает.',
+      check: 'Журнал SMTP, очередь, записи SPF, DKIM и DMARC.'
+    }
+  };
+  var nodes = Array.prototype.slice.call(document.querySelectorAll('.node[data-svc]'));
+  var edges = Array.prototype.slice.call(document.querySelectorAll('.edge'));
+  var title = document.getElementById('card-title');
+  var port = document.getElementById('card-port');
+  var role = document.getElementById('card-role');
+  var fail = document.getElementById('card-fail');
+  var check = document.getElementById('card-check');
+
+  function select(id) {
+    var item = data[id];
+    if (!item) return;
+    nodes.forEach(function (n) {
+      var on = n.getAttribute('data-svc') === id;
+      n.classList.toggle('sel', on);
+      n.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    edges.forEach(function (e) {
+      var on = e.getAttribute('data-a') === id || e.getAttribute('data-b') === id;
+      e.classList.toggle('on', on);
+      e.setAttribute('marker-end', on ? 'url(#arw-on)' : 'url(#arw)');
+    });
+    title.textContent = item.title;
+    port.textContent = item.port;
+    role.textContent = item.role;
+    fail.textContent = item.fail;
+    check.textContent = item.check;
+  }
+
+  nodes.forEach(function (n) {
+    n.addEventListener('click', function () { select(n.getAttribute('data-svc')); });
+    n.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        select(n.getAttribute('data-svc'));
+      }
+    });
+  });
+  select('dns');
+})();
+</script>
+</body>
+</html>

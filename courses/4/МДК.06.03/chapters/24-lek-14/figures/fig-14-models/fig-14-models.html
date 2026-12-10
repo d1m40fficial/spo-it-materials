@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пять моделей: уместность, риск, артефакт</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warn-soft:#FBEDE9; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .tabs { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .tab { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 6px; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .tab small { display:block; margin-top:3px; font:500 9px/1.2 Consolas, monospace; color:var(--muted); }
+  .tab[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .shape { min-height:96px; padding:10px 12px; border:1px dashed var(--line); border-radius:10px; background:#fff; margin-bottom:12px; }
+  .flow { display:flex; flex-wrap:wrap; align-items:stretch; gap:6px; }
+  .flow + .flow { margin-top:8px; }
+  .node { flex:1 1 92px; min-width:86px; border:1px solid var(--line); border-radius:8px; background:var(--paper); padding:7px 8px; }
+  .node b { display:block; font:600 12px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .node small { display:block; margin-top:2px; font:500 10px/1.25 Consolas, monospace; color:var(--muted); }
+  .arrow { align-self:center; font:600 13px/1 Consolas, monospace; color:var(--accent); }
+  .shape-note { margin:8px 0 0; font:11px/1.35 Consolas, monospace; color:var(--muted); }
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .card { border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 13px; }
+  .card h3 { margin:0 0 7px; font:600 13px/1.2 "Segoe UI", sans-serif; }
+  .card.when h3 { color:#0B5C44; }
+  .card.risk h3 { color:var(--warn); }
+  .card ul { margin:0; padding:0 0 0 15px; }
+  .card li { margin:0 0 5px; font:12.5px/1.4 "Segoe UI", sans-serif; color:var(--muted); }
+  .card li:last-child { margin-bottom:0; }
+  .meta { display:grid; grid-template-columns:1.15fr .85fr; gap:10px; margin-top:10px; }
+  .box { border:1px solid var(--line); border-radius:10px; background:#fff; padding:10px 12px; }
+  .box h3 { margin:0 0 6px; font:600 11px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .tag { display:inline-block; margin:0 4px 4px 0; padding:2px 7px; border:1px solid var(--line); border-radius:999px; font:11px/1.4 Consolas, monospace; color:var(--muted); background:var(--paper); }
+  .price { margin:0; font:12.5px/1.4 "Segoe UI", sans-serif; color:var(--muted); }
+  .price b { color:var(--ink); font-weight:600; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .tabs { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .cards, .meta { grid-template-columns:1fr; }
+    .node { flex:1 1 100%; }
+    .arrow { transform:rotate(90deg); margin-left:8px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Пять режимов · уместность, риск, артефакт</p>
+  <div class="tabs" role="group" aria-label="Модели разработки">
+    <button class="tab" data-model="0" aria-pressed="true">Каскад<small>прямой проход</small></button>
+    <button class="tab" data-model="1" aria-pressed="false">V-модель<small>проверки парами</small></button>
+    <button class="tab" data-model="2" aria-pressed="false">Итерации<small>короткий круг</small></button>
+    <button class="tab" data-model="3" aria-pressed="false">Спираль<small>виток от риска</small></button>
+    <button class="tab" data-model="4" aria-pressed="false">Гибрид<small>контракт и циклы</small></button>
+  </div>
+
+  <div class="shape" id="shape" aria-live="polite"></div>
+
+  <div class="cards">
+    <div class="card when">
+      <h3>Когда уместно</h3>
+      <ul id="when"></ul>
+    </div>
+    <div class="card risk">
+      <h3>Главные риски</h3>
+      <ul id="risk"></ul>
+    </div>
+  </div>
+
+  <div class="meta">
+    <div class="box">
+      <h3>Артефакты</h3>
+      <div id="artifacts"></div>
+    </div>
+    <div class="box">
+      <h3>Чем платим</h3>
+      <p class="price" id="price"></p>
+    </div>
+  </div>
+
+  <div class="readout"><span>модель: <b id="m-name">каскад</b></span><span id="m-count">1 из 5</span></div>
+</div>
+
+<script>
+  const models = [
+    {
+      name:"каскад",
+      diagram:[
+        ["требования|один набор","проект|по требованиям","сборка|по проекту","проверка|сверка","выпуск|приёмка"]
+      ],
+      note:"пять стадий подряд, возврат стоит перестройки маршрута",
+      when:["Требования стабильны и проверяемы","Результат принимают один раз по документу","Нужен след для аудита или сертификации","Система типовая, регламент известен"],
+      risks:["Ошибка требования видна на приёмке","Изменение идёт через пересмотр документов","Первый результат появляется поздно","Качество проекта равно качеству документов"],
+      artifacts:["ТЗ","базовый план","матрица прослеживаемости","протокол испытаний","акт ввода"],
+      price:"Предсказуемость в обмен на позднюю обратную связь."
+    },
+    {
+      name:"V-модель",
+      diagram:[
+        ["требования|приёмка","архитектура|интеграция","модули|модульные тесты"]
+      ],
+      note:"левая ветвь вниз, правая вверх: каждому уровню своя проверка",
+      when:["Ошибка дорога и плохо обнаружима","Нужна сертификация или приёмка по протоколам","Требования проверяемы на каждом уровне","Есть ресурс на документы и испытания"],
+      risks:["Изменение тянет пересмотр проверок","Много документов и мало раннего результата","Документы пишут формально, без смысла","Пригодность подтверждают поздно"],
+      artifacts:["план проверок по уровням","матрица прослеживаемости","критерии входа и выхода","протоколы испытаний","сертификационные доказательства"],
+      price:"Доказательства в обмен на жёсткость и объём документов."
+    },
+    {
+      name:"итерации",
+      diagram:[
+        ["цикл 1|прирост","цикл 2|прирост","цикл 3|прирост"],
+        ["демонстрация|обратная связь","пересмотр|приоритеты","следующий цикл|план"]
+      ],
+      note:"срок и команда фиксированы, объём переменный; каждый круг даёт проверяемый прирост",
+      when:["Требования уточняются по ходу","Заказчик смотрит результат и меняет приоритет","Продукт можно поставлять частями","Есть автотесты и короткий выпуск"],
+      risks:["Объём растёт без границ","Архитектура теряет общий каркас","Демонстрация превращается в отчёт","Фиксированная цена конфликтует с переменным объёмом"],
+      artifacts:["журнал продукта","журнал цикла","инкремент","определение готовности","ретроспектива"],
+      price:"Ранняя проверка в обмен на управление объёмом."
+    },
+    {
+      name:"спираль",
+      diagram:[
+        ["виток 1|риск","виток 2|риск","виток 3|решение"],
+        ["прототип|проверка","оценка|до и после","продолжать или стоп|выбор"]
+      ],
+      note:"виток начинается с самого дорогого риска, а не с кода",
+      when:["Крупный проект с неизвестной технологией","Главный риск проверяется прототипом","Цена ошибки высока и растёт со временем","Есть право остановить проект"],
+      risks:["Управление сложнее, чем в каскаде","Прототипы не превращаются в продукт","Нужны люди, умеющие оценивать риск","Решение остановиться принимают поздно"],
+      artifacts:["список рисков","прототип","оценка риска до и после витка","решение о продолжении"],
+      price:"Снятие риска в обмен на сложное управление."
+    },
+    {
+      name:"гибрид",
+      diagram:[
+        ["контракт|объём, срок, цена","приёмка|по критериям","отчётность|по этапам"],
+        ["цикл 1|прирост","цикл 2|прирост","цикл 3|прирост"]
+      ],
+      note:"снаружи контракт, внутри короткие циклы и демонстрации",
+      when:["Контракт требует ТЗ и приёмки","Внутри нужна обратная связь","Несколько подрядчиков на стыках","Заказчик готов смотреть результат"],
+      risks:["Две версии правды о готовности","Границы фиксированного и гибкого размыты","Демонстрации без влияния на план","Ответственность за риск не распределена"],
+      artifacts:["контракт с границами","один журнал работ","журнал изменений","критерии приёмки","протокол демонстрации"],
+      price:"Контракт снаружи в обмен на дисциплину границ."
+    }
+  ];
+
+  function flow(items, sep) {
+    return '<div class="flow">' + items.map((item, i) => {
+      const parts = item.split("|");
+      const node = '<span class="node"><b>' + parts[0] + '</b>' + (parts[1] ? '<small>' + parts[1] + '</small>' : '') + '</span>';
+      return (i ? '<span class="arrow">' + sep + '</span>' : '') + node;
+    }).join("") + '</div>';
+  }
+
+  const buttons = [...document.querySelectorAll(".tab")];
+  let current = 0;
+
+  function render(i) {
+    current = i;
+    const m = models[i];
+    document.getElementById("shape").innerHTML =
+      m.diagram.map((row, k) => flow(row, k === 0 ? "→" : "→")).join("") +
+      '<p class="shape-note">' + m.note + '</p>';
+    document.getElementById("when").innerHTML = m.when.map(x => '<li>' + x + '</li>').join("");
+    document.getElementById("risk").innerHTML = m.risks.map(x => '<li>' + x + '</li>').join("");
+    document.getElementById("artifacts").innerHTML = m.artifacts.map(x => '<span class="tag">' + x + '</span>').join("");
+    document.getElementById("price").textContent = m.price;
+    document.getElementById("m-name").textContent = m.name;
+    document.getElementById("m-count").textContent = (i + 1) + " из 5";
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % models.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + models.length - 1) % models.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Признаки классификации информационных систем</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --chip:#F1EBE5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
+  .tab { border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:999px; padding:6px 10px; font:600 11px/1.2 "Segoe UI", system-ui, sans-serif; cursor:pointer; }
+  .tab:hover { border-color:#B9B2A6; }
+  .tab[aria-pressed="true"] { background:var(--soft); border-color:var(--accent); color:#0B5C44; }
+  .card { border:1px solid var(--line); border-radius:10px; background:#fff; padding:10px 12px; }
+  .q { margin:0 0 8px; font:600 12px/1.4 "Segoe UI", system-ui, sans-serif; color:var(--muted); }
+  .values { list-style:none; margin:0; padding:0; display:grid; gap:4px; }
+  .val { display:flex; justify-content:space-between; align-items:baseline; gap:10px; border:1px solid transparent; border-radius:8px; padding:5px 7px; cursor:pointer; font:12px/1.35 "Segoe UI", system-ui, sans-serif; text-align:left; background:none; color:var(--ink); width:100%; }
+  .val:hover { background:#F7F2ED; }
+  .val[aria-pressed="true"] { background:var(--soft); border-color:var(--accent); }
+  .val b { font-weight:600; }
+  .val span { color:var(--muted); font-size:11px; text-align:right; }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:460px) {
+    .val { flex-direction:column; align-items:flex-start; gap:2px; }
+    .val span { text-align:left; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Классификация ИС · признак, значения, примеры</p>
+  <div class="tabs" id="tabs" role="tablist" aria-label="Признаки классификации"></div>
+  <div class="card">
+    <p class="q" id="q"></p>
+    <ul class="values" id="values"></ul>
+  </div>
+  <div class="readout">
+    <span>Собрано координат: <b id="count">0</b> из 6</span>
+    <span id="picked">нажимайте значения</span>
+  </div>
+</div>
+
+<script>
+  const traits = [
+    {
+      id: "sphere", label: "Сфера",
+      q: "Где и для чего работает система?",
+      values: [
+        { n: "финансы", e: "банковская АБС, бухгалтерия" },
+        { n: "образование", e: "электронный журнал, библиотека" },
+        { n: "промышленность", e: "диспетчеризация цеха" },
+        { n: "торговля", e: "интернет-магазин, касса" }
+      ]
+    },
+    {
+      id: "automation", label: "Автоматизация",
+      q: "Кто принимает решение и выполняет операцию?",
+      values: [
+        { n: "ручная", e: "бумажный журнал" },
+        { n: "автоматизированная", e: "журнал с ручной оценкой" },
+        { n: "автоматическая", e: "насос по сигналу датчика" }
+      ]
+    },
+    {
+      id: "processing", label: "Обработка",
+      q: "Что система делает с данными?",
+      values: [
+        { n: "информационно-поисковая", e: "каталог библиотеки" },
+        { n: "обработка данных", e: "расчёт зарплаты, склад" },
+        { n: "управляющая", e: "диспетчеризация процесса" },
+        { n: "экспертная", e: "подбор решения по правилам" }
+      ]
+    },
+    {
+      id: "scale", label: "Масштаб",
+      q: "На сколько рабочих мест и территорий рассчитана система?",
+      values: [
+        { n: "локальная", e: "учёт отдела на одном этаже" },
+        { n: "корпоративная", e: "ERP организации" },
+        { n: "распределённая", e: "филиалы в трёх городах" }
+      ]
+    },
+    {
+      id: "architecture", label: "Архитектура",
+      q: "Где выполняются данные, логика и представление?",
+      values: [
+        { n: "файл-серверная", e: "общие файлы и клиент" },
+        { n: "клиент-серверная", e: "сервер базы и клиент" },
+        { n: "трёхзвенная", e: "клиент, приложение, база" }
+      ]
+    },
+    {
+      id: "mode", label: "Режим",
+      q: "Когда система обрабатывает данные?",
+      values: [
+        { n: "пакетная", e: "ночной пересчёт остатков" },
+        { n: "оперативная", e: "справка по запросу" },
+        { n: "реального времени", e: "управление насосом" }
+      ]
+    }
+  ];
+
+  const picked = {};
+  const tabs = document.getElementById("tabs");
+  const values = document.getElementById("values");
+  const q = document.getElementById("q");
+  const count = document.getElementById("count");
+  const pickedText = document.getElementById("picked");
+  let active = 0;
+
+  traits.forEach((t, i) => {
+    const b = document.createElement("button");
+    b.className = "tab";
+    b.type = "button";
+    b.textContent = t.label;
+    b.setAttribute("role", "tab");
+    b.addEventListener("click", () => { active = i; render(); });
+    tabs.appendChild(b);
+  });
+
+  function render() {
+    const t = traits[active];
+    [...tabs.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === active)));
+    q.textContent = t.q;
+    values.innerHTML = "";
+    t.values.forEach(v => {
+      const li = document.createElement("li");
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "val";
+      b.setAttribute("aria-pressed", String(picked[t.id] === v.n));
+      b.innerHTML = "<b>" + v.n + "</b><span>" + v.e + "</span>";
+      b.addEventListener("click", () => {
+        picked[t.id] = picked[t.id] === v.n ? null : v.n;
+        if (!picked[t.id]) delete picked[t.id];
+        render();
+      });
+      li.appendChild(b);
+      values.appendChild(li);
+    });
+    const total = Object.keys(picked).length;
+    count.textContent = String(total);
+    pickedText.textContent = total
+      ? Object.keys(picked).map(k => traits.find(x => x.id === k).label.toLowerCase() + ": " + picked[k]).join(" · ")
+      : "нажимайте значения";
+  }
+
+  render();
+</script>
+</body>
+</html>

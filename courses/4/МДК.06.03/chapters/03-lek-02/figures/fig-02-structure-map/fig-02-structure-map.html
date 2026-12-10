@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта состава информационной системы</title>
+<style>
+  .map * { box-sizing:border-box; }
+  .map {
+    --paper:#faf6f3; --card:#fffdfb; --ink:#1a1916; --muted:#6b6459;
+    --rule:#e4d8cf; --accent:#D04A28; --soft:#F4E1D8;
+    margin:0; background:transparent; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .head h3 { margin:0; font-size:20px; line-height:1.2; }
+  .head .hint { margin:6px 0 0; font:11px/1.4 Consolas,monospace; color:var(--muted); }
+  svg.map-svg { display:block; width:100%; height:auto; margin-top:6px; }
+  .node { cursor:pointer; outline:none; }
+  .node .box { fill:var(--card); stroke:var(--rule); stroke-width:1.2; transition:fill .15s, stroke .15s; }
+  .node:hover .box { stroke:var(--accent); }
+  .node.on .box { fill:var(--soft); stroke:var(--accent); stroke-width:1.7; }
+  .node .nm { fill:var(--ink); font-size:12.5px; font-weight:600; }
+  .node .sb { fill:var(--muted); font-size:9.5px; font-family:Consolas,monospace; }
+  .node.on .sb { fill:var(--accent); }
+  .grp { fill:var(--muted); font:600 9.5px Consolas,monospace; letter-spacing:.1em; }
+  .link { fill:none; stroke:var(--rule); stroke-width:1.3; transition:stroke .15s, opacity .15s; }
+  .link.on { stroke:var(--accent); stroke-width:2.1; opacity:1; }
+  .link.dim { opacity:.16; }
+  .chips { display:none; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  .chips .grp-l { flex-basis:100%; font:600 9.5px Consolas,monospace; letter-spacing:.1em; color:var(--muted); margin-top:6px; }
+  .chips button { font:600 11.5px/1.2 "Segoe UI",system-ui,sans-serif; padding:7px 10px; border-radius:8px;
+                  border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  .chips button[aria-pressed="true"] { background:var(--soft); border-color:var(--accent); color:var(--accent); }
+  .card { margin-top:8px; border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:13px 15px 14px; min-height:190px; }
+  .card h4 { margin:0; font-size:16px; line-height:1.25; }
+  .card .status { display:inline-block; margin:6px 0 0; padding:2px 8px; border:1px solid var(--accent);
+                  border-radius:20px; font:10px/1.5 Consolas,monospace; color:var(--accent); }
+  .card dl { margin:0; font-size:12.5px; line-height:1.5; }
+  .card dt { margin-top:9px; color:var(--muted); font:10px/1.4 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; }
+  .card dd { margin:0; }
+  .links { display:flex; flex-wrap:wrap; gap:5px; margin-top:2px; }
+  .links button { font:600 11px/1.2 "Segoe UI",system-ui,sans-serif; padding:5px 8px; border-radius:20px;
+                  border:1px solid var(--rule); background:var(--paper); color:var(--ink); cursor:pointer; }
+  .links button:hover { border-color:var(--accent); color:var(--accent); }
+  .foot { margin:0; padding-top:10px; border-top:1px dashed var(--rule); font:10.5px/1.5 Consolas,monospace; color:var(--muted); }
+  @media (max-width:640px) {
+    .demo { padding:12px; }
+    .head h3 { font-size:17px; }
+    svg.map-svg { display:none; }
+    .chips { display:flex; }
+    .card { min-height:0; }
+  }
+</style>
+</head>
+<body class="map" data-theme="dark">
+<div class="demo">
+  <div class="head">
+    <p class="eyebrow">Состав информационной системы</p>
+    <h3>Карта состава и связей</h3>
+    <p class="hint">Нажимайте элемент: карточка показывает его роль и связи с другими частями</p>
+  </div>
+
+  <svg class="map-svg" viewBox="0 0 680 372" role="img" aria-label="Карта состава: четыре функциональные подсистемы сверху, пять видов обеспечения снизу, между ними связи">
+    <text class="grp" x="12" y="20">ФУНКЦИОНАЛЬНЫЕ ПОДСИСТЕМЫ · ЧТО ДЕЛАЕТ</text>
+    <text class="grp" x="15" y="252">ОБЕСПЕЧИВАЮЩИЕ ПОДСИСТЕМЫ · ЧЕМ И КАК</text>
+    <g id="links"></g>
+    <g id="nodes"></g>
+    <text class="grp" x="680" y="352" text-anchor="end">15 СВЯЗЕЙ</text>
+    <text class="grp" x="12" y="352">СВЯЗЬ ЗНАЧИТ: ЭТОЙ ФУНКЦИИ НУЖНО ЭТО ОБЕСПЕЧЕНИЕ</text>
+  </svg>
+
+  <div class="chips" id="chips"></div>
+
+  <div class="card" aria-live="polite">
+    <h4 id="c-title"></h4>
+    <span class="status" id="c-tag"></span>
+    <dl>
+      <dt>Роль</dt><dd id="c-role"></dd>
+      <dt id="c-links-label">Связи</dt><dd class="links" id="c-links"></dd>
+    </dl>
+    <p class="foot" id="c-foot"></p>
+  </div>
+</div>
+<script>
+(function () {
+  var F = [
+    { id: "uchet", name: "Учёт", sub: "записи", tag: "Функциональная",
+      role: "Ведёт однотипные записи: студентов, группы, преподавателей, аудитории, дисциплины. На входе сведения от подразделений, на выходе проверенные справочники, на которые опирается расчёт.",
+      foot: "Без учёта расчёт не знает, кого и куда ставить." },
+    { id: "raschet", name: "Расчёт", sub: "расписание", tag: "Функциональная",
+      role: "Преобразует данные учёта по правилам: распределяет нагрузку по времени и кабинетам, проверяет накладки, готовит вариант расписания.",
+      foot: "Результат расчёта проверяем: число занятых пар и число невыполненных поручений." },
+    { id: "vydacha", name: "Выдача", sub: "публикация", tag: "Функциональная",
+      role: "Отдаёт готовый результат тем, кому он нужен: публикует расписание для групп и преподавателей, готовит справки и отчёты по запросу.",
+      foot: "Выдача всегда имеет адресата и формат: страница, файл, печатная форма." },
+    { id: "upravlenie", name: "Управление", sub: "согласование", tag: "Функциональная",
+      role: "Сводит правки, согласования и поручения в один процесс с общими правилами: кто подаёт заявку, кто подтверждает, что считается выполненным.",
+      foot: "Управление не считает, оно удерживает порядок действий и сроки." }
+  ];
+
+  var S = [
+    { id: "teh", name: "Техническое", sub: "серверы, сеть", tag: "Обеспечивающая",
+      role: "Серверы, сетевое оборудование, клиентские машины, печать, питание. Задаёт предел нагрузки и доступности: слабый сервер не ускорит никакая программа.",
+      foot: "Владелец: администратор инфраструктуры. Артефакт: перечень оборудования и схема сети." },
+    { id: "prog", name: "Программное", sub: "СУБД, модули", tag: "Обеспечивающая",
+      role: "Операционная система, СУБД, сервер приложений, прикладные модули, веб-интерфейс. Здесь записаны правила обработки и порядок шагов алгоритма.",
+      foot: "Владелец: разработчик и администратор. Артефакт: реестр версий и лицензий." },
+    { id: "inf", name: "Информационное", sub: "данные", tag: "Обеспечивающая",
+      role: "База данных, справочники, классификаторы, форматы обмена и правила обработки. Без него функция обрабатывает пустоту.",
+      foot: "Владелец: владелец данных. Артефакт: модель данных и справочник показателей." },
+    { id: "org", name: "Организационное", sub: "роли", tag: "Обеспечивающая",
+      role: "Люди, роли и порядок работы: кто вводит данные, кто отвечает за актуальность, как оформляют заявку и что делают при сбое.",
+      foot: "Владелец: руководитель подразделения. Артефакт: регламент и матрица ролей." },
+    { id: "prav", name: "Правовое", sub: "законы", tag: "Обеспечивающая",
+      role: "Законы, договоры, лицензии и внутренние приказы. Определяет, что системе разрешено делать с данными и на каком основании.",
+      foot: "Владелец: юрист и руководитель. Артефакт: приказ, согласие, договор." }
+  ];
+
+  var LINKS = {
+    uchet: ["teh", "prog", "inf", "org"],
+    raschet: ["teh", "prog", "inf"],
+    vydacha: ["teh", "prog", "inf", "org", "prav"],
+    upravlenie: ["inf", "org", "prav"]
+  };
+
+  var nodes = F.concat(S);
+  var byId = {};
+  nodes.forEach(function (n) { byId[n.id] = n; });
+
+  // geometry
+  var FX = [12, 182, 352, 522], FW = 146, FY = 30, FH = 62;
+  var SX = [15, 147, 279, 411, 543], SW = 122, SY = 262, SH = 62;
+
+  F.forEach(function (n, i) { n.x = FX[i]; n.y = FY; n.w = FW; n.h = FH; n.cx = FX[i] + FW / 2; });
+  S.forEach(function (n, i) { n.x = SX[i]; n.y = SY; n.w = SW; n.h = SH; n.cx = SX[i] + SW / 2; });
+
+  function backLinks(id) {
+    return Object.keys(LINKS).filter(function (f) { return LINKS[f].indexOf(id) !== -1; });
+  }
+
+  var NS = "http://www.w3.org/2000/svg";
+  var linksLayer = document.getElementById("links");
+  var nodesLayer = document.getElementById("nodes");
+  var chips = document.getElementById("chips");
+  var paths = {};
+  var groups = {};
+  var chipButtons = {};
+
+  F.forEach(function (f) {
+    LINKS[f.id].forEach(function (sid) {
+      var s = byId[sid];
+      var p = document.createElementNS(NS, "path");
+      var d = "M" + f.cx + " " + (f.y + f.h) + " C" + f.cx + " 170, " + s.cx + " 182, " + s.cx + " " + s.y;
+      p.setAttribute("d", d);
+      p.setAttribute("class", "link");
+      p.dataset.a = f.id;
+      p.dataset.b = sid;
+      linksLayer.appendChild(p);
+      paths[f.id + "|" + sid] = p;
+    });
+  });
+
+  function mkNode(n, row) {
+    var g = document.createElementNS(NS, "g");
+    g.setAttribute("class", "node");
+    g.setAttribute("tabindex", "0");
+    g.setAttribute("role", "button");
+    g.setAttribute("aria-label", n.name + ", " + n.tag.toLowerCase() + " подсистема");
+
+    var r = document.createElementNS(NS, "rect");
+    r.setAttribute("x", n.x); r.setAttribute("y", n.y);
+    r.setAttribute("width", n.w); r.setAttribute("height", n.h);
+    r.setAttribute("rx", "9"); r.setAttribute("class", "box");
+    g.appendChild(r);
+
+    var t1 = document.createElementNS(NS, "text");
+    t1.setAttribute("x", n.x + n.w / 2); t1.setAttribute("y", n.y + 26);
+    t1.setAttribute("text-anchor", "middle"); t1.setAttribute("class", "nm");
+    t1.textContent = n.name;
+    g.appendChild(t1);
+
+    var t2 = document.createElementNS(NS, "text");
+    t2.setAttribute("x", n.x + n.w / 2); t2.setAttribute("y", n.y + 44);
+    t2.setAttribute("text-anchor", "middle"); t2.setAttribute("class", "sb");
+    t2.textContent = n.sub;
+    g.appendChild(t2);
+
+    g.addEventListener("click", function () { select(n.id); });
+    g.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(n.id); }
+      if (e.key === "ArrowRight") { e.preventDefault(); focusStep(row, n.id, 1); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); focusStep(row, n.id, -1); }
+      if (e.key === "ArrowDown" && row === "f") { e.preventDefault(); select(LINKS[n.id][0]); groups[LINKS[n.id][0]].focus(); }
+      if (e.key === "ArrowUp" && row === "s") { e.preventDefault(); var b = backLinks(n.id)[0]; if (b) { select(b); groups[b].focus(); } }
+    });
+
+    nodesLayer.appendChild(g);
+    groups[n.id] = g;
+  }
+
+  function focusStep(row, id, step) {
+    var list = row === "f" ? F : S;
+    var i = list.findIndex(function (n) { return n.id === id; });
+    var k = (i + step + list.length) % list.length;
+    list[k] && groups[list[k].id].focus();
+  }
+
+  F.forEach(function (n) { mkNode(n, "f"); });
+  S.forEach(function (n) { mkNode(n, "s"); });
+
+  function chipGroup(title, list) {
+    var lab = document.createElement("span");
+    lab.className = "grp-l";
+    lab.textContent = title;
+    chips.appendChild(lab);
+    list.forEach(function (n) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = n.name;
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", function () { select(n.id); });
+      chips.appendChild(b);
+      chipButtons[n.id] = b;
+    });
+  }
+  chipGroup("ФУНКЦИОНАЛЬНЫЕ · ЧТО ДЕЛАЕТ", F);
+  chipGroup("ОБЕСПЕЧИВАЮЩИЕ · ЧЕМ И КАК", S);
+
+  var card = {
+    title: document.getElementById("c-title"),
+    tag: document.getElementById("c-tag"),
+    role: document.getElementById("c-role"),
+    linksLabel: document.getElementById("c-links-label"),
+    links: document.getElementById("c-links"),
+    foot: document.getElementById("c-foot")
+  };
+
+  function select(id) {
+    var n = byId[id];
+    var isF = LINKS[id] !== undefined;
+    var conn = isF ? LINKS[id] : backLinks(id);
+
+    nodes.forEach(function (x) {
+      groups[x.id].classList.toggle("on", x.id === id);
+      if (chipButtons[x.id]) chipButtons[x.id].setAttribute("aria-pressed", x.id === id ? "true" : "false");
+    });
+
+    Object.keys(paths).forEach(function (key) {
+      var p = paths[key];
+      var on = key.indexOf(id + "|") === 0 || key.indexOf("|" + id) === key.length - id.length - 1;
+      p.classList.toggle("on", on);
+      p.classList.toggle("dim", !on);
+    });
+
+    card.title.textContent = isF ? ("Функциональная подсистема «" + n.name + "»") : (n.name + " обеспечение");
+    card.tag.textContent = n.tag + " · " + (isF ? "что делает" : "чем и как");
+    card.role.textContent = n.role;
+    card.linksLabel.textContent = isF ? "Опирается на" : "Связано с функциями";
+    card.links.innerHTML = "";
+    conn.forEach(function (cid) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = byId[cid].name;
+      b.addEventListener("click", function () {
+        select(cid);
+        if (groups[cid]) groups[cid].focus();
+      });
+      card.links.appendChild(b);
+    });
+    card.foot.textContent = n.foot;
+  }
+
+  select("raschet");
+})();
+</script>
+</body>
+</html>

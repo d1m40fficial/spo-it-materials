@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Схемы резервирования: доступность, цена и риск</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFDFB; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --amber:#B26A00; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  h3 { margin:0; font-size:19px; line-height:1.2; }
+  .hint { margin:4px 0 10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .tabs { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:6px; }
+  button { font:600 11.5px/1.1 "Segoe UI", system-ui, sans-serif; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  svg { display:block; width:100%; height:auto; margin:4px 0 6px; }
+  .box { fill:var(--card); stroke:#C9C0B6; stroke-width:1.2; }
+  .box-active { fill:var(--soft); stroke:var(--accent); stroke-width:1.8; }
+  .box-standby { fill:#FBF3E7; stroke:var(--amber); stroke-width:1.6; stroke-dasharray:5 4; }
+  .site { fill:none; stroke:#B9B2A6; stroke-width:1.2; stroke-dasharray:6 5; }
+  .t { font:600 12px "Segoe UI", sans-serif; fill:var(--ink); text-anchor:middle; }
+  .s { font:10.5px Consolas, monospace; fill:var(--muted); text-anchor:middle; }
+  .lbl { font:10.5px Consolas, monospace; fill:var(--muted); }
+  .lbl-accent { font:600 10.5px Consolas, monospace; fill:var(--accent); }
+  .lbl-warn { font:600 10.5px Consolas, monospace; fill:var(--warn); }
+  .flow { stroke:var(--accent); stroke-width:2; fill:none; }
+  .flow-off { stroke:var(--amber); stroke-width:1.6; fill:none; stroke-dasharray:5 4; }
+  .scheme { display:none; }
+  .scheme.on { display:block; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:10px 12px; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .card .k { margin:0 0 3px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); }
+  .card .v { margin:0; font-size:12px; line-height:1.35; }
+  .card .v b { color:var(--accent); }
+  .card .risk b { color:var(--warn); }
+  .note { margin:8px 0 0; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:620px) { .card { grid-template-columns:1fr 1fr; } }
+  @media (max-width:420px) { .card { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Резервирование · схема</p>
+  <h3>Три способа держать второй путь</h3>
+  <p class="hint">Выберите схему: карточка покажет доступность, цену и риск.</p>
+
+  <div class="tabs" role="group" aria-label="Схемы резервирования">
+    <button type="button" data-k="passive" aria-pressed="true">Активный и пассивный</button>
+    <button type="button" data-k="active" aria-pressed="false">Активный и активный</button>
+    <button type="button" data-k="site" aria-pressed="false">Резервная площадка</button>
+  </div>
+
+  <svg viewBox="0 0 680 266" role="img" aria-label="Схема резервирования с пользователями, балансировщиком и двумя узлами">
+    <defs>
+      <marker id="ar" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0,0 L8,4 L0,8 z" fill="#0F8A63"/>
+      </marker>
+      <marker id="arw" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0,0 L8,4 L0,8 z" fill="#B26A00"/>
+      </marker>
+    </defs>
+
+    <rect class="box" x="14" y="98" width="104" height="58" rx="8"/>
+    <text class="t" x="66" y="124">Пользователи</text>
+    <text class="s" x="66" y="141">запросы</text>
+
+    <line class="flow" x1="118" y1="127" x2="158" y2="127" marker-end="url(#ar)"/>
+    <rect class="box" x="162" y="98" width="106" height="58" rx="8"/>
+    <text class="t" x="215" y="124">Балансировщик</text>
+    <text class="s" x="215" y="141">проверка здоровья</text>
+
+    <g class="scheme on" data-scheme="passive">
+      <line class="flow" x1="268" y1="120" x2="318" y2="88" marker-end="url(#ar)"/>
+      <line class="flow-off" x1="268" y1="136" x2="318" y2="186" marker-end="url(#arw)"/>
+      <rect class="box-active" x="320" y="52" width="132" height="64" rx="9"/>
+      <text class="t" x="386" y="79">Узел A</text>
+      <text class="s" x="386" y="97">активный</text>
+      <rect class="box-standby" x="320" y="156" width="132" height="64" rx="9"/>
+      <text class="t" x="386" y="183">Узел B</text>
+      <text class="s" x="386" y="201">горячий резерв</text>
+      <text class="lbl-accent" x="470" y="80">запросы идут в A</text>
+      <text class="lbl-warn" x="470" y="190">переключение 30-60 с</text>
+      <text class="lbl" x="470" y="208">B простаивает и ждёт</text>
+    </g>
+
+    <g class="scheme" data-scheme="active">
+      <line class="flow" x1="268" y1="120" x2="318" y2="88" marker-end="url(#ar)"/>
+      <line class="flow" x1="268" y1="136" x2="318" y2="186" marker-end="url(#ar)"/>
+      <rect class="box-active" x="320" y="52" width="132" height="64" rx="9"/>
+      <text class="t" x="386" y="79">Узел A</text>
+      <text class="s" x="386" y="97">активный</text>
+      <rect class="box-active" x="320" y="156" width="132" height="64" rx="9"/>
+      <text class="t" x="386" y="183">Узел B</text>
+      <text class="s" x="386" y="201">активный</text>
+      <text class="lbl-accent" x="470" y="96">запросы делятся</text>
+      <text class="lbl" x="470" y="114">отказ одного снижает мощность</text>
+      <text class="lbl-warn" x="470" y="196">нужен кворум и общая база</text>
+      <text class="lbl" x="470" y="214">иначе возможен split brain</text>
+    </g>
+
+    <g class="scheme" data-scheme="site">
+      <rect class="site" x="296" y="34" width="164" height="200" rx="10"/>
+      <text class="s" x="378" y="24">Площадка 1</text>
+      <rect class="site" x="486" y="34" width="178" height="200" rx="10"/>
+      <text class="s" x="575" y="24">Площадка 2</text>
+      <line class="flow" x1="268" y1="127" x2="310" y2="127" marker-end="url(#ar)"/>
+      <rect class="box-active" x="314" y="96" width="128" height="62" rx="9"/>
+      <text class="t" x="378" y="122">Узел A</text>
+      <text class="s" x="378" y="140">активный</text>
+      <rect class="box-standby" x="508" y="96" width="136" height="62" rx="9"/>
+      <text class="t" x="576" y="122">Узел B</text>
+      <text class="s" x="576" y="140">резерв</text>
+      <line class="flow" x1="442" y1="127" x2="504" y2="127" marker-end="url(#ar)"/>
+      <text class="lbl-accent" x="473" y="116">репликация</text>
+      <text class="lbl" x="378" y="184">DNS переключается</text>
+      <text class="lbl" x="378" y="202">на вторую площадку</text>
+      <text class="lbl-warn" x="576" y="184">задержка репликации</text>
+      <text class="lbl" x="576" y="202">ограничивает RPO</text>
+    </g>
+
+    <text class="s" x="340" y="258">Второй путь помогает только тогда, когда причина отказа не общая</text>
+  </svg>
+
+  <div class="card">
+    <div><p class="k">Доступность, оценка</p><p class="v"><b id="avail">99,9 %</b></p></div>
+    <div><p class="k">Цена содержания</p><p class="v"><b id="price">1,5×</b></p></div>
+    <div><p class="k">Риск</p><p class="v risk" id="risk">Пассивный узел простаивает, переключение 30-60 с</p></div>
+    <div><p class="k">Что проверить</p><p class="v" id="check">Переключение и возврат узла в строй</p></div>
+  </div>
+  <p class="note">Доступность и защита от потери площадки это разные цели: резервная площадка дороже, но переживает пожар в основном здании.</p>
+</div>
+
+<script>
+  const data = {
+    passive: { avail:"99,9 %", price:"1,5×", risk:"Пассивный узел простаивает, переключение 30-60 с", check:"Переключение и возврат узла в строй" },
+    active: { avail:"99,99 %", price:"2,5×", risk:"Нужен кворум и общая база, возможен split brain", check:"Одновременная запись и балансировка" },
+    site: { avail:"99,95 %", price:"3× и выше", risk:"Задержка репликации, площадка переключается дольше", check:"Скачивание копии и переключение DNS" }
+  };
+  const buttons = [...document.querySelectorAll("button[data-k]")];
+  const schemes = [...document.querySelectorAll(".scheme")];
+  const avail = document.getElementById("avail");
+  const price = document.getElementById("price");
+  const risk = document.getElementById("risk");
+  const check = document.getElementById("check");
+
+  function select(key) {
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.k === key ? "true" : "false"));
+    schemes.forEach(g => g.classList.toggle("on", g.dataset.scheme === key));
+    const d = data[key];
+    avail.textContent = d.avail;
+    price.textContent = d.price;
+    risk.textContent = d.risk;
+    check.textContent = d.check;
+  }
+
+  buttons.forEach(b => b.addEventListener("click", () => select(b.dataset.k)));
+  select("passive");
+</script>
+</body>
+</html>

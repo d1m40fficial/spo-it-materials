@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Диаграмма потоков данных поликлиники</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .hint { margin:0 0 8px; font:12px/1.4 "Segoe UI", sans-serif; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; }
+  .shape { fill:#fff; stroke:#7C8798; stroke-width:1.5; }
+  .ext .shape { stroke:#2D3142; }
+  .proc .shape { stroke:#0F8A63; }
+  .store .shape { fill:none; stroke:#2D3142; }
+  .flow .shape { fill:none; stroke:rgba(15,138,99,.55); stroke-width:1.7; }
+  .el { cursor:pointer; }
+  .el:focus { outline:none; }
+  .el.selected .shape, .el:focus-visible .shape { stroke:#0F8A63; stroke-width:2.8; }
+  .el.selected .proc-fill, .el:focus-visible .proc-fill { fill:var(--soft); }
+  .label { font:600 11px/1.15 "Segoe UI", sans-serif; fill:#2D3142; text-anchor:middle; pointer-events:none; }
+  .label.small { font:500 10px/1.15 Consolas, monospace; fill:#5B5560; }
+  .flow-label { font:500 10px/1.15 Consolas, monospace; fill:#0B5C44; text-anchor:middle; paint-order:stroke; stroke:#FAF6F3; stroke-width:3px; stroke-linejoin:round; }
+  .card { margin-top:10px; border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 13px; }
+  .card-head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+  .card h3 { margin:0; font:600 14px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .type { font:600 9px/1.4 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:#0B5C44; background:var(--soft); border-radius:999px; padding:2px 7px; }
+  .card p { margin:0 0 6px; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .card b { color:var(--ink); font-weight:600; }
+  .card .no b { color:var(--warn); }
+  .checker { margin-top:10px; display:flex; flex-wrap:wrap; align-items:center; gap:6px; border-top:1px dashed var(--line); padding-top:9px; font:11.5px/1.4 "Segoe UI", sans-serif; color:var(--muted); }
+  select { appearance:none; border:1px solid var(--line); background:#fff; border-radius:6px; padding:5px 7px; font:11.5px/1.2 "Segoe UI", sans-serif; color:var(--ink); max-width:190px; }
+  select:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .checker button { appearance:none; border:1px solid var(--accent); background:var(--soft); color:#0B5C44; border-radius:6px; padding:5px 10px; font:600 11.5px/1.2 "Segoe UI", sans-serif; cursor:pointer; }
+  .verdict { flex-basis:100%; font:11.5px/1.4 Consolas, monospace; color:#0B5C44; }
+  .verdict.bad { color:var(--warn); }
+  .readout { margin-top:8px; display:flex; justify-content:space-between; gap:10px; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) { select { max-width:100%; flex:1 1 130px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">DFD · запись к врачу</p>
+  <p class="hint">Нажмите элемент или поток. Карточка покажет роль, допустимые и недопустимые связи.</p>
+
+  <svg viewBox="0 0 680 420" role="img" aria-label="Диаграмма потоков данных поликлиники">
+    <defs>
+      <marker id="arw" markerWidth="9" markerHeight="9" refX="7.5" refY="3" orient="auto"><path d="M0,0 L7.5,3 L0,6 Z" fill="#0F8A63"/></marker>
+    </defs>
+
+    <g class="el ext" data-key="patient" tabindex="0" role="button" aria-label="Внешняя сущность Пациент">
+      <rect class="shape" x="16" y="40" width="104" height="52"/>
+      <text class="label" x="68" y="63">Пациент</text>
+      <text class="label small" x="68" y="79">вне системы</text>
+    </g>
+
+    <g class="el ext" data-key="doctor" tabindex="0" role="button" aria-label="Внешняя сущность Врач">
+      <rect class="shape" x="16" y="300" width="104" height="52"/>
+      <text class="label" x="68" y="323">Врач</text>
+      <text class="label small" x="68" y="339">вне системы</text>
+    </g>
+
+    <g class="el proc" data-key="p1" tabindex="0" role="button" aria-label="Процесс 1 Запись на приём">
+      <rect class="shape proc-fill" x="190" y="36" width="160" height="64" rx="16"/>
+      <text class="label" x="270" y="63">1. Запись</text>
+      <text class="label" x="270" y="79">на приём</text>
+    </g>
+
+    <g class="el proc" data-key="p2" tabindex="0" role="button" aria-label="Процесс 2 Ведение расписания">
+      <rect class="shape proc-fill" x="190" y="178" width="160" height="64" rx="16"/>
+      <text class="label" x="270" y="205">2. Ведение</text>
+      <text class="label" x="270" y="221">расписания</text>
+    </g>
+
+    <g class="el proc" data-key="p3" tabindex="0" role="button" aria-label="Процесс 3 Оформление приёма">
+      <rect class="shape proc-fill" x="190" y="316" width="160" height="64" rx="16"/>
+      <text class="label" x="270" y="343">3. Оформление</text>
+      <text class="label" x="270" y="359">приёма</text>
+    </g>
+
+    <g class="el store" data-key="d1" tabindex="0" role="button" aria-label="Накопитель D1 Расписание">
+      <path class="shape" d="M440 48 H640 M440 88 H640 M440 48 V88"/>
+      <text class="label" x="540" y="72">D1 · Расписание</text>
+    </g>
+
+    <g class="el store" data-key="d2" tabindex="0" role="button" aria-label="Накопитель D2 Записи на приём">
+      <path class="shape" d="M440 190 H640 M440 230 H640 M440 190 V230"/>
+      <text class="label" x="540" y="214">D2 · Записи</text>
+    </g>
+
+    <g class="el store" data-key="d3" tabindex="0" role="button" aria-label="Накопитель D3 Карты пациентов">
+      <path class="shape" d="M440 328 H640 M440 368 H640 M440 328 V368"/>
+      <text class="label" x="540" y="352">D3 · Карты</text>
+    </g>
+
+    <g class="el flow" data-key="f1" tabindex="0" role="button" aria-label="Поток заявка от пациента к процессу записи">
+      <path class="shape" d="M120 58 H184" marker-end="url(#arw)"/>
+      <text class="flow-label" x="152" y="51">заявка</text>
+    </g>
+
+    <g class="el flow" data-key="f2" tabindex="0" role="button" aria-label="Поток талон от процесса записи к пациенту">
+      <path class="shape" d="M190 82 H126" marker-end="url(#arw)"/>
+      <text class="flow-label" x="158" y="96">талон</text>
+    </g>
+
+    <g class="el flow" data-key="f3" tabindex="0" role="button" aria-label="Поток свободные слоты от расписания к процессу записи">
+      <path class="shape" d="M440 68 H356" marker-end="url(#arw)"/>
+      <text class="flow-label" x="398" y="61">свободные слоты</text>
+    </g>
+
+    <g class="el flow" data-key="f4" tabindex="0" role="button" aria-label="Поток слоты врача от процесса ведения расписания к расписанию">
+      <path class="shape" d="M350 194 L436 84" marker-end="url(#arw)"/>
+      <text class="flow-label" x="394" y="152">слоты врача</text>
+    </g>
+
+    <g class="el flow" data-key="f5" tabindex="0" role="button" aria-label="Поток доступность от врача к процессу ведения расписания">
+      <path class="shape" d="M120 318 L186 214" marker-end="url(#arw)"/>
+      <text class="flow-label" x="148" y="273">доступность</text>
+    </g>
+
+    <g class="el flow" data-key="f6" tabindex="0" role="button" aria-label="Поток новая запись от процесса записи к записям">
+      <path class="shape" d="M350 88 L436 196" marker-end="url(#arw)"/>
+      <text class="flow-label" x="404" y="132">новая запись</text>
+    </g>
+
+    <g class="el flow" data-key="f7" tabindex="0" role="button" aria-label="Поток подтверждённая запись от записей к процессу оформления">
+      <path class="shape" d="M440 220 L356 334" marker-end="url(#arw)"/>
+      <text class="flow-label" x="394" y="288">подтверждённая запись</text>
+    </g>
+
+    <g class="el flow" data-key="f8" tabindex="0" role="button" aria-label="Поток история приёма от карт к процессу оформления">
+      <path class="shape" d="M440 338 H356" marker-end="url(#arw)"/>
+      <text class="flow-label" x="398" y="331">история</text>
+    </g>
+
+    <g class="el flow" data-key="f9" tabindex="0" role="button" aria-label="Поток итог приёма от процесса оформления к картам">
+      <path class="shape" d="M350 358 H434" marker-end="url(#arw)"/>
+      <text class="flow-label" x="392" y="372">итог приёма</text>
+    </g>
+  </svg>
+
+  <div class="card" aria-live="polite">
+    <div class="card-head"><span class="type" id="c-type">Процесс</span><h3 id="c-title">1. Запись на приём</h3></div>
+    <p><b>Роль:</b> <span id="c-role"></span></p>
+    <p><b>Допустимые связи:</b> <span id="c-allow"></span></p>
+    <p class="no"><b>Недопустимые связи:</b> <span id="c-deny"></span></p>
+    <p><b>Пример:</b> <span id="c-example"></span></p>
+  </div>
+
+  <div class="checker">
+    <span>Проверка связи:</span>
+    <select id="src" aria-label="Источник потока"></select>
+    <span>→</span>
+    <select id="dst" aria-label="Приёмник потока"></select>
+    <button type="button" id="check">Проверить</button>
+    <span class="verdict" id="verdict">Выберите два элемента.</span>
+  </div>
+
+  <div class="readout"><span>выбран: <b id="c-name">процесс 1</b></span><span>элементов и потоков: 9</span></div>
+</div>
+
+<script>
+  const elements = {
+    patient: { type:"Внешняя сущность", title:"Пациент", name:"пациент",
+      role:"находится за границей системы и обращается за услугой.",
+      allow:"только с процессами: подаёт заявку и получает талон.",
+      deny:"напрямую с накопителями и с другими внешними сущностями.",
+      example:"заявка на приём, отмена записи." },
+    doctor: { type:"Внешняя сущность", title:"Врач", name:"врач",
+      role:"находится за границей системы и задаёт свою доступность.",
+      allow:"только с процессами: передаёт сведения о доступности.",
+      deny:"напрямую с накопителями и с другими внешними сущностями.",
+      example:"график работы, закрытие слотов." },
+    p1: { type:"Процесс", title:"1. Запись на приём", name:"процесс 1",
+      role:"преобразует заявку в запись и выдаёт талон.",
+      allow:"вход от внешней сущности или накопителя, выход к внешней сущности, процессу или накопителю.",
+      deny:"работа без входа и выхода, прямая связь накопителя с накопителем.",
+      example:"читает свободные слоты и создаёт новую запись." },
+    p2: { type:"Процесс", title:"2. Ведение расписания", name:"процесс 2",
+      role:"поддерживает набор доступных слотов врача.",
+      allow:"вход от внешней сущности, выход к накопителю или другому процессу.",
+      deny:"работа без входа и выхода, запись в обход накопителя.",
+      example:"получает доступность врача и обновляет расписание." },
+    p3: { type:"Процесс", title:"3. Оформление приёма", name:"процесс 3",
+      role:"проверяет запись и фиксирует результат визита.",
+      allow:"вход от накопителя или процесса, выход к накопителю или внешней сущности.",
+      deny:"работа без входа и выхода, прямая связь двух накопителей.",
+      example:"читает запись, дополняет карту и отмечает визит." },
+    d1: { type:"Накопитель", title:"D1 · Расписание", name:"накопитель D1",
+      role:"хранит слоты врачей внутри системы.",
+      allow:"только через процессы: процесс 2 пишет, процесс 1 читает.",
+      deny:"прямая связь с внешней сущностью, обмен с другим накопителем.",
+      example:"свободные и занятые слоты на неделю." },
+    d2: { type:"Накопитель", title:"D2 · Записи", name:"накопитель D2",
+      role:"хранит записи на приём и их состояние.",
+      allow:"только через процессы: процесс 1 пишет, процесс 3 читает и отмечает визит.",
+      deny:"прямая связь с пациентом, обмен с другим накопителем.",
+      example:"номер записи, дата, врач, статус." },
+    d3: { type:"Накопитель", title:"D3 · Карты", name:"накопитель D3",
+      role:"хранит историю приёмов и результаты визитов.",
+      allow:"только через процесс 3: чтение истории и запись итога.",
+      deny:"прямая связь с врачом, обмен с другим накопителем.",
+      example:"диагноз, назначения, отметка о визите." },
+    f1: { type:"Поток данных", title:"Заявка", name:"поток «заявка»",
+      role:"несёт просьбу пациента о записи.",
+      allow:"от внешней сущности к процессу.",
+      deny:"от накопителя к накопителю, без подписи состава.",
+      example:"пациент указывает дату и желаемого врача." },
+    f2: { type:"Поток данных", title:"Талон", name:"поток «талон»",
+      role:"возвращает пациенту подтверждение записи.",
+      allow:"от процесса к внешней сущности.",
+      deny:"от накопителя напрямую к пациенту.",
+      example:"номер записи, кабинет, время." },
+    f3: { type:"Поток данных", title:"Свободные слоты", name:"поток «свободные слоты»",
+      role:"даёт процессу записи варианты времени.",
+      allow:"от накопителя к процессу.",
+      deny:"от накопителя к внешней сущности напрямую.",
+      example:"список свободных окон на завтра." },
+    f4: { type:"Поток данных", title:"Слоты врача", name:"поток «слоты врача»",
+      role:"обновляет расписание после изменения доступности.",
+      allow:"от процесса к накопителю.",
+      deny:"от внешней сущности прямо в накопитель.",
+      example:"врач доступен с 9 до 13." },
+    f5: { type:"Поток данных", title:"Доступность", name:"поток «доступность»",
+      role:"сообщает системе, когда врач может принимать.",
+      allow:"от внешней сущности к процессу.",
+      deny:"от внешней сущности прямо в накопитель.",
+      example:"изменение графика из-за больничного." },
+    f6: { type:"Поток данных", title:"Новая запись", name:"поток «новая запись»",
+      role:"сохраняет забронированный слот.",
+      allow:"от процесса к накопителю.",
+      deny:"от процесса к внешней сущности без процесса выдачи.",
+      example:"запись на 12:30 к терапевту." },
+    f7: { type:"Поток данных", title:"Подтверждённая запись", name:"поток «подтверждённая запись»",
+      role:"даёт процессу оформления данные о визите.",
+      allow:"от накопителя к процессу.",
+      deny:"от накопителя к накопителю.",
+      example:"запись со статусом «подтверждена»." },
+    f8: { type:"Поток данных", title:"История приёма", name:"поток «история»",
+      role:"показывает прошлые визиты пациента.",
+      allow:"от накопителя к процессу.",
+      deny:"от накопителя напрямую к врачу.",
+      example:"предыдущие назначения и диагнозы." },
+    f9: { type:"Поток данных", title:"Итог приёма", name:"поток «итог приёма»",
+      role:"фиксирует результат визита в карте.",
+      allow:"от процесса к накопителю.",
+      deny:"от процесса к внешней сущности без выдачи документа.",
+      example:"диагноз и назначения после приёма." }
+  };
+  const order = ["patient","doctor","p1","p2","p3","d1","d2","d3","f1","f2","f3","f4","f5","f6","f7","f8","f9"];
+  const groups = [...document.querySelectorAll(".el")];
+  const fields = {
+    type: document.getElementById("c-type"),
+    title: document.getElementById("c-title"),
+    role: document.getElementById("c-role"),
+    allow: document.getElementById("c-allow"),
+    deny: document.getElementById("c-deny"),
+    example: document.getElementById("c-example"),
+    name: document.getElementById("c-name")
+  };
+  function select(key) {
+    const e = elements[key];
+    if (!e) return;
+    fields.type.textContent = e.type;
+    fields.title.textContent = e.title;
+    fields.role.textContent = e.role;
+    fields.allow.textContent = e.allow;
+    fields.deny.textContent = e.deny;
+    fields.example.textContent = e.example;
+    fields.name.textContent = e.name;
+    groups.forEach(g => g.classList.toggle("selected", g.dataset.key === key));
+  }
+  groups.forEach(g => {
+    g.addEventListener("click", () => select(g.dataset.key));
+    g.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(g.dataset.key); }
+    });
+  });
+  select("p1");
+
+  const src = document.getElementById("src");
+  const dst = document.getElementById("dst");
+  order.forEach(key => {
+    const e = elements[key];
+    src.insertAdjacentHTML("beforeend", `<option value="${key}">${e.title}</option>`);
+    dst.insertAdjacentHTML("beforeend", `<option value="${key}">${e.title}</option>`);
+  });
+  src.value = "patient";
+  dst.value = "p1";
+  const verdict = document.getElementById("verdict");
+  const externalKeys = ["patient", "doctor"];
+  const processKeys = ["p1", "p2", "p3"];
+  const storeKeys = ["d1", "d2", "d3"];
+  const kindOf = key => externalKeys.includes(key) ? "external" : processKeys.includes(key) ? "process" : storeKeys.includes(key) ? "store" : "flow";
+  document.getElementById("check").addEventListener("click", () => {
+    const a = src.value, b = dst.value;
+    const ka = kindOf(a), kb = kindOf(b);
+    let ok = false, text = "";
+    if (a === b) {
+      text = "недопустимо: элемент не соединяется сам с собой";
+    } else if (ka === "flow" || kb === "flow") {
+      text = "поток нельзя выбирать концом связи: у потока есть источник и приёмник";
+    } else if (ka === "external" && kb === "external") {
+      text = "недопустимо: внешние сущности обмениваются за границей системы";
+    } else if (ka === "store" && kb === "store") {
+      text = "недопустимо: два накопителя не обмениваются данными напрямую, нужен процесс";
+    } else if ((ka === "external" && kb === "store") || (ka === "store" && kb === "external")) {
+      text = "недопустимо: внешняя сущность соединяется с накопителем только через процесс";
+    } else if (ka === "process" && kb === "process") {
+      ok = true; text = "допустимо: процесс передаёт результат другому процессу";
+    } else if (ka === "process" || kb === "process") {
+      ok = true;
+      text = ka === "store" ? "допустимо: процесс читает накопитель" : kb === "store" ? "допустимо: процесс пишет в накопитель" : "допустимо: процесс обменивается данными с внешней сущностью";
+    }
+    verdict.textContent = text;
+    verdict.classList.toggle("bad", !ok);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Инкапсуляция по уровням</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#1D5FA8; --accent-soft:#E6F1FB; --line:rgba(45,49,66,.16); --track:#E7E1D9; --white:#fff; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr); gap:12px; align-items:start; }
+  .levels { display:flex; flex-direction:column; gap:4px; margin:0; padding:0; list-style:none; }
+  .levels button { width:100%; display:grid; grid-template-columns:22px minmax(0,1fr); gap:8px; align-items:center; text-align:left; padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:var(--white); color:var(--ink); cursor:pointer; font:inherit; }
+  .levels button:hover { border-color:rgba(45,49,66,.34); }
+  .levels button[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); }
+  .levels .num { font:600 12px/1 Consolas, monospace; color:var(--accent); }
+  .levels .name { font:600 12px/1.25 "Segoe UI", sans-serif; }
+  .levels .pdu { display:block; font:10px/1.3 "Segoe UI", sans-serif; color:var(--muted); margin-top:1px; }
+  .card { border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:8px; background:var(--white); padding:9px 11px; }
+  .card h3 { margin:0 0 2px; font:600 13px/1.3 "Segoe UI", sans-serif; }
+  .card .sub { margin:0 0 8px; font:10px/1.35 Consolas, monospace; color:var(--muted); }
+  .field { margin:0 0 7px; }
+  .field:last-child { margin-bottom:0; }
+  .field .label { display:block; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+  .field .value { display:block; font:12px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .field .value.mono { font:11px/1.5 Consolas, monospace; }
+  .size { margin-top:8px; padding-top:7px; border-top:1px solid var(--line); font:600 11px/1.4 Consolas, monospace; color:var(--accent); }
+  .bar { display:flex; width:100%; height:14px; margin-top:10px; border-radius:7px; overflow:hidden; background:var(--track); }
+  .bar span { display:block; height:100%; border-right:1px solid var(--paper); }
+  .bar span:last-child { border-right:0; }
+  .bar .p { background:#B5D4F4; }
+  .bar .t { background:#5DCAA5; }
+  .bar .n { background:#AFA9EC; }
+  .bar .e { background:#F0997B; }
+  .bar .dim { opacity:.3; }
+  .barlabel { display:flex; flex-wrap:wrap; gap:4px 10px; margin:6px 0 0; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  .barlabel b { color:var(--ink); font-weight:600; }
+  .hint { margin:8px 0 0; font:10px/1.45 Consolas, monospace; color:var(--muted); }
+  @media (max-width:560px) {
+    .layout { grid-template-columns:1fr; }
+    .levels { display:grid; grid-template-columns:1fr 1fr; }
+    .levels button { grid-template-columns:18px minmax(0,1fr); padding:6px 7px; }
+  }
+  @media (max-width:390px) {
+    .levels { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Инкапсуляция · выберите уровень</p>
+
+  <div class="layout">
+    <ul class="levels" id="levels"></ul>
+
+    <div class="card" role="status" aria-live="polite">
+      <h3 id="card-title">Уровень 4 · Транспортный</h3>
+      <p class="sub" id="card-sub">TCP · сегмент</p>
+      <div class="field">
+        <span class="label">Заголовок</span>
+        <span class="value mono" id="card-header"></span>
+      </div>
+      <div class="field">
+        <span class="label">Устройство</span>
+        <span class="value" id="card-device"></span>
+      </div>
+      <div class="field">
+        <span class="label">Единица данных</span>
+        <span class="value" id="card-pdu"></span>
+      </div>
+      <div class="field">
+        <span class="label">Что добавляет уровень</span>
+        <span class="value" id="card-note"></span>
+      </div>
+      <p class="size" id="card-size"></p>
+    </div>
+  </div>
+
+  <div class="bar" id="bar" aria-hidden="true">
+    <span class="p" style="width:95.39%"></span>
+    <span class="t" style="width:1.59%"></span>
+    <span class="n" style="width:1.59%"></span>
+    <span class="e" style="width:1.43%"></span>
+  </div>
+  <p class="barlabel"><span><b>1200 Б</b> данных</span><span><b>20 Б</b> TCP</span><span><b>20 Б</b> IP</span><span><b>18 Б</b> Ethernet и FCS</span><span>кадр <b>1258 Б</b></span></p>
+  <p class="hint">Нажимайте уровень: карточка показывает заголовок, устройство и единицу данных. Размер растёт сверху вниз: 1200, 1220, 1240 и 1258 байт.</p>
+</div>
+
+<script>
+  var levels = [
+    { n:7, name:"Прикладной", pdu:"Сообщение", title:"Уровень 7 · Прикладной", sub:"HTTP · сообщение",
+      header:"HTTP: стартовая строка и заголовки, длина переменная", device:"Прокси, шлюз приложений",
+      unit:"Сообщение приложения", note:"Формирует запрос: метод, путь, версия и служебные поля.", size:"Данные 1200 Б до появления конвертов", seg:"p" },
+    { n:6, name:"Представления", pdu:"Данные", title:"Уровень 6 · Представления", sub:"TLS · данные",
+      header:"TLS: 5 байт служебных полей на запись, если включён HTTPS", device:"Шлюз или балансировщик с TLS",
+      unit:"Данные в согласованной кодировке", note:"Кодировка UTF-8, сжатие и шифрование. В расчёт кадра ниже поля TLS не входят.", size:"Полезная нагрузка та же: 1200 Б", seg:"p" },
+    { n:5, name:"Сеансовый", pdu:"Данные", title:"Уровень 5 · Сеансовый", sub:"Сессия · данные",
+      header:"Отдельного заголовка нет: сессию держат приложение и TLS", device:"Прокси, шлюз приложений",
+      unit:"Данные в рамках сеанса", note:"Вход, токен, повторное подключение после обрыва.", size:"Полезная нагрузка та же: 1200 Б", seg:"p" },
+    { n:4, name:"Транспортный", pdu:"Сегмент TCP", title:"Уровень 4 · Транспортный", sub:"TCP · сегмент",
+      header:"TCP: 20 байт. Порты 2+2, seq 4, ack 4, флаги 2, окно 2, сумма 2, срочность 2", device:"Firewall L4, балансировщик",
+      unit:"Сегмент TCP или датаграмма UDP", note:"Порты 51514 → 443: какой процесс получит данные.", size:"+20 Б → 1220 Б", seg:"t" },
+    { n:3, name:"Сетевой", pdu:"Пакет", title:"Уровень 3 · Сетевой", sub:"IPv4 · пакет",
+      header:"IPv4: 20 байт. Версия и IHL 1, тип службы 1, длина 2, ID 2, флаги 2, TTL 1, протокол 1, сумма 2, адреса 4+4", device:"Маршрутизатор",
+      unit:"Пакет IP", note:"192.168.1.10 → 10.0.0.9, TTL 64. Адреса не меняются на всём пути.", size:"+20 Б → 1240 Б", seg:"n" },
+    { n:2, name:"Канальный", pdu:"Кадр", title:"Уровень 2 · Канальный", sub:"Ethernet II · кадр",
+      header:"Ethernet II: MAC получателя 6, MAC отправителя 6, тип 2, затем FCS 4", device:"Коммутатор, точка доступа",
+      unit:"Кадр Ethernet", note:"MAC-адреса меняются на каждом участке: у клиента, у шлюза, у сервера.", size:"+18 Б → 1258 Б", seg:"e" },
+    { n:1, name:"Физический", pdu:"Биты", title:"Уровень 1 · Физический", sub:"Среда · биты",
+      header:"Заголовка нет: сигнал, кодирование, скорость передачи", device:"Кабель, трансивер, повторитель, концентратор",
+      unit:"Биты", note:"Кадр 1258 байт превращается в 10 064 бита и уходит в среду.", size:"1258 Б = 10 064 бита", seg:"all" }
+  ];
+
+  var list = document.getElementById("levels");
+  var title = document.getElementById("card-title");
+  var sub = document.getElementById("card-sub");
+  var header = document.getElementById("card-header");
+  var device = document.getElementById("card-device");
+  var pdu = document.getElementById("card-pdu");
+  var note = document.getElementById("card-note");
+  var size = document.getElementById("card-size");
+  var bar = document.getElementById("bar");
+  var current = 4;
+
+  function render() {
+    var d = levels[current];
+    title.textContent = d.title;
+    sub.textContent = d.sub;
+    header.textContent = d.header;
+    device.textContent = d.device;
+    pdu.textContent = d.unit;
+    note.textContent = d.note;
+    size.textContent = d.size;
+    Array.prototype.forEach.call(list.children, function (li, i) {
+      var b = li.querySelector("button");
+      b.setAttribute("aria-pressed", i === current ? "true" : "false");
+    });
+    Array.prototype.forEach.call(bar.children, function (seg) {
+      var isHeader = !seg.classList.contains("p");
+      seg.classList.toggle("dim", d.seg !== "all" && isHeader && !seg.classList.contains(d.seg));
+    });
+  }
+
+  levels.forEach(function (d, i) {
+    var li = document.createElement("li");
+    var b = document.createElement("button");
+    b.type = "button";
+    b.setAttribute("aria-pressed", "false");
+    b.innerHTML = '<span class="num">L' + d.n + '</span><span class="name">' + d.name + '<span class="pdu">' + d.pdu + '</span></span>';
+    b.addEventListener("click", function () { current = i; render(); });
+    li.appendChild(b);
+    list.appendChild(li);
+  });
+
+  current = levels.findIndex(function (d) { return d.n === 4; });
+  render();
+</script>
+</body>
+</html>

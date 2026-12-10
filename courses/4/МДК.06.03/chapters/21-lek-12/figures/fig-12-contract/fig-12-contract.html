@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Контракт обмена</title>
+<style>
+:root{
+  --bg:#f2f2ef; --surface:#fbfbfa; --ink:#18181a; --muted:#57575a;
+  --line:#d4d4d6; --soft:#ededea; --track:#e5e5e2;
+  --purple:#534AB7; --purple-soft:#EEEDFE;
+  --red:#A32D2D; --red-soft:#FCEBEB; --teal:#0F6E56; --teal-soft:#E1F5EE;
+  --shadow:0 1px 2px rgba(0,0,0,.06);
+}
+body[data-theme="dark"]{
+  --bg:#0b0b0b; --surface:#151515; --ink:#e6e6e6; --muted:#a3a3a3;
+  --line:#3e3e3e; --soft:#1b1b1b; --track:#2a2a2a;
+  --purple:#AFA9EC; --purple-soft:#241f45;
+  --red:#F09595; --red-soft:#3a1414; --teal:#5DCAA5; --teal-soft:#0d2e25;
+  --shadow:none;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color:var(--ink); background:transparent;
+  -webkit-font-smoothing:antialiased;
+}
+.fig-card{
+  width:min(660px,100% - 12px); margin:0 auto;
+  background:var(--surface); border:1px solid var(--line); border-radius:12px;
+  padding:16px 18px 14px; box-shadow:var(--shadow);
+}
+.fig-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 12px; margin-bottom:10px}
+.fig-no{font:600 11px/1 ui-monospace,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+.fig-title{font-size:20px; line-height:1.2; margin:0; font-weight:650}
+.fig-hint{flex-basis:100%; margin:0; color:var(--muted); font-size:13px}
+.layout{display:grid; grid-template-columns:1.05fr .95fr; gap:12px; align-items:start}
+.doc{
+  background:var(--soft); border:1px solid var(--line); border-radius:9px;
+  padding:10px; position:relative;
+}
+.doc::after{
+  content:""; position:absolute; inset:5px; border:1px dashed var(--line);
+  border-radius:6px; pointer-events:none; opacity:.7;
+}
+.doc-head{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:2px 4px 9px; border-bottom:1px solid var(--line); margin-bottom:6px;
+  position:relative; z-index:1;
+}
+.doc-head span:first-child{font:600 12px/1 ui-monospace,monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+.stamp{
+  font:700 12px/1 ui-monospace,monospace; color:var(--purple);
+  border:1.5px solid var(--purple); border-radius:4px; padding:3px 7px;
+  transform:rotate(-2deg); background:var(--purple-soft);
+}
+.row{
+  position:relative; z-index:1; width:100%; display:grid;
+  grid-template-columns:96px 1fr auto; gap:6px; align-items:center;
+  border:0; border-bottom:1px solid var(--line); background:transparent;
+  color:var(--ink); text-align:left; padding:7px 4px 7px 7px; cursor:pointer;
+  border-left:3px solid transparent; font:inherit;
+}
+.row:last-child{border-bottom:0}
+.row:hover{background:var(--purple-soft); border-left-color:var(--purple)}
+.row:focus-visible{outline:2px solid var(--purple); outline-offset:-2px}
+.row.is-on{background:var(--purple-soft); border-left-color:var(--purple)}
+.row .key{font:600 11.5px/1.3 ui-monospace,monospace; color:var(--purple); letter-spacing:.02em; overflow-wrap:anywhere}
+.row .val{font-size:12.5px; line-height:1.3; overflow-wrap:anywhere}
+.row .tag{
+  font-size:11px; line-height:1; text-transform:uppercase; letter-spacing:.04em;
+  color:var(--muted); border:1px solid var(--line); border-radius:999px; padding:3px 6px;
+  background:var(--surface); white-space:nowrap;
+}
+.side{
+  border:1px solid var(--line); border-radius:9px; padding:11px 13px;
+  background:var(--surface); min-height:250px;
+}
+.side-top{display:flex; justify-content:space-between; align-items:center; gap:8px}
+.side-label{font:600 11px/1 ui-monospace,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted)}
+.side-no{font:600 11px/1 ui-monospace,monospace; color:var(--purple)}
+.side h2{margin:7px 0 6px; font-size:17px; line-height:1.25; font-weight:650}
+.side p{margin:0; font-size:13px; line-height:1.48}
+.fail{margin-top:10px; padding:8px 10px; background:var(--red-soft); border-left:3px solid var(--red); border-radius:0 6px 6px 0}
+.fail-label{display:block; font:600 10.5px/1 ui-monospace,monospace; letter-spacing:.07em; text-transform:uppercase; color:var(--red); margin-bottom:4px}
+.fail p{font-size:12.5px; line-height:1.45}
+.readout{display:flex; justify-content:space-between; gap:10px; margin-top:10px; padding-top:8px; border-top:1px solid var(--line); font:12px/1.4 ui-monospace,monospace; color:var(--muted)}
+.readout b{color:var(--ink); font-weight:600}
+@media (max-width:560px){
+  .fig-card{padding:14px 12px 12px; border-radius:10px}
+  .fig-title{font-size:18px}
+  .layout{grid-template-columns:1fr; gap:10px}
+  .side{min-height:0}
+  .row{grid-template-columns:88px 1fr auto; padding:7px 3px 7px 6px}
+  .readout{flex-direction:column; gap:2px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-theme="dark">
+<main class="fig-card" id="fig-contract">
+  <header class="fig-head">
+    <span class="fig-no">Рис. 2 · Лекция 12</span>
+    <h1 class="fig-title">Контракт обмена</h1>
+    <p class="fig-hint">Нажимайте часть контракта: карточка показывает смысл и типичный сбой.</p>
+  </header>
+
+  <div class="layout">
+    <div class="doc" role="group" aria-label="Части контракта обмена">
+      <div class="doc-head"><span>contract</span><span class="stamp">1.2</span></div>
+
+      <button class="row is-on" type="button" data-part="version" aria-pressed="true">
+        <span class="key">contract</span><span class="val">1.2 · задолженности</span><span class="tag">версия</span>
+      </button>
+      <button class="row" type="button" data-part="parties" aria-pressed="false">
+        <span class="key">from → to</span><span class="val">CRM → ERP</span><span class="tag">участники</span>
+      </button>
+      <button class="row" type="button" data-part="fields" aria-pressed="false">
+        <span class="key">fields</span><span class="val">student_id, fio, sum</span><span class="tag">поля</span>
+      </button>
+      <button class="row" type="button" data-part="rules" aria-pressed="false">
+        <span class="key">rules</span><span class="val">ФИО, деньги, дата</span><span class="tag">правила</span>
+      </button>
+      <button class="row" type="button" data-part="key" aria-pressed="false">
+        <span class="key">request_id</span><span class="val">UUID клиента</span><span class="tag">ключ</span>
+      </button>
+      <button class="row" type="button" data-part="errors" aria-pressed="false">
+        <span class="key">errors</span><span class="val">400 · 409 · 422</span><span class="tag">ошибки</span>
+      </button>
+      <button class="row" type="button" data-part="retry" aria-pressed="false">
+        <span class="key">retry</span><span class="val">3 попытки · DLQ</span><span class="tag">повторы</span>
+      </button>
+      <button class="row" type="button" data-part="security" aria-pressed="false">
+        <span class="key">security</span><span class="val">TLS · Bearer</span><span class="tag">доступ</span>
+      </button>
+    </div>
+
+    <aside class="side" aria-live="polite">
+      <div class="side-top"><span class="side-label">Часть контракта</span><span class="side-no" id="part-no">01 / 08</span></div>
+      <h2 id="part-title">Версия</h2>
+      <p id="part-meaning">Приёмник понимает, какую схему он получил, и может отказаться от чужой версии. Версия указывается в пути, заголовке или поле сообщения.</p>
+      <div class="fail"><span class="fail-label">Типичный сбой</span><p id="part-fail">Версию не указали. После добавления поля <code>currency</code> старый приёмник молча считает все суммы в рублях.</p></div>
+    </aside>
+  </div>
+
+  <div class="readout"><span>contract 1.2 · выбрано: <b id="part-readout">версия</b></span><span>владелец: команда интеграции</span></div>
+</main>
+
+<script>
+(function(){
+  var root = document.getElementById('fig-contract');
+  var rows = Array.prototype.slice.call(root.querySelectorAll('.row'));
+  var data = {
+    version: {no:'01', title:'Версия', readout:'версия',
+      meaning:'Приёмник понимает, какую схему он получил, и может отказаться от чужой версии. Версия указывается в пути, заголовке или поле сообщения.',
+      fail:'Версию не указали. После добавления поля currency старый приёмник молча считает все суммы в рублях.'},
+    parties: {no:'02', title:'Участники и направление', readout:'участники',
+      meaning:'Кто источник истины, кто получатель и в какую сторону идут данные. Здесь же фиксируется, кто отвечает за сбой на каждом участке.',
+      fail:'Обе системы считают себя главными и перезаписывают запись по кругу.'},
+    fields: {no:'03', title:'Поля и типы', readout:'поля',
+      meaning:'Имя, тип, обязательность и допустимые значения каждого поля. Схема проверяется автоматически, а не глазами.',
+      fail:'Поле sum пришло строкой, и деление на количество в отчёте дало пустоту.'},
+    rules: {no:'04', title:'Правила преобразования', readout:'правила',
+      meaning:'Как сокращается ФИО, в каких единицах передаются деньги, как приводятся даты и справочники.',
+      fail:'ФИО сократили в адаптере, а сверили по полному значению: сто записей выглядят расхождением.'},
+    key: {no:'05', title:'Ключ идемпотентности', readout:'ключ',
+      meaning:'Что считать той же самой записью и как отличить повторную доставку от новой операции.',
+      fail:'Повторная доставка создала второй платёж, потому что ключ не проверялся.'},
+    errors: {no:'06', title:'Коды ошибок', readout:'ошибки',
+      meaning:'Точная причина отказа: неверные данные, конфликт версии, нет прав, временная недоступность. По коду отправитель понимает, что исправлять.',
+      fail:'На любую ошибку приходит 500, и источник повторяет заведомо неверный запрос.'},
+    retry: {no:'07', title:'Повторы и доставка', readout:'повторы',
+      meaning:'Сколько попыток, с какой задержкой, когда сообщение уходит в dead letter queue и кто его разбирает.',
+      fail:'Повтор без задержки забил очередь и добил недоступный приёмник.'},
+    security: {no:'08', title:'Доступ и данные', readout:'доступ',
+      meaning:'Кто может вызвать операцию, что шифруется, какие персональные данные передаются и что запрещено писать в журнал.',
+      fail:'Токен с правами на всё лежит в коде, а в журнал попал номер паспорта.'}
+  };
+
+  function show(part){
+    if (!data[part]) return;
+    rows.forEach(function(r){
+      var on = r.dataset.part === part;
+      r.classList.toggle('is-on', on);
+      r.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var d = data[part];
+    document.getElementById('part-no').textContent = d.no + ' / 08';
+    document.getElementById('part-title').textContent = d.title;
+    document.getElementById('part-meaning').textContent = d.meaning;
+    document.getElementById('part-fail').textContent = d.fail;
+    document.getElementById('part-readout').textContent = d.readout;
+  }
+
+  rows.forEach(function(r, i){
+    r.addEventListener('click', function(){ show(r.dataset.part); });
+    r.addEventListener('keydown', function(e){
+      var k = e.key, n = null;
+      if (k === 'ArrowDown' || k === 'ArrowRight') n = rows[(i + 1) % rows.length];
+      if (k === 'ArrowUp' || k === 'ArrowLeft') n = rows[(i - 1 + rows.length) % rows.length];
+      if (k === 'Home') n = rows[0];
+      if (k === 'End') n = rows[rows.length - 1];
+      if (n){ e.preventDefault(); show(n.dataset.part); n.focus(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>

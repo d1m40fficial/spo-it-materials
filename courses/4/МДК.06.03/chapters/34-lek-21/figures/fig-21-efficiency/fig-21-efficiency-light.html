@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Нагрузка, время отклика и цена операции</title>
+<style>
+  :root { --paper:#faf6f3; --ink:#2d3142; --muted:#5b5560; --accent:#b4472a; --soft:#f6e2da; --line:rgba(45,49,66,.14); --green:#0f7a58; --amber:#8a5a12; --warn:#a33a2b; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; color-scheme:light; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .control { display:flex; align-items:center; gap:10px; margin:0 0 6px; }
+  .control label { font:10px/1.3 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.07em; white-space:nowrap; }
+  .control input { flex:1 1 auto; min-width:0; accent-color:var(--accent); height:22px; cursor:pointer; }
+  .control output { min-width:52px; text-align:right; font:600 13px/1.2 Consolas, monospace; color:var(--accent); font-variant-numeric:tabular-nums; }
+  .chart { width:100%; height:auto; display:block; }
+  .card { margin-top:8px; border:1px solid var(--line); border-radius:8px; background:#fff; padding:9px 11px; }
+  .facts { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:7px; }
+  .fact { border-left:2px solid var(--line); padding-left:7px; }
+  .fact span { display:block; font:8.5px/1.2 Consolas, monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  .fact b { display:block; margin-top:2px; font:13px/1.2 "Segoe UI", sans-serif; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .fact.now { border-left-color:var(--accent); }
+  .status { margin:0; font:10.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .status b { color:var(--ink); }
+  .note { margin:6px 0 0; font:9.5px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:12px 10px 10px; }
+    .facts { grid-template-columns:1fr 1fr; }
+    .control label { font-size:9px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Эффективность · нагрузка, отклик, цена</p>
+  <div class="control">
+    <label for="load">нагрузка</label>
+    <input id="load" type="range" min="10" max="110" step="5" value="70" aria-describedby="loadOut">
+    <output id="loadOut" for="load">70%</output>
+  </div>
+  <svg class="chart" id="chart" viewBox="0 0 680 210" role="img" aria-labelledby="chartTitle chartDesc">
+    <title id="chartTitle">Время ответа p95 при росте нагрузки</title>
+    <desc id="chartDesc">Кривая времени ответа растёт медленно до семидесяти процентов нагрузки и резко уходит вверх после восьмидесяти пяти. Ползунок выбирает рабочую точку.</desc>
+  </svg>
+  <div class="card" aria-live="polite">
+    <div class="facts">
+      <div class="fact now"><span>отклик p95</span><b id="fResp">160 мс</b></div>
+      <div class="fact"><span>пропускная</span><b id="fRps">700 запр/с</b></div>
+      <div class="fact"><span>стоимость</span><b id="fCost">20 тыс. ₽/мес</b></div>
+      <div class="fact"><span>цена 1000</span><b id="fUnit">11,0 ₽</b></div>
+    </div>
+    <p class="status"><b>Узкое место:</b> <span id="fBottle">процессор</span>. <span id="fStatus">Рабочая точка: отклик в норме, цена операции близка к минимуму.</span></p>
+    <p class="note">Учебная модель: мощность около 920 запросов в секунду, стоимость включает машины, базу и резерв.</p>
+  </div>
+</div>
+<script>
+  const W = 680, H = 210, L = 62, R = 16, T = 16, B = 36;
+  const PW = W - L - R, PH = H - T - B;
+  const MIN_LOAD = 0, MAX_LOAD = 115;
+  const Y_MIN = 80, Y_MAX = 5000;
+  const POINTS = [
+    [10, 100, 90, 12],
+    [20, 200, 95, 12],
+    [30, 300, 100, 12],
+    [40, 400, 105, 12],
+    [50, 500, 115, 14],
+    [60, 600, 130, 17],
+    [70, 700, 160, 20],
+    [80, 800, 240, 23],
+    [85, 850, 400, 26],
+    [90, 900, 600, 32],
+    [95, 920, 1200, 40],
+    [100, 900, 2500, 52],
+    [110, 700, 4000, 64]
+  ];
+  const X = (load) => L + ((load - MIN_LOAD) / (MAX_LOAD - MIN_LOAD)) * PW;
+  const Y = (value) => T + PH * (Math.log(Y_MAX) - Math.log(value)) / (Math.log(Y_MAX) - Math.log(Y_MIN));
+  const fmt = (value) => String(value).replace(".", ",");
+
+  function value(load, index) {
+    for (let i = 1; i < POINTS.length; i++) {
+      if (load <= POINTS[i][0]) {
+        const a = POINTS[i - 1], b = POINTS[i];
+        const t = (load - a[0]) / (b[0] - a[0]);
+        return a[index] + (b[index] - a[index]) * t;
+      }
+    }
+    return POINTS[POINTS.length - 1][index];
+  }
+
+  function bottleneck(load) {
+    if (load < 40) return "нет, ресурс простаивает";
+    if (load < 60) return "сеть";
+    if (load < 80) return "процессор";
+    if (load < 90) return "пул соединений с базой";
+    if (load < 100) return "очередь к базе";
+    return "повторные попытки и отказы";
+  }
+
+  function status(load) {
+    if (load < 50) return "Запас большой, но железо оплачивается и простаивает.";
+    if (load <= 70) return "Рабочая точка: отклик в норме, цена операции близка к минимуму.";
+    if (load < 85) return "Запас меньше трети: очередь растёт быстрее нагрузки.";
+    if (load < 95) return "Красная зона: отклик растёт нелинейно, пора снижать нагрузку или добавлять мощность.";
+    return "Перегрузка: пропускная способность падает, повторные попытки усиливают нагрузку.";
+  }
+
+  const svg = document.getElementById("chart");
+  let markup = "";
+  markup += '<rect x="' + X(0) + '" y="' + T + '" width="' + (X(70) - X(0)) + '" height="' + PH + '" fill="#0f7a58" opacity=".07"/>';
+  markup += '<rect x="' + X(70) + '" y="' + T + '" width="' + (X(85) - X(70)) + '" height="' + PH + '" fill="#8a5a12" opacity=".08"/>';
+  markup += '<rect x="' + X(85) + '" y="' + T + '" width="' + (X(115) - X(85)) + '" height="' + PH + '" fill="#a33a2b" opacity=".07"/>';
+
+  [100, 1000, 4000].forEach(function (tick) {
+    const y = Y(tick);
+    markup += '<line x1="' + L + '" y1="' + y + '" x2="' + (W - R) + '" y2="' + y + '" stroke="#2d3142" stroke-width=".5" opacity=".18"/>';
+    const label = tick < 1000 ? tick + " мс" : (tick / 1000) + " с";
+    markup += '<text x="' + (L - 8) + '" y="' + (y + 3.5) + '" text-anchor="end" font-family="Consolas, monospace" font-size="12" fill="#5b5560">' + label + "</text>";
+  });
+
+  [0, 25, 50, 75, 100].forEach(function (tick) {
+    const x = X(tick);
+    markup += '<line x1="' + x + '" y1="' + (T + PH) + '" x2="' + x + '" y2="' + (T + PH + 5) + '" stroke="#2d3142" stroke-width="1" opacity=".45"/>';
+    markup += '<text x="' + x + '" y="' + (H - 14) + '" text-anchor="middle" font-family="Consolas, monospace" font-size="12" fill="#5b5560">' + tick + "%</text>";
+  });
+  markup += '<text x="' + (L + PW / 2) + '" y="' + (H - 2) + '" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#5b5560">нагрузка на мощность</text>';
+
+  [70, 85].forEach(function (mark) {
+    const x = X(mark);
+    markup += '<line x1="' + x + '" y1="' + T + '" x2="' + x + '" y2="' + (T + PH) + '" stroke="#2d3142" stroke-width=".8" stroke-dasharray="4 4" opacity=".45"/>';
+    markup += '<text x="' + x + '" y="' + (T - 4) + '" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#5b5560">' + mark + "%</text>";
+  });
+
+  let d = "";
+  for (let load = 10; load <= 110; load++) {
+    const x = X(load), y = Y(value(load, 2));
+    d += (d ? " L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+  }
+  markup += '<path d="' + d + '" fill="none" stroke="#b4472a" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+  markup += '<circle id="marker" cx="' + X(70) + '" cy="' + Y(160) + '" r="5.5" fill="#b4472a" stroke="#fff" stroke-width="2"/>';
+  markup += '<text id="markerText" x="' + X(70) + '" y="' + (Y(160) - 12) + '" text-anchor="middle" font-family="Consolas, monospace" font-size="12" font-weight="700" fill="#b4472a" paint-order="stroke" stroke="#faf6f3" stroke-width="4">160 мс</text>';
+  svg.innerHTML = markup;
+
+  const input = document.getElementById("load");
+  const out = document.getElementById("loadOut");
+  const fResp = document.getElementById("fResp");
+  const fRps = document.getElementById("fRps");
+  const fCost = document.getElementById("fCost");
+  const fUnit = document.getElementById("fUnit");
+  const fBottle = document.getElementById("fBottle");
+  const fStatus = document.getElementById("fStatus");
+  const marker = document.getElementById("marker");
+  const markerText = document.getElementById("markerText");
+
+  function update() {
+    const load = Number(input.value);
+    const rps = value(load, 1);
+    const resp = value(load, 2);
+    const cost = value(load, 3);
+    const unit = cost * 1000 / (rps * 2.592);
+    out.textContent = load + "%";
+    fResp.textContent = resp < 1000 ? Math.round(resp) + " мс" : fmt((resp / 1000).toFixed(1)) + " с";
+    fRps.textContent = Math.round(rps) + " запр/с";
+    fCost.textContent = Math.round(cost) + " тыс. ₽/мес";
+    fUnit.textContent = fmt(unit.toFixed(1)) + " ₽";
+    fBottle.textContent = bottleneck(load);
+    fStatus.textContent = status(load);
+    marker.setAttribute("cx", X(load).toFixed(1));
+    marker.setAttribute("cy", Y(resp).toFixed(1));
+    markerText.setAttribute("x", X(load).toFixed(1));
+    markerText.setAttribute("y", (Y(resp) - 12).toFixed(1));
+    markerText.textContent = fResp.textContent;
+    input.setAttribute("aria-valuetext", load + " процентов нагрузки, отклик " + fResp.textContent + ", узкое место " + bottleneck(load));
+  }
+
+  input.addEventListener("input", update);
+  update();
+</script>
+</body>
+</html>

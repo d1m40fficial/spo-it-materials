@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Маска и подсеть</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#1D5FA8; --accent-soft:#E6F1FB; --line:rgba(45,49,66,.16); --track:#E7E1D9; --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .row { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+  .row label { font:600 12px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .row output { font:600 18px/1 Consolas, monospace; color:var(--accent); }
+  input[type="range"] { width:100%; margin:9px 0 6px; accent-color:var(--accent); cursor:pointer; }
+  .bits { display:flex; height:12px; border-radius:6px; overflow:hidden; background:var(--track); }
+  .bits .net { background:#1D5FA8; transition:width .1s linear; }
+  .bits .host { background:#B5D4F4; transition:width .1s linear; }
+  .bitslabel { display:flex; justify-content:space-between; margin:4px 0 0; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  .mask { margin:7px 0 0; font:11px/1.5 Consolas, monospace; color:var(--muted); }
+  .mask b { color:var(--ink); font-weight:600; }
+  .stats { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin-top:10px; }
+  .stats div { border:1px solid var(--line); border-radius:8px; background:#fff; padding:7px 8px; min-width:0; }
+  .stats b { display:block; font:600 14px/1.2 Consolas, monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .stats b.accent { color:var(--accent); }
+  .stats span { display:block; margin-top:3px; font:10px/1.3 "Segoe UI", sans-serif; color:var(--muted); }
+  .grid2 { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px; margin-top:6px; }
+  .grid2 div { border:1px solid var(--line); border-radius:8px; background:#fff; padding:7px 8px; min-width:0; }
+  .grid2 span { display:block; font:10px/1.3 "Segoe UI", sans-serif; color:var(--muted); }
+  .grid2 b { display:block; margin-top:2px; font:11px/1.4 Consolas, monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .card { margin-top:9px; border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:8px; background:#fff; padding:9px 11px; }
+  .card p { margin:0; font:12px/1.5 "Segoe UI", sans-serif; }
+  .card p b { font-weight:600; }
+  .hint { margin:8px 0 0; font:10px/1.45 Consolas, monospace; color:var(--muted); }
+  @media (max-width:420px) {
+    .stats { grid-template-columns:1fr; }
+    .grid2 { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Подсеть · адрес узла 192.168.1.10</p>
+
+  <div class="row">
+    <label for="prefix">Длина префикса</label>
+    <output id="out" for="prefix">/24</output>
+  </div>
+  <input id="prefix" type="range" min="8" max="32" step="1" value="24" aria-describedby="explain">
+
+  <div class="bits" aria-hidden="true">
+    <span class="net" id="netbar" style="width:75%"></span>
+    <span class="host" id="hostbar" style="width:25%"></span>
+  </div>
+  <p class="bitslabel"><span id="netlabel">сеть 24 бита</span><span id="hostlabel">узлы 8 бит</span></p>
+  <p class="mask">Маска <b id="mask">255.255.255.0</b></p>
+
+  <div class="stats">
+    <div><b id="network">192.168.1.0</b><span>адрес сети</span></div>
+    <div><b id="broadcast">192.168.1.255</b><span>широковещательный адрес</span></div>
+    <div><b class="accent" id="hosts">254</b><span>хостов доступно</span></div>
+  </div>
+  <div class="grid2">
+    <div><span>Диапазон узлов</span><b id="range">от 192.168.1.1 до 192.168.1.254</b></div>
+    <div><span>Всего адресов в подсети</span><b id="total">256</b></div>
+  </div>
+
+  <div class="card"><p id="explain"></p></div>
+  <p class="hint">Двигайте ползунок: префикс задаёт, сколько старших бит адреса описывают сеть, а сколько остаётся узлам. Адрес сети и широковещательный адрес хостам не назначают.</p>
+</div>
+
+<script>
+  var addr = [192, 168, 1, 10];
+  var base = ((addr[0] << 24) | (addr[1] << 16) | (addr[2] << 8) | addr[3]) >>> 0;
+  var slider = document.getElementById("prefix");
+  var out = document.getElementById("out");
+  var netbar = document.getElementById("netbar");
+  var hostbar = document.getElementById("hostbar");
+  var netlabel = document.getElementById("netlabel");
+  var hostlabel = document.getElementById("hostlabel");
+  var maskEl = document.getElementById("mask");
+  var networkEl = document.getElementById("network");
+  var broadcastEl = document.getElementById("broadcast");
+  var hostsEl = document.getElementById("hosts");
+  var rangeEl = document.getElementById("range");
+  var totalEl = document.getElementById("total");
+  var explain = document.getElementById("explain");
+  var nf = new Intl.NumberFormat("ru-RU");
+
+  function toIp(n) {
+    n = n >>> 0;
+    return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join(".");
+  }
+
+  function render() {
+    var p = Number(slider.value);
+    var hostBits = 32 - p;
+    var mask = p === 0 ? 0 : (0xFFFFFFFF << hostBits) >>> 0;
+    var total = Math.pow(2, hostBits);
+    var network = (base & mask) >>> 0;
+    var broadcast = (network + total - 1) >>> 0;
+    var hosts = p <= 30 ? total - 2 : 0;
+    var first = p <= 30 ? network + 1 : network;
+    var last = p <= 30 ? broadcast - 1 : broadcast;
+
+    out.textContent = "/" + p;
+    netbar.style.width = (p / 32 * 100) + "%";
+    hostbar.style.width = (hostBits / 32 * 100) + "%";
+    netlabel.textContent = "сеть " + p + " бит";
+    hostlabel.textContent = hostBits === 0 ? "узлов 0 бит" : "узлы " + hostBits + " бит";
+    maskEl.textContent = toIp(mask);
+    networkEl.textContent = toIp(network);
+    broadcastEl.textContent = toIp(broadcast);
+    hostsEl.textContent = nf.format(hosts);
+    rangeEl.textContent = "от " + toIp(first) + " до " + toIp(last);
+    totalEl.textContent = nf.format(total);
+
+    var text;
+    if (p <= 15) {
+      text = "Сеть на " + nf.format(total) + " адресов: в неё попадает множество организаций, поэтому такие блоки делят на подсети. Хостов доступно " + nf.format(hosts) + ".";
+    } else if (p < 24) {
+      text = "Префикс /" + p + " оставляет " + hostBits + " бит узлам: " + nf.format(total) + " адресов и " + nf.format(hosts) + " хостов. Такой блок ещё велик для одного отдела.";
+    } else if (p === 24) {
+      text = "Классическая сеть на 256 адресов: 254 хоста, адрес сети .0 и широковещательный .255. В одной такой подсети удобно держать учебный стенд.";
+    } else if (p < 30) {
+      text = "Подсеть на " + nf.format(total) + " адреса и " + nf.format(hosts) + " хоста. Деление /24 на части уменьшает домен широковещания, но каждая часть теряет два адреса.";
+    } else if (p === 30) {
+      text = "Четыре адреса и два хоста: типовой вариант для канала между двумя маршрутизаторами или для пары «клиент и сервер».";
+    } else if (p === 31) {
+      text = "Два адреса и ноль хостов по классической модели. RFC 3021 разрешает использовать оба адреса на канале точка-точка.";
+    } else {
+      text = "Один адрес: подсеть из одного узла. Так задают маршрут к конкретному адресу, например к loopback или к отдельному серверу.";
+    }
+    explain.textContent = text;
+  }
+
+  slider.addEventListener("input", render);
+  render();
+</script>
+</body>
+</html>

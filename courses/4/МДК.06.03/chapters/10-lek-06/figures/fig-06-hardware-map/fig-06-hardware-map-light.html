@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта ресурсов информационной системы</title>
+<style>
+:root{color-scheme:light}
+html,body{background:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1f1f22;-webkit-font-smoothing:antialiased}
+.wrap{max-width:680px;margin:0 auto;padding:8px 10px 6px;box-sizing:border-box}
+.head h1{margin:0 0 2px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.head p{margin:0 0 10px;font-size:12.5px;line-height:1.45;color:#63636a}
+.map{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.res{appearance:none;font:inherit;text-align:left;padding:9px 8px 8px;border:1px solid #d8d8d3;border-radius:8px;background:#fff;cursor:pointer;transition:border-color .15s,background .15s,box-shadow .15s;color:#1f1f22}
+.res:hover{border-color:#b9b9b3}
+.res:focus-visible{outline:2px solid #3e63dd;outline-offset:2px}
+.res[aria-selected="true"]{border-color:#3e63dd;background:#f3f6ff;box-shadow:inset 0 0 0 1px #3e63dd}
+.res .n{display:block;font-size:13px;font-weight:600;line-height:1.2}
+.res .m{display:block;margin-top:3px;font-size:11px;color:#66666d;line-height:1.3}
+.card{margin-top:10px;border:1px solid #d8d8d3;border-radius:10px;background:#fbfbfa;padding:12px 13px;min-height:226px;box-sizing:border-box}
+.card h2{margin:0 0 8px;font-size:15.5px;font-weight:600}
+.kv{display:grid;grid-template-columns:104px 1fr;gap:5px 10px;font-size:12.5px;line-height:1.35}
+.kv dt{color:#6b6b72}
+.kv dd{margin:0;color:#26262a}
+.note{margin-top:11px;padding:8px 10px;border-left:3px solid #c2410c;border-radius:4px;background:#fff5ee;font-size:12.5px;line-height:1.4}
+.note b{display:block;margin-bottom:2px;font-weight:600;color:#8a3410}
+.check{margin-top:8px;font-size:12px;line-height:1.45;color:#4d4d53}
+.foot{margin-top:8px;font-size:11px;line-height:1.4;color:#7a7a80}
+@media (max-width:540px){
+.map{grid-template-columns:repeat(2,1fr)}
+.res:last-child{grid-column:1 / -1}
+.card{min-height:250px}
+.kv{grid-template-columns:92px 1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="head">
+    <h1>Карта ресурсов</h1>
+    <p>Нажмите ресурс: карточка показывает характеристики и типичное узкое место.</p>
+  </div>
+  <div class="map" role="tablist" aria-label="Ресурсы информационной системы">
+    <button class="res" role="tab" id="tab-cpu" aria-controls="card" aria-selected="true" data-key="cpu"><span class="n">Процессор</span><span class="m">16 ядер</span></button>
+    <button class="res" role="tab" id="tab-ram" aria-controls="card" aria-selected="false" data-key="ram"><span class="n">Память</span><span class="m">128 ГБ</span></button>
+    <button class="res" role="tab" id="tab-disk" aria-controls="card" aria-selected="false" data-key="disk"><span class="n">Диск</span><span class="m">24 ТБ</span></button>
+    <button class="res" role="tab" id="tab-net" aria-controls="card" aria-selected="false" data-key="net"><span class="n">Сеть</span><span class="m">10 Гбит/с</span></button>
+    <button class="res" role="tab" id="tab-power" aria-controls="card" aria-selected="false" data-key="power"><span class="n">Питание</span><span class="m">1,59 кВт</span></button>
+  </div>
+  <section class="card" id="card" role="tabpanel" aria-labelledby="tab-cpu" aria-live="polite"></section>
+  <p class="foot">Учебная стойка: два сервера по 16 ядер и 128 ГБ, полка 20 ТБ полезной ёмкости, коммутатор 10 Гбит/с, ИБП 6 кВА.</p>
+</div>
+<script>
+(function(){
+  var DATA = {
+    cpu: {
+      name: "Процессор",
+      specs: [["Ядра", "2 сокета по 8 ядер, 16 всего"], ["Частота", "2,4 ГГц, турбо до 3,4 ГГц"], ["Кэш и тепло", "24 МБ L3, TDP 120 Вт"]],
+      bottleneck: "Очередь задач при загрузке ядер около 100 процентов. Запросы ждут процессор, хотя диски и сеть свободны.",
+      check: "Смотреть загрузку по ядрам, длину очереди и время ответа. Если очередь растёт, а диски и сеть свободны, предел в вычислениях."
+    },
+    ram: {
+      name: "Оперативная память",
+      specs: [["Объём", "8 модулей по 16 ГБ, 128 ГБ"], ["Каналы", "4 канала, память ECC"], ["Полоса", "около 100 ГБ/с"]],
+      bottleneck: "Нехватка памяти и подкачка: свободной памяти мало, система вытесняет страницы на диск и резко теряет скорость.",
+      check: "Смотреть занятую память, страничные ошибки и активность своп-файла. Рост подкачки при свободном процессоре говорит о нехватке памяти."
+    },
+    disk: {
+      name: "Диски и хранение",
+      specs: [["Массив", "12 дисков по 2 ТБ, RAID 6"], ["Локально", "2 диска по 1 ТБ на сервер"], ["Скорость", "150 IOPS на HDD, 5 до 10 мс"]],
+      bottleneck: "Очередь ввода-вывода при мелких частых операциях. Процессор ждёт чтения, хотя его загрузка невелика.",
+      check: "Смотреть число операций в секунду, длину очереди и задержку. Растущая задержка при небольшой полосе указывает на диск."
+    },
+    net: {
+      name: "Сеть",
+      specs: [["Порты", "24 порта 10 Гбит/с"], ["Магистраль", "4 порта, переподписка 6 к 1"], ["Задержка", "0,1 до 0,5 мс в локальной сети"]],
+      bottleneck: "Перегрузка магистрали или потеря пакетов. Пользователи ждут ответа, хотя серверы и диски загружены не полностью.",
+      check: "Смотреть загрузку портов, потери и задержку. Рост потерь и задержки при свободных серверах указывает на сеть."
+    },
+    power: {
+      name: "Питание и охлаждение",
+      specs: [["ИБП", "6 кВА, 5,4 кВт"], ["Нагрузка", "1,59 кВт, 29 процентов"], ["Автономия", "около 30 минут"]],
+      bottleneck: "Нехватка мощности при добавлении юнитов или перегрев. Система снижает частоту либо выключается.",
+      check: "Смотреть ток по линиям, загрузку ИБП и температуру на входе в сервер. Приближение к пределу требует новой линии или стойки."
+    }
+  };
+  var card = document.getElementById("card");
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".res"));
+
+  function render(key){
+    var d = DATA[key];
+    var html = "<h2>" + d.name + "</h2><dl class=\"kv\">";
+    for (var i = 0; i < d.specs.length; i++) {
+      html += "<dt>" + d.specs[i][0] + "</dt><dd>" + d.specs[i][1] + "</dd>";
+    }
+    html += "</dl><div class=\"note\"><b>Типичное узкое место</b> " + d.bottleneck + "</div>";
+    html += "<p class=\"check\"><b>Как проверить:</b> " + d.check + "</p>";
+    card.innerHTML = html;
+    card.setAttribute("aria-labelledby", "tab-" + key);
+  }
+
+  function select(key, focus){
+    for (var i = 0; i < tabs.length; i++) {
+      var on = tabs[i].getAttribute("data-key") === key;
+      tabs[i].setAttribute("aria-selected", on ? "true" : "false");
+      tabs[i].tabIndex = on ? 0 : -1;
+      if (on && focus) tabs[i].focus();
+    }
+    render(key);
+  }
+
+  tabs.forEach(function(tab){
+    tab.addEventListener("click", function(){ select(tab.getAttribute("data-key"), false); });
+    tab.addEventListener("keydown", function(e){
+      var i = tabs.indexOf(tab), n = tabs.length, j = -1;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") j = (i + 1) % n;
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") j = (i - 1 + n) % n;
+      if (e.key === "Home") j = 0;
+      if (e.key === "End") j = n - 1;
+      if (j >= 0) { e.preventDefault(); select(tabs[j].getAttribute("data-key"), true); }
+    });
+  });
+
+  render("cpu");
+})();
+</script>
+</body>
+</html>

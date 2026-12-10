@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Три уровня модели данных</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --tint:#F2ECE4; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:.92fr 1.08fr; gap:12px; }
+  .stack { display:flex; flex-direction:column; gap:6px; }
+  .level { display:grid; grid-template-columns:26px minmax(0,1fr); align-items:center; gap:8px; width:100%; text-align:left; border:1px solid var(--line); border-radius:9px; background:#fff; padding:9px 10px; cursor:pointer; font:inherit; color:inherit; }
+  .level[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); }
+  .level .num { display:grid; place-items:center; width:24px; height:24px; border-radius:7px; background:var(--tint); font:600 11px/1 Consolas, monospace; color:var(--muted); }
+  .level[aria-pressed="true"] .num { background:var(--accent); color:#fff; }
+  .level .name { display:block; font:600 12.5px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .level .role { display:block; font:10px/1.3 Consolas, monospace; color:var(--muted); margin-top:2px; }
+  .arrow { align-self:center; margin-left:12px; font:11px/1 Consolas, monospace; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:9px; background:#fff; padding:11px 12px; }
+  .card .tag { display:inline-block; margin:0 0 8px; font:10px/1.4 Consolas, monospace; color:var(--accent); letter-spacing:.06em; text-transform:uppercase; }
+  .card h3 { margin:0 0 8px; font:600 13px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .row { margin:0 0 8px; }
+  .row:last-child { margin-bottom:0; }
+  .row .k { display:block; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+  .row .v { display:block; font:12px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .row.err .v { color:var(--warn); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  .hint { margin:8px 0 0; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:560px) { .grid { grid-template-columns:1fr; } .arrow { display:none; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Три уровня модели · кто на какой вопрос отвечает</p>
+  <div class="grid">
+    <div class="stack" role="group" aria-label="Уровни модели данных">
+      <button type="button" class="level" data-level="0" aria-pressed="true">
+        <span class="num">1</span><span><span class="name">Концептуальный</span><span class="role">объекты и правила</span></span>
+      </button>
+      <span class="arrow">уточнение структуры</span>
+      <button type="button" class="level" data-level="1" aria-pressed="false">
+        <span class="num">2</span><span><span class="name">Логический</span><span class="role">таблицы, ключи, формы</span></span>
+      </button>
+      <span class="arrow">выбор СУБД</span>
+      <button type="button" class="level" data-level="2" aria-pressed="false">
+        <span class="num">3</span><span><span class="name">Физический</span><span class="role">типы, ограничения, индексы</span></span>
+      </button>
+    </div>
+    <div class="card">
+      <span class="tag" id="tag">уровень 1 · заказчик</span>
+      <h3 id="title">Концептуальный</h3>
+      <p class="row"><span class="k">Содержание</span><span class="v" id="does"></span></p>
+      <p class="row"><span class="k">Артефакт</span><span class="v" id="art"></span></p>
+      <p class="row"><span class="k">Вопрос уровня</span><span class="v" id="ask"></span></p>
+      <p class="row err"><span class="k">Типичная ошибка</span><span class="v" id="bad"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>выбран уровень: <b id="pick">концептуальный</b></span><span>уровней всего: <b>3</b></span></div>
+  <p class="hint">Нажимайте уровни: карточка показывает содержание, артефакт и вопрос, на который отвечает модель.</p>
+</div>
+
+<script>
+  var levels = [
+    { name:"концептуальный", tag:"уровень 1 · заказчик",
+      does:"Объекты предметной области, их связи и правила словами заказчика. Никаких типов, длин и индексов.",
+      art:"ER-диаграмма без технических деталей, глоссарий терминов, перечень правил и ограничений.",
+      ask:"Какие факты существуют и как они связаны по правилам предметной области?",
+      bad:"На этом уровне спорят про VARCHAR(255) и индекс, хотя ещё не согласованы сущности." },
+    { name:"логический", tag:"уровень 2 · структура",
+      does:"Сущности становятся таблицами, атрибуты полями, появляются первичные и внешние ключи и кардинальность.",
+      art:"Реляционная схема с ключами, проверенная на 1НФ, 2НФ и 3НФ, без привязки к конкретной СУБД.",
+      ask:"Как разложить факты по таблицам так, чтобы каждый хранился в одном месте?",
+      bad:"Оставляют дубликат названия рядом с ключом, чтобы не делать соединение, и получают аномалию обновления." },
+    { name:"физический", tag:"уровень 3 · хранение",
+      does:"Типы данных, длины, ограничения, индексы, каскады, размещение файлов и правила роста таблиц.",
+      art:"DDL-скрипт создания схемы, список индексов, описание каскадов и резервного копирования.",
+      ask:"Как эта структура будет храниться и работать в выбранной СУБД?",
+      bad:"Ставят один тип TEXT на все поля и удивляются, что даты сравниваются как строки." }
+  ];
+  var rows = [].slice.call(document.querySelectorAll(".level"));
+  var on = 0;
+  function render() {
+    rows.forEach(function(r, i) { r.setAttribute("aria-pressed", i === on ? "true" : "false"); });
+    var L = levels[on];
+    document.getElementById("tag").textContent = L.tag;
+    document.getElementById("title").textContent = L.name.charAt(0).toUpperCase() + L.name.slice(1);
+    document.getElementById("does").textContent = L.does;
+    document.getElementById("art").textContent = L.art;
+    document.getElementById("ask").textContent = L.ask;
+    document.getElementById("bad").textContent = L.bad;
+    document.getElementById("pick").textContent = L.name;
+  }
+  rows.forEach(function(r, i) {
+    r.addEventListener("click", function() { on = i; render(); });
+    r.addEventListener("keydown", function(e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        on = (on + (e.key === "ArrowDown" ? 1 : levels.length - 1)) % levels.length;
+        render(); rows[on].focus();
+      }
+    });
+  });
+  render();
+</script>
+</body>
+</html>

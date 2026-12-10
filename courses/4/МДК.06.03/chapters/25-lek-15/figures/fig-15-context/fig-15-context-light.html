@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Элементы контекстной модели</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --line:rgba(45,49,66,.16); --c-in:#3C6E9E; --c-out:#0F8A63; --c-ctrl:#A06A2C; --c-mech:#6B5B95; --c-ext:#A33A2B; --tint:#F2ECE4; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .model { display:grid; gap:8px; }
+  .zone { border:1px dashed var(--line); border-radius:9px; padding:7px 8px 8px; background:#fff; }
+  .zl { display:block; font:600 9px/1.4 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-bottom:5px; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { border:1px solid var(--line); background:var(--paper); border-radius:6px; padding:4px 7px; cursor:pointer; font:600 10.5px/1.25 "Segoe UI", sans-serif; color:var(--ink); text-align:left; }
+  .chip:hover { border-color:var(--muted); }
+  .chip[aria-pressed="true"] { color:#fff; }
+  .chip.k-in[aria-pressed="true"] { background:var(--c-in); border-color:var(--c-in); }
+  .chip.k-out[aria-pressed="true"] { background:var(--c-out); border-color:var(--c-out); }
+  .chip.k-ctrl[aria-pressed="true"] { background:var(--c-ctrl); border-color:var(--c-ctrl); }
+  .chip.k-mech[aria-pressed="true"] { background:var(--c-mech); border-color:var(--c-mech); }
+  .chip.k-ext[aria-pressed="true"] { background:var(--c-ext); border-color:var(--c-ext); }
+  .chip.k-in { border-left:3px solid var(--c-in); }
+  .chip.k-out { border-left:3px solid var(--c-out); }
+  .chip.k-ctrl { border-left:3px solid var(--c-ctrl); }
+  .chip.k-mech { border-left:3px solid var(--c-mech); }
+  .chip.k-ext { border-left:3px solid var(--c-ext); }
+  .mid { display:flex; gap:8px; align-items:stretch; }
+  .mid .zone { flex:1 1 0; min-width:0; }
+  .core { flex:0 0 32%; border:2px solid var(--ink); border-radius:10px; background:var(--tint); padding:10px 8px; display:flex; flex-direction:column; justify-content:center; text-align:center; }
+  .core b { font:600 10px/1.2 Consolas, monospace; color:var(--accent); letter-spacing:.1em; display:block; }
+  .core span { display:block; font:600 11.5px/1.3 "Segoe UI", sans-serif; margin:4px 0 3px; }
+  .core em { font:9.5px/1.3 Consolas, monospace; color:var(--muted); font-style:normal; }
+  .card { margin-top:9px; border:1px solid var(--line); border-radius:9px; background:#fff; padding:11px 12px; }
+  .card h3 { margin:0 0 8px; font:600 13px/1.3 "Segoe UI", sans-serif; }
+  .badge { display:inline-block; margin-left:6px; padding:1px 6px; border-radius:5px; color:#fff; font:600 9px/1.5 Consolas, monospace; letter-spacing:.04em; vertical-align:1px; }
+  .b-in { background:var(--c-in); } .b-out { background:var(--c-out); } .b-ctrl { background:var(--c-ctrl); } .b-mech { background:var(--c-mech); } .b-ext { background:var(--c-ext); }
+  .row { margin:0 0 7px; display:grid; grid-template-columns:86px minmax(0,1fr); gap:8px; align-items:start; }
+  .row:last-child { margin-bottom:0; }
+  .row .k { font:600 9px/1.55 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding-top:1px; }
+  .row .v { font:11.5px/1.45 "Segoe UI", sans-serif; }
+  .row.bad .k { color:var(--c-ext); }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  .hint { margin:8px 0 0; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:620px) { .mid { flex-direction:column; } .core { flex:1 1 auto; } .row { grid-template-columns:1fr; gap:1px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Контекст A-0 · нажмите элемент границы</p>
+  <div class="model">
+    <div class="zone">
+      <span class="zl">Управление, сверху: правило, срок, права</span>
+      <div class="chips" data-group="ctrl"></div>
+    </div>
+    <div class="mid">
+      <div class="zone">
+        <span class="zl">Вход, слева: что преобразуется</span>
+        <div class="chips" data-group="in"></div>
+      </div>
+      <div class="core">
+        <b>A0</b>
+        <span>Обработать заявку студента</span>
+        <em>граница системы</em>
+      </div>
+      <div class="zone">
+        <span class="zl">Выход, справа: что получается</span>
+        <div class="chips" data-group="out"></div>
+      </div>
+    </div>
+    <div class="zone">
+      <span class="zl">Механизм, снизу: кто или чем выполняет</span>
+      <div class="chips" data-group="mech"></div>
+    </div>
+    <div class="zone">
+      <span class="zl">За границей: внешние сущности</span>
+      <div class="chips" data-group="ext"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3 id="name">Заявка</h3>
+    <p class="row"><span class="k">Роль</span><span class="v" id="role"></span></p>
+    <p class="row"><span class="k">Правило связи</span><span class="v" id="rule"></span></p>
+    <p class="row bad"><span class="k">Типичная ошибка</span><span class="v" id="err"></span></p>
+  </div>
+  <div class="readout"><span id="readout"></span><span>сторон 4, <b>сущность за границей</b></span></div>
+  <p class="hint">Нажимайте элементы: карточка объясняет роль стрелки, правило соединения и ошибку, которая ломает границу.</p>
+</div>
+
+<script>
+  var items = [
+    { side:"ctrl", name:"Регламент перевода", role:"Правило, по которому принимают решение: основания, порядок, состав комплекта.",
+      rule:"Подходит сверху к тому блоку, который по нему решает. Не расходуется и не превращается в результат.",
+      err:"Положить регламент слева, во вход: тогда кажется, что документ обрабатывают, а не применяют как правило." },
+    { side:"ctrl", name:"Сроки рассмотрения", role:"Ограничение по времени, которое задаёт управление, а не поток данных.",
+      rule:"Держится на верхней стороне блока и в реестре потоков как бюджет задержки.",
+      err:"Писать срок на стрелке входа: стрелка отвечает на вопрос «что», а не «к какому часу»." },
+    { side:"ctrl", name:"Права доступа", role:"Правило, кто и что может видеть и менять в системе.",
+      rule:"Управляет функцией и одновременно описывает механизм: роль допускается к операции.",
+      err:"Считать права отдельной функцией. Это ограничение, а не работа с результатом." },
+    { side:"in", name:"Заявка", role:"То, что преобразуется: заявление с данными о студенте и основании перевода.",
+      rule:"Входит слева один раз, имеет владельца, состав и приёмник внутри системы.",
+      err:"Провести заявку сразу в три блока. Появляются копии, и непонятно, какая из них главная." },
+    { side:"in", name:"Документы", role:"Приложения к заявке: справки, выписки, копии, подтверждающие основание.",
+      rule:"Входит слева и проверяется на комплектность до решения.",
+      err:"Рисовать каждый документ отдельной стрелкой без нужды. Состав комплекта указывают в реестре." },
+    { side:"in", name:"Подтверждение оплаты", role:"Платёжный факт, без которого заявка не идёт на согласование.",
+      rule:"Приходит от внешнего сервиса в систему как вход, имеет формат и задержку.",
+      err:"Считать оплату управлением. Это данные о факте, а не правило." },
+    { side:"out", name:"Решение", role:"Результат работы: согласовано или отказано, с основанием и датой.",
+      rule:"Выходит справа к внешнему участнику, у него есть получатель и форма.",
+      err:"Оставить выход без приёмника. Тогда обещанный результат никому не принадлежит." },
+    { side:"out", name:"Уведомление", role:"Сообщение студенту о решении и о том, что делать дальше.",
+      rule:"Выход системы даже тогда, когда отправляет его внешний почтовый шлюз.",
+      err:"Убрать уведомление с контекста, потому что «отправляет другой сервис». Шлюз это механизм." },
+    { side:"out", name:"Запись в журнале", role:"След операции для отчётности и разбора спорных случаев.",
+      rule:"Выход к архиву или к владельцу журнала, с составом полей.",
+      err:"Считать журнал внутренним делом и не показывать его на границе, хотя выписку ждёт архив." },
+    { side:"mech", name:"Секретарь отделения", role:"Исполнитель, который готовит проверку и оформляет комплект.",
+      rule:"Подходит снизу к функции, которая выполняется его руками. Внутри границы это роль, а не сущность.",
+      err:"Сделать сотрудника внешней сущностью, хотя он работает внутри процесса." },
+    { side:"mech", name:"Информационная система", role:"Средство, которым выполняют функцию: регистрация, проверка, уведомление.",
+      rule:"Подходит снизу и не заменяет управление: система не решает, она исполняет правило.",
+      err:"Рисовать систему отдельным процессом на контексте. Тогда граница системы исчезает." },
+    { side:"mech", name:"База данных", role:"Место хранения состояния заявки и журнала операций.",
+      rule:"В функциональной модели это механизм, в диаграмме потоков данных это накопитель.",
+      err:"Рисовать базу процессом. У накопителя нет решения, поэтому он не может быть блоком IDEF0." },
+    { side:"ext", name:"Студент", role:"Источник заявки и получатель решения.",
+      rule:"Одна сущность может быть и источником, и приёмником. Внутрь границы она не заходит.",
+      err:"Соединять две внешние сущности напрямую, минуя систему: тогда система ни за что не отвечает." },
+    { side:"ext", name:"Платёжный сервис", role:"Внешний участник, который подтверждает оплату по договору.",
+      rule:"На границе имеет контракт: запрос, ответ, поведение при ошибке, задержку.",
+      err:"Раскрывать его внутреннюю базу и процессы. Чужая работа не входит в нашу модель." },
+    { side:"ext", name:"Деканат", role:"Владелец квот и ограничений перевода.",
+      rule:"Передаёт правила и получает проект решения и выписку из журнала.",
+      err:"Считать деканат частью системы, если он не подчиняется её регламенту." },
+    { side:"ext", name:"Архив", role:"Получатель записи журнала по номенклатуре дел.",
+      rule:"Принимает выход системы в согласованном формате и в срок хранения.",
+      err:"Забыть архив на контексте, а потом искать, кто забирает выписки." }
+  ];
+  var labels = { in:"вход", out:"выход", ctrl:"управление", mech:"механизм", ext:"внешняя сущность" };
+  var groups = { in:"in", out:"out", ctrl:"ctrl", mech:"mech", ext:"ext" };
+  var buttons = [];
+  Object.keys(groups).forEach(function(g) {
+    var box = document.querySelector('[data-group="' + g + '"]');
+    items.filter(function(it) { return it.side === groups[g]; }).forEach(function(it) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip k-" + it.side; b.textContent = it.name;
+      b.setAttribute("aria-pressed", "false");
+      b.addEventListener("click", function() { show(it, b); });
+      box.appendChild(b); buttons.push({ el:b, item:it });
+    });
+  });
+  function show(it, btn) {
+    buttons.forEach(function(p) { p.el.setAttribute("aria-pressed", p.el === btn ? "true" : "false"); });
+    var n = document.getElementById("name");
+    n.textContent = it.name;
+    var old = n.querySelector(".badge"); if (old) old.remove();
+    var badge = document.createElement("span");
+    badge.className = "badge b-" + it.side; badge.textContent = labels[it.side];
+    n.appendChild(badge);
+    document.getElementById("role").textContent = it.role;
+    document.getElementById("rule").textContent = it.rule;
+    document.getElementById("err").textContent = it.err;
+    var counts = { in:0, out:0, ctrl:0, mech:0, ext:0 };
+    items.forEach(function(x) { counts[x.side]++; });
+    document.getElementById("readout").textContent =
+      "входов " + counts.in + " · выходов " + counts.out + " · правил " + counts.ctrl +
+      " · механизмов " + counts.mech + " · сущностей " + counts.ext;
+  }
+  var first = buttons.filter(function(p) { return p.item.name === "Заявка"; })[0];
+  if (first) { show(first.item, first.el); }
+</script>
+</body>
+</html>

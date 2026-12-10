@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта классов информационной системы</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warm:#B4693A; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .bands { display:grid; gap:0; }
+  .band { display:grid; grid-template-columns:104px 1fr; gap:8px; align-items:center; padding:6px 0; border-top:1px dashed var(--line); }
+  .band:first-child { border-top:0; }
+  .blabel { font:600 10px/1.25 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; }
+  .chip { border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:6px; padding:4px 7px; font:11px/1.2 "Segoe UI", system-ui, sans-serif; cursor:pointer; }
+  .chip:hover { border-color:#B9B2A6; }
+  .chip[aria-pressed="true"] { background:var(--soft); border-color:var(--accent); color:#0B5C44; }
+  .detail { margin-top:10px; border-left:3px solid var(--accent); background:#fff; border-radius:0 8px 8px 0; padding:8px 10px; }
+  .detail h4 { margin:0 0 4px; font:600 12px/1.3 "Segoe UI", system-ui, sans-serif; }
+  .detail p { margin:0 0 5px; font:11.5px/1.45 "Segoe UI", system-ui, sans-serif; color:var(--muted); }
+  .detail p:last-child { margin-bottom:0; }
+  .detail b { color:var(--ink); font-weight:600; }
+  .detail .tag { color:var(--warm); font-weight:600; }
+  @media (max-width:460px) {
+    .band { grid-template-columns:1fr; gap:3px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Карта классов · пример и следствие для требований</p>
+  <div class="bands" id="bands"></div>
+  <div class="detail" id="detail">
+    <h4 id="dTitle">Выберите класс</h4>
+    <p id="dExample"></p>
+    <p id="dEffect"></p>
+  </div>
+</div>
+
+<script>
+  const groups = [
+    {
+      label: "Сфера",
+      items: [
+        { n: "финансы", ex: "Банковская АБС, бухгалтерия.", ef: "Транзакции, аудит операций, защита банковской тайны, сверка с внешними системами." },
+        { n: "образование", ex: "Электронный журнал колледжа.", ef: "Роли преподавателя и студента, история оценок, персональные данные, календарь." },
+        { n: "промышленность", ex: "Диспетчеризация цеха.", ef: "Датчики и исполнительные механизмы, время реакции, резервирование канала." },
+        { n: "торговля", ex: "Интернет-магазин.", ef: "Каталог, заказы, оплата, склад, фискальные чеки и возвраты." }
+      ]
+    },
+    {
+      label: "Автоматизация",
+      items: [
+        { n: "ручная", ex: "Бумажный журнал посещаемости.", ef: "Техника хранит записи, решение и действие остаются за человеком." },
+        { n: "автоматизированная", ex: "Журнал, где преподаватель ставит оценку.", ef: "Интерфейс, права, подтверждение действия, журнал изменений." },
+        { n: "автоматическая", ex: "Насос, который включается по датчику.", ef: "Безопасный отказ, ручной перехват, контроль датчиков, запись срабатываний." }
+      ]
+    },
+    {
+      label: "Обработка",
+      items: [
+        { n: "поисковая", ex: "Каталог библиотеки.", ef: "Индекс, релевантность, фильтры, время ответа на запрос." },
+        { n: "обработка данных", ex: "Расчёт зарплаты, складской учёт.", ef: "Целостность транзакций, сверка итогов, повторный запуск без дублей." },
+        { n: "управляющая", ex: "Диспетчеризация процесса.", ef: "Цикл управления, допустимая задержка, поведение при отказе." },
+        { n: "экспертная", ex: "Подбор решения по базе правил.", ef: "Объяснение вывода, проверка правил, границы применимости." }
+      ]
+    },
+    {
+      label: "Масштаб",
+      items: [
+        { n: "локальная", ex: "Учёт отдела на одном этаже.", ef: "Одно рабочее место или отдел, простая резервная копия." },
+        { n: "корпоративная", ex: "ERP организации.", ef: "Единые справочники, роли, централизованный вход, регламент изменений." },
+        { n: "распределённая", ex: "Сеть филиалов в трёх городах.", ef: "Репликация, разрешение конфликтов, работа при обрыве канала, часовые пояса." }
+      ]
+    },
+    {
+      label: "Архитектура",
+      items: [
+        { n: "файл-серверная", ex: "Учёт на пять человек в одной сети.", ef: "Файловые блокировки, локальная сеть, нагрузка на клиента." },
+        { n: "клиент-серверная", ex: "Бухгалтерия с сервером базы.", ef: "Сервер базы, драйверы на клиентах, права на уровне СУБД." },
+        { n: "трёхзвенная", ex: "Журнал через браузер.", ef: "Сервер приложений, тонкий клиент, обновление логики в одном месте." }
+      ]
+    },
+    {
+      label: "Режим",
+      items: [
+        { n: "пакетная", ex: "Ночной пересчёт остатков.", ef: "Окно обработки, идемпотентность, перезапуск и сверка." },
+        { n: "оперативная", ex: "Справка по запросу.", ef: "Время ответа, сессии, пиковая нагрузка." },
+        { n: "реального времени", ex: "Управление насосом.", ef: "Жёсткий дедлайн, сторожевой таймер, резерв и безопасный отказ." }
+      ]
+    }
+  ];
+
+  const bands = document.getElementById("bands");
+  const dTitle = document.getElementById("dTitle");
+  const dExample = document.getElementById("dExample");
+  const dEffect = document.getElementById("dEffect");
+  let active = { g: 0, i: 0 };
+
+  groups.forEach((g, gi) => {
+    const row = document.createElement("div");
+    row.className = "band";
+    const label = document.createElement("div");
+    label.className = "blabel";
+    label.textContent = g.label;
+    const chips = document.createElement("div");
+    chips.className = "chips";
+    g.items.forEach((it, ii) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chip";
+      b.textContent = it.n;
+      b.addEventListener("click", () => { active = { g: gi, i: ii }; render(); });
+      chips.appendChild(b);
+    });
+    row.appendChild(label);
+    row.appendChild(chips);
+    bands.appendChild(row);
+  });
+
+  function render() {
+    [...bands.children].forEach((row, gi) => {
+      [...row.querySelectorAll(".chip")].forEach((b, ii) => {
+        b.setAttribute("aria-pressed", String(gi === active.g && ii === active.i));
+      });
+    });
+    const g = groups[active.g];
+    const it = g.items[active.i];
+    dTitle.textContent = g.label + ": " + it.n;
+    dExample.innerHTML = "<b>Пример.</b> " + it.ex;
+    dEffect.innerHTML = "<span class=\"tag\">Что меняет.</span> " + it.ef;
+  }
+
+  render();
+</script>
+</body>
+</html>

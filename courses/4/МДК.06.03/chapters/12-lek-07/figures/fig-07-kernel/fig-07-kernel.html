@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Слои системного программного обеспечения</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warn-soft:#FBEEEB; --card:#FFFFFF; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:1.02fr .98fr; gap:14px; align-items:start; }
+  .stack { display:flex; flex-direction:column; gap:6px; }
+  .layer { display:grid; grid-template-columns:22px minmax(0,1fr) 18px; align-items:center; gap:8px; width:100%; text-align:left; border:1px solid var(--line); border-radius:8px; background:var(--card); padding:9px 10px; cursor:pointer; font:inherit; color:inherit; transition:border-color .18s ease, background .18s ease; }
+  .layer:hover { border-color:#B9B2A6; }
+  .layer:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .layer[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); }
+  .layer .bar { width:6px; height:26px; border-radius:3px; background:#C9C2B6; }
+  .layer[data-kind="app"] .bar { background:#7C9CC4; }
+  .layer[data-kind="lib"] .bar { background:#8FB8A6; }
+  .layer[data-kind="kernel"] .bar { background:var(--accent); }
+  .layer[data-kind="hw"] .bar { background:#A99A86; }
+  .layer .name { display:block; font:600 12.5px/1.25 "Segoe UI", sans-serif; }
+  .layer .sub { display:block; font:10px/1.3 Consolas, monospace; color:var(--muted); margin-top:2px; }
+  .layer .mode { font:600 10px/1.2 Consolas, monospace; color:var(--muted); text-align:right; }
+  .layer[aria-pressed="true"] .mode { color:var(--accent); }
+  .boundary { margin:1px 0 1px 10px; padding-left:10px; border-left:1px dashed #B9B2A6; font:9.5px/1.3 Consolas, monospace; color:var(--muted); letter-spacing:.04em; }
+  .card { border:1px solid var(--line); border-radius:8px; background:var(--card); padding:11px 12px; }
+  .card h3 { margin:0 0 2px; font:700 13px/1.25 "Segoe UI", sans-serif; }
+  .card .role { margin:0 0 9px; font:10px/1.35 Consolas, monospace; color:var(--accent); }
+  .card p { margin:0 0 8px; font:11.5px/1.5 "Segoe UI", sans-serif; color:#3A3742; }
+  .card .label { display:block; margin:0 0 2px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .card .err { margin:0; padding:7px 8px; border-radius:6px; background:var(--warn-soft); }
+  .card .err p { margin:0; color:#5D2A22; }
+  .card .err .label { color:var(--warn); }
+  .readout { margin-top:10px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 12px; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  .hint { margin:8px 0 0; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:560px) { .grid { grid-template-columns:1fr; } .layer { padding:8px 9px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Системное ПО · кто за что отвечает</p>
+  <div class="grid">
+    <div class="stack" role="group" aria-label="Слои системного программного обеспечения">
+      <button class="layer" type="button" data-layer="app" aria-pressed="true">
+        <span class="bar"></span><span><span class="name">Приложение</span><span class="sub">1С, браузер, служба API</span></span><span class="mode">user</span>
+      </button>
+      <div class="boundary">библиотеки и системные вызовы</div>
+      <button class="layer" type="button" data-layer="lib" aria-pressed="false">
+        <span class="bar"></span><span><span class="name">Библиотеки</span><span class="sub">libc, OpenSSL, libpq</span></span><span class="mode">user</span>
+      </button>
+      <div class="boundary">граница привилегий · syscall</div>
+      <button class="layer" type="button" data-layer="kernel" aria-pressed="false">
+        <span class="bar"></span><span><span class="name">Ядро</span><span class="sub">планировщик, память, VFS, сеть</span></span><span class="mode">kernel</span>
+      </button>
+      <div class="boundary">драйверы и прерывания</div>
+      <button class="layer" type="button" data-layer="hw" aria-pressed="false">
+        <span class="bar"></span><span><span class="name">Оборудование</span><span class="sub">процессор, память, диск, сеть</span></span><span class="mode">hw</span>
+      </button>
+    </div>
+    <div class="card" id="card" aria-live="polite">
+      <h3 id="card-title">Приложение</h3>
+      <p class="role" id="card-role">пользовательский режим</p>
+      <span class="label">Ответственность</span>
+      <p id="card-duty"></p>
+      <div class="err">
+        <span class="label">Типичная ошибка</span>
+        <p id="card-err"></p>
+      </div>
+    </div>
+  </div>
+  <div class="readout"><span>выбран слой: <b id="readout-layer">приложение</b></span><span>переход в ядро: <b id="readout-cost">только через syscall</b></span></div>
+  <p class="hint">Нажимайте слой: карточка показывает ответственность и типичную ошибку. Границы между слоями это места, где программа теряет право делать что угодно.</p>
+</div>
+
+<script>
+  const data = {
+    app: {
+      title: "Приложение",
+      role: "пользовательский режим, свои данные и интерфейс",
+      duty: "Решает прикладную задачу: проводит документ, обслуживает запрос, показывает отчёт. Работает со своими файлами и сокетами через библиотеки, не зная модели диска и регистров контроллера.",
+      err: "Считать, что памяти и процессора бесконечно много, и держать в памяти весь справочник. Или открывать файл по абсолютному пути, которого нет на другом узле.",
+      cost: "только через syscall"
+    },
+    lib: {
+      title: "Библиотеки",
+      role: "пользовательский режим, готовые функции",
+      duty: "Собирают вызовы приложения в системные вызовы, буферизуют ввод и вывод, разбирают форматы, проверяют сертификаты. Библиотека выполняется в том же процессе и падает вместе с ним.",
+      err: "Путать библиотечную функцию с ядром и ждать, что read() не переключит режим. Или игнорировать код возврата и потерять ошибку записи на диск.",
+      cost: "syscall внутри функции"
+    },
+    kernel: {
+      title: "Ядро",
+      role: "привилегированный режим, общие ресурсы",
+      duty: "Планирует процессы, ведёт таблицы страниц, предоставляет файлы через VFS, обслуживает прерывания и сеть, проверяет права. Одно ядро обслуживает все процессы и все устройства.",
+      err: "Загрузить несовместимый модуль или драйвер и получить панику ядра. Тогда падают не одно приложение, а весь узел вместе со службами.",
+      cost: "проверка прав на входе"
+    },
+    hw: {
+      title: "Оборудование",
+      role: "физические устройства и их прошивки",
+      duty: "Исполняет команды, поднимает прерывания, читает и пишет блоки, передаёт кадры. Процессор имеет несколько уровней привилегий, поэтому команды ядра недоступны приложению.",
+      err: "Поставить устройство без подходящего драйвера или прошивки. Диск виден в списке, но не монтируется, а сеть пропадает после обновления ядра.",
+      cost: "прерывание вместо вызова"
+    }
+  };
+  const layers = [...document.querySelectorAll(".layer")];
+  const title = document.getElementById("card-title");
+  const role = document.getElementById("card-role");
+  const duty = document.getElementById("card-duty");
+  const err = document.getElementById("card-err");
+  const roLayer = document.getElementById("readout-layer");
+  const roCost = document.getElementById("readout-cost");
+
+  function show(key) {
+    const d = data[key];
+    layers.forEach(l => l.setAttribute("aria-pressed", l.dataset.layer === key ? "true" : "false"));
+    title.textContent = d.title;
+    role.textContent = d.role;
+    duty.textContent = d.duty;
+    err.textContent = d.err;
+    roLayer.textContent = d.title.toLowerCase();
+    roCost.textContent = d.cost;
+  }
+  layers.forEach(l => l.addEventListener("click", () => show(l.dataset.layer)));
+  show("app");
+</script>
+</body>
+</html>

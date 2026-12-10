@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кардинальность связи и её реализация</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --tint:#F2ECE4; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:.86fr 1.14fr; gap:12px; }
+  .stack { display:flex; flex-direction:column; gap:6px; }
+  .rel { display:grid; grid-template-columns:34px minmax(0,1fr); align-items:center; gap:8px; width:100%; text-align:left; border:1px solid var(--line); border-radius:9px; background:#fff; padding:9px 10px; cursor:pointer; font:inherit; color:inherit; }
+  .rel[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); }
+  .rel .sig { display:grid; place-items:center; min-height:24px; border-radius:7px; background:var(--tint); font:600 11px/1 Consolas, monospace; color:var(--muted); padding:4px 2px; }
+  .rel[aria-pressed="true"] .sig { background:var(--accent); color:#fff; }
+  .rel .name { display:block; font:600 12.5px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .rel .role { display:block; font:10px/1.3 Consolas, monospace; color:var(--muted); margin-top:2px; }
+  .card { border:1px solid var(--line); border-radius:9px; background:#fff; padding:11px 12px; }
+  .card .tag { display:inline-block; margin:0 0 8px; font:10px/1.4 Consolas, monospace; color:var(--accent); letter-spacing:.06em; text-transform:uppercase; }
+  .card h3 { margin:0 0 8px; font:600 13px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .row { margin:0 0 8px; }
+  .row:last-child { margin-bottom:0; }
+  .row .k { display:block; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:2px; }
+  .row .v { display:block; font:12px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .row.err .v { color:var(--warn); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  .hint { margin:8px 0 0; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:560px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Связь · пример из предметной области и её реализация</p>
+  <div class="grid">
+    <div class="stack" role="group" aria-label="Виды связей">
+      <button type="button" class="rel" data-rel="0" aria-pressed="true">
+        <span class="sig">1:1</span><span><span class="name">Один к одному</span><span class="role">продолжение сущности</span></span>
+      </button>
+      <button type="button" class="rel" data-rel="1" aria-pressed="false">
+        <span class="sig">1:N</span><span><span class="name">Один ко многим</span><span class="role">самый частый случай</span></span>
+      </button>
+      <button type="button" class="rel" data-rel="2" aria-pressed="false">
+        <span class="sig">M:N</span><span><span class="name">Многие ко многим</span><span class="role">нужна таблица-связка</span></span>
+      </button>
+    </div>
+    <div class="card">
+      <span class="tag" id="tag">связь 1:1 · продолжение</span>
+      <h3 id="title">Один к одному</h3>
+      <p class="row"><span class="k">Пример</span><span class="v" id="ex"></span></p>
+      <p class="row"><span class="k">Реализация</span><span class="v" id="how"></span></p>
+      <p class="row"><span class="k">Ключи и ограничения</span><span class="v" id="keys"></span></p>
+      <p class="row err"><span class="k">Типичная ошибка</span><span class="v" id="bad"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>выбрана связь: <b id="pick">один к одному</b></span><span>видов связей: <b>3</b></span></div>
+  <p class="hint">Нажимайте связи: карточка показывает пример, реализацию и ограничения. Кардинальность это правило, а не текущее число строк.</p>
+</div>
+
+<script>
+  var rels = [
+    { name:"один к одному", tag:"связь 1:1 · продолжение",
+      ex:"Сотрудник и его учётная запись, заявка и её согласование, студент и пропуск.",
+      how:"Отдельная таблица-продолжение со ссылкой на основную. Если продолжение обязательно у всех, иногда достаточно одной таблицы.",
+      keys:"Внешний ключ в дочерней таблице плюс UNIQUE на этом поле, иначе связь станет один ко многим.",
+      bad:"Ставят обычный внешний ключ без UNIQUE и получают две учётные записи на одного сотрудника." },
+    { name:"один ко многим", tag:"связь 1:N · сторона много",
+      ex:"Клиент и его заявки, курс и записи на него, заказ и позиции заказа.",
+      how:"Внешний ключ ставится на стороне много: каждая дочерняя строка хранит идентификатор родителя.",
+      keys:"FOREIGN KEY в дочерней таблице, NOT NULL при обязательной связи, индекс по внешнему ключу.",
+      bad:"Держат список идентификаторов дочерних строк в одном поле родителя и теряют возможность соединения." },
+    { name:"многие ко многим", tag:"связь M:N · таблица-связка",
+      ex:"Студент и курс, заказ и товар, книга и автор.",
+      how:"Промежуточная таблица, где каждая строка это пара сторон. Поля пары (дата, количество, цена) живут в связке.",
+      keys:"Составной PRIMARY KEY из двух внешних ключей или суррогатный id плюс UNIQUE на пару.",
+      bad:"Пытаются обойтись двумя внешними ключами в одной из сторон и записывают несколько значений в одно поле." }
+  ];
+  var rows = [].slice.call(document.querySelectorAll(".rel"));
+  var on = 0;
+  function render() {
+    rows.forEach(function(r, i) { r.setAttribute("aria-pressed", i === on ? "true" : "false"); });
+    var L = rels[on];
+    document.getElementById("tag").textContent = L.tag;
+    document.getElementById("title").textContent = L.name.charAt(0).toUpperCase() + L.name.slice(1);
+    document.getElementById("ex").textContent = L.ex;
+    document.getElementById("how").textContent = L.how;
+    document.getElementById("keys").textContent = L.keys;
+    document.getElementById("bad").textContent = L.bad;
+    document.getElementById("pick").textContent = L.name;
+  }
+  rows.forEach(function(r, i) {
+    r.addEventListener("click", function() { on = i; render(); });
+    r.addEventListener("keydown", function(e) {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        on = (on + (e.key === "ArrowDown" ? 1 : rels.length - 1)) % rels.length;
+        render(); rows[on].focus();
+      }
+    });
+  });
+  render();
+</script>
+</body>
+</html>

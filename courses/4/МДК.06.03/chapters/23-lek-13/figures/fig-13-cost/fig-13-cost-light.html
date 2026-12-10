@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Стоимость позднего исправления</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .top { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin:0 0 6px; }
+  .top .big { font:600 32px/1 Consolas, monospace; color:var(--warn); }
+  .top .big small { font:600 11px/1 "Segoe UI", sans-serif; color:var(--muted); letter-spacing:.04em; }
+  .top .where { text-align:right; font-size:12px; line-height:1.35; color:var(--muted); }
+  .top .where b { display:block; font:600 14px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  input[type="range"] { width:100%; margin:6px 0 4px; accent-color:var(--accent); }
+  .scale { display:flex; justify-content:space-between; gap:4px; font:10px/1.3 Consolas, monospace; color:var(--muted); margin:0 0 8px; }
+  .scale span { flex:1; text-align:center; }
+  .scale span.on { color:var(--accent); font-weight:600; }
+  .bar { position:relative; height:8px; border-radius:4px; background:#EFE8DF; margin:0 0 12px; border:1px solid var(--line); }
+  .bar i { display:block; height:100%; border-radius:4px; background:var(--warn); opacity:.72; transition:width .18s ease; }
+  .card { border:1px solid var(--line); border-radius:8px; background:#fff; padding:10px 12px 11px; }
+  .row { border-top:1px solid var(--line); padding:7px 0; }
+  .row:first-child { border-top:0; padding-top:0; }
+  .row .lbl { display:block; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:3px; }
+  .row p { margin:0; font-size:12px; line-height:1.45; }
+  .row.reduce .lbl { color:var(--accent); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  .hint { margin:8px 0 0; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:560px) { .top .big { font-size:26px; } .scale { font-size:9px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">цена ошибки · кратность к этапу требований</p>
+  <div class="top">
+    <div class="big" id="mult">&times;1 <small>дороже</small></div>
+    <div class="where">ошибка найдена на этапе<b id="stage">Требования</b></div>
+  </div>
+  <input type="range" id="slider" min="0" max="5" step="1" value="0" aria-label="Этап обнаружения ошибки">
+  <div class="scale" id="scale">
+    <span class="on">треб.</span><span>проект</span><span>код</span><span>тест</span><span>внедр.</span><span>экспл.</span>
+  </div>
+  <div class="bar"><i id="fill" style="width:4%"></i></div>
+  <div class="card" aria-live="polite">
+    <div class="row"><span class="lbl">Что значит исправить</span><p id="fix">поправить один абзац в перечне требований и заново согласовать формулировку</p></div>
+    <div class="row"><span class="lbl">Кто платит</span><p id="pay">аналитик и заказчик: одно совещание вместо переделки</p></div>
+    <div class="row reduce"><span class="lbl">Как снизить</span><p id="cut">проверить на защите, можно ли требование измерить и принять</p></div>
+  </div>
+  <div class="readout"><span>порядок цены: <b id="order">единицы</b></span><span>растёт вправо по маршруту</span></div>
+  <p class="hint">Двигайте ползунок: карточка показывает, что входит в исправление и чем платят. Кратность ориентировочная, важен порядок, а не точное число.</p>
+</div>
+
+<script>
+  const steps = [
+    { name:"Требования", mult:"1", fill:4, order:"единицы",
+      fix:"поправить один абзац в перечне требований и заново согласовать формулировку",
+      pay:"аналитик и заказчик: одно совещание вместо переделки",
+      cut:"проверить на защите, можно ли требование измерить и принять" },
+    { name:"Проектирование", mult:"10", fill:26, order:"десятки",
+      fix:"переделать модель данных, запросы и схему прав до начала кода",
+      pay:"архитектор и проектировщик данных: несколько дней работы",
+      cut:"ревью архитектуры и проверка модели на реальных примерах данных" },
+    { name:"Разработка", mult:"25", fill:44, order:"десятки",
+      fix:"переписать логику, добавить тесты и заново собрать версию",
+      pay:"команда разработки: дни работы и новые регрессии",
+      cut:"тест рядом с кодом, чистая сборка и короткие изменения" },
+    { name:"Тестирование", mult:"40", fill:62, order:"десятки",
+      fix:"вернуть версию, исправить, повторить прогон и приёмку",
+      pay:"тестировщик, аналитик и заказчик: сдвиг графика",
+      cut:"план проверок с этапа требований и матрица прослеживаемости" },
+    { name:"Внедрение", mult:"60", fill:78, order:"десятки",
+      fix:"остановить перенос, сверить данные и откатиться на старую систему",
+      pay:"администратор и пользователи: простой в рабочий день",
+      cut:"план отката, сверка контрольных сумм и обучение до включения" },
+    { name:"Эксплуатация", mult:"100", fill:96, order:"сотни",
+      fix:"остановить работу, перенести данные, обучить заново и объяснить ошибку",
+      pay:"владелец и поддержка: простой, доверие и репутация",
+      cut:"мониторинг, проверенные копии и регламент изменений" }
+  ];
+  const el = {
+    slider: document.getElementById("slider"), mult: document.getElementById("mult"),
+    stage: document.getElementById("stage"), fix: document.getElementById("fix"),
+    pay: document.getElementById("pay"), cut: document.getElementById("cut"),
+    order: document.getElementById("order"), fill: document.getElementById("fill"),
+    labels: [...document.querySelectorAll("#scale span")]
+  };
+  function show(i) {
+    const s = steps[i];
+    el.mult.innerHTML = "&times;" + s.mult + " <small>дороже</small>";
+    el.stage.textContent = s.name;
+    el.fix.textContent = s.fix;
+    el.pay.textContent = s.pay;
+    el.cut.textContent = s.cut;
+    el.order.textContent = s.order;
+    el.fill.style.width = s.fill + "%";
+    el.labels.forEach((l, j) => l.classList.toggle("on", j === i));
+  }
+  el.slider.addEventListener("input", (event) => show(Number(event.target.value)));
+  show(0);
+</script>
+</body>
+</html>
