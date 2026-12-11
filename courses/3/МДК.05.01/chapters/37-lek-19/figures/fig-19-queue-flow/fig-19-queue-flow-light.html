@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Путь сообщения: шаги и сбои</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --red:#B23A2F; --redsoft:#FBEAE7; --green:#2E8B62; --greensoft:#EAF6F0; --grey:#CFC5AE; --amber:#9A6B12; --ambersoft:#FBF0D8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .hint { margin:0 0 10px; font:500 10.5px/1.35 "Segoe UI", sans-serif; color:var(--muted); }
+  .steps { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; }
+  .step { border:1px solid var(--line); border-left:4px solid var(--grey); border-radius:9px; background:#fff; padding:7px 8px; text-align:left; font:inherit; color:var(--ink); cursor:pointer; min-height:70px; }
+  .step:hover { border-color:var(--accent); }
+  .step:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .step[aria-pressed="true"] { box-shadow:inset 0 0 0 1.5px var(--accent); }
+  .step .n { display:block; font:600 9px/1.2 Consolas, monospace; color:var(--muted); }
+  .step .l { display:block; margin-top:2px; font:600 11.5px/1.25 "Segoe UI", sans-serif; }
+  .step .w { display:block; margin-top:3px; font:9px/1.3 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .step.done { background:var(--greensoft); border-left-color:var(--green); }
+  .step.failed { background:var(--redsoft); border-left-color:var(--red); }
+  .step.pending { opacity:.55; }
+  .card { margin-top:10px; border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 14px; }
+  .card-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:6px; }
+  .card h3 { margin:0; font:600 14px/1.25 "Segoe UI", sans-serif; }
+  .badge { flex:none; padding:2px 8px; border:1px solid var(--line); border-radius:999px; font:600 10px/1.5 Consolas, monospace; color:var(--muted); }
+  .badge.bad { background:var(--redsoft); color:var(--red); border-color:#E7BDB6; }
+  .badge.warn { background:var(--ambersoft); color:var(--amber); border-color:#E6D3A6; }
+  .row { display:grid; grid-template-columns:132px minmax(0,1fr); gap:8px; padding:6px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; }
+  .row dt { margin:0; font:600 9.5px/1.5 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; padding-top:2px; }
+  .row dd { margin:0; font:12.5px/1.45 "Segoe UI", sans-serif; }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:620px) {
+    .frame { padding:14px 12px 12px; }
+    .steps { grid-template-columns:1fr 1fr 1fr; }
+    .step { min-height:auto; }
+  }
+  @media (max-width:560px) {
+    .steps { grid-template-columns:1fr 1fr; }
+    .row { grid-template-columns:104px minmax(0,1fr); }
+    .hint { font-size:10px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Путь сообщения · шаг, сбой, защита</p>
+  <p class="hint">Выберите шаг, чтобы увидеть, что на нём происходит и какой сбой возможен. Зелёные шаги пройдены, красный выбран, серые впереди.</p>
+
+  <div class="steps" role="group" aria-label="Шаги пути сообщения">
+    <button class="step" data-step="1" aria-pressed="false"><span class="n">шаг 1</span><span class="l">Публикация</span><span class="w">продюсер</span></button>
+    <button class="step" data-step="2" aria-pressed="false"><span class="n">шаг 2</span><span class="l">Запись</span><span class="w">брокер</span></button>
+    <button class="step" data-step="3" aria-pressed="false"><span class="n">шаг 3</span><span class="l">Выдача</span><span class="w">брокер</span></button>
+    <button class="step" data-step="4" aria-pressed="false"><span class="n">шаг 4</span><span class="l">Обработка</span><span class="w">консьюмер</span></button>
+    <button class="step" data-step="5" aria-pressed="true"><span class="n">шаг 5</span><span class="l">Подтверждение</span><span class="w">консьюмер</span></button>
+    <button class="step" data-step="6" aria-pressed="false"><span class="n">шаг 6</span><span class="l">Разбор</span><span class="w">мёртвая очередь</span></button>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <h3 id="c-title">Шаг 5 · подтверждение</h3>
+      <span class="badge warn">сбой возможен</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Состояние</dt><dd id="c-state"></dd></div>
+      <div class="row"><dt>Что происходит</dt><dd id="c-what"></dd></div>
+      <div class="row"><dt>Возможный сбой</dt><dd id="c-fail"></dd></div>
+      <div class="row"><dt>Кто замечает</dt><dd id="c-who"></dd></div>
+      <div class="row"><dt>Защита</dt><dd id="c-guard"></dd></div>
+    </dl>
+  </div>
+  <div class="readout"><span>шаг: <b id="c-n">5</b> из 6</span><span>риск дубля: <b id="c-dup">есть</b></span></div>
+</div>
+
+<script>
+  const steps = {
+    1: {
+      title: "Шаг 1 · публикация",
+      state: "до брокера", bad: true, dup: "нет",
+      what: "Приложение создаёт сообщение и отправляет его брокеру. В конверте лежат идентификатор, тип и версия схемы.",
+      fail: "Брокер не принял сообщение: сеть недоступна, перегрузка, нет прав или запись отклонена.",
+      who: "Продюсер по ошибке публикации, дежурный по журналу приложения.",
+      guard: "Подтверждение публикации и повтор с тем же идентификатором сообщения."
+    },
+    2: {
+      title: "Шаг 2 · запись",
+      state: "принято", bad: true, dup: "нет",
+      what: "Брокер записывает сообщение в очередь и подтверждает приём продюсеру.",
+      fail: "Узел упал до записи на диск: сообщение пропало, хотя продюсер получил подтверждение.",
+      who: "Брокер по журналу репликации, проверка после перезапуска.",
+      guard: "Долговечное хранение, реплики и подтверждение записи, а не только приёма."
+    },
+    3: {
+      title: "Шаг 3 · выдача",
+      state: "выдано", bad: true, dup: "есть",
+      what: "Брокер отдаёт сообщение обработчику и прячет его от других на время видимости.",
+      fail: "Обработчик получил сообщение, но связь оборвалась: брокер вернёт его второму обработчику.",
+      who: "Никто сразу, дубль виден позже по результату.",
+      guard: "Разумное время видимости и идемпотентный обработчик."
+    },
+    4: {
+      title: "Шаг 4 · обработка",
+      state: "в работе", bad: true, dup: "есть",
+      what: "Консьюмер выполняет работу: пишет данные, отправляет письмо, обновляет сводку.",
+      fail: "Работа выполнена частично, процесс упал. Повтор начнёт её с начала.",
+      who: "Обработчик по ошибке, пользователь по недостающему результату.",
+      guard: "Короткие шаги, ключ операции и запись результата вместе с отметкой о повторе."
+    },
+    5: {
+      title: "Шаг 5 · подтверждение",
+      state: "работа выполнена", bad: true, dup: "есть",
+      what: "Консьюмер сообщает брокеру, что сообщение обработано и его можно удалить.",
+      fail: "Подтверждение потерялось: брокер считает сообщение незавершённым и выдаёт его снова.",
+      who: "Брокер по таймауту, дежурный по числу повторов.",
+      guard: "Идемпотентность и дедупликация по идентификатору сообщения."
+    },
+    6: {
+      title: "Шаг 6 · разбор",
+      state: "в мёртвой очереди", bad: true, dup: "нет",
+      what: "Попытки исчерпаны, сообщение уходит в мёртвую очередь вместе с причиной последней ошибки.",
+      fail: "Мёртвая очередь копится, причину никто не смотрит, уведомления тихо не доходят.",
+      who: "Дежурный по размеру мёртвой очереди и оповещению.",
+      guard: "Регулярный разбор, исправление данных или кода и возврат сообщений небольшими партиями."
+    }
+  };
+
+  const stepButtons = [...document.querySelectorAll(".step")];
+  let selected = "5";
+
+  function render(key) {
+    selected = key;
+    const d = steps[key];
+    document.getElementById("c-title").textContent = d.title;
+    document.getElementById("c-state").textContent = d.state;
+    document.getElementById("c-what").textContent = d.what;
+    document.getElementById("c-fail").textContent = d.fail;
+    document.getElementById("c-who").textContent = d.who;
+    document.getElementById("c-guard").textContent = d.guard;
+    document.getElementById("c-n").textContent = key;
+    document.getElementById("c-dup").textContent = d.dup;
+
+    const current = Number(key);
+    stepButtons.forEach(btn => {
+      const i = Number(btn.dataset.step);
+      let cls = "step ";
+      if (i < current) cls += "done";
+      else if (i === current) cls += "failed";
+      else cls += "pending";
+      btn.className = cls;
+      btn.setAttribute("aria-pressed", i === current ? "true" : "false");
+    });
+  }
+
+  stepButtons.forEach(btn => {
+    btn.addEventListener("click", () => render(btn.dataset.step));
+  });
+
+  render(selected);
+</script>
+</body>
+</html>

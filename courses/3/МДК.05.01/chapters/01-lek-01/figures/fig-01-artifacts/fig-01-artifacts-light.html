@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта проектных артефактов</title>
+<style>
+  :root { --paper:#FAF6EC; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#2F6B4F; --soft:#E7F1E4; --cell:#FFFDF7; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:12px; align-items:start; }
+  .map { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:8px; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .chip { display:flex; align-items:baseline; gap:7px; border:1px solid #E1D8C2; border-radius:8px; background:#FFFDF7; padding:7px 8px; text-align:left; cursor:pointer; font:inherit; color:var(--ink); min-height:44px; }
+  .chip:hover { background:#F3EEDF; }
+  .chip[aria-pressed="true"] { background:var(--soft); border-color:var(--accent); }
+  .chip:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .chip .n { flex:0 0 auto; font:600 9.5px/1.3 Consolas, monospace; color:var(--accent); }
+  .chip .t { font-size:11.5px; line-height:1.3; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:11px 13px; }
+  .mode { margin:0 0 4px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 6px; font:700 16px/1.2 "Segoe UI", sans-serif; }
+  .card p { margin:0 0 8px; font-size:12px; line-height:1.45; color:var(--muted); }
+  .card p b { display:block; font:600 10px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:2px; }
+  .who { border-left:3px solid var(--accent); background:var(--soft); border-radius:0 7px 7px 0; padding:7px 8px; margin:0; }
+  .who b { color:var(--accent); }
+  .foot { margin:10px 0 0; font-size:11px; line-height:1.45; color:var(--muted); border-top:1px solid #E7DFCC; padding-top:8px; }
+  @media (max-width:560px) {
+    .frame { padding:11px 11px 9px; }
+    .grid { grid-template-columns:1fr; }
+    .map { grid-template-columns:1fr 1fr; }
+    .chip .t { font-size:11px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Проектные артефакты · кому и зачем</p>
+  <div class="grid">
+    <div class="map" role="group" aria-label="Карта проектных артефактов">
+      <button class="chip" data-key="process" aria-pressed="true"><span class="n">01</span><span class="t">Карта процессов</span></button>
+      <button class="chip" data-key="glossary" aria-pressed="false"><span class="n">02</span><span class="t">Глоссарий</span></button>
+      <button class="chip" data-key="req" aria-pressed="false"><span class="n">03</span><span class="t">Реестр требований</span></button>
+      <button class="chip" data-key="usecase" aria-pressed="false"><span class="n">04</span><span class="t">Модель прецедентов</span></button>
+      <button class="chip" data-key="er" aria-pressed="false"><span class="n">05</span><span class="t">ER-модель</span></button>
+      <button class="chip" data-key="c4" aria-pressed="false"><span class="n">06</span><span class="t">Схема C4</span></button>
+      <button class="chip" data-key="ui" aria-pressed="false"><span class="n">07</span><span class="t">Макеты экранов</span></button>
+      <button class="chip" data-key="trace" aria-pressed="false"><span class="n">08</span><span class="t">Матрица трассировки</span></button>
+      <button class="chip" data-key="tz" aria-pressed="false"><span class="n">09</span><span class="t">Техническое задание</span></button>
+    </div>
+    <div class="card" aria-live="polite">
+      <p class="mode" id="kind">описание проблемы</p>
+      <h3 id="name">Карта процессов</h3>
+      <p><b>Назначение</b><span id="purpose"></span></p>
+      <p class="who"><b>Потребитель</b><span id="who"></span></p>
+    </div>
+  </div>
+  <p class="foot" id="foot">Нажмите артефакт слева. Если у артефакта нет потребителя, это сигнал: либо работа лишняя, либо потребитель о нём не знает.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    process: {
+      kind: 'описание проблемы',
+      name: 'Карта процессов',
+      purpose: 'Показать, как работа идёт сейчас, где теряются данные и какие участники задействованы.',
+      who: 'аналитик и заказчик: по ней строятся требования и границы системы.'
+    },
+    glossary: {
+      kind: 'описание проблемы',
+      name: 'Глоссарий',
+      purpose: 'Согласовать значения слов, которые встречаются в требованиях и документах.',
+      who: 'вся команда и заказчик: без него спорят о словах, а не о фактах.'
+    },
+    req: {
+      kind: 'описание проблемы',
+      name: 'Реестр требований',
+      purpose: 'Зафиксировать, что система должна делать, с приоритетом и критерием приёмки.',
+      who: 'аналитик, разработчик и тестировщик: из него берутся работа и проверка.'
+    },
+    usecase: {
+      kind: 'описание решения',
+      name: 'Модель прецедентов',
+      purpose: 'Показать границы системы, актёров и сценарии, которые система поддерживает.',
+      who: 'аналитик, дизайнер и разработчик: по ней проектируются экраны и операции.'
+    },
+    er: {
+      kind: 'описание решения',
+      name: 'ER-модель',
+      purpose: 'Описать сущности, связи и правила хранения, из которых получается схема базы.',
+      who: 'разработчик и администратор базы: по ней создаются таблицы и ограничения.'
+    },
+    c4: {
+      kind: 'описание решения',
+      name: 'Схема C4',
+      purpose: 'Показать части системы, их ответственность и способ взаимодействия.',
+      who: 'архитектор, разработчик и руководитель: по ней оценивают объём и риски.'
+    },
+    ui: {
+      kind: 'описание решения',
+      name: 'Макеты экранов',
+      purpose: 'Договориться о пути пользователя, расположении элементов и состояниях экрана.',
+      who: 'дизайнер, заказчик и разработчик: по ним проверяют удобство до кода.'
+    },
+    trace: {
+      kind: 'договорённость',
+      name: 'Матрица трассировки',
+      purpose: 'Связать требование с прецедентом, моделью, экраном и проверкой.',
+      who: 'тестировщик и руководитель: по ней видно, что осталось непроверенным.'
+    },
+    tz: {
+      kind: 'договорённость',
+      name: 'Техническое задание',
+      purpose: 'Свести согласованные требования, ограничения и порядок работ в один документ.',
+      who: 'заказчик, команда и приёмка: по нему сверяют результат и закрывают спор.'
+    }
+  };
+
+  var rows = [].slice.call(document.querySelectorAll('.chip'));
+
+  function render(key) {
+    var d = data[key];
+    rows.forEach(function (r) {
+      r.setAttribute('aria-pressed', r.dataset.key === key ? 'true' : 'false');
+    });
+    document.getElementById('kind').textContent = d.kind;
+    document.getElementById('name').textContent = d.name;
+    document.getElementById('purpose').textContent = d.purpose;
+    document.getElementById('who').textContent = d.who;
+  }
+
+  rows.forEach(function (r) {
+    r.addEventListener('click', function () { render(r.dataset.key); });
+  });
+})();
+</script>
+</body>
+</html>

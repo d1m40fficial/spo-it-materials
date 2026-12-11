@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Слои опыта пользователя</title>
+<style>
+  :root { --paper:#FAF6EC; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#2F6B4F; --soft:#E7F1E4; --cell:#FFFDF7; --red:#B23A2F; --redsoft:#F6E3DF; --blue:#2D5C86; --bluesoft:#E4EDF5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.08fr); gap:12px; align-items:start; }
+  .stack { border:1px solid var(--line); border-radius:10px; background:var(--cell); overflow:hidden; }
+  .layer { display:grid; grid-template-columns:30px minmax(0,1fr); gap:8px; width:100%; align-items:center; border:0; border-bottom:1px solid #E7DFCC; background:transparent; padding:8px 10px; text-align:left; cursor:pointer; font:inherit; color:var(--ink); }
+  .layer:last-child { border-bottom:0; }
+  .layer:hover { background:#F3EEDF; }
+  .layer[aria-pressed="true"] { background:var(--soft); }
+  .layer:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .k { font:600 11px/1.3 Consolas, monospace; letter-spacing:.04em; color:var(--accent); }
+  .v { font-size:12.5px; line-height:1.3; }
+  .v small { display:block; font-size:10.5px; line-height:1.35; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:11px 13px; min-height:252px; }
+  .mode { margin:0 0 4px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 7px; font:700 16px/1.2 "Segoe UI", sans-serif; }
+  .card p { margin:0 0 8px; font-size:12px; line-height:1.45; color:var(--muted); }
+  .card p b { display:block; font:600 10px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:2px; }
+  .gap { background:var(--redsoft); border-radius:7px; padding:7px 8px; margin:0; }
+  .gap b { color:var(--red); }
+  .foot { margin:10px 0 0; font-size:11px; line-height:1.45; color:var(--muted); border-top:1px solid #E7DFCC; padding-top:8px; }
+  @media (max-width:560px) {
+    .frame { padding:11px 11px 9px; }
+    .grid { grid-template-columns:1fr; }
+    .card { min-height:236px; }
+    .v { font-size:12px; }
+    .v small { font-size:10.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Опыт пользователя · пять слоёв</p>
+  <div class="grid">
+    <div class="stack" role="group" aria-label="Слои опыта пользователя, от целей к реализации">
+      <button class="layer" data-key="goal" aria-pressed="false"><span class="k">01</span><span class="v">Цели и сценарии<small>зачем человек пришёл</small></span></button>
+      <button class="layer" data-key="struct" aria-pressed="false"><span class="k">02</span><span class="v">Структура<small>где лежит нужное</small></span></button>
+      <button class="layer" data-key="flow" aria-pressed="true"><span class="k">03</span><span class="v">Путь<small>какие шаги ведут к результату</small></span></button>
+      <button class="layer" data-key="screen" aria-pressed="false"><span class="k">04</span><span class="v">Экран<small>что видно и что нажать</small></span></button>
+      <button class="layer" data-key="tech" aria-pressed="false"><span class="k">05</span><span class="v">Реализация<small>успевает ли система</small></span></button>
+    </div>
+    <div class="card" aria-live="polite">
+      <p class="mode" id="mode">слой 03 · путь</p>
+      <h3 id="name">Путь</h3>
+      <p><b>Вопрос слоя</b><span id="q"></span></p>
+      <p><b>Артефакт</b><span id="art"></span></p>
+      <p class="gap"><b>Что ломается, если слой пропущен</b><span id="risk"></span></p>
+    </div>
+  </div>
+  <p class="foot" id="foot">Нажмите слой слева. Ошибка нижнего слоя не лечится верхним: цвет кнопки не вернёт статус доступности, которого нет в данных.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    goal: {
+      mode: 'слой 01 · цели и сценарии',
+      name: 'Цели и сценарии',
+      q: 'Зачем человек пришёл и какой результат считает успехом?',
+      art: 'Сценарии, портреты пользователей, критерии успеха и границы задачи.',
+      risk: 'система делает много полезных вещей, но ни одна не совпадает с задачей человека.'
+    },
+    struct: {
+      mode: 'слой 02 · структура',
+      name: 'Структура',
+      q: 'Где в системе лежит то, что нужно, и как это связано?',
+      art: 'Карта разделов, рубрикатор, словарь объектов и схема навигации.',
+      risk: 'разделы повторяют отделы организации, и нужное ищут перебором.'
+    },
+    flow: {
+      mode: 'слой 03 · путь',
+      name: 'Путь',
+      q: 'Какие шаги ведут к результату и где человек решает продолжить?',
+      art: 'Карта пути, прототип переходов, описание состояний каждого шага.',
+      risk: 'каждый экран по отдельности понятен, а путь рвётся на развилке.'
+    },
+    screen: {
+      mode: 'слой 04 · экран',
+      name: 'Экран',
+      q: 'Что человек видит и может нажать прямо сейчас?',
+      art: 'Макет, сетка, компоненты, подписи, тексты и порядок элементов.',
+      risk: 'нужное действие спрятано, названо непонятно или сливается с фоном.'
+    },
+    tech: {
+      mode: 'слой 05 · реализация',
+      name: 'Реализация',
+      q: 'Успевает ли система ответить и не теряет ли данные?',
+      art: 'API, схема данных, бюджеты скорости, журналы и обработка сбоев.',
+      risk: 'интерфейс обещает действие, а сервер отвечает медленно или теряет запись.'
+    }
+  };
+
+  var rows = [].slice.call(document.querySelectorAll('.layer'));
+
+  function render(key) {
+    var d = data[key];
+    rows.forEach(function (r) {
+      r.setAttribute('aria-pressed', r.dataset.key === key ? 'true' : 'false');
+    });
+    document.getElementById('mode').textContent = d.mode;
+    document.getElementById('name').textContent = d.name;
+    document.getElementById('q').textContent = d.q;
+    document.getElementById('art').textContent = d.art;
+    document.getElementById('risk').textContent = d.risk;
+  }
+
+  rows.forEach(function (r) {
+    r.addEventListener('click', function () { render(r.dataset.key); });
+  });
+})();
+</script>
+</body>
+</html>

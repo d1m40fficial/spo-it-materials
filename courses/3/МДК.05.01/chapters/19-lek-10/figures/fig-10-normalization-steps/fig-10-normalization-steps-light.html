@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Путь по нормальным формам</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warn-soft:#FBEDEA; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .steps { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .steps button { border:1px solid var(--line); border-radius:7px; background:#fff; padding:7px 11px; font:600 12px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .steps button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .steps button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .tables { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px,1fr)); gap:8px; align-items:start; }
+  .tbl { min-width:0; border:1px solid var(--line); border-radius:8px; background:#fff; overflow:hidden; }
+  .tbl h4 { margin:0; padding:6px 8px 4px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); border-bottom:1px solid var(--line); }
+  .tbl h4 span { display:block; margin-top:3px; font:500 9px/1.2 "Segoe UI", sans-serif; letter-spacing:0; text-transform:none; color:var(--accent); }
+  .wrap { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { padding:5px 7px; text-align:left; font:500 11px/1.3 "Segoe UI", sans-serif; border-top:1px solid var(--line); white-space:nowrap; }
+  th { border-top:0; font:600 9px/1.3 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; background:rgba(45,49,66,.03); }
+  tr:first-child td { border-top:0; }
+  .card { margin-top:12px; border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 14px; }
+  .card-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:6px; }
+  .card h3 { margin:0; font:600 14px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .badge { flex:none; padding:2px 8px; border:1px solid var(--line); border-radius:999px; font:600 10px/1.5 Consolas, monospace; color:var(--muted); }
+  .badge.warn { border-color:var(--warn); color:var(--warn); background:var(--warn-soft); }
+  .badge.ok { border-color:var(--accent); color:#0B5C44; background:var(--soft); }
+  .row { display:grid; grid-template-columns:96px minmax(0,1fr); gap:8px; padding:5px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; }
+  .row dt { margin:0; font:600 10px/1.45 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; padding-top:2px; }
+  .row dd { margin:0; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  .scroll-note { display:none; margin:0 0 10px; font:500 10.5px/1.35 "Segoe UI", sans-serif; color:var(--muted); }
+  .scroll-note.on { display:block; }
+  @media (max-width:560px) {
+    .frame { padding:14px 12px 12px; }
+    th, td { padding:4px 4px; font-size:10.5px; }
+    .row { grid-template-columns:84px minmax(0,1fr); }
+    .steps button { padding:7px 9px; font-size:11px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Нормализация · один пример, четыре состояния</p>
+  <div class="steps" role="group" aria-label="Нормальные формы">
+    <button data-step="0" aria-pressed="true">Исходная</button>
+    <button data-step="1" aria-pressed="false">1НФ</button>
+    <button data-step="2" aria-pressed="false">2НФ</button>
+    <button data-step="3" aria-pressed="false">3НФ</button>
+  </div>
+  <div class="tables" id="tables" aria-live="polite"></div>
+  <p class="scroll-note" id="scroll-note">Таблица прокручивается вбок</p>
+
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <h3 id="c-title">Исходная таблица</h3>
+      <span class="badge warn" id="c-badge">нарушены 1НФ, 2НФ, 3НФ</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Проблема</dt><dd id="c-problem"></dd></div>
+      <div class="row"><dt>Что сделано</dt><dd id="c-done"></dd></div>
+      <div class="row"><dt>Результат</dt><dd id="c-result"></dd></div>
+    </dl>
+  </div>
+  <div class="readout"><span>форма: <b id="c-form">исходная</b></span><span>таблиц: <b id="c-count">1</b></span></div>
+</div>
+
+<script>
+  const states = [
+    {
+      name: "исходная",
+      title: "Исходная таблица",
+      badge: "нарушены 1НФ, 2НФ, 3НФ",
+      badgeClass: "warn",
+      problem: "В одной строке смешаны автор, книга и издательство. Авторы записаны списком, издательство повторяется, город зависит от издательства.",
+      done: "Ничего, это отправная точка.",
+      result: "Отчёт строится без соединений, но каждое изменение затрагивает несколько строк.",
+      tables: [
+        { name: "loan_line", note: "ключ: выдача и том", cols: ["выдача","том","авторы","книга","издатель","город"],
+          rows: [["17","1042","Перышкин, Гутник","Физика","Просвещение","Москва"],
+                 ["17","1043","Макарычев, Миндюк","Алгебра","Просвещение","Москва"],
+                 ["18","1042","Перышкин, Гутник","Физика","Просвещение","Москва"]] }
+      ]
+    },
+    {
+      name: "1НФ",
+      title: "Первая нормальная форма",
+      badge: "1НФ выполнена",
+      badgeClass: "ok",
+      problem: "В ячейке авторов было два значения через запятую: поиск по одному автору требовал разбора строки.",
+      done: "Авторы вынесены в book_author, по строке на автора.",
+      result: "Поиск по автору стал обычным условием, число авторов больше не ограничено форматом ячейки.",
+      tables: [
+        { name: "loan_line", note: "ключ: выдача и том", cols: ["выдача","том","книга","издатель","город"],
+          rows: [["17","1042","Физика","Просвещение","Москва"],
+                 ["17","1043","Алгебра","Просвещение","Москва"]] },
+        { name: "book_author", note: "ключ: книга и автор", cols: ["книга","автор"],
+          rows: [["Физика","Перышкин"],["Физика","Гутник"],["Алгебра","Макарычев"]] }
+      ]
+    },
+    {
+      name: "2НФ",
+      title: "Вторая нормальная форма",
+      badge: "1НФ и 2НФ",
+      badgeClass: "ok",
+      problem: "Название, издатель и город зависели от тома, то есть от части ключа выдача и том. Название повторялось в каждой выдаче.",
+      done: "Сведения о книге ушли в book, связь тома с книгой держит book_instance.",
+      result: "В loan_item остался только факт выдачи конкретного тома, название хранится один раз.",
+      tables: [
+        { name: "loan_item", note: "ключ: выдача и том", cols: ["выдача","том","срок"],
+          rows: [["17","1042","16.09"],["17","1043","16.09"]] },
+        { name: "book_instance", note: "ключ: том", cols: ["том","книга"],
+          rows: [["1042","Физика"],["1043","Алгебра"]] },
+        { name: "book", note: "ключ: книга", cols: ["книга","издатель","город"],
+          rows: [["Физика","Просвещение","Москва"],["Алгебра","Просвещение","Москва"]] }
+      ]
+    },
+    {
+      name: "3НФ",
+      title: "Третья нормальная форма",
+      badge: "1НФ, 2НФ, 3НФ",
+      badgeClass: "ok",
+      problem: "Город зависел от издательства, а издательство от книги. Смена города требовала правки всех книг издательства.",
+      done: "Издатель и город вынесены в publisher, книга ссылается кодом издателя.",
+      result: "Смена города правит одну строку, название книги и издательство хранятся в одном месте.",
+      tables: [
+        { name: "loan_item", note: "ключ: выдача и том", cols: ["выдача","том","срок"],
+          rows: [["17","1042","16.09"],["17","1043","16.09"]] },
+        { name: "book_instance", note: "ключ: том", cols: ["том","книга"],
+          rows: [["1042","Физика"],["1043","Алгебра"]] },
+        { name: "book", note: "ключ: книга", cols: ["книга","код издателя"],
+          rows: [["Физика","1"],["Алгебра","1"]] },
+        { name: "publisher", note: "ключ: код", cols: ["код","издатель","город"],
+          rows: [["1","Просвещение","Москва"]] },
+        { name: "book_author", note: "ключ: книга и автор", cols: ["книга","автор"],
+          rows: [["Физика","Перышкин"],["Физика","Гутник"]] }
+      ]
+    }
+  ];
+  const tablesEl = document.getElementById("tables");
+  const buttons = [...document.querySelectorAll(".steps button")];
+  let current = 0;
+
+  function tableHtml(t) {
+    const head = t.cols.map(c => "<th>" + c + "</th>").join("");
+    const body = t.rows.map(r => "<tr>" + r.map(c => "<td>" + c + "</td>").join("") + "</tr>").join("");
+    return '<div class="tbl"><h4>' + t.name + '<span>' + t.note + '</span></h4><div class="wrap"><table><thead><tr>' +
+      head + '</tr></thead><tbody>' + body + '</tbody></table></div></div>';
+  }
+
+  function render(step) {
+    current = step;
+    const s = states[step];
+    tablesEl.innerHTML = s.tables.map(tableHtml).join("");
+    const over = [...tablesEl.querySelectorAll(".wrap")].some(w => w.scrollWidth > w.clientWidth + 1);
+    document.getElementById("scroll-note").classList.toggle("on", over);
+    document.getElementById("c-title").textContent = s.title;
+    const badge = document.getElementById("c-badge");
+    badge.textContent = s.badge;
+    badge.className = "badge " + s.badgeClass;
+    document.getElementById("c-problem").textContent = s.problem;
+    document.getElementById("c-done").textContent = s.done;
+    document.getElementById("c-result").textContent = s.result;
+    document.getElementById("c-form").textContent = s.name;
+    document.getElementById("c-count").textContent = String(s.tables.length);
+    buttons.forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.step) === step ? "true" : "false"));
+  }
+
+  buttons.forEach(b => b.addEventListener("click", () => render(Number(b.dataset.step))));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const next = (current + (e.key === "ArrowRight" ? 1 : states.length - 1)) % states.length;
+    render(next);
+  });
+  render(0);
+</script>
+</body>
+</html>

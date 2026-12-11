@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Устройство класса</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#B4472A; --soft:#F7E3DA; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; max-width:680px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .board { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start; }
+  .uml { border:1.6px solid var(--accent); border-radius:9px; background:#fff; overflow:hidden; }
+  .uml-head { display:flex; justify-content:center; padding:10px 8px 9px; }
+  .uml-sep { height:1.2px; background:var(--accent); }
+  .uml-attrs, .uml-ops { padding:9px 10px; display:grid; gap:6px; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:3px; font:12.5px/1.4 Consolas, monospace; }
+  .colon, .par { color:var(--muted); }
+  .plain { color:var(--ink); }
+  .part { appearance:none; border:1px solid transparent; border-bottom:1px dotted rgba(45,49,66,.42); background:transparent; padding:2px 3px; margin:0; color:var(--ink); font:inherit; cursor:pointer; border-radius:5px; }
+  .part:hover { background:#FBF0EA; }
+  .part:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .part[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#7A2E19; }
+  .part.name { font:600 15px/1.2 "Segoe UI", sans-serif; letter-spacing:.02em; border-bottom:none; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 13px; min-height:196px; }
+  .panel p { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p:last-child { margin-bottom:0; }
+  .panel b { color:var(--ink); font-weight:600; }
+  .part-name { font:600 13px/1.3 "Segoe UI", sans-serif; color:var(--accent) !important; letter-spacing:.04em; text-transform:uppercase; }
+  .err { color:var(--warn) !important; }
+  .err b { color:var(--warn); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:540px) {
+    .board { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Часть · назначение · типичная ошибка</p>
+  <div class="board">
+    <div class="uml" role="group" aria-label="Части класса Loan">
+      <div class="uml-head">
+        <button class="part name" data-part="name" aria-pressed="true">Loan</button>
+      </div>
+      <div class="uml-sep"></div>
+      <div class="uml-attrs">
+        <div class="row">
+          <button class="part" data-part="vis" aria-pressed="false">-</button>
+          <button class="part" data-part="attr" aria-pressed="false">loanId</button>
+          <span class="colon">:</span>
+          <button class="part" data-part="type" aria-pressed="false">int</button>
+        </div>
+        <div class="row">
+          <span class="plain">-</span>
+          <span class="plain">dueAt</span>
+          <span class="colon">:</span>
+          <span class="plain">date</span>
+        </div>
+        <div class="row">
+          <span class="plain">-</span>
+          <span class="plain">status</span>
+          <span class="colon">:</span>
+          <span class="plain">LoanStatus</span>
+        </div>
+      </div>
+      <div class="uml-sep"></div>
+      <div class="uml-ops">
+        <div class="row">
+          <button class="part" data-part="vis" aria-pressed="false">+</button>
+          <button class="part" data-part="op" aria-pressed="false">isOverdue</button>
+          <span class="par">(</span><button class="part" data-part="param" aria-pressed="false">today</button><span class="par">)</span>
+          <span class="colon">:</span>
+          <button class="part" data-part="ret" aria-pressed="false">bool</button>
+        </div>
+        <div class="row">
+          <span class="plain">+</span>
+          <span class="plain">extend</span>
+          <span class="par">(days: int)</span>
+          <span class="colon">:</span>
+          <span class="plain">void</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" aria-live="polite">
+      <p class="part-name" id="d-title">Имя класса</p>
+      <p><b>Назначение:</b> <span id="d-role"></span></p>
+      <p class="err"><b>Типичная ошибка:</b> <span id="d-err"></span></p>
+      <p><b>В лекции:</b> <span id="d-ref"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>часть: <b id="d-cur">имя класса</b></span><span id="d-count">1 из 7</span></div>
+</div>
+
+<script>
+  const parts = {
+    name: { title:"Имя класса", cur:"имя класса",
+      role:"Адрес класса в коде и в разговоре. Пишется в единственном числе и с большой буквы: Loan, Reader, Fine.",
+      err:"BookList или loan_table: имя намекает на коллекцию или таблицу, а класс описывает один объект.",
+      ref:"Класс: имя, атрибуты, операции." },
+    vis: { title:"Знак видимости", cur:"знак видимости",
+      role:"Кто может обращаться к члену: минус только сам объект, плюс любой код, решётка наследники, тильда соседи по пакету.",
+      err:"Все члены открыты: внутреннее поле меняют из любого места, и правило перестаёт быть правилом.",
+      ref:"Класс: имя, атрибуты, операции." },
+    attr: { title:"Атрибут", cur:"атрибут",
+      role:"Факт о самом объекте: номер, срок, состояние. Хранится в поле и имеет тип.",
+      err:"Book.readerName: поле описывает чужой объект, фамилия меняется, и копии расходятся.",
+      ref:"Класс: имя, атрибуты, операции." },
+    type: { title:"Тип", cur:"тип",
+      role:"Ограничивает значения и операции: у даты есть сравнение, у денежной суммы точность.",
+      err:"Всё хранится строкой, и проверка формата переезжает в каждый метод.",
+      ref:"Класс: имя, атрибуты, операции." },
+    op: { title:"Операция", cur:"операция",
+      role:"Поведение, за которое отвечает класс: проверить срок, продлить выдачу, закрыть выдачу.",
+      err:"Library.calculateFine: в одном методе правила штрафа, данные читателя и запись в базу.",
+      ref:"Класс: имя, атрибуты, операции." },
+    param: { title:"Параметр", cur:"параметр",
+      role:"Входные данные операции с типом. Параметр today делает проверку срока независимой от системных часов.",
+      err:"Флаг-параметр mode, который переключает три разных сценария в одном методе.",
+      ref:"Класс: имя, атрибуты, операции." },
+    ret: { title:"Возвращаемое значение", cur:"возвращаемое значение",
+      role:"Что операция отдаёт вызывающему коду. bool отвечает на вопрос, void сообщает о действии.",
+      err:"Метод возвращает строку с текстом ошибки вместо результата, и вызывающий код разбирает её сравнением.",
+      ref:"Класс: имя, атрибуты, операции." }
+  };
+  const keys = Object.keys(parts);
+  const buttons = [...document.querySelectorAll(".part")];
+  let current = 0;
+
+  function render(key) {
+    current = keys.indexOf(key);
+    const p = parts[key];
+    document.getElementById("d-title").textContent = p.title;
+    document.getElementById("d-role").textContent = p.role;
+    document.getElementById("d-err").textContent = p.err;
+    document.getElementById("d-ref").textContent = p.ref;
+    document.getElementById("d-cur").textContent = p.cur;
+    document.getElementById("d-count").textContent = (current + 1) + " из " + keys.length;
+    buttons.forEach((b) => b.setAttribute("aria-pressed", b.dataset.part === key ? "true" : "false"));
+  }
+
+  buttons.forEach((b) => b.addEventListener("click", () => render(b.dataset.part)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const step = e.key === "ArrowRight" ? 1 : keys.length - 1;
+    render(keys[(current + step) % keys.length]);
+  });
+  render("name");
+</script>
+</body>
+</html>

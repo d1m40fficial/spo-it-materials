@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Свойства безопасности</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warn-soft:#F7E6E2; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .tab { flex:1 1 120px; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:8px; padding:9px 8px; font:600 12px/1.2 "Segoe UI", sans-serif; cursor:pointer; text-align:left; }
+  .tab span { display:block; font:10px/1.3 "Segoe UI", sans-serif; color:var(--muted); margin-top:3px; font-weight:400; }
+  .tab[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); }
+  .tab[aria-pressed="true"] span { color:#2E6B57; }
+  .card { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 13px; }
+  .card h3 { margin:0 0 4px; font:600 13px/1.3 "Segoe UI", sans-serif; }
+  .card .lead { margin:0 0 10px; font:11.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .row { display:grid; grid-template-columns:74px minmax(0,1fr); gap:8px; padding:7px 0; border-top:1px dashed var(--line); font:11.5px/1.45 "Segoe UI", sans-serif; }
+  .row:first-of-type { border-top:0; }
+  .row b { color:var(--muted); font:600 9px/1.4 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; padding-top:2px; }
+  .row.threat b { color:var(--warn); }
+  .row.check b { color:var(--accent); }
+  .row.check div { color:#1F5F4C; }
+  .hint { margin:10px 0 0; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:420px) { .row { grid-template-columns:1fr; gap:2px; } .tab { flex-basis:100%; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Свойства безопасности · что защищаем</p>
+  <div class="tabs" role="group" aria-label="Свойства безопасности">
+    <button class="tab" data-key="conf" aria-pressed="true">Конфиденциальность<span>данные видит только свой</span></button>
+    <button class="tab" data-key="integ" aria-pressed="false">Целостность<span>данные не изменены тайно</span></button>
+    <button class="tab" data-key="avail" aria-pressed="false">Доступность<span>система отвечает вовремя</span></button>
+  </div>
+  <div class="card" aria-live="polite">
+    <h3 id="title"></h3>
+    <p class="lead" id="lead"></p>
+    <div class="row threat"><b>Угроза</b><div id="threat"></div></div>
+    <div class="row"><b>Мера</b><div id="measure"></div></div>
+    <div class="row check"><b>Проверка</b><div id="check"></div></div>
+  </div>
+  <p class="hint">Нажимайте свойства: у каждого своя угроза, мера и способ проверить, что защита работает.</p>
+</div>
+
+<script>
+  const data = {
+    conf: {
+      title: "Конфиденциальность",
+      lead: "Читатель видит только свои данные, сотрудник только те, что нужны для работы.",
+      threat: "Историю выдач одного читателя получает другой, подставив номер в адрес запроса.",
+      measure: "Проверка владельца объекта на сервере и шифрование канала между браузером и API.",
+      check: "Запрос чужой выдачи возвращает отказ, а не данные, и попадает в журнал."
+    },
+    integ: {
+      title: "Целостность",
+      lead: "Записи о выдачах и каталоге меняются только по правилам и не теряют полноту.",
+      threat: "Оценку или срок возврата правят в обход библиотекаря, и ошибку замечают не сразу.",
+      measure: "Права на запись, ограничения в базе и журнал изменений с указанием автора.",
+      check: "Правка без нужного права отклоняется, а в журнале остаются старое и новое значение."
+    },
+    avail: {
+      title: "Доступность",
+      lead: "Каталог и вход отвечают, когда нужны, и не падают от перегрузки или атаки.",
+      threat: "В час записи на семестр сервис перестаёт отвечать из-за потока запросов.",
+      measure: "Ограничение частоты и нагрузки, резервный узел, резервные копии и план восстановления.",
+      check: "Под пиковой нагрузкой сервис отвечает, а после сбоя данные восстанавливаются."
+    }
+  };
+  const tabs = [...document.querySelectorAll(".tab")];
+  const out = {
+    title: document.getElementById("title"),
+    lead: document.getElementById("lead"),
+    threat: document.getElementById("threat"),
+    measure: document.getElementById("measure"),
+    check: document.getElementById("check")
+  };
+  function render(key) {
+    const d = data[key];
+    out.title.textContent = d.title;
+    out.lead.textContent = d.lead;
+    out.threat.textContent = d.threat;
+    out.measure.textContent = d.measure;
+    out.check.textContent = d.check;
+    tabs.forEach(t => t.setAttribute("aria-pressed", t.dataset.key === key ? "true" : "false"));
+  }
+  tabs.forEach(t => t.addEventListener("click", () => render(t.dataset.key)));
+  render("conf");
+</script>
+</body>
+</html>

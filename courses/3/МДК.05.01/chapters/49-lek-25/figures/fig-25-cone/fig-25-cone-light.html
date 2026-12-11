@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конус неопределённости: диапазон и решение</title>
+<style>
+  :root { --paper:#FAF6EC; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#2F6B4F; --soft:#E7F1E4; --cell:#FFFDF7; --blue:#2D5C86; --bluesoft:#E4EDF5; --red:#B23A2F; --redsoft:#F6E3DF; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:12px 14px 11px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .chart { display:block; width:100%; max-width:560px; margin:0 auto; }
+  .control { display:flex; align-items:center; gap:10px; margin:2px auto 10px; max-width:520px; }
+  .control label { font:600 10px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); white-space:nowrap; }
+  .control output { font:600 11px/1.3 Consolas, monospace; color:var(--accent); white-space:nowrap; min-width:52px; text-align:right; }
+  input[type="range"] { flex:1; accent-color:var(--accent); height:22px; cursor:pointer; }
+  input[type="range"]:focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:4px; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:10px 12px; }
+  .mode { margin:0 0 3px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 6px; font:700 16px/1.2 "Segoe UI", sans-serif; }
+  .card p { margin:0 0 7px; font-size:12px; line-height:1.45; color:var(--muted); }
+  .card p b { display:block; font:600 10px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:2px; }
+  .range { background:var(--bluesoft); border-radius:7px; padding:7px 8px; margin:0; }
+  .range b { color:var(--blue); }
+  .decision { background:var(--soft); border-radius:7px; padding:7px 8px; margin:0; }
+  .decision b { color:var(--accent); }
+  .foot { margin:8px 0 0; font-size:11px; line-height:1.45; color:var(--muted); border-top:1px solid #E7DFCC; padding-top:7px; }
+  @media (max-width:560px) {
+    .frame { padding:10px 10px 9px; }
+    .control { gap:7px; }
+    .control label { font-size:9px; letter-spacing:.03em; }
+    .control output { font-size:10px; min-width:44px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Конус неопределённости · пять этапов</p>
+  <svg class="chart" viewBox="0 0 340 210" role="img" aria-label="Конус неопределённости: разброс оценки сужается от замысла к выпуску">
+    <g font-family="Segoe UI, sans-serif" text-anchor="middle">
+      <text x="170" y="13" font-size="10" font-weight="600" fill="#24303A">разброс оценки</text>
+      <line x1="22" y1="183" x2="322" y2="183" stroke="#CFC5AE" stroke-width="1"/>
+      <polygon points="30,23 30,167 310,101 310,89" fill="#E7F1E4" stroke="#2F6B4F" stroke-width="1.4"/>
+      <line x1="30" y1="95" x2="310" y2="95" stroke="#2F6B4F" stroke-width="1.1" stroke-dasharray="5 4"/>
+      <line id="marker" x1="30" y1="8" x2="30" y2="181" stroke="#B23A2F" stroke-width="1.6" stroke-dasharray="4 3"/>
+      <circle id="dot" cx="30" cy="95" r="4" fill="#B23A2F"/>
+      <text x="8" y="20" font-size="8.5" fill="#5F6A73" text-anchor="start">оптимистично</text>
+      <text x="8" y="180" font-size="8.5" fill="#5F6A73" text-anchor="start">пессимистично</text>
+      <text x="30" y="199" font-size="9.5" fill="#5F6A73">замысел</text>
+      <text x="100" y="199" font-size="9.5" fill="#5F6A73">требования</text>
+      <text x="170" y="199" font-size="9.5" fill="#5F6A73">архитектура</text>
+      <text x="240" y="199" font-size="9.5" fill="#5F6A73">реализация</text>
+      <text x="310" y="199" font-size="9.5" fill="#5F6A73">выпуск</text>
+    </g>
+  </svg>
+  <div class="control">
+    <label for="stage">Этап проекта</label>
+    <input id="stage" type="range" min="0" max="4" step="1" value="0" aria-describedby="mode">
+    <output id="count" for="stage">1 из 5</output>
+  </div>
+  <div class="card" aria-live="polite">
+    <p class="mode" id="mode">этап 01 из 05 · замысел</p>
+    <h3 id="name">Замысел</h3>
+    <p class="range"><b>Диапазон оценки</b><span id="range"></span></p>
+    <p class="decision"><b>Решение</b><span id="decision"></span></p>
+  </div>
+  <p class="foot">Конус не оправдание для плохой оценки. Он задаёт обязанность уменьшать неопределённость: интервью, прототип, проверка интеграции, замер скорости команды.</p>
+</div>
+<script>
+(function () {
+  var stages = [
+    {
+      x: 30,
+      mode: 'этап 01 из 05 · замысел',
+      name: 'Замысел',
+      range: 'от 25% до 400% от ожидаемой оценки. Известны цель и класс системы, требований ещё нет.',
+      decision: 'Сравнивать варианты и решать, стоит ли начинать. Фиксированную цену не называть, держать широкий резерв.'
+    },
+    {
+      x: 100,
+      mode: 'этап 02 из 05 · требования',
+      name: 'Требования',
+      range: 'от 50% до 200% от ожидаемой оценки. Функции и ограничения собраны, но архитектура не проверена.',
+      decision: 'Согласовать объём и бюджет с оговорками. Спорные функции вынести в отдельный инкремент.'
+    },
+    {
+      x: 170,
+      mode: 'этап 03 из 05 · архитектура',
+      name: 'Архитектура',
+      range: 'от 80% до 125% от ожидаемой оценки. Компоненты и интеграции понятны, остались детали реализации.',
+      decision: 'Можно обсуждать фиксированную цену, если объём стабилен. Резерв сохранить на интеграцию и приёмку.'
+    },
+    {
+      x: 240,
+      mode: 'этап 04 из 05 · реализация',
+      name: 'Реализация',
+      range: 'от 90% до 110% от ожидаемой оценки. Основные решения приняты, видны фактические темпы.',
+      decision: 'Следить за остатком и резервом, переоценивать на вехах. Не прятать отставание за процентом готовности.'
+    },
+    {
+      x: 310,
+      mode: 'этап 05 из 05 · выпуск',
+      name: 'Выпуск',
+      range: 'от 95% до 105% от ожидаемой оценки. Работа проверена, остались приёмка и передача.',
+      decision: 'Передать в поддержку и собрать факты для следующей оценки. Зафиксировать, что оказалось сложнее.'
+    }
+  ];
+
+  var slider = document.getElementById('stage');
+  var marker = document.getElementById('marker');
+  var dot = document.getElementById('dot');
+  var count = document.getElementById('count');
+
+  function render(i) {
+    var s = stages[i];
+    marker.setAttribute('x1', s.x);
+    marker.setAttribute('x2', s.x);
+    dot.setAttribute('cx', s.x);
+    count.textContent = (i + 1) + ' из 5';
+    document.getElementById('mode').textContent = s.mode;
+    document.getElementById('name').textContent = s.name;
+    document.getElementById('range').textContent = s.range;
+    document.getElementById('decision').textContent = s.decision;
+  }
+
+  slider.addEventListener('input', function () {
+    render(Number(slider.value));
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Структура защиты проектного решения</title>
+<style>
+  :root { --paper:#F7F8F3; --ink:#24322C; --muted:#5C6A62; --line:#CBD5C9; --accent:#2F6F5E; --soft:#E2EFE7; --cell:#FFFEFA; --warn:#8A3B2B; --warnbg:#FBEDE8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 13px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin:0 0 12px; }
+  .part { appearance:none; border:1px solid var(--line); border-radius:8px; background:#fff; padding:9px 10px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .part small { display:block; margin-top:4px; font:500 10px/1.25 Consolas, monospace; color:var(--muted); }
+  .part[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1E5446; }
+  .part:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .grid { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); gap:12px; align-items:start; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:12px 14px; min-height:190px; }
+  .mode { margin:0 0 4px; font:600 9.5px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 8px; font:700 17px/1.2 "Segoe UI", sans-serif; }
+  .question { margin:0; padding:8px 10px; border-left:3px solid var(--accent); border-radius:0 6px 6px 0; background:var(--soft); font-size:12.5px; line-height:1.45; color:#1E4B3D; }
+  .side p { margin:0 0 8px; font-size:11.5px; line-height:1.45; color:var(--muted); }
+  .lbl { font:600 9px/1.2 Consolas, monospace; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); margin:0 0 2px; }
+  .proof { color:var(--ink); }
+  .risk { color:var(--warn); }
+  .foot { margin:11px 0 0; padding-top:8px; border-top:1px solid #E2E8DE; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .foot b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:12px 12px 10px; }
+    .rail { grid-template-columns:1fr 1fr; }
+    .grid { grid-template-columns:1fr; }
+    .side { order:-1; }
+    .card h3 { font-size:16px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Защита · часть · вопрос аудитории · доказательство</p>
+  <div class="rail" role="group" aria-label="Части защиты">
+    <button class="part" data-key="problem" aria-pressed="true">Проблема<small>что болит</small></button>
+    <button class="part" data-key="req" aria-pressed="false">Требования<small>что должно выполняться</small></button>
+    <button class="part" data-key="solution" aria-pressed="false">Решение<small>как устроено</small></button>
+    <button class="part" data-key="proof" aria-pressed="false">Доказательство<small>чем подтверждено</small></button>
+    <button class="part" data-key="result" aria-pressed="false">Результат<small>что работает</small></button>
+    <button class="part" data-key="limits" aria-pressed="false">Ограничения<small>что не вошло</small></button>
+  </div>
+
+  <div class="grid">
+    <div class="card" aria-live="polite">
+      <p class="mode" id="mode">наблюдаемый факт</p>
+      <h3 id="name">Проблема</h3>
+      <p class="question" id="question"></p>
+    </div>
+    <div class="card side">
+      <p class="lbl">Доказательство</p>
+      <p class="proof" id="proof"></p>
+      <p class="lbl">Частая ошибка</p>
+      <p class="risk" id="risk"></p>
+    </div>
+  </div>
+  <p class="foot">Нажимайте часть сверху. <b>Вопрос задаёт содержание</b>, доказательство показывает, что ответ можно проверить.</p>
+</div>
+
+<script>
+(function () {
+  var data = {
+    problem: {
+      mode: 'наблюдаемый факт',
+      name: 'Проблема',
+      question: 'Кого касается ситуация и что произойдёт, если ничего не менять?',
+      proof: 'очередь, потерянные брони, ручной расчёт штрафов; цена бездействия для библиотеки',
+      risk: 'начать с функций и технологий, оставив слушателя без причины слушать дальше'
+    },
+    req: {
+      mode: 'проверяемая договорённость',
+      name: 'Требования',
+      question: 'Что должно выполняться и по какому признаку это примут?',
+      proof: 'три или четыре ключевых требования с критериями приёмки и источником',
+      risk: 'список пожеланий без чисел: «удобно», «быстро», «надёжно»'
+    },
+    solution: {
+      mode: 'ответ на требования',
+      name: 'Решение',
+      question: 'Почему выбрано именно это и что пришлось отвергнуть?',
+      proof: 'схема данных с ограничениями, границы компонентов, альтернативы и их цена',
+      risk: 'показ всех экранов и технологий вместо ответа на названные требования'
+    },
+    proof: {
+      mode: 'проверяемое свидетельство',
+      name: 'Доказательство',
+      question: 'Чем подтвердите, что правило работает при нужных условиях?',
+      proof: 'тест-кейс, замер с условиями, проверка прототипа, матрица трассировки',
+      risk: 'обещание в будущем времени вместо выполненного замера или теста'
+    },
+    result: {
+      mode: 'состояние работы',
+      name: 'Результат',
+      question: 'Что реально работает сейчас и что существует только в макете?',
+      proof: 'работающий сценарий, комплект моделей, протоколы проверок и известные дефекты',
+      risk: 'смешивать нарисованный экран и связанный с данными поток'
+    },
+    limits: {
+      mode: 'сознательная граница',
+      name: 'Ограничения',
+      question: 'Что сознательно не вошло, почему и при каком условии это появится?',
+      proof: 'границы объёма, отложенные сценарии, остаточные риски и условие пересмотра',
+      risk: 'называть ограничением недоделку, о которой уже обещали'
+    }
+  };
+
+  var buttons = [].slice.call(document.querySelectorAll('.part'));
+  var order = buttons.map(function (b) { return b.dataset.key; });
+  var current = 0;
+
+  function render(key) {
+    var d = data[key];
+    current = order.indexOf(key);
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.key === key ? 'true' : 'false');
+    });
+    document.getElementById('mode').textContent = d.mode;
+    document.getElementById('name').textContent = d.name;
+    document.getElementById('question').textContent = d.question;
+    document.getElementById('proof').textContent = d.proof;
+    document.getElementById('risk').textContent = d.risk;
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { render(b.dataset.key); });
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      render(order[(current + 1) % order.length]);
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      render(order[(current + order.length - 1) % order.length]);
+    }
+  });
+
+  render('problem');
+})();
+</script>
+</body>
+</html>

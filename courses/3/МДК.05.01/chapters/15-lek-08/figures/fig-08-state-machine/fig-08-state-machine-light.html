@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Состояния и переходы заказа</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warn-soft:#FBEDEA; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 12px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .col-title { margin:0 0 6px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .states { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .events { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .state, .event { appearance:none; width:100%; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 6px; text-align:center; cursor:pointer; color:var(--ink); font:600 12px/1.25 "Segoe UI", sans-serif; }
+  .state small, .event small { display:block; margin-top:3px; font:500 9.5px/1.25 Consolas, monospace; color:var(--muted); }
+  .state[aria-pressed="true"], .event[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .state:focus-visible, .event:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .event.final { border-style:dashed; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:158px; }
+  .card-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:6px; }
+  .card h3 { margin:0; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .badge { flex:none; padding:2px 8px; border:1px solid var(--line); border-radius:999px; font:600 10px/1.5 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  .row { display:grid; grid-template-columns:100px minmax(0,1fr); gap:8px; padding:4px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; }
+  .row dt { margin:0; font:600 10px/1.45 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; padding-top:2px; }
+  .row dd { margin:0; font:13px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .states { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .events { grid-template-columns:repeat(3, minmax(0,1fr)); }
+    .row { grid-template-columns:84px minmax(0,1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Жизненный цикл заказа · состояние, событие, результат</p>
+  <p class="col-title">Состояния заказа</p>
+  <div class="states" role="group" aria-label="Состояния заказа">
+    <button class="state" data-key="created" aria-pressed="true">создан<small>ждёт оплаты</small></button>
+    <button class="state" data-key="paid" aria-pressed="false">оплачен<small>ждёт сборки</small></button>
+    <button class="state" data-key="assembled" aria-pressed="false">собран<small>ждёт отправки</small></button>
+    <button class="state" data-key="shipped" aria-pressed="false">отправлен<small>в пути</small></button>
+    <button class="state" data-key="delivered" aria-pressed="false">доставлен<small>у покупателя</small></button>
+    <button class="state" data-key="cancelled" aria-pressed="false">отменён<small>конечное</small></button>
+    <button class="state" data-key="returned" aria-pressed="false">возвращён<small>конечное</small></button>
+  </div>
+  <p class="col-title">События</p>
+  <div class="events" role="group" aria-label="События заказа">
+    <button class="event" data-key="pay" aria-pressed="false">оплатить<small>pay</small></button>
+    <button class="event" data-key="assemble" aria-pressed="false">собрать<small>assemble</small></button>
+    <button class="event" data-key="ship" aria-pressed="false">отправить<small>ship</small></button>
+    <button class="event" data-key="deliver" aria-pressed="false">доставить<small>deliver</small></button>
+    <button class="event" data-key="cancel" aria-pressed="false">отменить<small>cancel</small></button>
+    <button class="event final" data-key="return" aria-pressed="false">вернуть<small>return</small></button>
+  </div>
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <h3 id="c-title">создан</h3>
+      <span class="badge" id="c-type">состояние</span>
+    </div>
+    <dl>
+      <div class="row"><dt id="r1k">События</dt><dd id="r1v"></dd></div>
+      <div class="row"><dt id="r2k">Переходы</dt><dd id="r2v"></dd></div>
+      <div class="row"><dt id="r3k">Результат</dt><dd id="r3v"></dd></div>
+    </dl>
+  </div>
+  <div class="readout"><span>выбрано: <b id="c-name">создан</b></span><span id="c-count">1 из 13</span></div>
+</div>
+
+<script>
+  const items = {
+    "created": {
+      type:"состояние",
+      title:"создан",
+      k1:"Допустимые события", v1:"оплатить, отменить",
+      k2:"Допустимые переходы", v2:"оплачен, отменён",
+      k3:"Результат", v3:"Заказ ждёт оплаты или отмены. Сборка и отправка запрещены."
+    },
+    "paid": {
+      type:"состояние",
+      title:"оплачен",
+      k1:"Допустимые события", v1:"собрать, отменить",
+      k2:"Допустимые переходы", v2:"собран, отменён",
+      k3:"Результат", v3:"Платёж принят, заказ готов к сборке. Отправка без сборки запрещена."
+    },
+    "assembled": {
+      type:"состояние",
+      title:"собран",
+      k1:"Допустимые события", v1:"отправить, отменить",
+      k2:"Допустимые переходы", v2:"отправлен, отменён",
+      k3:"Результат", v3:"Заказ укомплектован и ждёт передачи службе доставки."
+    },
+    "shipped": {
+      type:"состояние",
+      title:"отправлен",
+      k1:"Допустимые события", v1:"доставить, вернуть",
+      k2:"Допустимые переходы", v2:"доставлен, возвращён",
+      k3:"Результат", v3:"Заказ в пути. Отмена после отправки не разрешена, возможен возврат."
+    },
+    "delivered": {
+      type:"состояние",
+      title:"доставлен",
+      k1:"Допустимые события", v1:"вернуть",
+      k2:"Допустимые переходы", v2:"возвращён",
+      k3:"Результат", v3:"Заказ у покупателя. Возврат разрешён, пока не истёк срок возврата."
+    },
+    "cancelled": {
+      type:"состояние",
+      title:"отменён",
+      k1:"Допустимые события", v1:"нет",
+      k2:"Допустимые переходы", v2:"нет, конечное состояние",
+      k3:"Результат", v3:"Жизненный цикл завершён. Повторная оплата или сборка невозможны."
+    },
+    "returned": {
+      type:"состояние",
+      title:"возвращён",
+      k1:"Допустимые события", v1:"нет",
+      k2:"Допустимые переходы", v2:"нет, конечное состояние",
+      k3:"Результат", v3:"Жизненный цикл завершён. Деньги возвращаются покупателю."
+    },
+    "pay": {
+      type:"переход",
+      title:"оплатить",
+      k1:"Откуда", v1:"создан",
+      k2:"Куда", v2:"оплачен",
+      k3:"Условие и результат", v3:"[сумма больше нуля]. Платёж принят, заказ готов к сборке."
+    },
+    "assemble": {
+      type:"переход",
+      title:"собрать",
+      k1:"Откуда", v1:"оплачен",
+      k2:"Куда", v2:"собран",
+      k3:"Условие и результат", v3:"[оплата подтверждена]. Заказ укомплектован, ждёт отправки."
+    },
+    "ship": {
+      type:"переход",
+      title:"отправить",
+      k1:"Откуда", v1:"собран",
+      k2:"Куда", v2:"отправлен",
+      k3:"Условие и результат", v3:"[курьер назначен]. Выдан трек-номер и срок доставки."
+    },
+    "deliver": {
+      type:"переход",
+      title:"доставить",
+      k1:"Откуда", v1:"отправлен",
+      k2:"Куда", v2:"доставлен",
+      k3:"Условие и результат", v3:"[получатель подтвердил]. Заказ передан покупателю."
+    },
+    "cancel": {
+      type:"переход",
+      title:"отменить",
+      k1:"Откуда", v1:"создан, оплачен, собран",
+      k2:"Куда", v2:"отменён",
+      k3:"Условие и результат", v3:"[заказ ещё не отправлен]. Платёж возвращается, заказ закрыт."
+    },
+    "return": {
+      type:"переход",
+      title:"вернуть",
+      k1:"Откуда", v1:"отправлен, доставлен",
+      k2:"Куда", v2:"возвращён",
+      k3:"Условие и результат", v3:"[отказ при получении] или [не прошло 14 дней]. Возврат оформлен."
+    }
+  };
+  const buttons = [...document.querySelectorAll("[data-key]")];
+  const keys = buttons.map(b => b.dataset.key);
+  let current = keys[0];
+  function render(key) {
+    const it = items[key];
+    if (!it) return;
+    current = key;
+    document.getElementById("c-title").textContent = it.title;
+    document.getElementById("c-type").textContent = it.type;
+    document.getElementById("r1k").textContent = it.k1;
+    document.getElementById("r1v").textContent = it.v1;
+    document.getElementById("r2k").textContent = it.k2;
+    document.getElementById("r2v").textContent = it.v2;
+    document.getElementById("r3k").textContent = it.k3;
+    document.getElementById("r3v").textContent = it.v3;
+    document.getElementById("c-name").textContent = it.title;
+    document.getElementById("c-count").textContent = (keys.indexOf(key) + 1) + " из " + keys.length;
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.key === key ? "true" : "false"));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.key)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const i = keys.indexOf(current);
+    const next = (i + (e.key === "ArrowRight" ? 1 : keys.length - 1)) % keys.length;
+    render(keys[next]);
+  });
+  render(current);
+</script>
+</body>
+</html>

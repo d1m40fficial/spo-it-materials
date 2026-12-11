@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пользовательский сценарий брони книги</title>
+<style>
+  :root { --paper:#FAF6EC; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#2F6B4F; --soft:#E7F1E4; --cell:#FFFDF7; --red:#B23A2F; --redsoft:#F6E3DF; --blue:#2D5C86; --bluesoft:#E4EDF5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:12px; align-items:start; }
+  .sheet { border:1px solid var(--line); border-radius:10px; background:var(--cell); overflow:hidden; }
+  .step { display:grid; grid-template-columns:30px minmax(0,1fr); gap:8px; width:100%; align-items:center; border:0; border-bottom:1px solid #E7DFCC; background:transparent; padding:7px 10px; text-align:left; cursor:pointer; font:inherit; color:var(--ink); }
+  .step:last-child { border-bottom:0; }
+  .step:hover { background:#F3EEDF; }
+  .step[aria-pressed="true"] { background:var(--soft); }
+  .step:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .k { font:600 11px/1.3 Consolas, monospace; letter-spacing:.04em; color:var(--accent); }
+  .v { font-size:12.5px; line-height:1.3; }
+  .v small { display:block; font-size:10.5px; line-height:1.35; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:11px 13px; min-height:252px; }
+  .mode { margin:0 0 4px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 7px; font:700 16px/1.2 "Segoe UI", sans-serif; }
+  .card p { margin:0 0 8px; font-size:12px; line-height:1.45; color:var(--muted); }
+  .card p b { display:block; font:600 10px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:2px; }
+  .res { background:var(--bluesoft); border-radius:7px; padding:7px 8px; }
+  .res b { color:var(--blue); }
+  .bar { background:var(--redsoft); border-radius:7px; padding:7px 8px; }
+  .bar b { color:var(--red); }
+  .track { display:flex; gap:3px; margin:0 0 8px; }
+  .track span { flex:1; height:4px; border-radius:2px; background:#E7DFCC; }
+  .track span.on { background:var(--accent); }
+  .foot { margin:10px 0 0; font-size:11px; line-height:1.45; color:var(--muted); border-top:1px solid #E7DFCC; padding-top:8px; }
+  @media (max-width:560px) {
+    .frame { padding:11px 11px 9px; }
+    .grid { grid-template-columns:1fr; }
+    .card { min-height:252px; }
+    .v { font-size:12px; }
+    .v small { font-size:10.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Бронь книги · шесть шагов</p>
+  <div class="grid">
+    <div class="sheet" role="group" aria-label="Шаги сценария бронирования книги">
+      <button class="step" data-key="login" aria-pressed="true"><span class="k">01</span><span class="v">Вход<small>кто читает</small></span></button>
+      <button class="step" data-key="search" aria-pressed="false"><span class="k">02</span><span class="v">Поиск<small>название или автор</small></span></button>
+      <button class="step" data-key="list" aria-pressed="false"><span class="k">03</span><span class="v">Список<small>выбор из результатов</small></span></button>
+      <button class="step" data-key="card" aria-pressed="false"><span class="k">04</span><span class="v">Карточка<small>издание и наличие</small></span></button>
+      <button class="step" data-key="book" aria-pressed="false"><span class="k">05</span><span class="v">Бронь<small>подтверждение действия</small></span></button>
+      <button class="step" data-key="done" aria-pressed="false"><span class="k">06</span><span class="v">Результат<small>срок и отмена</small></span></button>
+    </div>
+    <div class="card" aria-live="polite">
+      <div class="track" aria-hidden="true" id="track"><span class="on"></span><span></span><span></span><span></span><span></span><span></span></div>
+      <p class="mode" id="mode">шаг 01 из 06 · вход</p>
+      <h3 id="name">Вход</h3>
+      <p class="res"><b>Результат шага</b><span id="res"></span></p>
+      <p class="bar"><b>Барьер на этом шаге</b><span id="bar"></span></p>
+    </div>
+  </div>
+  <p class="foot" id="foot">Пройдите шаги по порядку. Барьер это не обязательно ошибка: иногда это вопрос, на который экран не отвечает, и человек уходит искать ответ сам.</p>
+</div>
+<script>
+(function () {
+  var order = ['login', 'search', 'list', 'card', 'book', 'done'];
+  var data = {
+    login: {
+      mode: 'шаг 01 из 06 · вход',
+      name: 'Вход',
+      res: 'Система знает, кто читает, и подставляет его номер билета и права.',
+      bar: 'непонятно, зачем входить, если каталог и так открыт.'
+    },
+    search: {
+      mode: 'шаг 02 из 06 · поиск',
+      name: 'Поиск',
+      res: 'Запрос принят, показаны подсказки и история предыдущих запросов.',
+      bar: 'поле поиска спрятано в расширенном поиске на третьем уровне.'
+    },
+    list: {
+      mode: 'шаг 03 из 06 · список',
+      name: 'Список',
+      res: 'Видны обложка, автор, год, фильтры и число найденных книг.',
+      bar: 'нет статуса доступности, поэтому каждую карточку приходится открывать.'
+    },
+    card: {
+      mode: 'шаг 04 из 06 · карточка',
+      name: 'Карточка',
+      res: 'Показаны издание, полка, срок выдачи и кнопка брони.',
+      bar: 'нет данных о том, свободна ли книга и сколько человек в очереди.'
+    },
+    book: {
+      mode: 'шаг 05 из 06 · бронь',
+      name: 'Бронь',
+      res: 'Бронь создана, показаны номер брони и срок хранения.',
+      bar: 'требуют вручную ввести номер читательского билета, которого нет под рукой.'
+    },
+    done: {
+      mode: 'шаг 06 из 06 · результат',
+      name: 'Результат',
+      res: 'Есть срок, кнопка отмены и напоминание о дате получения.',
+      bar: 'нет подтверждения, и человек не понимает, сработало ли нажатие.'
+    }
+  };
+
+  var rows = [].slice.call(document.querySelectorAll('.step'));
+  var dots = [].slice.call(document.querySelectorAll('#track span'));
+
+  function render(key) {
+    var d = data[key];
+    var i = order.indexOf(key);
+    rows.forEach(function (r) {
+      r.setAttribute('aria-pressed', r.dataset.key === key ? 'true' : 'false');
+    });
+    dots.forEach(function (s, n) {
+      s.className = n <= i ? 'on' : '';
+    });
+    document.getElementById('mode').textContent = d.mode;
+    document.getElementById('name').textContent = d.name;
+    document.getElementById('res').textContent = d.res;
+    document.getElementById('bar').textContent = d.bar;
+  }
+
+  rows.forEach(function (r) {
+    r.addEventListener('click', function () { render(r.dataset.key); });
+  });
+})();
+</script>
+</body>
+</html>

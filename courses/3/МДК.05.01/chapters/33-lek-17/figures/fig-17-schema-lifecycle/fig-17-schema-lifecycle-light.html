@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Жизнь схемы</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#2F6F5E; --soft:#DDEBE5; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:14px; }
+  .stop { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 8px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .stop small { display:block; margin-top:4px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .stop[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1C4B40; }
+  .stop[aria-pressed="true"] small { color:#2F6F5E; }
+  .stop:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:132px; }
+  .panel h3 { margin:0 0 6px; font:600 14.5px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 7px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel b { color:var(--ink); font-weight:600; }
+  .fail { color:var(--warn); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:520px) {
+    .rail { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Схема · модель, версия, проверка</p>
+  <div class="rail" role="group" aria-label="Шаги жизни схемы">
+    <button class="stop" data-stage="0" aria-pressed="true">Модель<small>связи</small></button>
+    <button class="stop" data-stage="1" aria-pressed="false">Ключи и типы<small>решения</small></button>
+    <button class="stop" data-stage="2" aria-pressed="false">Схема<small>DDL</small></button>
+    <button class="stop" data-stage="3" aria-pressed="false">Миграция<small>версия</small></button>
+    <button class="stop" data-stage="4" aria-pressed="false">Проверка<small>тест</small></button>
+    <button class="stop" data-stage="5" aria-pressed="false">Выпуск<small>две версии</small></button>
+    <button class="stop" data-stage="6" aria-pressed="false">Откат<small>план</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">Модель</h3>
+      <p><b>Артефакт:</b> <span id="d-artifact"></span></p>
+      <p class="fail"><b>Если пропустить:</b> <span id="d-fail"></span></p>
+    </div>
+    <div class="panel">
+      <p><b>Проверка:</b> <span id="d-check"></span></p>
+      <p><b>Вопрос шага:</b> <span id="d-question"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>шаг: <b id="d-stage">модель</b></span><span id="d-count">1 из 7</span></div>
+</div>
+
+<script>
+  const stages = [
+    { name:"модель", title:"Модель", question:"Какие сущности и связи описывают библиотеку?", artifact:"ER-диаграмма с книгой, экземпляром, читателем, выдачей и штрафом", check:"каждое правило предметной области названо и стоит у своей связи", fail:"правило живёт только в коде и теряется при втором клиенте" },
+    { name:"ключи и типы", title:"Ключи и типы", question:"Какой ключ устойчив и какой тип выдержит данные?", artifact:"решение о первичных и внешних ключах, датах, суммах и длинах строк", check:"ключ не меняется, дата хранится датой, деньги не хранятся числом с плавающей точкой", fail:"исправление типа требует переноса накопленных данных" },
+    { name:"схема", title:"Схема", question:"Как записать модель в конкретной СУБД?", artifact:"DDL-скрипт таблиц, ограничений и индексов", check:"схема собирается с нуля на пустой базе без ручных шагов", fail:"рабочая база расходится со скриптом и стендом" },
+    { name:"миграция", title:"Миграция", question:"Как провести изменение по порядку и повторить его?", artifact:"файл с номером версии, шагом вперёд и планом назад", check:"применяется на копии рабочей базы, повторный запуск ничего не меняет", fail:"на другой машине схема получается другой" },
+    { name:"проверка", title:"Проверка", question:"Что докажет, что ограничения работают?", artifact:"набор тестовых строк и запросов к схеме", check:"плохая строка отклоняется, а план запроса использует индекс", fail:"ошибка модели всплывает у пользователя" },
+    { name:"выпуск", title:"Выпуск", question:"Как обновить схему, не остановив старую версию?", artifact:"расширение, заполнение и сжатие в три выпуска", check:"старая и новая версия приложения работают с одной схемой", fail:"выпуск требует одновременной замены кода и базы" },
+    { name:"откат", title:"Откат", question:"Как вернуться, если новая версия не подошла?", artifact:"обратный шаг миграции и копия перед выпуском", check:"восстановление на отдельной машине укладывается в допустимое время", fail:"откат стирает данные, которых больше нет в копии" }
+  ];
+  const buttons = [...document.querySelectorAll(".stop")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const s = stages[i];
+    document.getElementById("d-title").textContent = s.title;
+    document.getElementById("d-question").textContent = s.question;
+    document.getElementById("d-artifact").textContent = s.artifact;
+    document.getElementById("d-check").textContent = s.check;
+    document.getElementById("d-fail").textContent = s.fail;
+    document.getElementById("d-stage").textContent = s.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из " + stages.length;
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % stages.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + stages.length - 1) % stages.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

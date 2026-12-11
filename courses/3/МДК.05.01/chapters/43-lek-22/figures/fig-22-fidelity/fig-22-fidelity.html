@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Точность прототипа: вопрос, цена и риск</title>
+<style>
+  :root { --paper:#FAF6EC; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#2F6B4F; --soft:#E7F1E4; --cell:#FFFDF7; --red:#B23A2F; --redsoft:#F6E3DF; --blue:#2D5C86; --bluesoft:#E4EDF5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.08fr); gap:12px; align-items:start; }
+  .stack { border:1px solid var(--line); border-radius:10px; background:var(--cell); overflow:hidden; }
+  .level { display:grid; grid-template-columns:26px minmax(0,1fr); gap:8px; width:100%; align-items:center; border:0; border-bottom:1px solid #E7DFCC; background:transparent; padding:8px 10px; text-align:left; cursor:pointer; font:inherit; color:var(--ink); }
+  .level:last-child { border-bottom:0; }
+  .level:hover { background:#F3EEDF; }
+  .level[aria-pressed="true"] { background:var(--soft); }
+  .level:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .k { font:600 11px/1.3 Consolas, monospace; letter-spacing:.04em; color:var(--accent); }
+  .v { font-size:12.5px; line-height:1.3; }
+  .v small { display:block; font-size:10.5px; line-height:1.35; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:11px 13px; }
+  .mode { margin:0 0 4px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 7px; font:700 16px/1.2 "Segoe UI", sans-serif; }
+  .card p { margin:0 0 8px; font-size:12px; line-height:1.45; color:var(--muted); }
+  .card p b { display:block; font:600 10px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:2px; }
+  .cost { background:var(--bluesoft); border-radius:7px; padding:7px 8px; margin:0; }
+  .cost b { color:var(--blue); }
+  .risk { background:var(--redsoft); border-radius:7px; padding:7px 8px; margin:0; }
+  .risk b { color:var(--red); }
+  .bar { height:5px; border-radius:3px; background:#E7DFCC; margin:0 0 9px; overflow:hidden; }
+  .bar span { display:block; height:100%; width:20%; background:var(--accent); }
+  .foot { margin:10px 0 0; font-size:11px; line-height:1.45; color:var(--muted); border-top:1px solid #E7DFCC; padding-top:8px; }
+  @media (max-width:560px) {
+    .frame { padding:11px 11px 9px; }
+    .grid { grid-template-columns:1fr; }
+    .v { font-size:12px; }
+    .v small { font-size:10.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Точность прототипа · пять уровней</p>
+  <div class="grid">
+    <div class="stack" role="group" aria-label="Уровни точности прототипа, от наброска к рабочему прототипу">
+      <button class="level" data-key="paper" aria-pressed="true"><span class="k">01</span><span class="v">Набросок<small>лист и маркер</small></span></button>
+      <button class="level" data-key="wire" aria-pressed="false"><span class="k">02</span><span class="v">Каркас<small>блоки и подписи</small></span></button>
+      <button class="level" data-key="mock" aria-pressed="false"><span class="k">03</span><span class="v">Макет<small>цвет, шрифт, иконки</small></span></button>
+      <button class="level" data-key="click" aria-pressed="false"><span class="k">04</span><span class="v">Кликабельный<small>переходы и состояния</small></span></button>
+      <button class="level" data-key="work" aria-pressed="false"><span class="k">05</span><span class="v">Рабочий<small>данные и логика</small></span></button>
+    </div>
+    <div class="card" aria-live="polite">
+      <div class="bar" aria-hidden="true"><span id="fill"></span></div>
+      <p class="mode" id="mode">уровень 01 из 05 · набросок</p>
+      <h3 id="name">Набросок</h3>
+      <p><b>Вопрос, на который отвечает</b><span id="q"></span></p>
+      <p class="cost"><b>Цена модели и правки</b><span id="cost"></span></p>
+      <p class="risk"><b>Риск, если вопрос другой</b><span id="risk"></span></p>
+    </div>
+  </div>
+  <p class="foot" id="foot">Точность повышают только по нужной оси: содержание, взаимодействие, оформление или поведение. Чем дороже модель, тем труднее участнику сказать «здесь непонятно».</p>
+</div>
+<script>
+(function () {
+  var order = ['paper', 'wire', 'mock', 'click', 'work'];
+  var data = {
+    paper: {
+      mode: 'уровень 01 из 05 · набросок',
+      name: 'Набросок',
+      q: 'Какие блоки нужны на экране и в каком порядке человек их читает?',
+      cost: 'низкая: переложить карточку или дорисовать блок.',
+      risk: 'не показывает прокрутку, отклик и состояния, а жест модератора заменяет динамику.'
+    },
+    wire: {
+      mode: 'уровень 02 из 05 · каркас',
+      name: 'Каркас',
+      q: 'Где что лежит и что важнее: иерархия, ширина колонок и состав данных?',
+      cost: 'средняя: перерисовать экран в редакторе, меняя блоки и сетку.',
+      risk: 'без цвета и реальных данных участник может не узнать знакомый элемент.'
+    },
+    mock: {
+      mode: 'уровень 03 из 05 · макет',
+      name: 'Макет',
+      q: 'Заметно ли главное действие, читается ли текст и выдерживает ли вёрстка длинные подписи?',
+      cost: 'выше: пересобрать стили, тексты и состояния оформления.',
+      risk: 'выглядит готовым, участник хвалит вид и молчит о смысле.'
+    },
+    click: {
+      mode: 'уровень 04 из 05 · кликабельный',
+      name: 'Кликабельный',
+      q: 'Проходит ли человек путь целиком и не теряется ли на развилке?',
+      cost: 'высокая: связать экраны, состояния успеха и ошибки.',
+      risk: 'данных нет, скорость ответа и поведение сервера не видны.'
+    },
+    work: {
+      mode: 'уровень 05 из 05 · рабочий',
+      name: 'Рабочий',
+      q: 'Держит ли система реальный объём данных, ошибки ввода и нагрузку?',
+      cost: 'очень высокая: код, база, обработка ошибок и ограничений.',
+      risk: 'дорогую модель жалко менять, найденное исправляют позже и дороже.'
+    }
+  };
+
+  var rows = [].slice.call(document.querySelectorAll('.level'));
+  var fill = document.getElementById('fill');
+
+  function render(key) {
+    var d = data[key];
+    var i = order.indexOf(key);
+    rows.forEach(function (r) {
+      r.setAttribute('aria-pressed', r.dataset.key === key ? 'true' : 'false');
+    });
+    fill.style.width = ((i + 1) * 20) + '%';
+    document.getElementById('mode').textContent = d.mode;
+    document.getElementById('name').textContent = d.name;
+    document.getElementById('q').textContent = d.q;
+    document.getElementById('cost').textContent = d.cost;
+    document.getElementById('risk').textContent = d.risk;
+  }
+
+  rows.forEach(function (r) {
+    r.addEventListener('click', function () { render(r.dataset.key); });
+  });
+})();
+</script>
+</body>
+</html>

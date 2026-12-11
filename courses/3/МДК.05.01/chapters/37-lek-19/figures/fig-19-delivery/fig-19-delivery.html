@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Гарантии доставки: смысл, риск, защита</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --red:#B23A2F; --redsoft:#FBEAE7; --green:#2E8B62; --greensoft:#EAF6F0; --grey:#CFC5AE; --amber:#9A6B12; --ambersoft:#FBF0D8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .hint { margin:0 0 10px; font:500 10.5px/1.35 "Segoe UI", sans-serif; color:var(--muted); }
+  .modes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .mode { border:1px solid var(--line); border-bottom:4px solid var(--grey); border-radius:9px; background:#fff; padding:8px 9px; text-align:left; font:inherit; color:var(--ink); cursor:pointer; min-height:58px; }
+  .mode:hover { border-color:var(--accent); }
+  .mode:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .mode[aria-pressed="true"] { box-shadow:inset 0 0 0 1.5px var(--accent); }
+  .mode .l { display:block; font:600 12px/1.25 "Segoe UI", sans-serif; }
+  .mode .w { display:block; margin-top:3px; font:9px/1.3 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .mode.red { background:var(--redsoft); border-bottom-color:var(--red); }
+  .mode.green { background:var(--greensoft); border-bottom-color:var(--green); }
+  .mode.amber { background:var(--ambersoft); border-bottom-color:var(--amber); }
+  .card { margin-top:10px; border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 14px; }
+  .card-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:6px; }
+  .card h3 { margin:0; font:600 14px/1.25 "Segoe UI", sans-serif; }
+  .badge { flex:none; padding:2px 8px; border:1px solid var(--line); border-radius:999px; font:600 10px/1.5 Consolas, monospace; color:var(--muted); }
+  .badge.bad { background:var(--redsoft); color:var(--red); border-color:#E7BDB6; }
+  .badge.good { background:var(--greensoft); color:var(--green); border-color:#BFE3D2; }
+  .badge.warn { background:var(--ambersoft); color:var(--amber); border-color:#E6D3A6; }
+  .row { display:grid; grid-template-columns:132px minmax(0,1fr); gap:8px; padding:6px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; }
+  .row dt { margin:0; font:600 9.5px/1.5 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; padding-top:2px; }
+  .row dd { margin:0; font:12.5px/1.45 "Segoe UI", sans-serif; }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:14px 12px 12px; }
+    .modes { grid-template-columns:1fr; }
+    .mode { min-height:auto; }
+    .row { grid-template-columns:104px minmax(0,1fr); }
+    .hint { font-size:10px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Гарантии доставки · смысл, риск, защита</p>
+  <p class="hint">Выберите режим доставки. Карточка покажет, что он обещает, что может случиться и чем закрывают риск.</p>
+
+  <div class="modes" role="group" aria-label="Режимы доставки">
+    <button class="mode" data-mode="once" aria-pressed="false"><span class="l">Не более одного раза</span><span class="w">at most once</span></button>
+    <button class="mode green" data-mode="least" aria-pressed="true"><span class="l">Хотя бы один раз</span><span class="w">at least once</span></button>
+    <button class="mode amber" data-mode="exactly" aria-pressed="false"><span class="l">Ровно один раз</span><span class="w">exactly once</span></button>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <h3 id="c-title">Хотя бы один раз</h3>
+      <span class="badge good" id="c-state">дубль возможен</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Смысл</dt><dd id="c-mean"></dd></div>
+      <div class="row"><dt>Что может случиться</dt><dd id="c-risk"></dd></div>
+      <div class="row"><dt>Чем защищаются</dt><dd id="c-guard"></dd></div>
+      <div class="row"><dt>Где применяют</dt><dd id="c-where"></dd></div>
+      <div class="row"><dt>Цена</dt><dd id="c-cost"></dd></div>
+    </dl>
+  </div>
+  <div class="readout"><span>потери: <b id="c-loss">нет</b></span><span>дубли: <b id="c-dup">возможны</b></span></div>
+</div>
+
+<script>
+  const modes = {
+    once: {
+      title: "Не более одного раза",
+      state: "потеря возможна", tone: "bad",
+      mean: "Брокер считает сообщение завершённым сразу после выдачи обработчику.",
+      risk: "При падении обработчика сообщение теряется без следа: подтверждения никто не ждёт.",
+      guard: "Метрики потерь и повтор по действию пользователя. Данные подбирают так, чтобы потеря была незаметной.",
+      where: "Счётчики просмотров, метрики, эфемерные уведомления, где важнее скорость.",
+      cost: "Дешёвая и быстрая настройка, но обещания доставки нет.",
+      loss: "возможны", dup: "нет"
+    },
+    least: {
+      title: "Хотя бы один раз",
+      state: "дубль возможен", tone: "good",
+      mean: "Сообщение подтверждается только после успешной работы, поэтому при сбое оно придёт снова.",
+      risk: "Повторная доставка: письмо уходит дважды, штраф начисляется два раза.",
+      guard: "Идемпотентный обработчик, ключ операции и хранилище обработанных идентификаторов.",
+      where: "Письма, напоминания, задания обработчикам, начисления с проверкой ключа.",
+      cost: "Нужны дисциплина в обработчике и хранилище ключей с разумным сроком хранения.",
+      loss: "нет", dup: "возможны"
+    },
+    exactly: {
+      title: "Ровно один раз",
+      state: "гарантия ограничена", tone: "warn",
+      mean: "Брокер и обработчик договариваются так, что повтор не применяется дважды внутри их контура.",
+      risk: "Внешний эффект всё равно может повториться: письмо, платёж, вызов чужого API.",
+      guard: "Транзакции брокера, идемпотентный продюсер, дедупликация и проверка состояния записи.",
+      where: "Внутренние расчёты в одном контуре, где брокер поддерживает транзакции.",
+      cost: "Дороже и сложнее, а внешние системы всё равно требуют своей защиты.",
+      loss: "нет", dup: "редки"
+    }
+  };
+
+  const modeButtons = [...document.querySelectorAll(".mode")];
+  let selected = "least";
+
+  function render(key) {
+    selected = key;
+    const d = modes[key];
+    document.getElementById("c-title").textContent = d.title;
+    document.getElementById("c-state").textContent = d.state;
+    document.getElementById("c-state").className = "badge " + d.tone;
+    document.getElementById("c-mean").textContent = d.mean;
+    document.getElementById("c-risk").textContent = d.risk;
+    document.getElementById("c-guard").textContent = d.guard;
+    document.getElementById("c-where").textContent = d.where;
+    document.getElementById("c-cost").textContent = d.cost;
+    document.getElementById("c-loss").textContent = d.loss;
+    document.getElementById("c-dup").textContent = d.dup;
+
+    modeButtons.forEach(btn => {
+      const active = btn.dataset.mode === key;
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.style.boxShadow = active ? "inset 0 0 0 1.5px var(--accent)" : "";
+    });
+  }
+
+  modeButtons.forEach(btn => {
+    btn.addEventListener("click", () => render(btn.dataset.mode));
+  });
+
+  render(selected);
+</script>
+</body>
+</html>

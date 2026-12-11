@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Жизненный цикл документа</title>
+<style>
+  :root { --paper:#F7F8F3; --ink:#24322C; --muted:#5C6A62; --line:#CBD5C9; --accent:#2F6F5E; --soft:#E2EFE7; --cell:#FFFEFA; --warn:#8A3B2B; --warnbg:#FBEDE8; --done:#6B7A70; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 13px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:5px; margin:0 0 12px; }
+  .stop { appearance:none; border:1px solid var(--line); border-radius:7px; background:#fff; padding:8px 4px 7px; text-align:center; cursor:pointer; color:var(--muted); font:600 10px/1.2 "Segoe UI", sans-serif; }
+  .stop small { display:block; margin-top:3px; font:500 8.5px/1.2 Consolas, monospace; color:var(--muted); }
+  .stop[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1E5446; }
+  .stop[aria-pressed="true"] small { color:#2F6F5E; }
+  .stop:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .grid { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); gap:12px; align-items:start; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:12px 14px; }
+  .state { margin:0 0 4px; font:600 9.5px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 7px; font:700 17px/1.2 "Segoe UI", sans-serif; }
+  .card p.txt { margin:0; font-size:12px; line-height:1.45; color:var(--muted); }
+  .lbl { margin:0 0 2px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); }
+  .check { margin:0 0 8px; font-size:12px; line-height:1.45; color:var(--ink); }
+  .risk { margin:0; padding:7px 9px; border-left:3px solid var(--warn); border-radius:0 6px 6px 0; background:var(--warnbg); font-size:11px; line-height:1.4; color:#6E2A1E; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  .foot { margin:9px 0 0; padding-top:8px; border-top:1px solid #E2E8DE; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:620px) {
+    .frame { padding:12px 12px 10px; }
+    .rail { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .grid { grid-template-columns:1fr; }
+    .readout { flex-wrap:wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Документ · путь, статус, проверка</p>
+  <div class="rail" role="group" aria-label="Шаги жизни документа">
+    <button class="stop" data-step="0" aria-pressed="true">Черновик<small>пишут</small></button>
+    <button class="stop" data-step="1" aria-pressed="false">Ревью<small>читают</small></button>
+    <button class="stop" data-step="2" aria-pressed="false">Согласование<small>уточняют</small></button>
+    <button class="stop" data-step="3" aria-pressed="false">Утверждение<small>фиксируют</small></button>
+    <button class="stop" data-step="4" aria-pressed="false">Публикация<small>выдают</small></button>
+    <button class="stop" data-step="5" aria-pressed="false">Изменение<small>правят</small></button>
+    <button class="stop" data-step="6" aria-pressed="false">Архив<small>заменяют</small></button>
+  </div>
+
+  <div class="grid">
+    <div class="card" aria-live="polite">
+      <p class="state">состояние</p>
+      <h3 id="name">Черновик</h3>
+      <p class="txt" id="what"></p>
+    </div>
+    <div class="card">
+      <p class="lbl">Проверка</p>
+      <p class="check" id="check"></p>
+      <p class="lbl">Что ломается без шага</p>
+      <p class="risk" id="risk"></p>
+    </div>
+  </div>
+  <div class="readout"><span>шаг: <b id="step">1 из 7</b></span><span>статус: <b id="status">черновик</b></span></div>
+  <p class="foot">Пролистайте документ: у каждого шага своя проверка и свой риск.</p>
+</div>
+
+<script>
+(function () {
+  var steps = [
+    {
+      name: 'Черновик',
+      status: 'черновик',
+      what: 'Автор пишет текст по шаблону: назначение, требования, роли, ограничения, приложения. Материал ещё не считается готовым для читателя.',
+      check: 'Все разделы шаблона заполнены или удалены осознанно. В тексте нет заглушек и чужих названий из шаблона.',
+      risk: 'Черновик уходит читателю как готовый документ, и на него начинают ссылаться.'
+    },
+    {
+      name: 'Ревью',
+      status: 'на ревью',
+      what: 'Коллега читает документ без автора и проверяет, находит ли ответ, понятны ли термины, совпадают ли числа с таблицами и моделями.',
+      check: 'Читатель может пересказать решение своими словами. Ссылки открываются, названия совпадают с продуктом.',
+      risk: 'Ошибки видит только автор, а остальные узнают о них на приёмке.'
+    },
+    {
+      name: 'Согласование',
+      status: 'на согласовании',
+      what: 'Заказчик и роли подтверждают спорные места. Замечания записывают в одном месте и закрывают до утверждения.',
+      check: 'Каждое замечание закрыто или зафиксировано как принятое ограничение. Спорные формулировки заменены проверяемыми.',
+      risk: 'Подпись ставят без чтения, а расхождение всплывает при изменении требований.'
+    },
+    {
+      name: 'Утверждение',
+      status: 'утверждён',
+      what: 'Владелец документа фиксирует версию, дату и область действия. С этого момента на документ можно опираться в работе.',
+      check: 'В шапке есть номер версии, статус, дата и автор. Понятно, какие документы и продукты эта версия затрагивает.',
+      risk: 'Непонятно, на что опираться: в работе несколько копий с разными номерами.'
+    },
+    {
+      name: 'Публикация',
+      status: 'опубликован',
+      what: 'Документ попадает в единый источник, а остальные места ссылаются на него. Старые копии убирают или помечают как выписки.',
+      check: 'Ссылка одна, она ведёт на актуальную версию. В поиске и на общих дисках не осталось старой копии без пометки.',
+      risk: 'В работе две версии, и читатель выбирает ту, которая попалась первой.'
+    },
+    {
+      name: 'Изменение',
+      status: 'изменяется',
+      what: 'Правку вносят по причине: новое требование, инцидент, изменение внешней системы. Причина и автор попадают в историю.',
+      check: 'Изменение связано с требованием, дефектом или решением. Обновлены связанные разделы, модели и тесты.',
+      risk: 'Правки копятся без причины, и через месяц никто не помнит, откуда взялась новая формулировка.'
+    },
+    {
+      name: 'Архив',
+      status: 'заменён',
+      what: 'Заменённый документ оставляют для истории, но помечают статусом и ссылкой на новую версию. Удалять его нельзя.',
+      check: 'У архивной копии есть пометка «заменён» и ссылка на действующую версию. Дата и причина замены записаны.',
+      risk: 'Архив принимают за действующий документ и восстанавливают по нему отменённое решение.'
+    }
+  ];
+
+  var buttons = [].slice.call(document.querySelectorAll('.stop'));
+
+  function render(i) {
+    var s = steps[i];
+    document.getElementById('name').textContent = s.name;
+    document.getElementById('what').textContent = s.what;
+    document.getElementById('check').textContent = s.check;
+    document.getElementById('risk').textContent = s.risk;
+    document.getElementById('step').textContent = (i + 1) + ' из 7';
+    document.getElementById('status').textContent = s.status;
+    buttons.forEach(function (b, j) {
+      b.setAttribute('aria-pressed', j === i ? 'true' : 'false');
+    });
+  }
+
+  buttons.forEach(function (b, i) {
+    b.addEventListener('click', function () { render(i); });
+  });
+})();
+</script>
+</body>
+</html>

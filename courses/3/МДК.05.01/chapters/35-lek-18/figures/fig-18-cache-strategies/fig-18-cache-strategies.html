@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Стратегии кэширования</title>
+<style>
+  :root { --paper:#FAF6EC; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#2F6B4F; --soft:#E7F1E4; --cell:#FFFDF7; --red:#B23A2F; --redsoft:#F6E3DF; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.35fr); gap:12px; align-items:start; }
+  .sheet { border:1px solid var(--line); border-radius:10px; background:var(--cell); overflow:hidden; }
+  .row { display:flex; width:100%; align-items:baseline; gap:8px; border:0; border-bottom:1px solid #E7DFCC; background:transparent; padding:9px 10px; text-align:left; cursor:pointer; font:inherit; color:var(--ink); }
+  .row:last-child { border-bottom:0; }
+  .row:hover { background:#F3EEDF; }
+  .row[aria-pressed="true"] { background:var(--soft); }
+  .row:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .k { flex:0 0 22px; font:600 10px/1.3 Consolas, monospace; color:var(--accent); }
+  .v { font-size:12.5px; line-height:1.3; }
+  .tag { margin-left:auto; font:600 9px/1.3 Consolas, monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:11px 13px; }
+  .mode { margin:0 0 3px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 7px; font:700 16px/1.2 "Segoe UI", sans-serif; }
+  .scheme { border:1px solid #E7DFCC; border-radius:8px; background:#FFFDF7; padding:7px 9px; margin:0 0 9px; }
+  .scheme span { font:11.5px/1.45 Consolas, monospace; color:var(--muted); }
+  .scheme > span { display:block; margin:0 0 3px; }
+  .scheme > span:last-child { margin:0; }
+  .scheme b { color:var(--accent); font-weight:600; }
+  .card p { margin:0 0 8px; font-size:12px; line-height:1.45; color:var(--muted); }
+  .card p b { display:block; font:600 10px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:2px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 8px; }
+  .box { border-radius:8px; padding:7px 9px; }
+  .box b { display:block; font:600 9px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; margin-bottom:3px; }
+  .box span { display:block; font-size:11.5px; line-height:1.4; }
+  .pro { background:var(--soft); }
+  .pro b { color:var(--accent); }
+  .con { background:var(--redsoft); }
+  .con b { color:var(--red); }
+  .foot { margin:10px 0 0; font-size:11px; line-height:1.45; color:var(--muted); border-top:1px solid #E7DFCC; padding-top:8px; }
+  .foot b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:11px; }
+    .grid { grid-template-columns:1fr; }
+    .tag { display:none; }
+    .pair { grid-template-columns:1fr; }
+    .v { font-size:12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Кэширование · стратегия, схема, риск</p>
+  <div class="grid">
+    <div class="sheet" role="group" aria-label="Стратегии кэширования">
+      <button class="row" data-key="aside" aria-pressed="true"><span class="k">01</span><span class="v">По требованию</span><span class="tag">aside</span></button>
+      <button class="row" data-key="through" aria-pressed="false"><span class="k">02</span><span class="v">Через кэш</span><span class="tag">read</span></button>
+      <button class="row" data-key="write" aria-pressed="false"><span class="k">03</span><span class="v">Сквозная запись</span><span class="tag">write</span></button>
+      <button class="row" data-key="behind" aria-pressed="false"><span class="k">04</span><span class="v">Отложенная запись</span><span class="tag">behind</span></button>
+    </div>
+    <div class="card" aria-live="polite">
+      <p class="mode" id="mode">стратегия 01 · по требованию</p>
+      <h3 id="name">Чтение по требованию</h3>
+      <div class="scheme">
+        <span><b>чтение:</b> <span id="path-read"></span></span>
+        <span><b>запись:</b> <span id="path-write"></span></span>
+      </div>
+      <p><b>Как работает</b><span id="how"></span></p>
+      <div class="pair">
+        <div class="box pro"><b>Плюсы</b><span id="pro"></span></div>
+        <div class="box con"><b>Риски</b><span id="con"></span></div>
+      </div>
+      <p><b>Когда выбирать</b><span id="when"></span></p>
+    </div>
+  </div>
+  <p class="foot">Стратегию выбирают по двум вопросам: кто заполняет копию и что будет при записи. Выбрано: <b id="picked">чтение по требованию</b>.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    aside: {
+      mode: 'стратегия 01 · по требованию',
+      name: 'Чтение по требованию',
+      read: 'приложение → кэш → база (промах) → кэш',
+      write: 'приложение → база → удалить ключ',
+      how: 'Приложение само проверяет кэш, при промахе читает базу и кладёт копию с временем жизни.',
+      pro: 'Кэш необязателен: при отказе хранилища запрос идёт в базу. Подходит для чтения заметно чаще записи.',
+      con: 'Первая копия появляется с задержкой, и каждый путь записи обязан чистить тот же ключ.',
+      when: 'Каталог, карточки книг, справочники, которые читают часто и меняют редко.'
+    },
+    through: {
+      mode: 'стратегия 02 · через кэш',
+      name: 'Чтение через кэш',
+      read: 'приложение → кэш → база (загрузку делает кэш)',
+      write: 'приложение → кэш → база',
+      how: 'Приложение обращается только к кэшу, а хранилище само загружает данные из базы при промахе.',
+      pro: 'Логика загрузки живёт в одном месте, код приложения короче.',
+      con: 'Кэш становится обязательным посредником, а ошибка загрузчика затрагивает все чтения сразу.',
+      when: 'Повторяющееся чтение по ключу, когда загрузку удобно держать в настройках хранилища.'
+    },
+    write: {
+      mode: 'стратегия 03 · сквозная запись',
+      name: 'Запись через кэш',
+      read: 'приложение → кэш (попадание)',
+      write: 'приложение → кэш → база за один ответ',
+      how: 'Запись идёт в кэш и в базу одновременно, и ответ клиенту уходит после двух записей.',
+      pro: 'Копия свежая сразу после записи, читатель не видит старых данных.',
+      con: 'Каждая запись ждёт два хранилища. Сбой между ними оставляет кэш и базу в разных состояниях.',
+      when: 'Важна свежесть сразу после записи, а самих записей немного.'
+    },
+    behind: {
+      mode: 'стратегия 04 · отложенная запись',
+      name: 'Запись с отложенной синхронизацией',
+      read: 'приложение → кэш',
+      write: 'приложение → кэш, база позже пачкой',
+      how: 'Запись попадает в кэш, а к базе применяется позже, пачкой или по расписанию.',
+      pro: 'Быстрая запись, пики сглаживаются, база получает меньше мелких обращений.',
+      con: 'При падении процесса неприменённые изменения теряются, а порядок записей нужно контролировать.',
+      when: 'Счётчики просмотров, журналы, метрики, где потеря нескольких операций допустима.'
+    }
+  };
+  var rows = [].slice.call(document.querySelectorAll('.row'));
+
+  function render(key) {
+    var d = data[key];
+    rows.forEach(function (r) { r.setAttribute('aria-pressed', r.dataset.key === key ? 'true' : 'false'); });
+    document.getElementById('mode').textContent = d.mode;
+    document.getElementById('name').textContent = d.name;
+    document.getElementById('path-read').textContent = d.read;
+    document.getElementById('path-write').textContent = d.write;
+    document.getElementById('how').textContent = d.how;
+    document.getElementById('pro').textContent = d.pro;
+    document.getElementById('con').textContent = d.con;
+    document.getElementById('when').textContent = d.when;
+    document.getElementById('picked').textContent = d.name.toLowerCase();
+  }
+
+  rows.forEach(function (r) { r.addEventListener('click', function () { render(r.dataset.key); }); });
+})();
+</script>
+</body>
+</html>

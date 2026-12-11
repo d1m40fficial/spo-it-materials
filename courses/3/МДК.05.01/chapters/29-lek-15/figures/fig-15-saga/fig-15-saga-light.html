@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сага выдачи книги: шаги и компенсации</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --red:#B23A2F; --redsoft:#FBEAE7; --green:#2E8B62; --greensoft:#EAF6F0; --grey:#CFC5AE; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .hint { margin:0 0 10px; font:500 10.5px/1.35 "Segoe UI", sans-serif; color:var(--muted); }
+  .steps { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
+  .step { border:1px solid var(--line); border-left:4px solid var(--grey); border-radius:9px; background:#fff; padding:7px 8px; text-align:left; font:inherit; color:var(--ink); cursor:pointer; min-height:66px; }
+  .step:hover { border-color:var(--accent); }
+  .step:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .step[aria-pressed="true"] { box-shadow:inset 0 0 0 1.5px var(--accent); }
+  .step .n { display:block; font:600 9px/1.2 Consolas, monospace; color:var(--muted); }
+  .step .l { display:block; margin-top:2px; font:600 11.5px/1.25 "Segoe UI", sans-serif; }
+  .step .w { display:block; margin-top:3px; font:9px/1.3 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .step.done { background:var(--greensoft); border-left-color:var(--green); }
+  .step.failed { background:var(--redsoft); border-left-color:var(--red); }
+  .step.pending { opacity:.55; }
+  .reset { margin-top:8px; border:1px solid var(--line); border-radius:999px; background:#fff; padding:4px 12px; font:600 10.5px/1.4 "Segoe UI", sans-serif; color:var(--ink); cursor:pointer; }
+  .reset:hover { border-color:var(--accent); }
+  .reset[aria-pressed="true"] { background:var(--soft); border-color:var(--accent); }
+  .card { margin-top:10px; border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 14px; }
+  .card-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:6px; }
+  .card h3 { margin:0; font:600 14px/1.25 "Segoe UI", sans-serif; }
+  .badge { flex:none; padding:2px 8px; border:1px solid var(--line); border-radius:999px; font:600 10px/1.5 Consolas, monospace; color:var(--muted); }
+  .badge.bad { background:var(--redsoft); color:var(--red); border-color:#E7BDB6; }
+  .badge.good { background:var(--greensoft); color:var(--green); border-color:#BFE3D2; }
+  .row { display:grid; grid-template-columns:128px minmax(0,1fr); gap:8px; padding:6px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; }
+  .row dt { margin:0; font:600 9.5px/1.5 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; padding-top:2px; }
+  .row dd { margin:0; font:12.5px/1.45 "Segoe UI", sans-serif; }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:14px 12px 12px; }
+    .steps { grid-template-columns:1fr 1fr; }
+    .step { min-height:auto; }
+    .row { grid-template-columns:100px minmax(0,1fr); }
+    .hint { font-size:10px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Сага выдачи · шаг, состояние, компенсация</p>
+  <p class="hint">Выберите шаг, на котором случился сбой. Зелёный шаг выполнен, красный упал, серый не начат.</p>
+
+  <div class="steps" role="group" aria-label="Шаги саги">
+    <button class="step" data-step="1" aria-pressed="false"><span class="n">шаг 1</span><span class="l">Создать выдачу</span><span class="w">loans</span></button>
+    <button class="step" data-step="2" aria-pressed="false"><span class="n">шаг 2</span><span class="l">Занять экземпляр</span><span class="w">catalog</span></button>
+    <button class="step" data-step="3" aria-pressed="true"><span class="n">шаг 3</span><span class="l">Подтвердить выдачу</span><span class="w">loans</span></button>
+    <button class="step" data-step="4" aria-pressed="false"><span class="n">шаг 4</span><span class="l">Поставить письмо</span><span class="w">notifications</span></button>
+    <button class="step" data-step="5" aria-pressed="false"><span class="n">шаг 5</span><span class="l">Обновить сводку</span><span class="w">reports</span></button>
+  </div>
+  <button class="reset" id="reset" aria-pressed="false">Без сбоя: сага завершена</button>
+
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <h3 id="c-title">Сбой на шаге 3 · подтвердить выдачу</h3>
+      <span class="badge bad" id="c-state">отменена</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Успело выполниться</dt><dd id="c-done"></dd></div>
+      <div class="row"><dt>Компенсации</dt><dd id="c-comp"></dd></div>
+      <div class="row"><dt>Что видит читатель</dt><dd id="c-user"></dd></div>
+      <div class="row"><dt>Последствие</dt><dd id="c-effect"></dd></div>
+    </dl>
+  </div>
+  <div class="readout"><span>состояние саги: <b id="c-kind">отменена</b></span><span>компенсаций: <b id="c-count">2</b></span></div>
+</div>
+
+<script>
+  const steps = {
+    1: {
+      title: "Сбой на шаге 1 · создать выдачу",
+      state: "не начата", bad: true, kind: "не начата", count: 0,
+      done: "Ничего: заявка не создана.",
+      comp: "Не нужны, отменять нечего.",
+      user: "Видит ошибку и может повторить запрос.",
+      effect: "Данные не изменились, экземпляр остался свободным."
+    },
+    2: {
+      title: "Сбой на шаге 2 · занять экземпляр",
+      state: "отменена", bad: true, kind: "отменена", count: 1,
+      done: "Заявка создана в состоянии «ожидает подтверждения».",
+      comp: "Отменить заявку в сервисе выдачи.",
+      user: "Видит ошибку, книга снова доступна.",
+      effect: "Семантическая блокировка снята, вторая выдача не появится."
+    },
+    3: {
+      title: "Сбой на шаге 3 · подтвердить выдачу",
+      state: "отменена", bad: true, kind: "отменена", count: 2,
+      done: "Заявка создана, экземпляр занят.",
+      comp: "Сначала освободить экземпляр в каталоге, затем отменить заявку в выдаче.",
+      user: "Видит ошибку, книга снова доступна.",
+      effect: "Два шага отменяются в обратном порядке, повторная отмена безопасна."
+    },
+    4: {
+      title: "Сбой на шаге 4 · поставить письмо",
+      state: "подтверждена, письмо отложено", bad: false, kind: "подтверждена", count: 0,
+      done: "Выдача подтверждена, событие loan.created опубликовано.",
+      comp: "Не откатывается: письмо не критично для факта выдачи.",
+      user: "Видит, что выдача оформлена, письмо придёт позже.",
+      effect: "Очередь повторит отправку, выдача останется в силе."
+    },
+    5: {
+      title: "Сбой на шаге 5 · обновить сводку",
+      state: "подтверждена, отчёт отстаёт", bad: false, kind: "подтверждена", count: 0,
+      done: "Выдача и письмо готовы, событие лежит в журнале.",
+      comp: "Не откатывается: сводка пересобирается из журнала событий.",
+      user: "Видит, что выдача оформлена, отчёт догонит позже.",
+      effect: "Проекция отчёта отстаёт, но данные выдачи не теряются."
+    },
+    ok: {
+      title: "Сага завершена без сбоя",
+      state: "подтверждена", bad: false, kind: "подтверждена", count: 0,
+      done: "Все пять шагов выполнены по порядку.",
+      comp: "Не нужны: операция дошла до конца.",
+      user: "Видит выдачу, письмо и обновлённую сводку.",
+      effect: "Система согласована, отчёт и письмо могли догнать с задержкой."
+    }
+  };
+
+  const stepButtons = [...document.querySelectorAll(".step")];
+  const resetButton = document.getElementById("reset");
+  let selected = "3";
+
+  function render(key) {
+    selected = key;
+    const d = steps[key];
+    document.getElementById("c-title").textContent = d.title;
+    document.getElementById("c-state").textContent = d.state;
+    document.getElementById("c-state").className = "badge " + (d.bad ? "bad" : "good");
+    document.getElementById("c-done").textContent = d.done;
+    document.getElementById("c-comp").textContent = d.comp;
+    document.getElementById("c-user").textContent = d.user;
+    document.getElementById("c-effect").textContent = d.effect;
+    document.getElementById("c-kind").textContent = d.kind;
+    document.getElementById("c-count").textContent = String(d.count);
+
+    stepButtons.forEach(btn => {
+      const i = Number(btn.dataset.step);
+      let cls = "step ";
+      let pressed = key === String(i) ? "true" : "false";
+      if (key === "ok") {
+        cls += "done";
+      } else {
+        const failAt = Number(key);
+        if (i < failAt) cls += "done";
+        else if (i === failAt) cls += "failed";
+        else cls += "pending";
+      }
+      btn.className = cls;
+      btn.setAttribute("aria-pressed", pressed);
+    });
+
+    resetButton.setAttribute("aria-pressed", key === "ok" ? "true" : "false");
+  }
+
+  stepButtons.forEach(btn => {
+    btn.addEventListener("click", () => render(btn.dataset.step));
+  });
+  resetButton.addEventListener("click", () => render("ok"));
+
+  render(selected);
+</script>
+</body>
+</html>

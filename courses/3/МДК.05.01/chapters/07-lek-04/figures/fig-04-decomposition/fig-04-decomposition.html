@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Глубина декомпозиции</title>
+<style>
+  :root { --paper:#FAF7F0; --ink:#232B29; --muted:#5C6A65; --line:#D6D0C2; --accent:#2F6F5E; --soft:#DDEBE5; --cell:#FFFDF8; --warn:#B07A00; --warnsoft:#F6EEDA; --red:#A33A2B; --redsoft:#F6E6E2; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .row { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+  .row label { font:600 12px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .row output { font:600 16px/1 Consolas, monospace; color:var(--accent); }
+  input[type="range"] { width:100%; margin:10px 0 8px; accent-color:var(--accent); cursor:pointer; }
+  .ladder { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:5px; }
+  .ladder button { border:1px solid var(--line); border-radius:7px; background:var(--cell); padding:6px 4px; font:600 10px/1.2 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .ladder button[aria-pressed="true"] { background:var(--soft); border-color:var(--accent); color:var(--accent); }
+  .ladder button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .stats { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin-top:10px; }
+  .stats div { border:1px solid var(--line); border-radius:8px; background:#fff; padding:7px 8px; }
+  .stats b { display:block; font:600 15px/1.1 Consolas, monospace; color:var(--ink); }
+  .stats span { display:block; margin-top:3px; font:10px/1.3 "Segoe UI", sans-serif; color:var(--muted); }
+  .card { margin-top:10px; border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:8px; background:#fff; padding:9px 11px; }
+  .card .label { font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin:0 0 4px; }
+  .card h3 { margin:0 0 5px; font:700 14px/1.25 "Segoe UI", sans-serif; }
+  .risk { display:inline-block; margin-left:6px; padding:1px 6px; border-radius:5px; font:600 9px/1.5 Consolas, monospace; letter-spacing:.04em; text-transform:uppercase; vertical-align:1px; }
+  .risk.low { background:var(--soft); color:var(--accent); }
+  .risk.mid { background:var(--warnsoft); color:var(--warn); }
+  .risk.high { background:var(--redsoft); color:var(--red); }
+  .card p { margin:0; font:11.5px/1.5 "Segoe UI", sans-serif; color:var(--muted); }
+  .hint { margin:8px 0 0; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:430px) {
+    .stats { grid-template-columns:1fr; }
+    .ladder button { font-size:9px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Декомпозиция библиотеки · цена одного уровня</p>
+  <div class="row">
+    <label for="lvl">Уровень детализации</label>
+    <output id="val" for="lvl">1</output>
+  </div>
+  <input id="lvl" type="range" min="1" max="4" step="1" value="1" aria-describedby="what">
+  <div class="ladder" role="group" aria-label="Уровни декомпозиции">
+    <button data-lvl="1" aria-pressed="true">A-0 → A1...A5</button>
+    <button data-lvl="2" aria-pressed="false">A2 → A2.1...</button>
+    <button data-lvl="3" aria-pressed="false">A2.2 → A2.2.1...</button>
+    <button data-lvl="4" aria-pressed="false">шаги и поля</button>
+  </div>
+  <div class="stats">
+    <div><b id="blocks">5</b><span>блоков в модели</span></div>
+    <div><b id="diagrams">1</b><span>диаграмм</span></div>
+    <div><b id="matched">5 из 5</b><span>потоков сходится</span></div>
+  </div>
+  <div class="card">
+    <p class="label">Что даёт уровень</p>
+    <h3><span id="title">Первый уровень</span><span class="risk low" id="risk">низкий риск</span></h3>
+    <p id="what"></p>
+  </div>
+  <p class="hint">Учебная модель: пять функций первого уровня. Числа описывают эту схему, а не норматив глубины.</p>
+</div>
+<script>
+(function () {
+  var model = {
+    1: {
+      blocks: 5, diagrams: 1, matched: '5 из 5', risk: 'низкий риск', cls: 'low',
+      title: 'Первый уровень',
+      text: 'Один лист: контекст и пять функций. Все пять потоков границы сходятся, сверять нечего. Риск низкий, но для реализации мало данных: правила, хранилища и исключения ещё не разложены.'
+    },
+    2: {
+      blocks: 9, diagrams: 2, matched: '9 из 9', risk: 'средний риск', cls: 'mid',
+      title: 'Второй уровень',
+      text: 'Две диаграммы: пять функций и устройство выдачи. Девять потоков находят пару, баланс держится. Риск средний: появился второй лист, и его границу нужно сверять отдельно, уже с кодами ICOM.'
+    },
+    3: {
+      blocks: 12, diagrams: 3, matched: '12 из 13', risk: 'повышенный риск', cls: 'mid',
+      title: 'Третий уровень',
+      text: 'Три диаграммы и двенадцать блоков. Один поток на границе A2.2 сменил роль и стал управлением, поэтому сверка даёт расхождение. Модель ещё читается, но без кодов ICOM ошибку не поймать.'
+    },
+    4: {
+      blocks: 16, diagrams: 5, matched: '15 из 18', risk: 'высокий риск', cls: 'high',
+      title: 'Четвёртый уровень',
+      text: 'Пять диаграмм и шестнадцать блоков. Три потока не находят пары, часть блоков описывает шаги алгоритма и поля формы. Читатель теряет иерархию, проверка полноты превращается в перебор, а выигрыш для реализации нулевой.'
+    }
+  };
+
+  var input = document.getElementById('lvl');
+  var buttons = [].slice.call(document.querySelectorAll('.ladder button'));
+
+  function render(level) {
+    var d = model[level];
+    document.getElementById('val').textContent = String(level);
+    document.getElementById('blocks').textContent = String(d.blocks);
+    document.getElementById('diagrams').textContent = String(d.diagrams);
+    document.getElementById('matched').textContent = d.matched;
+    document.getElementById('title').textContent = d.title;
+    var risk = document.getElementById('risk');
+    risk.textContent = d.risk;
+    risk.className = 'risk ' + d.cls;
+    document.getElementById('what').textContent = d.text;
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.lvl === String(level) ? 'true' : 'false');
+    });
+    if (String(input.value) !== String(level)) input.value = level;
+  }
+
+  input.addEventListener('input', function () { render(Number(input.value)); });
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { render(Number(b.dataset.lvl)); });
+  });
+  render(1);
+})();
+</script>
+</body>
+</html>

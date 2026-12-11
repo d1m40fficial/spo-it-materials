@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Цикл проверки прототипа: шаг, результат, решение</title>
+<style>
+  :root { --paper:#FAF6EC; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#2F6B4F; --soft:#E7F1E4; --cell:#FFFDF7; --red:#B23A2F; --redsoft:#F6E3DF; --blue:#2D5C86; --bluesoft:#E4EDF5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:12px; align-items:start; }
+  .stack { border:1px solid var(--line); border-radius:10px; background:var(--cell); overflow:hidden; }
+  .step { display:grid; grid-template-columns:26px minmax(0,1fr); gap:8px; width:100%; align-items:center; border:0; border-bottom:1px solid #E7DFCC; background:transparent; padding:7px 10px; text-align:left; cursor:pointer; font:inherit; color:var(--ink); }
+  .step:last-child { border-bottom:0; }
+  .step:hover { background:#F3EEDF; }
+  .step[aria-pressed="true"] { background:var(--soft); }
+  .step:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .k { font:600 11px/1.3 Consolas, monospace; letter-spacing:.04em; color:var(--accent); }
+  .v { font-size:12.5px; line-height:1.3; }
+  .v small { display:block; font-size:10.5px; line-height:1.35; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:11px 13px; }
+  .mode { margin:0 0 4px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 7px; font:700 16px/1.2 "Segoe UI", sans-serif; }
+  .card p { margin:0 0 8px; font-size:12px; line-height:1.45; color:var(--muted); }
+  .card p b { display:block; font:600 10px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:2px; }
+  .res { background:var(--bluesoft); border-radius:7px; padding:7px 8px; margin:0; }
+  .res b { color:var(--blue); }
+  .dec { background:var(--soft); border-radius:7px; padding:7px 8px; margin:0; }
+  .dec b { color:var(--accent); }
+  .track { display:flex; gap:3px; margin:0 0 9px; }
+  .track span { flex:1; height:4px; border-radius:2px; background:#E7DFCC; }
+  .track span.on { background:var(--accent); }
+  .foot { margin:10px 0 0; font-size:11px; line-height:1.45; color:var(--muted); border-top:1px solid #E7DFCC; padding-top:8px; }
+  @media (max-width:560px) {
+    .frame { padding:11px 11px 9px; }
+    .grid { grid-template-columns:1fr; }
+    .v { font-size:12px; }
+    .v small { font-size:10.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Проверка прототипа · шесть шагов</p>
+  <div class="grid">
+    <div class="stack" role="group" aria-label="Шаги цикла проверки прототипа">
+      <button class="step" data-key="hyp" aria-pressed="true"><span class="k">01</span><span class="v">Гипотеза<small>что проверяем</small></span></button>
+      <button class="step" data-key="fid" aria-pressed="false"><span class="k">02</span><span class="v">Точность<small>вид по вопросу</small></span></button>
+      <button class="step" data-key="task" aria-pressed="false"><span class="k">03</span><span class="v">Задача<small>ситуация, не кнопка</small></span></button>
+      <button class="step" data-key="obs" aria-pressed="false"><span class="k">04</span><span class="v">Наблюдение<small>где споткнулся</small></span></button>
+      <button class="step" data-key="sort" aria-pressed="false"><span class="k">05</span><span class="v">Разбор<small>по серьёзности</small></span></button>
+      <button class="step" data-key="ver" aria-pressed="false"><span class="k">06</span><span class="v">Решение<small>новая версия</small></span></button>
+    </div>
+    <div class="card" aria-live="polite">
+      <div class="track" aria-hidden="true" id="track"><span class="on"></span><span></span><span></span><span></span><span></span><span></span></div>
+      <p class="mode" id="mode">шаг 01 из 06 · гипотеза</p>
+      <h3 id="name">Гипотеза</h3>
+      <p class="res"><b>Результат шага</b><span id="res"></span></p>
+      <p class="dec"><b>Решение на шаге</b><span id="dec"></span></p>
+    </div>
+  </div>
+  <p class="foot" id="foot">Цикл заканчивается решением: принять версию, исправить и проверить снова или отказаться от идеи. Отказ это нормальный результат проверки.</p>
+</div>
+<script>
+(function () {
+  var order = ['hyp', 'fid', 'task', 'obs', 'sort', 'ver'];
+  var data = {
+    hyp: {
+      mode: 'шаг 01 из 06 · гипотеза',
+      name: 'Гипотеза',
+      res: 'Записано проверяемое утверждение: что проверяем, на ком и какой признак считаем успехом.',
+      dec: 'если признак нельзя наблюдать, гипотеза переформулируется до встречи с участником.'
+    },
+    fid: {
+      mode: 'шаг 02 из 06 · точность',
+      name: 'Точность',
+      res: 'Выбран вид прототипа, который отвечает на вопрос, остальные оси оставлены черновыми.',
+      dec: 'если вопрос про структуру, точность понижается, а не повышается.'
+    },
+    task: {
+      mode: 'шаг 03 из 06 · задача',
+      name: 'Задача',
+      res: 'Участник получает жизненную ситуацию без названий кнопок и разделов.',
+      dec: 'если задача звучит как инструкция, она переписывается.'
+    },
+    obs: {
+      mode: 'шаг 04 из 06 · наблюдение',
+      name: 'Наблюдение',
+      res: 'Записаны действия, остановки, возвраты и реплики по задаче.',
+      dec: 'подсказка запрещена, иначе данные о реальном поведении теряются.'
+    },
+    sort: {
+      mode: 'шаг 05 из 06 · разбор',
+      name: 'Разбор',
+      res: 'Похожие наблюдения сведены в проблемы и отсортированы по серьёзности.',
+      dec: 'сначала блокеры, потом помехи, косметика последней.'
+    },
+    ver: {
+      mode: 'шаг 06 из 06 · решение',
+      name: 'Решение',
+      res: 'Правка внесена, версия пронумерована, причина изменения записана.',
+      dec: 'если правок слишком много, меняется структура, а не мелочи.'
+    }
+  };
+
+  var rows = [].slice.call(document.querySelectorAll('.step'));
+  var dots = [].slice.call(document.querySelectorAll('#track span'));
+
+  function render(key) {
+    var d = data[key];
+    var i = order.indexOf(key);
+    rows.forEach(function (r) {
+      r.setAttribute('aria-pressed', r.dataset.key === key ? 'true' : 'false');
+    });
+    dots.forEach(function (s, n) {
+      s.className = n <= i ? 'on' : '';
+    });
+    document.getElementById('mode').textContent = d.mode;
+    document.getElementById('name').textContent = d.name;
+    document.getElementById('res').textContent = d.res;
+    document.getElementById('dec').textContent = d.dec;
+  }
+
+  rows.forEach(function (r) {
+    r.addEventListener('click', function () { render(r.dataset.key); });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Три аномалии одной таблицы</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warn-soft:#FBEDEA; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .types { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+  .types button { border:1px solid var(--line); border-radius:7px; background:#fff; padding:7px 11px; font:600 12px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .types button[aria-pressed="true"] { border-color:var(--warn); background:var(--warn-soft); color:var(--warn); }
+  .types button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .wrap { overflow-x:auto; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  table { width:100%; min-width:360px; border-collapse:collapse; }
+  th, td { padding:7px 9px; text-align:left; font:500 11.5px/1.3 "Segoe UI", sans-serif; border-top:1px solid var(--line); white-space:nowrap; }
+  th { border-top:0; font:600 9px/1.3 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; background:rgba(45,49,66,.03); }
+  tr:first-child td { border-top:0; }
+  td.hot { background:var(--warn-soft); color:var(--warn); font-weight:600; }
+  .ghost { display:none; margin-top:8px; border:1.5px dashed var(--warn); border-radius:8px; padding:8px 10px; background:rgba(251,237,234,.55); }
+  .ghost.on { display:block; }
+  .ghost b { display:block; font:600 11px/1.3 "Segoe UI", sans-serif; color:var(--warn); }
+  .ghost span { display:block; margin-top:3px; font:500 11px/1.4 Consolas, monospace; color:var(--muted); }
+  .card { margin-top:12px; border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 14px; }
+  .card-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:6px; }
+  .card h3 { margin:0; font:600 14px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .badge { flex:none; padding:2px 8px; border:1px solid var(--line); border-radius:999px; font:600 10px/1.5 Consolas, monospace; color:var(--muted); }
+  .badge.warn { border-color:var(--warn); color:var(--warn); background:var(--warn-soft); }
+  .row { display:grid; grid-template-columns:104px minmax(0,1fr); gap:8px; padding:5px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; }
+  .row dt { margin:0; font:600 10px/1.45 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; padding-top:2px; }
+  .row dd { margin:0; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--warn); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:14px 12px 12px; }
+    .row { grid-template-columns:92px minmax(0,1fr); }
+    .types button { padding:7px 9px; font-size:11px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Аномалии · одна таблица, три сбоя</p>
+  <div class="types" role="group" aria-label="Тип аномалии">
+    <button data-key="insert" aria-pressed="true">Вставка</button>
+    <button data-key="update" aria-pressed="false">Обновление</button>
+    <button data-key="delete" aria-pressed="false">Удаление</button>
+  </div>
+
+  <div class="wrap">
+    <table aria-label="Широкая таблица выдачи">
+      <thead>
+        <tr><th scope="col">читатель</th><th scope="col">телефон</th><th scope="col">книга</th><th scope="col">срок</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Иванов</td><td data-cell="phone1">555-01</td><td>Физика</td><td>16.09</td></tr>
+        <tr><td>Иванов</td><td data-cell="phone2">555-01</td><td>Алгебра</td><td>16.09</td></tr>
+        <tr data-row="petrova"><td>Петрова</td><td>555-02</td><td>Физика</td><td>19.09</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="ghost" id="ghost">
+    <b>Строка не создаётся</b>
+    <span>Сидоров · 555-03 · нет книги · нет срока</span>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <h3 id="c-title">Аномалия вставки</h3>
+      <span class="badge warn" id="c-badge">вставка</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Пример</dt><dd id="c-example"></dd></div>
+      <div class="row"><dt>Что ломается</dt><dd id="c-break"></dd></div>
+      <div class="row"><dt>Как устранить</dt><dd id="c-fix"></dd></div>
+    </dl>
+  </div>
+  <div class="readout"><span>аномалия: <b id="c-name">вставка</b></span><span id="c-count">1 из 3</span></div>
+</div>
+
+<script>
+  const items = {
+    insert: {
+      title: "Аномалия вставки",
+      badge: "вставка",
+      example: "У читателя Сидорова ещё нет выдачи. Записать его в эту таблицу нельзя: строка требует книгу и срок.",
+      break: "Факт о человеке не помещается в таблицу, которая описывает выдачу. Ради нового читателя придумывают фиктивную выдачу.",
+      fix: "Разделить reader и loan. Читатель хранится сам по себе, выдача ссылается на него ключом.",
+      hot: []
+    },
+    update: {
+      title: "Аномалия обновления",
+      badge: "обновление",
+      example: "Телефон Иванова записан в двух строках. Исправили одну, вторая осталась со старым номером.",
+      break: "База не знает, какое значение правильное: оба выглядят допустимыми. Ошибка всплывает при сверке отчётов.",
+      fix: "Хранить телефон в reader_phone: одна строка на номер, изменение затрагивает одну запись.",
+      hot: ["phone1", "phone2"]
+    },
+    delete: {
+      title: "Аномалия удаления",
+      badge: "удаление",
+      example: "Удалили единственную выдачу Петровой. Вместе с ней из таблицы исчезли читательница и её телефон.",
+      break: "Событие, к человеку не относящееся, уносит справочные данные. Восстановить их можно только из копии.",
+      fix: "Разделить reader и loan. Удаление выдачи закрывает факт, но не трогает карточку читателя.",
+      hot: []
+    }
+  };
+  const buttons = [...document.querySelectorAll(".types button")];
+  const keys = buttons.map(b => b.dataset.key);
+  const ghost = document.getElementById("ghost");
+  const petrova = document.querySelector('[data-row="petrova"]');
+  const phones = [...document.querySelectorAll("[data-cell]")];
+  let current = keys[0];
+
+  function clear() {
+    ghost.classList.remove("on");
+    phones.forEach(c => c.classList.remove("hot"));
+    petrova.querySelectorAll("td").forEach(c => c.classList.remove("hot"));
+  }
+
+  function render(key) {
+    const it = items[key];
+    if (!it) return;
+    current = key;
+    clear();
+    if (key === "insert") ghost.classList.add("on");
+    if (key === "update") it.hot.forEach(name => {
+      const cell = document.querySelector('[data-cell="' + name + '"]');
+      if (cell) cell.classList.add("hot");
+    });
+    if (key === "delete") petrova.querySelectorAll("td").forEach(c => c.classList.add("hot"));
+
+    document.getElementById("c-title").textContent = it.title;
+    document.getElementById("c-badge").textContent = it.badge;
+    document.getElementById("c-example").textContent = it.example;
+    document.getElementById("c-break").textContent = it.break;
+    document.getElementById("c-fix").textContent = it.fix;
+    document.getElementById("c-name").textContent = it.badge;
+    document.getElementById("c-count").textContent = (keys.indexOf(key) + 1) + " из " + keys.length;
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.key === key ? "true" : "false"));
+  }
+
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.key)));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const i = keys.indexOf(current);
+    const next = (i + (e.key === "ArrowRight" ? 1 : keys.length - 1)) % keys.length;
+    render(keys[next]);
+  });
+  render(current);
+</script>
+</body>
+</html>

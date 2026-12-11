@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Три типа требований</title>
+<style>
+  :root { --paper:#F7F8F3; --ink:#24322C; --muted:#5C6A62; --line:#CBD5C9; --accent:#2F6F5E; --soft:#E2EFE7; --cell:#FFFEFA; --red:#A33A2B; --redbg:#FBE9E5; --amber:#8A5A12; --amberbg:#F8EEDB; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); }
+  .tabs { display:flex; flex-wrap:wrap; gap:5px; margin:0 0 11px; }
+  .tab { border:1px solid var(--line); border-radius:999px; background:#fff; padding:6px 11px; font:600 11px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .tab[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1E5446; }
+  .tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:12px; align-items:start; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:11px 13px; }
+  .mode { margin:0 0 4px; font:600 9.5px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 4px; font:700 16px/1.2 "Segoe UI", sans-serif; }
+  .sense { margin:0 0 9px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+  .examples { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:4px; }
+  .examples li { border:1px solid #E2E8DE; border-radius:6px; background:#fff; padding:5px 8px; font-size:11px; line-height:1.35; }
+  .examples b { font:600 9.5px/1.2 Consolas, monospace; color:var(--accent); margin-right:5px; }
+  .error { margin:9px 0 0; border-left:3px solid var(--red); border-radius:0 6px 6px 0; background:var(--redbg); padding:7px 9px; font-size:10.5px; line-height:1.4; color:#6E2A1E; }
+  .error b { display:block; margin-bottom:2px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--red); }
+  .check { border:1px solid var(--line); border-radius:9px; background:#fff; padding:10px 11px; }
+  .check p { margin:0 0 8px; font-size:10.5px; line-height:1.45; color:var(--muted); }
+  .check p b { color:var(--ink); }
+  .check .how { display:block; border-top:1px solid #E7EDE4; padding-top:7px; margin-top:7px; }
+  .foot { margin:10px 0 0; font:10.5px/1.4 Consolas, monospace; color:var(--muted); border-top:1px solid #E2E8DE; padding-top:8px; }
+  .foot b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:11px 11px 9px; }
+    .grid { grid-template-columns:1fr; }
+    .check { order:-1; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Требования · три полки</p>
+  <div class="tabs" role="group" aria-label="Тип требования">
+    <button class="tab" data-key="func" aria-pressed="true">Функциональные</button>
+    <button class="tab" data-key="nfr" aria-pressed="false">Нефункциональные</button>
+    <button class="tab" data-key="lim" aria-pressed="false">Ограничения</button>
+  </div>
+  <div class="grid">
+    <div class="card" aria-live="polite">
+      <p class="mode" id="mode">что делает система</p>
+      <h3 id="name">Функциональные</h3>
+      <p class="sense" id="sense"></p>
+      <ul class="examples" id="examples"></ul>
+      <p class="error"><b>Типичная ошибка</b><span id="error"></span></p>
+    </div>
+    <div class="check">
+      <p><b>Как проверить.</b> <span id="check"></span></p>
+      <p><b>Что путают.</b> <span id="confuse"></span></p>
+      <span class="how"><b>Вопрос к строке.</b> <span id="ask"></span></span>
+    </div>
+  </div>
+  <p class="foot">Нажимайте тип сверху. Полка задаёт способ проверки: сценарий, замер или соответствие рамке.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    func: {
+      mode: 'что делает система',
+      name: 'Функциональные',
+      sense: 'Действие, результат или правило, которое меняет данные.',
+      examples: [
+        ['FR-01', 'читатель ищет книгу по автору, названию, ISBN и году'],
+        ['FR-04', 'библиотекарь регистрирует выдачу экземпляра'],
+        ['FR-07', 'система рассчитывает штраф за каждый день просрочки']
+      ],
+      error: 'Описать средство вместо результата: «сделать выпадающий список авторов». Требование говорит о том, что получит пользователь, а не как это нарисовано.',
+      check: 'Сценарий и критерий приёмки: дано, когда, тогда. Основная, негативная и граничная проверки.',
+      confuse: 'Функцию путают с экраном. Кнопка это решение, а требование это проверяемое обещание.',
+      ask: 'Что изменится для пользователя и по какому признаку видно, что это работает?'
+    },
+    nfr: {
+      mode: 'как хорошо работает',
+      name: 'Нефункциональные',
+      sense: 'Качество работы: скорость, доступность, надёжность, безопасность, удобство.',
+      examples: [
+        ['NFR-01', 'поиск отвечает не дольше 1 с при 40 пользователях'],
+        ['NFR-02', 'доступность 99,5% в учебные дни с 08:00 до 18:00'],
+        ['NFR-04', 'пароли хранятся в виде хэша, данные не попадают в журналы']
+      ],
+      error: 'Оценочное слово без меры: «система должна работать быстро». Без нагрузки, объёма данных и порога требование нельзя принять.',
+      check: 'Замер на стенде: набор данных, число пользователей, оборудование, порог и правило подсчёта ошибок.',
+      confuse: 'Качество путают с функцией. «Отправлять письма» это функция, «письмо уходит не позже чем за 5 минут» это качество.',
+      ask: 'На каком объёме и при какой нагрузке измеряем и какой порог считаем выполненным?'
+    },
+    lim: {
+      mode: 'рамки решения',
+      name: 'Ограничения',
+      sense: 'Условия, которые команда не выбирает и не может отменить.',
+      examples: [
+        ['LIM-01', 'работа только в браузере, без отдельного приложения'],
+        ['LIM-02', 'вход через SSO колледжа, своего пароля нет'],
+        ['LIM-03', 'персональные данные обрабатываются по закону']
+      ],
+      error: 'Обещать обойти рамку: «сделать свой вход вместо SSO». Ограничение принимают как данность, а не переписывают как пожелание.',
+      check: 'Соответствие рамке: проверяют, что решение не нарушает закон, инфраструктуру и договор с внешней системой.',
+      confuse: 'Ограничение путают с допущением. Ограничение нельзя отменить, допущение проверяют и при необходимости пересматривают.',
+      ask: 'Это условие нам задано снаружи или мы сами решили, что оно верно?'
+    }
+  };
+
+  var tabs = [].slice.call(document.querySelectorAll('.tab'));
+
+  function render(key) {
+    var d = data[key];
+    tabs.forEach(function (t) {
+      t.setAttribute('aria-pressed', t.dataset.key === key ? 'true' : 'false');
+    });
+    document.getElementById('mode').textContent = d.mode;
+    document.getElementById('name').textContent = d.name;
+    document.getElementById('sense').textContent = d.sense;
+    document.getElementById('error').textContent = d.error;
+    document.getElementById('check').textContent = d.check;
+    document.getElementById('confuse').textContent = d.confuse;
+    document.getElementById('ask').textContent = d.ask;
+    var list = document.getElementById('examples');
+    list.innerHTML = '';
+    d.examples.forEach(function (e) {
+      var li = document.createElement('li');
+      var b = document.createElement('b');
+      b.textContent = e[0];
+      li.appendChild(b);
+      li.appendChild(document.createTextNode(e[1]));
+      list.appendChild(li);
+    });
+  }
+
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () { render(t.dataset.key); });
+  });
+})();
+</script>
+</body>
+</html>

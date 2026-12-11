@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Таблица переходов заказа</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warn-soft:#FBEDEA; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .hint { margin:0 0 10px; font:12px/1.4 "Segoe UI", sans-serif; color:var(--muted); }
+  .wrap { overflow-x:auto; }
+  table { width:100%; min-width:430px; border-collapse:collapse; table-layout:fixed; }
+  th, td { border:1px solid var(--line); padding:3px; text-align:center; }
+  th { font:600 10px/1.2 Consolas, monospace; color:var(--muted); background:rgba(255,255,255,.55); padding:5px 2px; }
+  th:first-child { width:82px; text-align:left; padding-left:6px; }
+  td:first-child { text-align:left; padding-left:6px; font:600 11px/1.2 "Segoe UI", sans-serif; }
+  .cell { appearance:none; width:100%; height:27px; border:0; border-radius:5px; background:transparent; cursor:pointer; color:var(--muted); font:600 13px/1 Consolas, monospace; }
+  .cell:hover { background:var(--soft); }
+  .cell:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .cell[aria-pressed="true"] { background:var(--soft); color:#0B5C44; }
+  .cell[aria-pressed="true"]::after { content:"да"; font:600 10px/1 Consolas, monospace; }
+  .cell[aria-pressed="false"]::after { content:"·"; }
+  .card { margin-top:12px; border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 14px; }
+  .card-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:6px; }
+  .card h3 { margin:0; font:600 14px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .badge { flex:none; padding:2px 8px; border:1px solid var(--line); border-radius:999px; font:600 10px/1.5 Consolas, monospace; color:var(--muted); }
+  .badge.ok { border-color:var(--accent); color:#0B5C44; background:var(--soft); }
+  .row { display:grid; grid-template-columns:104px minmax(0,1fr); gap:8px; padding:4px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; }
+  .row dt { margin:0; font:600 10px/1.45 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; padding-top:2px; }
+  .row dd { margin:0; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .miss { color:var(--warn); }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:14px 12px 12px; }
+    table { min-width:390px; }
+    th:first-child { width:72px; }
+    .row { grid-template-columns:88px minmax(0,1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Таблица переходов · проверка полноты</p>
+  <p class="hint">Нажмите клетку, если переход из состояния по событию допустим. Карточка проверит набор.</p>
+  <div class="wrap">
+    <table aria-label="Матрица состояний и событий заказа">
+      <thead>
+        <tr>
+          <th scope="col">состояние</th>
+          <th scope="col">оплата</th>
+          <th scope="col">сборка</th>
+          <th scope="col">отправка</th>
+          <th scope="col">доставка</th>
+          <th scope="col">отмена</th>
+          <th scope="col">возврат</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>создан</td>
+          <td><button class="cell" data-state="created" data-event="pay" aria-pressed="false" aria-label="создан, оплата"></button></td>
+          <td><button class="cell" data-state="created" data-event="assemble" aria-pressed="false" aria-label="создан, сборка"></button></td>
+          <td><button class="cell" data-state="created" data-event="ship" aria-pressed="false" aria-label="создан, отправка"></button></td>
+          <td><button class="cell" data-state="created" data-event="deliver" aria-pressed="false" aria-label="создан, доставка"></button></td>
+          <td><button class="cell" data-state="created" data-event="cancel" aria-pressed="false" aria-label="создан, отмена"></button></td>
+          <td><button class="cell" data-state="created" data-event="return" aria-pressed="false" aria-label="создан, возврат"></button></td>
+        </tr>
+        <tr>
+          <td>оплачен</td>
+          <td><button class="cell" data-state="paid" data-event="pay" aria-pressed="false" aria-label="оплачен, оплата"></button></td>
+          <td><button class="cell" data-state="paid" data-event="assemble" aria-pressed="false" aria-label="оплачен, сборка"></button></td>
+          <td><button class="cell" data-state="paid" data-event="ship" aria-pressed="false" aria-label="оплачен, отправка"></button></td>
+          <td><button class="cell" data-state="paid" data-event="deliver" aria-pressed="false" aria-label="оплачен, доставка"></button></td>
+          <td><button class="cell" data-state="paid" data-event="cancel" aria-pressed="false" aria-label="оплачен, отмена"></button></td>
+          <td><button class="cell" data-state="paid" data-event="return" aria-pressed="false" aria-label="оплачен, возврат"></button></td>
+        </tr>
+        <tr>
+          <td>собран</td>
+          <td><button class="cell" data-state="assembled" data-event="pay" aria-pressed="false" aria-label="собран, оплата"></button></td>
+          <td><button class="cell" data-state="assembled" data-event="assemble" aria-pressed="false" aria-label="собран, сборка"></button></td>
+          <td><button class="cell" data-state="assembled" data-event="ship" aria-pressed="false" aria-label="собран, отправка"></button></td>
+          <td><button class="cell" data-state="assembled" data-event="deliver" aria-pressed="false" aria-label="собран, доставка"></button></td>
+          <td><button class="cell" data-state="assembled" data-event="cancel" aria-pressed="false" aria-label="собран, отмена"></button></td>
+          <td><button class="cell" data-state="assembled" data-event="return" aria-pressed="false" aria-label="собран, возврат"></button></td>
+        </tr>
+        <tr>
+          <td>отправлен</td>
+          <td><button class="cell" data-state="shipped" data-event="pay" aria-pressed="false" aria-label="отправлен, оплата"></button></td>
+          <td><button class="cell" data-state="shipped" data-event="assemble" aria-pressed="false" aria-label="отправлен, сборка"></button></td>
+          <td><button class="cell" data-state="shipped" data-event="ship" aria-pressed="false" aria-label="отправлен, отправка"></button></td>
+          <td><button class="cell" data-state="shipped" data-event="deliver" aria-pressed="false" aria-label="отправлен, доставка"></button></td>
+          <td><button class="cell" data-state="shipped" data-event="cancel" aria-pressed="false" aria-label="отправлен, отмена"></button></td>
+          <td><button class="cell" data-state="shipped" data-event="return" aria-pressed="false" aria-label="отправлен, возврат"></button></td>
+        </tr>
+        <tr>
+          <td>доставлен</td>
+          <td><button class="cell" data-state="delivered" data-event="pay" aria-pressed="false" aria-label="доставлен, оплата"></button></td>
+          <td><button class="cell" data-state="delivered" data-event="assemble" aria-pressed="false" aria-label="доставлен, сборка"></button></td>
+          <td><button class="cell" data-state="delivered" data-event="ship" aria-pressed="false" aria-label="доставлен, отправка"></button></td>
+          <td><button class="cell" data-state="delivered" data-event="deliver" aria-pressed="false" aria-label="доставлен, доставка"></button></td>
+          <td><button class="cell" data-state="delivered" data-event="cancel" aria-pressed="false" aria-label="доставлен, отмена"></button></td>
+          <td><button class="cell" data-state="delivered" data-event="return" aria-pressed="false" aria-label="доставлен, возврат"></button></td>
+        </tr>
+        <tr>
+          <td>отменён</td>
+          <td><button class="cell" data-state="cancelled" data-event="pay" aria-pressed="false" aria-label="отменён, оплата"></button></td>
+          <td><button class="cell" data-state="cancelled" data-event="assemble" aria-pressed="false" aria-label="отменён, сборка"></button></td>
+          <td><button class="cell" data-state="cancelled" data-event="ship" aria-pressed="false" aria-label="отменён, отправка"></button></td>
+          <td><button class="cell" data-state="cancelled" data-event="deliver" aria-pressed="false" aria-label="отменён, доставка"></button></td>
+          <td><button class="cell" data-state="cancelled" data-event="cancel" aria-pressed="false" aria-label="отменён, отмена"></button></td>
+          <td><button class="cell" data-state="cancelled" data-event="return" aria-pressed="false" aria-label="отменён, возврат"></button></td>
+        </tr>
+        <tr>
+          <td>возвращён</td>
+          <td><button class="cell" data-state="returned" data-event="pay" aria-pressed="false" aria-label="возвращён, оплата"></button></td>
+          <td><button class="cell" data-state="returned" data-event="assemble" aria-pressed="false" aria-label="возвращён, сборка"></button></td>
+          <td><button class="cell" data-state="returned" data-event="ship" aria-pressed="false" aria-label="возвращён, отправка"></button></td>
+          <td><button class="cell" data-state="returned" data-event="deliver" aria-pressed="false" aria-label="возвращён, доставка"></button></td>
+          <td><button class="cell" data-state="returned" data-event="cancel" aria-pressed="false" aria-label="возвращён, отмена"></button></td>
+          <td><button class="cell" data-state="returned" data-event="return" aria-pressed="false" aria-label="возвращён, возврат"></button></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <h3 id="c-title">Полнота модели</h3>
+      <span class="badge" id="c-badge">0 из 9</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Пропущено</dt><dd id="c-miss" class="miss">9 переходов</dd></div>
+      <div class="row"><dt>Проверка</dt><dd id="c-case">Отметьте переходы в таблице.</dd></div>
+      <div class="row"><dt>Лишние</dt><dd id="c-extra">нет</dd></div>
+    </dl>
+  </div>
+  <div class="readout"><span>отмечено: <b id="c-count">0</b> из 9</span><span id="c-hint">пустая клетка равна «нет»</span></div>
+</div>
+
+<script>
+  const required = [
+    ["created","pay"], ["created","cancel"],
+    ["paid","assemble"], ["paid","cancel"],
+    ["assembled","ship"], ["assembled","cancel"],
+    ["shipped","deliver"], ["shipped","return"],
+    ["delivered","return"]
+  ];
+  const names = {
+    created:"создан", paid:"оплачен", assembled:"собран", shipped:"отправлен",
+    delivered:"доставлен", cancelled:"отменён", returned:"возвращён"
+  };
+  const evNames = {
+    pay:"оплата", assemble:"сборка", ship:"отправка",
+    deliver:"доставка", cancel:"отмена", return:"возврат"
+  };
+  const key = (s, e) => s + "|" + e;
+  const reqSet = new Set(required.map(([s, e]) => key(s, e)));
+  const buttons = [...document.querySelectorAll(".cell")];
+
+  function render() {
+    const marked = buttons.filter(b => b.getAttribute("aria-pressed") === "true")
+      .map(b => key(b.dataset.state, b.dataset.event));
+    const missing = required.filter(([s, e]) => !marked.includes(key(s, e)));
+    const extra = marked.filter(k => !reqSet.has(k));
+    const done = required.length - missing.length;
+
+    document.getElementById("c-badge").textContent = done + " из " + required.length;
+    document.getElementById("c-count").textContent = String(marked.length);
+    document.getElementById("c-badge").className = "badge" + (missing.length === 0 && extra.length === 0 ? " ok" : "");
+
+    if (missing.length === 0) {
+      document.getElementById("c-miss").textContent = "нет";
+      document.getElementById("c-miss").className = "";
+      document.getElementById("c-case").textContent = "Полнота достигнута. Теперь проверьте, что для каждой пустой клетки решение «нет» принято осознанно.";
+    } else {
+      document.getElementById("c-miss").textContent = missing.length + (missing.length === 1 ? " переход" : " переходов");
+      document.getElementById("c-miss").className = "miss";
+      const [ms, me] = missing[0];
+      if (ms === "shipped" && me === "return") {
+        document.getElementById("c-case").textContent = "Самый частый пропуск: возврат из состояния «отправлен». Покупатель отказывается при получении, а модель этого не допускает.";
+      } else {
+        document.getElementById("c-case").textContent = "Пропущен переход: из «" + names[ms] + "» по событию «" + evNames[me] + "».";
+      }
+    }
+
+    if (extra.length === 0) {
+      document.getElementById("c-extra").textContent = "нет";
+    } else {
+      const [es, ee] = extra[0].split("|");
+      document.getElementById("c-extra").textContent = "лишний: «" + names[es] + "» и «" + evNames[ee] + "»";
+    }
+
+    document.getElementById("c-hint").textContent = missing.length === 0 ? "таблица заполнена" : "пустая клетка равна «нет»";
+  }
+
+  buttons.forEach(b => b.addEventListener("click", () => {
+    b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") === "true" ? "false" : "true");
+    render();
+  }));
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта развёртывания</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#2F6F5E; --soft:#DDEBE5; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; max-width:680px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .board { display:grid; grid-template-columns:1.06fr 1fr; gap:12px; align-items:start; }
+  .env-switch { display:flex; gap:6px; margin-bottom:9px; }
+  .env-switch button { appearance:none; flex:1; border:1px solid var(--line); background:#fff; color:var(--muted); border-radius:20px; padding:4px 7px; font:600 9.5px/1.3 Consolas, monospace; letter-spacing:.03em; cursor:pointer; }
+  .env-switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#245547; }
+  .tier { display:grid; grid-template-columns:58px 1fr; gap:6px; align-items:center; }
+  .tier.two { grid-template-columns:1fr 1fr; }
+  .tier-label { font:600 8.5px/1.25 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); text-align:right; }
+  .tier.two .tier-label { display:none; }
+  .node { appearance:none; width:100%; text-align:left; border:1.5px solid var(--accent); background:#fff; border-radius:8px; padding:7px 8px; cursor:pointer; color:var(--ink); }
+  .node b { display:block; font:600 11.5px/1.3 "Segoe UI", sans-serif; }
+  .node small { display:block; margin-top:1px; font:9.5px/1.3 Consolas, monospace; color:var(--muted); }
+  .node.ext { border-style:dashed; border-color:#8A8578; }
+  .node:hover { background:#F1F7F4; }
+  .node:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .node[aria-pressed="true"] { background:var(--soft); box-shadow:0 0 0 2px rgba(47,111,94,.25); }
+  .link { font:9px/1.5 Consolas, monospace; color:var(--muted); text-align:center; letter-spacing:.02em; }
+  .split { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 13px; min-height:250px; }
+  .panel p { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p:last-child { margin-bottom:0; }
+  .panel b { color:var(--ink); font-weight:600; }
+  .part-name { font:600 13px/1.3 "Segoe UI", sans-serif; color:var(--accent) !important; letter-spacing:.04em; text-transform:uppercase; }
+  .risk { color:var(--warn) !important; }
+  .risk b { color:var(--warn); }
+  .chip { display:inline-block; margin:0 4px 4px 0; padding:2px 6px; border:1px solid var(--line); border-radius:4px; background:#FBF9F7; font:10px/1.35 Consolas, monospace; color:var(--ink); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:8px; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:540px) {
+    .board { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Узел · артефакты · среда · риск</p>
+  <div class="board">
+    <div class="map">
+      <div class="env-switch" role="group" aria-label="Окружение">
+        <button data-env="stand" aria-pressed="true">Учебный стенд</button>
+        <button data-env="prod" aria-pressed="false">Рабочая среда</button>
+      </div>
+
+      <div class="tier"><span class="tier-label">клиент</span>
+        <button class="node" data-node="browser"><b>Браузер читателя</b><small>веб-клиент и кэш</small></button>
+      </div>
+      <div class="link">HTTPS :443 ↓</div>
+
+      <div class="tier"><span class="tier-label">приложения</span>
+        <button class="node" data-node="app"><b>Сервер приложений</b><small>сервис + обработчик очереди</small></button>
+      </div>
+      <div class="split"><span class="link">SQL :3306 ↓</span><span class="link">файлы ↓</span></div>
+
+      <div class="tier two">
+        <button class="node" data-node="db"><b>Сервер базы данных</b><small>СУБД и схема</small></button>
+        <button class="node" data-node="files"><b>Файловое хранилище</b><small>обложки и отчёты</small></button>
+      </div>
+
+      <div class="link" style="margin-top:7px">внешние системы</div>
+      <div class="tier two">
+        <button class="node ext" data-node="sso"><b>SSO колледжа</b><small>вход по OIDC</small></button>
+        <button class="node ext" data-node="mail"><b>Почтовый сервер</b><small>SMTP для писем</small></button>
+      </div>
+    </div>
+
+    <div class="panel" aria-live="polite">
+      <p class="part-name" id="d-title">Браузер читателя</p>
+      <p><b>Артефакты:</b> <span id="d-art"></span></p>
+      <p><b>Среда:</b> <span id="d-env"></span></p>
+      <p class="risk"><b>Риск:</b> <span id="d-risk"></span></p>
+      <p><b>В лекции:</b> <span id="d-ref"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>узел: <b id="d-cur">браузер</b></span><span id="d-count">1 из 6</span><span>среда: <b id="d-envshort">стенд</b></span></div>
+</div>
+
+<script>
+  const nodes = {
+    browser: { title:"Браузер читателя", cur:"браузер",
+      art:["клиент", "статические файлы", "кэш браузера"], ref:"Схема развёртывания.",
+      risk:{ stand:"Кэш держит старую версию клиента, и после обновления часть экранов выглядит иначе, чем ожидает сервис.",
+             prod:"У пользователей одновременно живут разные версии клиента, поэтому API обязан сохранять совместимость." } },
+    app: { title:"Сервер приложений", cur:"сервер приложений",
+      art:["сборка сервиса", "обработчик очереди", "файл конфигурации"], ref:"Схема развёртывания.",
+      risk:{ stand:"Два артефакта делят память и порт, а перезапуск одного вручную задевает второй.",
+             prod:"Падение узла останавливает и сервис, и обработку писем; нужен второй узел и балансировщик." } },
+    db: { title:"Сервер базы данных", cur:"сервер базы данных",
+      art:["СУБД", "схема библиотеки", "скрипты миграций", "резервная копия"], ref:"Миграция и откат.",
+      risk:{ stand:"Копия снимается, но восстановление не проверяли, поэтому резерв существует только в отчёте.",
+             prod:"Долгая миграция блокирует запись, а откат приложения без совместимой схемы ломает данные." } },
+    files: { title:"Файловое хранилище", cur:"файловое хранилище",
+      art:["обложки книг", "выгруженные отчёты", "права доступа"], ref:"Узлы, артефакты и среды.",
+      risk:{ stand:"Файлы лежат на диске узла и исчезают при его пересоздании.",
+             prod:"Локальный диск не переживает замену машины; нужен внешний том или объектное хранилище." } },
+    sso: { title:"SSO колледжа", cur:"SSO колледжа",
+      art:["внешний поставщик входа", "клиентские ключи"], ref:"Окружения.",
+      risk:{ stand:"На стенде вход заменён заглушкой, и настоящая ошибка токена проявляется только при переносе.",
+             prod:"Недоступность SSO блокирует вход всем ролям, поэтому нужен понятный сценарий отказа." } },
+    mail: { title:"Почтовый сервер", cur:"почтовый сервер",
+      art:["SMTP-шлюз", "учётная запись отправки"], ref:"Мониторинг среды.",
+      risk:{ stand:"Письма не уходят, но это замечают не сразу: очередь копит задания без ошибки.",
+             prod:"Письма теряются или уходят в спам, а повторная отправка должна быть безопасной." } }
+  };
+  const keys = Object.keys(nodes);
+  const buttons = [...document.querySelectorAll(".node")];
+  const envButtons = [...document.querySelectorAll(".env-switch button")];
+  let current = 0;
+  let env = "stand";
+
+  function render(key) {
+    current = keys.indexOf(key);
+    const n = nodes[key];
+    document.getElementById("d-title").textContent = n.title;
+    document.getElementById("d-art").innerHTML = n.art.map((a) => '<span class="chip">' + a + '</span>').join("");
+    document.getElementById("d-env").textContent = env === "stand" ? "учебный стенд, подготовленные данные, один узел приложений" : "рабочая среда, настоящие данные, требования доступности";
+    document.getElementById("d-envshort").textContent = env === "stand" ? "стенд" : "рабочая";
+    document.getElementById("d-risk").textContent = n.risk[env];
+    document.getElementById("d-ref").textContent = n.ref;
+    document.getElementById("d-cur").textContent = n.cur;
+    document.getElementById("d-count").textContent = (current + 1) + " из " + keys.length;
+    buttons.forEach((b) => b.setAttribute("aria-pressed", b.dataset.node === key ? "true" : "false"));
+  }
+
+  buttons.forEach((b) => b.addEventListener("click", () => render(b.dataset.node)));
+  envButtons.forEach((b) => b.addEventListener("click", () => {
+    env = b.dataset.env;
+    envButtons.forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+    render(keys[current]);
+  }));
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const step = e.key === "ArrowRight" ? 1 : keys.length - 1;
+    render(keys[(current + step) % keys.length]);
+  });
+  render("browser");
+</script>
+</body>
+</html>

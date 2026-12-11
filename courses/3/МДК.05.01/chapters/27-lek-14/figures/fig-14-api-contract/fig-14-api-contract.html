@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Части контракта API</title>
+<style>
+  :root { --paper:#FAF6EC; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#2F6B4F; --soft:#E7F1E4; --cell:#FFFDF7; --red:#B23A2F; --redsoft:#F6E3DF; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.3fr); gap:12px; align-items:start; }
+  .sheet { border:1px solid var(--line); border-radius:10px; background:var(--cell); overflow:hidden; }
+  .row { display:flex; width:100%; align-items:baseline; gap:8px; border:0; border-bottom:1px solid #E7DFCC; background:transparent; padding:7px 10px; text-align:left; cursor:pointer; font:inherit; color:var(--ink); }
+  .row:last-child { border-bottom:0; }
+  .row:hover { background:#F3EEDF; }
+  .row[aria-pressed="true"] { background:var(--soft); }
+  .row:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .k { flex:0 0 22px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.04em; color:var(--accent); }
+  .v { font-size:12.5px; line-height:1.35; }
+  .tag { margin-left:auto; font:600 9px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:11px 13px; }
+  .mode { margin:0 0 4px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 6px; font:700 16px/1.2 "Segoe UI", sans-serif; }
+  .card p { margin:0 0 8px; font-size:12px; line-height:1.45; color:var(--muted); }
+  .card p b { display:block; font:600 10px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:2px; }
+  .sample { margin:0 0 9px; padding:7px 9px; border-radius:7px; background:#F3EEDF; border:1px solid #E7DFCC; font:11px/1.45 Consolas, monospace; color:#3C4650; overflow-wrap:anywhere; }
+  .err { background:var(--redsoft); border-radius:7px; padding:7px 8px; margin:0; }
+  .err b { color:var(--red); }
+  .foot { margin:10px 0 0; font-size:11px; line-height:1.45; color:var(--muted); border-top:1px solid #E7DFCC; padding-top:8px; }
+  @media (max-width:560px) {
+    .frame { padding:11px 11px 9px; }
+    .grid { grid-template-columns:1fr; }
+    .tag { display:none; }
+    .v { font-size:12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Контракт API · часть, проверка, сбой</p>
+  <div class="grid">
+    <div class="sheet" role="group" aria-label="Части контракта API">
+      <button class="row" data-key="address" aria-pressed="true"><span class="k">01</span><span class="v">Адрес и ресурс</span><span class="tag">что</span></button>
+      <button class="row" data-key="method" aria-pressed="false"><span class="k">02</span><span class="v">Метод</span><span class="tag">действие</span></button>
+      <button class="row" data-key="params" aria-pressed="false"><span class="k">03</span><span class="v">Параметры</span><span class="tag">фильтры</span></button>
+      <button class="row" data-key="body" aria-pressed="false"><span class="k">04</span><span class="v">Тело запроса</span><span class="tag">данные</span></button>
+      <button class="row" data-key="status" aria-pressed="false"><span class="k">05</span><span class="v">Коды ответа</span><span class="tag">результат</span></button>
+      <button class="row" data-key="error" aria-pressed="false"><span class="k">06</span><span class="v">Формат ошибки</span><span class="tag">разбор</span></button>
+      <button class="row" data-key="version" aria-pressed="false"><span class="k">07</span><span class="v">Версия</span><span class="tag">совместимость</span></button>
+      <button class="row" data-key="paging" aria-pressed="false"><span class="k">08</span><span class="v">Листание</span><span class="tag">список</span></button>
+    </div>
+    <div class="card" aria-live="polite">
+      <p class="mode" id="mode">часть 01 · адрес и ресурс</p>
+      <h3 id="name">Адрес и ресурс</h3>
+      <p class="sample" id="sample"></p>
+      <p><b>Проверка</b><span id="check"></span></p>
+      <p class="err"><b>Типичный сбой</b><span id="fail"></span></p>
+    </div>
+  </div>
+  <p class="foot">Контракт проверяют тремя вопросами: что вернётся без поля, что вернётся при неверном значении, что вернётся при изменённом объекте.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    address: {
+      mode: 'часть 01 · адрес и ресурс',
+      name: 'Адрес и ресурс',
+      sample: '/v1/books     /v1/readers/42/loans',
+      check: 'Адрес называет объект во множественном числе, а вложенность не глубже двух уровней.',
+      fail: 'В адресе стоит глагол /getBook, и кэш не различает чтение и изменение.'
+    },
+    method: {
+      mode: 'часть 02 · метод',
+      name: 'Метод',
+      sample: 'GET /books     POST /loans     PATCH /loans/41',
+      check: 'Метод соответствует смыслу: чтение, создание, частичное изменение, удаление.',
+      fail: 'Изменение сделано через GET, и повтор из кэша меняет запись незаметно.'
+    },
+    params: {
+      mode: 'часть 03 · параметры',
+      name: 'Параметры',
+      sample: '?author=Айтматов&available=true&page=2&size=20',
+      check: 'Фильтры, сортировка и страница живут в query, у size есть верхняя граница.',
+      fail: 'Без limit один запрос вытягивает весь каталог и загружает сервис.'
+    },
+    body: {
+      mode: 'часть 04 · тело запроса',
+      name: 'Тело запроса',
+      sample: '{ "copyId": 1187, "readerId": 42 }',
+      check: 'Типы, обязательность и допустимые значения описаны схемой.',
+      fail: 'Клиент прислал строку вместо числа, и сервер упал на разборе.'
+    },
+    status: {
+      mode: 'часть 05 · коды ответа',
+      name: 'Коды ответа',
+      sample: '201 создано · 409 конфликт · 422 проверка · 503 временно',
+      check: 'Каждая ситуация имеет один код, одинаковый во всех обработчиках.',
+      fail: 'Ошибку вернули как 200, и клиент считает операцию успешной.'
+    },
+    error: {
+      mode: 'часть 06 · формат ошибки',
+      name: 'Формат ошибки',
+      sample: '{ "code": "copy_already_issued", "field": "copyId", "requestId": "b7f1c2" }',
+      check: 'Код машинный, текст человеческий, поле указывает на ввод, requestId есть в журналах.',
+      fail: 'Каждый обработчик отдаёт свой текст, и клиент показывает сырую ошибку.'
+    },
+    version: {
+      mode: 'часть 07 · версия',
+      name: 'Версия',
+      sample: '/v1/books   рядом   /v2/books',
+      check: 'Несовместимое изменение выходит новой версией, старая живёт оговорённый срок.',
+      fail: 'Поле убрали молча, и чужое приложение падает в понедельник утром.'
+    },
+    paging: {
+      mode: 'часть 08 · листание',
+      name: 'Листание',
+      sample: 'page=2&size=20   →   total=214',
+      check: 'Клиент понимает, есть ли ещё записи, и не может запросить слишком много.',
+      fail: 'Без total интерфейс не показывает число страниц и грузит список вслепую.'
+    }
+  };
+
+  var rows = [].slice.call(document.querySelectorAll('.row'));
+
+  function render(key) {
+    var d = data[key];
+    rows.forEach(function (r) {
+      r.setAttribute('aria-pressed', r.dataset.key === key ? 'true' : 'false');
+    });
+    document.getElementById('mode').textContent = d.mode;
+    document.getElementById('name').textContent = d.name;
+    document.getElementById('sample').textContent = d.sample;
+    document.getElementById('check').textContent = d.check;
+    document.getElementById('fail').textContent = d.fail;
+  }
+
+  rows.forEach(function (r) {
+    r.addEventListener('click', function () { render(r.dataset.key); });
+  });
+})();
+</script>
+</body>
+</html>

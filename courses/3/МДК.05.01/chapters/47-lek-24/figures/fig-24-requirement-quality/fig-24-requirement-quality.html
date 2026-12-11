@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Качество требования</title>
+<style>
+  :root { --paper:#F7F8F3; --ink:#24322C; --muted:#5C6A62; --line:#CBD5C9; --accent:#2F6F5E; --soft:#E2EFE7; --cell:#FFFEFA; --green:#0F7A58; --greenbg:#E1F3EC; --amber:#8A5A12; --amberbg:#F8EEDB; --red:#A33A2B; --redbg:#FBE9E5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); }
+  .sample { border:1px dashed #B9C9BC; border-radius:8px; background:#fff; padding:7px 9px; margin:0 0 10px; }
+  .sample b { display:block; margin-bottom:2px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .sample span { font-size:11.5px; line-height:1.4; }
+  .layout { display:grid; grid-template-columns:minmax(0,1fr) 214px; gap:12px; align-items:start; }
+  .checks { display:flex; flex-direction:column; gap:5px; }
+  .check { display:grid; grid-template-columns:18px minmax(0,1fr); gap:8px; align-items:start; border:1px solid var(--line); border-radius:7px; background:#fff; padding:7px 9px; cursor:pointer; }
+  .check:hover { border-color:var(--accent); }
+  .check input { appearance:none; -webkit-appearance:none; width:15px; height:15px; margin:1px 0 0; border:1.5px solid #B9B2A6; border-radius:3px; background:#fff; cursor:pointer; position:relative; }
+  .check input:checked { background:var(--accent); border-color:var(--accent); }
+  .check input:checked::after { content:""; position:absolute; left:4px; top:1px; width:4px; height:8px; border:solid #fff; border-width:0 1.6px 1.6px 0; transform:rotate(43deg); }
+  .check input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .check span { font:11px/1.35 "Segoe UI", sans-serif; }
+  .check small { display:block; margin-top:1px; font:9px/1.3 Consolas, monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  .check input:checked + span { color:#1E5446; }
+  .verdict { border:1px solid var(--line); border-radius:9px; background:#fff; padding:11px 12px; }
+  .score { font:700 28px/1 "Segoe UI", sans-serif; color:var(--accent); }
+  .score small { font:600 11px/1 Consolas, monospace; color:var(--muted); }
+  .badge { display:inline-block; margin:8px 0 6px; padding:4px 7px; border-radius:5px; font:700 10px/1.2 Consolas, monospace; letter-spacing:.04em; text-transform:uppercase; background:var(--redbg); color:var(--red); }
+  .badge.part { background:var(--amberbg); color:var(--amber); }
+  .badge.ok { background:var(--greenbg); color:var(--green); }
+  .verdict > p { margin:0; font:10.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .defect { margin-top:8px; padding-top:7px; border-top:1px solid var(--line); }
+  .defect .lbl { display:block; margin-bottom:3px; font:600 8.5px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--red); }
+  .defect p { margin:0; font:10.5px/1.42 "Segoe UI", sans-serif; color:var(--ink); }
+  .defect .fix { margin-top:5px; color:var(--muted); }
+  .defect .fix b { color:var(--accent); font-weight:600; }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:8px; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:620px) { .layout { grid-template-columns:1fr; } .verdict { order:-1; } .readout { flex-direction:column; gap:3px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Требование · проверка качества</p>
+  <div class="sample">
+    <b>Ф-12 · пример для разбора</b>
+    <span>Читатель может продлить бронь на 14 дней.</span>
+  </div>
+  <div class="layout">
+    <div class="checks" role="group" aria-label="Свойства хорошего требования">
+      <label class="check"><input type="checkbox" data-k="0"><span>Условие и результат понимают одинаково<small>однозначность</small></span></label>
+      <label class="check"><input type="checkbox" data-k="1"><span>Описаны успех, отказ и исключения<small>полнота</small></span></label>
+      <label class="check"><input type="checkbox" data-k="2"><span>Нет соседнего требования с обратным правилом<small>непротиворечивость</small></span></label>
+      <label class="check"><input type="checkbox" data-k="3"><span>Одно действие и один результат<small>атомарность</small></span></label>
+      <label class="check"><input type="checkbox" data-k="4"><span>Можно ответить «выполнено» или «нет»<small>проверяемость</small></span></label>
+      <label class="check"><input type="checkbox" data-k="5"><span>Видно источник и проверку<small>трассируемость</small></span></label>
+      <label class="check"><input type="checkbox" data-k="6"><span>Понятно, когда делать<small>приоритет</small></span></label>
+    </div>
+    <div class="verdict" aria-live="polite">
+      <div class="score"><span id="score">0</span><small> из 7</small></div>
+      <div class="badge" id="badge">пожелание</div>
+      <p id="verdict">Отметьте свойства, которые действительно есть в тексте требования.</p>
+      <div class="defect" id="defect">
+        <span class="lbl">Найденный дефект</span>
+        <p id="defname"></p>
+        <p id="deftext"></p>
+        <p class="fix" id="deffix"></p>
+      </div>
+    </div>
+  </div>
+  <div class="readout"><span>отмечено свойств: <b id="count">0</b> из 7</span><span>свойство подтверждают ссылкой, замером или примером</span></div>
+</div>
+<script>
+(function () {
+  var props = [
+    { name: 'однозначность', text: 'Не сказано, от какой даты считать 14 дней: от сегодняшней или от конца брони.', fix: 'запишите: новый срок равен дате окончания брони плюс 14 дней.' },
+    { name: 'полнота', text: 'Нет условий отказа: задолженность, ремонт книги, повторное продление.', fix: 'добавьте запрет при долге и ремонте и правило одного продления.' },
+    { name: 'непротиворечивость', text: 'Рядом может стоять правило, которое запрещает продление при задолженности.', fix: 'сверьте с разделом о штрафах и правах читателя.' },
+    { name: 'атомарность', text: 'Продление и расчёт нового срока смешаны в одной фразе без границ.', fix: 'разделите действие и правило расчёта срока.' },
+    { name: 'проверяемость', text: 'Нельзя ответить «выполнено», пока не выбрана дата отсчёта.', fix: 'задайте ожидаемую дату и тест-кейс на границе срока.' },
+    { name: 'трассируемость', text: 'Не видно источника требования и номера проверки.', fix: 'укажите интервью с библиотекарем и TC-12-1.' },
+    { name: 'приоритет', text: 'Неясно, входит ли продление в первую версию.', fix: 'поставьте Must, Should или Could с обоснованием.' }
+  ];
+
+  var boxes = [].slice.call(document.querySelectorAll('input[type=checkbox]'));
+
+  function grade(n) {
+    if (n >= 7) return { t: 'готово к разработке', cls: 'ok', p: 'Все свойства на месте. Требование можно передавать в проект и проверять по критерию.' };
+    if (n >= 5) return { t: 'почти готово', cls: 'part', p: 'Основа есть. Закройте пропуски, иначе спор о приёмке вернётся.' };
+    if (n >= 3) return { t: 'сырое требование', cls: 'part', p: 'Смысл понятен, но проверить и принять его пока нельзя.' };
+    return { t: 'пожелание', cls: '', p: 'Пока это ожидание, а не требование: нет меры и проверки.' };
+  }
+
+  function update() {
+    var n = boxes.filter(function (b) { return b.checked; }).length;
+    var g = grade(n);
+    document.getElementById('score').textContent = n;
+    document.getElementById('count').textContent = n;
+    var badge = document.getElementById('badge');
+    badge.textContent = g.t;
+    badge.className = 'badge' + (g.cls ? ' ' + g.cls : '');
+    document.getElementById('verdict').textContent = g.p;
+
+    var missing = -1;
+    for (var i = 0; i < boxes.length; i++) {
+      if (!boxes[i].checked) { missing = i; break; }
+    }
+
+    var dn = document.getElementById('defname');
+    var dt = document.getElementById('deftext');
+    var df = document.getElementById('deffix');
+    if (missing < 0) {
+      dn.textContent = 'не найден';
+      dt.textContent = 'Все семь свойств отмечены.';
+      df.innerHTML = '<b>Проверьте формулировку:</b> «Читатель продлевает активную бронь один раз; новый срок равен дате окончания плюс 14 дней; при задолженности или ремонте продление недоступно».';
+    } else {
+      var p = props[missing];
+      dn.textContent = p.name;
+      dt.textContent = p.text;
+      df.innerHTML = '<b>Как исправить:</b> ' + p.fix;
+    }
+  }
+
+  boxes.forEach(function (b) { b.addEventListener('change', update); });
+  update();
+})();
+</script>
+</body>
+</html>

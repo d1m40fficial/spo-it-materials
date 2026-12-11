@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Виды монолита</title>
+<style>
+  :root { --paper:#FAF6EC; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#2F6B4F; --soft:#E7F1E4; --cell:#FFFDF7; --red:#B23A2F; --redsoft:#F6E3DF; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:minmax(0,.95fr) minmax(0,1.3fr); gap:12px; align-items:start; }
+  .sheet { border:1px solid var(--line); border-radius:10px; background:var(--cell); overflow:hidden; }
+  .row { display:flex; width:100%; align-items:baseline; gap:8px; border:0; border-bottom:1px solid #E7DFCC; background:transparent; padding:9px 10px; text-align:left; cursor:pointer; font:inherit; color:var(--ink); }
+  .row:last-child { border-bottom:0; }
+  .row:hover { background:#F3EEDF; }
+  .row[aria-pressed="true"] { background:var(--soft); }
+  .row:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .k { flex:0 0 24px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.04em; color:var(--accent); }
+  .v { font-size:12.5px; line-height:1.35; }
+  .tag { margin-left:auto; font:600 9px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:11px 13px; }
+  .mode { margin:0 0 4px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 6px; font:700 16px/1.2 "Segoe UI", sans-serif; }
+  .card p { margin:0 0 9px; font-size:12px; line-height:1.45; color:var(--muted); }
+  .card p b { display:block; font:600 10px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:2px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 9px; }
+  .box { border-radius:8px; padding:7px 9px; }
+  .box b { display:block; font:600 9px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; margin-bottom:3px; }
+  .box span { display:block; font-size:11.5px; line-height:1.4; }
+  .pro { background:var(--soft); }
+  .pro b { color:var(--accent); }
+  .con { background:var(--redsoft); }
+  .con b { color:var(--red); }
+  .foot { margin:10px 0 0; font-size:11px; line-height:1.45; color:var(--muted); border-top:1px solid #E7DFCC; padding-top:8px; }
+  .foot b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:11px 11px 9px; }
+    .grid { grid-template-columns:1fr; }
+    .tag { display:none; }
+    .pair { grid-template-columns:1fr; }
+    .v { font-size:12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Монолит · структура, выигрыш, риск</p>
+  <div class="grid">
+    <div class="sheet" role="group" aria-label="Виды монолита">
+      <button class="row" data-key="layered" aria-pressed="true"><span class="k">01</span><span class="v">Слоистый</span><span class="tag">полосы</span></button>
+      <button class="row" data-key="modular" aria-pressed="false"><span class="k">02</span><span class="v">Модульный</span><span class="tag">возможности</span></button>
+      <button class="row" data-key="hybrid" aria-pressed="false"><span class="k">03</span><span class="v">Гибрид</span><span class="tag">ядро и процессы</span></button>
+      <button class="row" data-key="distributed" aria-pressed="false"><span class="k">04</span><span class="v">Распределённый</span><span class="tag">антипаттерн</span></button>
+    </div>
+    <div class="card" aria-live="polite">
+      <p class="mode" id="mode">вид 01 · слоистый</p>
+      <h3 id="name">Слоистый монолит</h3>
+      <p><b>Структура</b><span id="how"></span></p>
+      <div class="pair">
+        <div class="box pro"><b>Плюсы</b><span id="pro"></span></div>
+        <div class="box con"><b>Риски</b><span id="con"></span></div>
+      </div>
+      <p><b>Когда уместен</b><span id="when"></span></p>
+    </div>
+  </div>
+  <p class="foot">Вид выбирают по вопросам: сколько команд, насколько различаются части по нагрузке и скорости изменений, готовы ли вы платить за сеть. Выбрано: <b id="picked">Слоистый</b>.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    layered: {
+      mode: 'вид 01 · слоистый',
+      name: 'Слоистый монолит',
+      how: 'Один процесс, разрезанный по горизонтали: представление, приложение, домен, инфраструктура. Все функции системы проходят через одни и те же полосы.',
+      pro: 'Просто начать, понятная раскладка файлов, одна сборка и один выпуск, знакомая схема для новой команды.',
+      con: 'С ростом функций полосы становятся свалкой: в домене рядом лежат правила каталога, выдачи и штрафов, а границы между возможностями не видны.',
+      when: 'Небольшая система с одной командой и коротким сроком, где важнее быстро выпустить рабочую версию.'
+    },
+    modular: {
+      mode: 'вид 02 · модульный',
+      name: 'Модульный монолит',
+      how: 'Один процесс, но внутри он разрезан по вертикали на модули каталога, выдачи, бронирования, штрафов. У каждого модуля свои правила, данные и узкий публичный интерфейс.',
+      pro: 'Границы возможностей видны в коде, изменения локальны, при этом сохранены одна транзакция, отладка и простой выпуск.',
+      con: 'Требует дисциплины: модули так и тянет импортировать внутренности соседа. Границы нужно проверять автоматически, иначе они исчезнут.',
+      when: 'Основной выбор для растущей системы с одной или двумя командами, которой ещё не нужны отдельные сервисы.'
+    },
+    hybrid: {
+      mode: 'вид 03 · гибрид',
+      name: 'Монолит с отдельными процессами',
+      how: 'Ядро остаётся одним приложением, а тяжёлые или непохожие задачи вынесены в отдельные процессы: отчёты, рассылки, импорт. Общая база и общий код при этом сохраняются.',
+      pro: 'Пики нагрузки и долгие задачи не мешают основной работе, а вынос делается по одному процессу без переделки всей системы.',
+      con: 'Появляются два способа развёртывания и общая схема данных. Если процессы начнут писать в таблицы друг друга, вернётся связанность.',
+      when: 'Отчёты или рассылки заметно мешают основному приложению, но домен ещё не готов к полноценному разделению.'
+    },
+    distributed: {
+      mode: 'вид 04 · распределённый',
+      name: 'Распределённый монолит',
+      how: 'Несколько сервисов, которые собираются, выпускаются и падают вместе: общая база, синхронная цепочка вызовов, согласованный выпуск всех частей.',
+      pro: 'Формально есть список сервисов и схема с прямоугольниками, что иногда требуется для отчёта.',
+      con: 'Худшее из двух миров: сеть добавляет задержки и отказы, а независимости выпуска нет. Одна транзакция тоже не помогает, потому что база общая.',
+      when: 'Никогда как цель. Такое состояние терпят только как промежуточное на пути к настоящим границам.'
+    }
+  };
+
+  var rows = [].slice.call(document.querySelectorAll('.row'));
+
+  function render(key) {
+    var d = data[key];
+    rows.forEach(function (r) {
+      r.setAttribute('aria-pressed', r.dataset.key === key ? 'true' : 'false');
+    });
+    document.getElementById('mode').textContent = d.mode;
+    document.getElementById('name').textContent = d.name;
+    document.getElementById('how').textContent = d.how;
+    document.getElementById('pro').textContent = d.pro;
+    document.getElementById('con').textContent = d.con;
+    document.getElementById('when').textContent = d.when;
+    document.getElementById('picked').textContent = d.name;
+  }
+
+  rows.forEach(function (r) {
+    r.addEventListener('click', function () { render(r.dataset.key); });
+  });
+})();
+</script>
+</body>
+</html>

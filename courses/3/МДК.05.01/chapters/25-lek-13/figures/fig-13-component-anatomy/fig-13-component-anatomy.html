@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Устройство компонента</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#2F6F5E; --soft:#DDEBE5; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; max-width:680px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .board { display:grid; grid-template-columns:1.05fr 1fr; gap:12px; align-items:start; }
+  .diagram { min-width:0; }
+  .boundary { position:relative; border:1.5px dashed rgba(47,111,94,.55); border-radius:10px; padding:18px 12px 14px; background:#fff; }
+  .btag { position:absolute; top:-9px; left:10px; background:var(--soft); border:1px solid var(--accent); color:#245547; border-radius:20px; padding:2px 9px; font:600 9.5px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; cursor:pointer; }
+  .comp { position:relative; border:1.6px solid var(--accent); border-radius:8px; background:#fff; }
+  .comp-head { padding:7px 8px 5px; text-align:center; border-bottom:1.2px solid var(--accent); }
+  .stereo { display:block; margin:0 auto 3px; border:1px solid transparent; background:transparent; color:var(--muted); font:10px/1.2 Consolas, monospace; letter-spacing:.04em; cursor:pointer; padding:1px 4px; border-radius:4px; }
+  .name { display:block; margin:0 auto; border:1px solid transparent; background:transparent; color:var(--ink); font:600 16px/1.2 "Segoe UI", sans-serif; cursor:pointer; padding:1px 9px; border-radius:5px; }
+  .ops { padding:7px 9px 9px; display:grid; gap:5px; }
+  .op { appearance:none; text-align:left; border:1px solid transparent; border-bottom:1px dotted rgba(45,49,66,.35); background:transparent; color:var(--ink); font:11.5px/1.4 Consolas, monospace; padding:2px 4px; border-radius:4px; cursor:pointer; }
+  .port { position:absolute; right:-9px; top:50%; width:15px; height:15px; padding:0; border:1.6px solid var(--accent); background:#fff; border-radius:2px; cursor:pointer; }
+  .port::after { content:""; }
+  .ifaces { display:grid; gap:9px; margin-top:12px; }
+  .iface { display:flex; align-items:center; gap:8px; font:11px/1.35 "Segoe UI", sans-serif; color:var(--muted); }
+  .lolli { position:relative; width:15px; height:15px; padding:0; border:1.7px solid var(--accent); border-radius:50%; background:#fff; cursor:pointer; flex:0 0 auto; margin-left:10px; }
+  .lolli::before { content:""; position:absolute; right:14px; top:6px; width:22px; height:1.7px; background:var(--accent); }
+  .socket { position:relative; width:16px; height:15px; padding:0; border:1.7px solid var(--accent); border-left:none; border-radius:0 12px 12px 0; background:#fff; cursor:pointer; flex:0 0 auto; margin-left:8px; }
+  .socket::before { content:""; position:absolute; left:-18px; top:6px; width:18px; height:1.7px; background:var(--accent); }
+  .dep-row { margin-top:10px; text-align:right; }
+  .dep { appearance:none; border:1px solid var(--line); background:#fff; color:var(--accent); border-radius:20px; padding:4px 10px; font:600 10.5px/1.3 Consolas, monospace; cursor:pointer; }
+  .part:hover { background:#F1F7F4; }
+  .part:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .part[aria-pressed="true"] { background:var(--soft); }
+  .stereo[aria-pressed="true"], .name[aria-pressed="true"], .op[aria-pressed="true"] { border-color:var(--accent); }
+  .lolli[aria-pressed="true"], .socket[aria-pressed="true"], .port[aria-pressed="true"] { background:var(--soft); }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 13px; min-height:206px; }
+  .panel p { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p:last-child { margin-bottom:0; }
+  .panel b { color:var(--ink); font-weight:600; }
+  .part-name { font:600 13px/1.3 "Segoe UI", sans-serif; color:var(--accent) !important; letter-spacing:.04em; text-transform:uppercase; }
+  .err { color:var(--warn) !important; }
+  .err b { color:var(--warn); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:540px) {
+    .board { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Часть · назначение · типичная ошибка</p>
+  <div class="board">
+    <div class="diagram">
+      <div class="boundary">
+        <button class="part btag" data-part="boundary" aria-pressed="false">граница</button>
+        <div class="comp" role="group" aria-label="Компонент Каталог">
+          <div class="comp-head">
+            <button class="part stereo" data-part="stereo" aria-pressed="false">«component»</button>
+            <button class="part name" data-part="name" aria-pressed="true">Каталог</button>
+          </div>
+          <div class="ops">
+            <button class="part op" data-part="op" aria-pressed="false">найти(запрос): Книга[]</button>
+            <button class="part op" data-part="op" aria-pressed="false">карточка(id): Книга</button>
+          </div>
+          <button class="part port" data-part="port" aria-pressed="false" aria-label="Порт REST"></button>
+        </div>
+        <div class="ifaces">
+          <div class="iface"><button class="part lolli" data-part="provided" aria-pressed="false" aria-label="Предоставляемый интерфейс"></button><span>ПоискКниг</span></div>
+          <div class="iface"><button class="part socket" data-part="required" aria-pressed="false" aria-label="Требуемый интерфейс"></button><span>Долг читателя</span></div>
+        </div>
+      </div>
+      <div class="dep-row"><button class="part dep" data-part="dep" aria-pressed="false">зависимость → Выдача</button></div>
+    </div>
+
+    <div class="panel" aria-live="polite">
+      <p class="part-name" id="d-title">Имя компонента</p>
+      <p><b>Назначение:</b> <span id="d-role"></span></p>
+      <p class="err"><b>Типичная ошибка:</b> <span id="d-err"></span></p>
+      <p><b>В лекции:</b> <span id="d-ref"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>часть: <b id="d-cur">имя компонента</b></span><span id="d-count">1 из 8</span></div>
+</div>
+
+<script>
+  const parts = {
+    name: { title:"Имя компонента", cur:"имя компонента",
+      role:"Адрес части в модели и в разговоре. Существительное в единственном числе: Каталог, Выдача, Штрафы.",
+      err:"Имя копирует класс или таблицу, и читатель схемы не понимает, где логическая часть, а где единица кода.",
+      ref:"Компонент и интерфейс." },
+    stereo: { title:"Стереотип", cur:"стереотип",
+      role:"Пометка «component» говорит, что перед нами заменяемая часть системы, а не класс и не просто файл.",
+      err:"Прямоугольник без обозначения роли: на схеме не отличить компонент от подсистемы и внешней системы.",
+      ref:"Диаграмма компонентов." },
+    provided: { title:"Предоставляемый интерфейс", cur:"предоставляемый интерфейс",
+      role:"Кружок на линии перечисляет операции, которые компонент обязуется выполнять: найти книгу, отдать карточку.",
+      err:"Кружок без списка операций обещает всё сразу, и соседний компонент опирается на догадку, а не на контракт.",
+      ref:"Компонент и интерфейс." },
+    required: { title:"Требуемый интерфейс", cur:"требуемый интерфейс",
+      role:"Полукруг показывает, что компоненту нужна операция соседа, например признак долга читателя.",
+      err:"В полукруг свалено всё, что подвернётся, и компонент начинает зависеть от чужих внутренних таблиц.",
+      ref:"Зависимости и циклы." },
+    op: { title:"Операция", cur:"операция",
+      role:"Одно обязательство с параметрами и результатом. Имя операции отвечает на вопрос «что делается», а не «как».",
+      err:"Операция называется «прочитать таблицу fine», и устройство чужого хранения протекает через контракт.",
+      ref:"Компонент и интерфейс." },
+    port: { title:"Порт", cur:"порт",
+      role:"Точка на границе, через которую компонент принимает вызовы. Порт отделяет внешний адрес от внутреннего устройства.",
+      err:"Порт путают с внутренним классом: снаружи видно имя модуля, и любая перестановка кода ломает соседей.",
+      ref:"Компонент и интерфейс." },
+    dep: { title:"Зависимость", cur:"зависимость",
+      role:"Стрелка читается «этому компоненту нужен тот». Она показывает направление знания, а не поток данных.",
+      err:"Стрелка без подписи и без интерфейса: непонятно, что именно требуется и что сломается при замене.",
+      ref:"Зависимости и циклы." },
+    boundary: { title:"Граница компонента", cur:"граница компонента",
+      role:"Обводит то, что спрятано внутри. Всё за границей доступно только через объявленный интерфейс.",
+      err:"В границу попали чужие правила, и компонент начинает знать о штрафах больше, чем о собственных книгах.",
+      ref:"Компонент и интерфейс." }
+  };
+  const keys = Object.keys(parts);
+  const buttons = [...document.querySelectorAll(".part")];
+  let current = 0;
+
+  function render(key) {
+    current = keys.indexOf(key);
+    const p = parts[key];
+    document.getElementById("d-title").textContent = p.title;
+    document.getElementById("d-role").textContent = p.role;
+    document.getElementById("d-err").textContent = p.err;
+    document.getElementById("d-ref").textContent = p.ref;
+    document.getElementById("d-cur").textContent = p.cur;
+    document.getElementById("d-count").textContent = (current + 1) + " из " + keys.length;
+    buttons.forEach((b) => b.setAttribute("aria-pressed", b.dataset.part === key ? "true" : "false"));
+  }
+
+  buttons.forEach((b) => b.addEventListener("click", () => render(b.dataset.part)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    const step = e.key === "ArrowRight" ? 1 : keys.length - 1;
+    render(keys[(current + step) % keys.length]);
+  });
+  render("name");
+</script>
+</body>
+</html>

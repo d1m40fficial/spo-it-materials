@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Стили интеграции</title>
+<style>
+  :root { --paper:#FAF6EC; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#2F6B4F; --soft:#E7F1E4; --cell:#FFFDF7; --red:#B23A2F; --redsoft:#F6E3DF; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr); gap:12px; align-items:start; }
+  .sheet { border:1px solid var(--line); border-radius:10px; background:var(--cell); overflow:hidden; }
+  .row { display:flex; width:100%; align-items:baseline; gap:8px; border:0; border-bottom:1px solid #E7DFCC; background:transparent; padding:8px 10px; text-align:left; cursor:pointer; font:inherit; color:var(--ink); }
+  .row:last-child { border-bottom:0; }
+  .row:hover { background:#F3EEDF; }
+  .row[aria-pressed="true"] { background:var(--soft); }
+  .row:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .k { flex:0 0 24px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.04em; color:var(--accent); }
+  .v { font-size:12.5px; line-height:1.35; }
+  .tag { margin-left:auto; font:600 9px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:11px 13px; }
+  .mode { margin:0 0 4px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 6px; font:700 16px/1.2 "Segoe UI", sans-serif; }
+  .card p { margin:0 0 9px; font-size:12px; line-height:1.45; color:var(--muted); }
+  .card p b { display:block; font:600 10px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:2px; }
+  .pair { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 9px; }
+  .box { border-radius:8px; padding:7px 9px; }
+  .box b { display:block; font:600 9px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; margin-bottom:3px; }
+  .box span { display:block; font-size:11.5px; line-height:1.4; }
+  .pro { background:var(--soft); }
+  .pro b { color:var(--accent); }
+  .con { background:var(--redsoft); }
+  .con b { color:var(--red); }
+  .foot { margin:10px 0 0; font-size:11px; line-height:1.45; color:var(--muted); border-top:1px solid #E7DFCC; padding-top:8px; }
+  .foot b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:11px 11px 9px; }
+    .grid { grid-template-columns:1fr; }
+    .tag { display:none; }
+    .pair { grid-template-columns:1fr; }
+    .v { font-size:12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Интеграция · стиль, цена, уместность</p>
+  <div class="grid">
+    <div class="sheet" role="group" aria-label="Стили интеграции">
+      <button class="row" data-key="files" aria-pressed="true"><span class="k">01</span><span class="v">Файлы</span><span class="tag">пакет</span></button>
+      <button class="row" data-key="db" aria-pressed="false"><span class="k">02</span><span class="v">Общая база</span><span class="tag">таблицы</span></button>
+      <button class="row" data-key="rpc" aria-pressed="false"><span class="k">03</span><span class="v">RPC</span><span class="tag">действие</span></button>
+      <button class="row" data-key="rest" aria-pressed="false"><span class="k">04</span><span class="v">REST</span><span class="tag">ресурс</span></button>
+      <button class="row" data-key="queue" aria-pressed="false"><span class="k">05</span><span class="v">Очередь</span><span class="tag">задание</span></button>
+      <button class="row" data-key="events" aria-pressed="false"><span class="k">06</span><span class="v">События</span><span class="tag">факт</span></button>
+    </div>
+    <div class="card" aria-live="polite">
+      <p class="mode" id="mode">стиль 01 · файлы</p>
+      <h3 id="name">Файлы</h3>
+      <p id="how"></p>
+      <div class="pair">
+        <div class="box pro"><b>Плюсы</b><span id="pro"></span></div>
+        <div class="box con"><b>Минусы</b><span id="con"></span></div>
+      </div>
+      <p><b>Когда уместен</b><span id="when"></span></p>
+    </div>
+  </div>
+  <p class="foot">Стиль выбирают по трём вопросам: нужен ли результат сейчас, кто владеет данными, сколько будет потребителей. Выбрано: <b id="picked">Файлы</b>.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    files: {
+      mode: 'стиль 01 · файлы',
+      name: 'Файлы',
+      how: 'Одна система выгружает файл, другая забирает его по расписанию.',
+      pro: 'Не нужны одновременно работающие сервисы, просто отладить, переживает недоступность соседа.',
+      con: 'Задержка, риск прочитать частично записанный файл, нет мгновенной реакции.',
+      when: 'Регулярные выгрузки в бухгалтерию, банк и внешние организации.'
+    },
+    db: {
+      mode: 'стиль 02 · общая база',
+      name: 'Общая база',
+      how: 'Две системы читают и пишут одни и те же таблицы.',
+      pro: 'Быстро внедрить, нет сетевых вызовов, данные всегда под рукой.',
+      con: 'Схема становится контрактом без версий, правка ломает соседа, трудно разграничить доступ.',
+      when: 'Временный мост при миграции, а не постоянная архитектура.'
+    },
+    rpc: {
+      mode: 'стиль 03 · удалённый вызов',
+      name: 'RPC',
+      how: 'Клиент вызывает функцию на другой стороне, например расчёт штрафа.',
+      pro: 'Строгая типизация и скорость, удобно для действий.',
+      con: 'Связь по сигнатуре, изменение параметров ломает клиента, кэш почти невозможен.',
+      when: 'Внутренние быстрые операции, где важно действие, а не объект.'
+    },
+    rest: {
+      mode: 'стиль 04 · REST',
+      name: 'REST',
+      how: 'Обмен строится вокруг ресурсов и стандартных методов HTTP.',
+      pro: 'Предсказуемые адреса, кэширование, инструменты, низкий порог входа.',
+      con: 'Слабая типизация, лишние запросы при сборке экрана, соблазн назвать REST любой HTTP.',
+      when: 'Публичный и внутренний API к объектам: книги, читатели, выдачи.'
+    },
+    queue: {
+      mode: 'стиль 05 · очередь',
+      name: 'Очередь',
+      how: 'Отправитель кладёт сообщение, получатель забирает его, когда может.',
+      pro: 'Разрывает ожидание, сглаживает пики, переживает недоступность обработчика.',
+      con: 'Задержка, повторная доставка, порядок сообщений, разбор мёртвой очереди.',
+      when: 'Фоновые задачи, письма и разгрузка пиков нагрузки.'
+    },
+    events: {
+      mode: 'стиль 06 · события',
+      name: 'События',
+      how: 'Издатель публикует факт, подписчики реагируют, не зная друг о друге.',
+      pro: 'Слабая связность, новых потребителей добавляют без правки издателя.',
+      con: 'Поток труднее читать, согласованность отложенная, возможны дубликаты.',
+      when: 'Несколько независимых потребителей одного факта.'
+    }
+  };
+
+  var rows = [].slice.call(document.querySelectorAll('.row'));
+
+  function render(key) {
+    var d = data[key];
+    rows.forEach(function (r) {
+      r.setAttribute('aria-pressed', r.dataset.key === key ? 'true' : 'false');
+    });
+    document.getElementById('mode').textContent = d.mode;
+    document.getElementById('name').textContent = d.name;
+    document.getElementById('how').textContent = d.how;
+    document.getElementById('pro').textContent = d.pro;
+    document.getElementById('con').textContent = d.con;
+    document.getElementById('when').textContent = d.when;
+    document.getElementById('picked').textContent = d.name;
+  }
+
+  rows.forEach(function (r) {
+    r.addEventListener('click', function () { render(r.dataset.key); });
+  });
+})();
+</script>
+</body>
+</html>

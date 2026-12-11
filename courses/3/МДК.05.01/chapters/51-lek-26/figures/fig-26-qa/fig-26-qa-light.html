@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Типы вопросов на защите</title>
+<style>
+  :root { --paper:#F7F8F3; --ink:#24322C; --muted:#5C6A62; --line:#CBD5C9; --accent:#2F6F5E; --soft:#E2EFE7; --cell:#FFFEFA; --warn:#8A3B2B; --warnbg:#FBEDE8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 13px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); }
+  .tabs { display:flex; flex-wrap:wrap; gap:5px; margin:0 0 12px; }
+  .tab { appearance:none; border:1px solid var(--line); border-radius:999px; background:#fff; padding:7px 11px; font:600 11.5px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .tab[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1E5446; }
+  .tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .grid { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); gap:12px; align-items:start; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:12px 14px; min-height:212px; }
+  .mode { margin:0 0 4px; font:600 9.5px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 8px; font:700 17px/1.2 "Segoe UI", sans-serif; }
+  .checks { margin:0 0 8px; font-size:12px; line-height:1.45; color:var(--muted); }
+  .checks b { color:var(--ink); }
+  .question { margin:0; padding:8px 10px; border-left:3px solid var(--accent); border-radius:0 6px 6px 0; background:var(--soft); font-size:12.5px; line-height:1.45; color:#1E4B3D; }
+  .side p { margin:0 0 8px; font-size:11.5px; line-height:1.45; color:var(--muted); }
+  .lbl { font:600 9px/1.2 Consolas, monospace; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); margin:0 0 2px; }
+  .how { color:var(--ink); }
+  .trap { color:var(--warn); }
+  .foot { margin:11px 0 0; padding-top:8px; border-top:1px solid #E2E8DE; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .foot b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:12px 12px 10px; }
+    .grid { grid-template-columns:1fr; }
+    .side { order:-1; }
+    .card { min-height:0; }
+    .card h3 { font-size:16px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Вопрос · что проверяет · как готовить ответ</p>
+  <div class="tabs" role="group" aria-label="Тип вопроса">
+    <button class="tab" data-key="fact" aria-pressed="true">Факт</button>
+    <button class="tab" data-key="why" aria-pressed="false">Обоснование</button>
+    <button class="tab" data-key="edge" aria-pressed="false">Границы</button>
+    <button class="tab" data-key="risk" aria-pressed="false">Риск</button>
+    <button class="tab" data-key="data" aria-pressed="false">Данные</button>
+    <button class="tab" data-key="push" aria-pressed="false">Провокация</button>
+  </div>
+
+  <div class="grid">
+    <div class="card" aria-live="polite">
+      <p class="mode" id="mode">проверка знания модели</p>
+      <h3 id="name">Вопрос на факт</h3>
+      <p class="checks"><b>Что проверяет:</b> <span id="checks"></span></p>
+      <p class="question" id="example"></p>
+    </div>
+    <div class="card side">
+      <p class="lbl">Как готовиться</p>
+      <p class="how" id="how"></p>
+      <p class="lbl">Каркас ответа</p>
+      <p id="frame"></p>
+      <p class="lbl">Ловушка</p>
+      <p class="trap" id="trap"></p>
+    </div>
+  </div>
+  <p class="foot">Выбирайте вопрос сверху. <b>Смысл задаёт подготовку</b>, каркас держит ответ коротким и проверяемым.</p>
+</div>
+
+<script>
+(function () {
+  var data = {
+    fact: {
+      mode: 'проверка знания модели',
+      name: 'Вопрос на факт',
+      checks: 'знаете ли вы свою схему, числа и названия',
+      example: '«Сколько экземпляров книги поддерживает схема и где задан ключ?»',
+      how: 'держать под рукой ключевые числа, имена сущностей и номера слайдов',
+      frame: 'короткий точный ответ, затем отсылка к слайду или документу',
+      trap: 'угадывать: неверный факт разрушает доверие быстрее, чем честное «посмотрю»'
+    },
+    why: {
+      mode: 'проверка хода мысли',
+      name: 'Вопрос на обоснование',
+      checks: 'понимаете ли вы альтернативы и цену выбора',
+      example: '«Почему реляционная база, а не документная?»',
+      how: 'заранее сравнить два варианта по критериям и назвать условие пересмотра',
+      frame: 'тезис, основание, факт, условие, при котором решение изменится',
+      trap: 'защищать технологию без цены и без альтернативы'
+    },
+    edge: {
+      mode: 'проверка исключений',
+      name: 'Вопрос на границы',
+      checks: 'продуманы ли состояния и редкие сценарии',
+      example: '«Что будет, если читатель забронировал книгу, а её потеряли?»',
+      how: 'проверить модель состояний экземпляра и список исключений',
+      frame: 'признать границу, показать место изменения, назвать план проверки',
+      trap: 'выдумывать ответ на ходу вместо честной границы'
+    },
+    risk: {
+      mode: 'проверка устойчивости',
+      name: 'Вопрос на риск',
+      checks: 'что произойдёт при отказе внешней системы или росте нагрузки',
+      example: '«Что если почтовый сервер недоступен неделю?»',
+      how: 'описать сценарий отказа, очередь, предел хранения и действие оператора',
+      frame: 'поведение системы, мера снижения, остаточный риск',
+      trap: 'обещать, что система всё выдержит, без проверки'
+    },
+    data: {
+      mode: 'проверка происхождения доказательства',
+      name: 'Вопрос на данные',
+      checks: 'откуда взяты числа и можно ли повторить замер',
+      example: '«Откуда вы взяли сто тысяч записей для проверки поиска?»',
+      how: 'знать источник, способ генерации и ограничения набора',
+      frame: 'набор, условия замера, чем он похож на реальные данные и чем отличается',
+      trap: 'выдавать синтетические данные за реальные'
+    },
+    push: {
+      mode: 'проверка уверенности и рамки',
+      name: 'Провокационный вопрос',
+      checks: 'держите ли вы проблему, а не оправдываетесь',
+      example: '«Зачем библиотеке ваша система, если есть Excel?»',
+      how: 'держать наготове проблему и её последствия в числах',
+      frame: 'вернуться к проблеме, назвать последствия и чего в таблице принципиально нет',
+      trap: 'спорить с аудиторией или оправдываться нехваткой времени'
+    }
+  };
+
+  var tabs = [].slice.call(document.querySelectorAll('.tab'));
+  var order = tabs.map(function (t) { return t.dataset.key; });
+  var current = 0;
+
+  function render(key) {
+    var d = data[key];
+    current = order.indexOf(key);
+    tabs.forEach(function (t) {
+      t.setAttribute('aria-pressed', t.dataset.key === key ? 'true' : 'false');
+    });
+    document.getElementById('mode').textContent = d.mode;
+    document.getElementById('name').textContent = d.name;
+    document.getElementById('checks').textContent = d.checks;
+    document.getElementById('example').textContent = d.example;
+    document.getElementById('how').textContent = d.how;
+    document.getElementById('frame').textContent = d.frame;
+    document.getElementById('trap').textContent = d.trap;
+  }
+
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () { render(t.dataset.key); });
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      render(order[(current + 1) % order.length]);
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      render(order[(current + order.length - 1) % order.length]);
+    }
+  });
+
+  render('fact');
+})();
+</script>
+</body>
+</html>

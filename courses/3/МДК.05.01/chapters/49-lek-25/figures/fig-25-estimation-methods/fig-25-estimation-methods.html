@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Методы оценки: вход, точность, уместность</title>
+<style>
+  :root { --paper:#FAF6EC; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#2F6B4F; --soft:#E7F1E4; --cell:#FFFDF7; --blue:#2D5C86; --bluesoft:#E4EDF5; --gold:#8A6A1F; --goldsoft:#F4EBD4; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.12fr); gap:12px; align-items:start; }
+  .stack { border:1px solid var(--line); border-radius:10px; background:var(--cell); overflow:hidden; }
+  .method { display:grid; grid-template-columns:22px minmax(0,1fr); gap:8px; width:100%; align-items:center; border:0; border-bottom:1px solid #E7DFCC; background:transparent; padding:7px 9px; text-align:left; cursor:pointer; font:inherit; color:var(--ink); }
+  .method:last-child { border-bottom:0; }
+  .method:hover { background:#F3EEDF; }
+  .method[aria-pressed="true"] { background:var(--soft); }
+  .method:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+  .k { font:600 10px/1.3 Consolas, monospace; letter-spacing:.04em; color:var(--accent); }
+  .v { font-size:12.5px; line-height:1.3; }
+  .v small { display:block; font-size:10.5px; line-height:1.35; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--cell); padding:11px 13px; }
+  .mode { margin:0 0 4px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h3 { margin:0 0 7px; font:700 16px/1.2 "Segoe UI", sans-serif; }
+  .card p { margin:0 0 8px; font-size:12px; line-height:1.45; color:var(--muted); }
+  .card p b { display:block; font:600 10px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); margin-bottom:2px; }
+  .input { background:var(--bluesoft); border-radius:7px; padding:7px 8px; margin:0; }
+  .input b { color:var(--blue); }
+  .fit { background:var(--goldsoft); border-radius:7px; padding:7px 8px; margin:0; }
+  .fit b { color:var(--gold); }
+  .bar { height:5px; border-radius:3px; background:#E7DFCC; margin:0 0 9px; overflow:hidden; }
+  .bar span { display:block; height:100%; width:16%; background:var(--accent); transition:width .18s ease; }
+  .foot { margin:10px 0 0; font-size:11px; line-height:1.45; color:var(--muted); border-top:1px solid #E7DFCC; padding-top:8px; }
+  @media (max-width:560px) {
+    .frame { padding:11px 11px 9px; }
+    .grid { grid-template-columns:1fr; }
+    .v { font-size:12px; }
+    .v small { font-size:10.5px; }
+  }
+  @media (prefers-reduced-motion:reduce) { .bar span { transition:none; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Методы оценки · шесть инструментов</p>
+  <div class="grid">
+    <div class="stack" role="group" aria-label="Методы оценки проекта">
+      <button class="method" data-key="bottom" aria-pressed="true"><span class="k">01</span><span class="v">Снизу вверх<small>по пакетам работ</small></span></button>
+      <button class="method" data-key="analogy" aria-pressed="false"><span class="k">02</span><span class="v">По аналогам<small>похожий проект</small></span></button>
+      <button class="method" data-key="param" aria-pressed="false"><span class="k">03</span><span class="v">Параметрическая<small>норма на единицу</small></span></button>
+      <button class="method" data-key="pert" aria-pressed="false"><span class="k">04</span><span class="v">Три точки<small>оптимизм и пессимизм</small></span></button>
+      <button class="method" data-key="delphi" aria-pressed="false"><span class="k">05</span><span class="v">Дельфи<small>анонимные туры</small></span></button>
+      <button class="method" data-key="fp" aria-pressed="false"><span class="k">06</span><span class="v">Функциональные точки<small>размер по функциям</small></span></button>
+    </div>
+    <div class="card" aria-live="polite">
+      <div class="bar" aria-hidden="true"><span id="fill"></span></div>
+      <p class="mode" id="mode">метод 01 из 06 · снизу вверх</p>
+      <h3 id="name">Снизу вверх</h3>
+      <p class="input"><b>Вход</b><span id="input"></span></p>
+      <p><b>Точность</b><span id="accuracy"></span></p>
+      <p class="fit"><b>Когда уместен</b><span id="fit"></span></p>
+    </div>
+  </div>
+  <p class="foot">На практике берут два метода и сравнивают результат. Расхождение больше трети означает, что объём понят не до конца, а не то, что нужно выбрать среднее.</p>
+</div>
+<script>
+(function () {
+  var order = ['bottom', 'analogy', 'param', 'pert', 'delphi', 'fp'];
+  var data = {
+    bottom: {
+      mode: 'метод 01 из 06 · снизу вверх',
+      name: 'Снизу вверх',
+      input: 'полная декомпозиция: пакеты по 8-80 часов, ответственные и критерии готовности.',
+      accuracy: 'самая высокая, если декомпозиция полная и учтены связи между работами.',
+      fit: 'после анализа требований и проектирования, когда состав работ понятен.'
+    },
+    analogy: {
+      mode: 'метод 02 из 06 · по аналогам',
+      name: 'По аналогам',
+      input: 'завершённый похожий проект, его фактические часы и состав работ.',
+      accuracy: 'средняя: зависит от близости аналога и честности поправок.',
+      fit: 'на старте, когда своих данных мало, а решение нужно быстро.'
+    },
+    param: {
+      mode: 'метод 03 из 06 · параметрическая',
+      name: 'Параметрическая',
+      input: 'измеримый параметр и своя норма: часы на экран, сущность, интеграцию.',
+      accuracy: 'средняя: растёт, когда норма собрана на своих проектах и дана диапазоном.',
+      fit: 'для повторяющихся объектов: экраны, отчёты, таблицы, точки интеграции.'
+    },
+    pert: {
+      mode: 'метод 04 из 06 · три точки',
+      name: 'Три точки',
+      input: 'оптимистичная, реалистичная и пессимистичная оценка от эксперта.',
+      accuracy: 'средняя: даёт ожидаемое значение и ширину разброса.',
+      fit: 'когда есть эксперт, но нет полной декомпозиции, и важно показать риск.'
+    },
+    delphi: {
+      mode: 'метод 05 из 06 · Дельфи',
+      name: 'Метод Дельфи',
+      input: 'несколько экспертов, ведущий и два или три анонимных тура.',
+      accuracy: 'средняя: сильна не средним числом, а причинами расхождения.',
+      fit: 'новая тема, мало данных, эксперты далеко или нужно снять давление.'
+    },
+    fp: {
+      mode: 'метод 06 из 06 · функциональные точки',
+      name: 'Функциональные точки',
+      input: 'требования: входы, выходы, запросы, файлы и внешние интерфейсы.',
+      accuracy: 'средняя: зависит от навыка подсчёта и калибровки производительности.',
+      fit: 'когда нужен размер до кода и сравнение систем на разных платформах.'
+    }
+  };
+
+  var rows = [].slice.call(document.querySelectorAll('.method'));
+  var fill = document.getElementById('fill');
+
+  function render(key) {
+    var d = data[key];
+    var i = order.indexOf(key);
+    rows.forEach(function (r) {
+      r.setAttribute('aria-pressed', r.dataset.key === key ? 'true' : 'false');
+    });
+    fill.style.width = (((i + 1) / order.length) * 100) + '%';
+    document.getElementById('mode').textContent = d.mode;
+    document.getElementById('name').textContent = d.name;
+    document.getElementById('input').textContent = d.input;
+    document.getElementById('accuracy').textContent = d.accuracy;
+    document.getElementById('fit').textContent = d.fit;
+  }
+
+  rows.forEach(function (r) {
+    r.addEventListener('click', function () { render(r.dataset.key); });
+  });
+})();
+</script>
+</body>
+</html>

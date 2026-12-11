@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Уровни модели C4</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .levels { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .levels button { border:1px solid var(--line); border-radius:7px; background:#fff; padding:7px 11px; font:600 12px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .levels button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .levels button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .ladder { display:flex; flex-direction:column; gap:5px; margin-bottom:14px; }
+  .step { display:grid; grid-template-columns:24px minmax(0,1fr); align-items:center; gap:8px; border:1px solid var(--line); border-radius:8px; background:#fff; padding:6px 9px; color:var(--muted); font:500 12px/1.3 "Segoe UI", sans-serif; }
+  .step b { font:600 10px/1 Consolas, monospace; color:var(--muted); }
+  .step.on { border-color:var(--accent); background:var(--soft); color:var(--ink); }
+  .step.on b { color:#0B5C44; }
+  .step .narrow { display:block; }
+  .card { border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 14px; }
+  .card-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:6px; }
+  .card h3 { margin:0; font:600 14px/1.25 "Segoe UI", sans-serif; }
+  .badge { flex:none; padding:2px 8px; border:1px solid var(--line); border-radius:999px; font:600 10px/1.5 Consolas, monospace; color:var(--muted); }
+  .row { display:grid; grid-template-columns:112px minmax(0,1fr); gap:8px; padding:6px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; }
+  .row dt { margin:0; font:600 9.5px/1.5 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; padding-top:2px; }
+  .row dd { margin:0; font:12.5px/1.45 "Segoe UI", sans-serif; }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:14px 12px 12px; }
+    .row { grid-template-columns:92px minmax(0,1fr); }
+    .levels button { padding:7px 9px; font-size:11px; }
+    .step { font-size:11px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">C4 · один масштаб за раз</p>
+  <div class="levels" role="group" aria-label="Уровни модели C4">
+    <button data-level="0" aria-pressed="true">C1 Контекст</button>
+    <button data-level="1" aria-pressed="false">C2 Контейнеры</button>
+    <button data-level="2" aria-pressed="false">C3 Компоненты</button>
+    <button data-level="3" aria-pressed="false">C4 Код</button>
+  </div>
+
+  <div class="ladder" aria-hidden="true">
+    <div class="step" data-row="0"><b>C1</b><span>Система, люди и внешние системы</span></div>
+    <div class="step" data-row="1"><b>C2</b><span>Работающие части внутри системы</span></div>
+    <div class="step" data-row="2"><b>C3</b><span>Части внутри одного контейнера</span></div>
+    <div class="step" data-row="3"><b>C4</b><span>Классы внутри одного компонента</span></div>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <h3 id="c-title">Контекст</h3>
+      <span class="badge" id="c-badge">C1 из 4</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Аудитория</dt><dd id="c-audience"></dd></div>
+      <div class="row"><dt>Вопрос</dt><dd id="c-question"></dd></div>
+      <div class="row"><dt>Что видно</dt><dd id="c-detail"></dd></div>
+      <div class="row"><dt>Чего нет</dt><dd id="c-omit"></dd></div>
+    </dl>
+  </div>
+  <div class="readout"><span>масштаб: <b id="c-scale">район</b></span><span>элементов: <b id="c-count">6</b></span></div>
+</div>
+
+<script>
+  const levels = [
+    {
+      title: "Контекст",
+      scale: "район",
+      count: 6,
+      audience: "Заказчик и вся команда, включая новых участников.",
+      question: "С кем система обменивается данными и где проходят её границы?",
+      detail: "Один прямоугольник системы, три роли людей и две внешние системы. Каждая стрелка подписана действием.",
+      omit: "Внутренние части, базы данных, серверы и технологии. Здесь их не показывают."
+    },
+    {
+      title: "Контейнеры",
+      scale: "город",
+      count: 6,
+      audience: "Архитектор, специалисты по эксплуатации, ведущие разработчики.",
+      question: "Из каких отдельно работающих частей состоит система?",
+      detail: "Веб-клиент, сервис, база, очередь, обработчик писем и файловое хранилище. На стрелках протоколы обмена.",
+      omit: "Классы, поля таблиц и внутреннее устройство сервиса. Это следующий уровень."
+    },
+    {
+      title: "Компоненты",
+      scale: "квартал",
+      count: 6,
+      audience: "Разработчики одного контейнера и его будущие сопровождающие.",
+      question: "Как устроен один контейнер и какие операции он обещает соседям?",
+      detail: "Каталог, выдача, бронирование, штрафы, уведомления и отчёты с их интерфейсами.",
+      omit: "База данных, клиент и серверы. Они уже показаны на уровне контейнеров."
+    },
+    {
+      title: "Код",
+      scale: "дом",
+      count: 4,
+      audience: "Программист, которому нужно разобрать конкретный участок.",
+      question: "Как устроена одна часть в классах и интерфейсах?",
+      detail: "Классы Читатель, Экземпляр, Выдача и Штраф, их поля, методы и связи между ними.",
+      omit: "Вся система целиком. Схема охватывает один компонент, а не архитектуру."
+    }
+  ];
+
+  const buttons = [...document.querySelectorAll(".levels button")];
+  const rows = [...document.querySelectorAll(".step")];
+  let current = 0;
+
+  function render(i) {
+    current = i;
+    const l = levels[i];
+    document.getElementById("c-title").textContent = l.title;
+    document.getElementById("c-badge").textContent = "C" + (i + 1) + " из 4";
+    document.getElementById("c-audience").textContent = l.audience;
+    document.getElementById("c-question").textContent = l.question;
+    document.getElementById("c-detail").textContent = l.detail;
+    document.getElementById("c-omit").textContent = l.omit;
+    document.getElementById("c-scale").textContent = l.scale;
+    document.getElementById("c-count").textContent = String(l.count);
+    buttons.forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.level) === i ? "true" : "false"));
+    rows.forEach(r => r.classList.toggle("on", Number(r.dataset.row) === i));
+  }
+
+  buttons.forEach(b => b.addEventListener("click", () => render(Number(b.dataset.level))));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const next = (current + (e.key === "ArrowRight" ? 1 : levels.length - 1)) % levels.length;
+    render(next);
+  });
+  render(0);
+</script>
+</body>
+</html>
