@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Здоровье базы: показатель, норма и тревога</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warnsoft:#FBEDEA; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:14px; }
+  .node { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 7px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; min-height:52px; }
+  .node small { display:block; margin-top:4px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .node[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .node[aria-pressed="true"] small { color:#0B5C44; }
+  .node:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 13px; min-height:150px; }
+  .panel.warn { background:var(--warnsoft); border-color:rgba(163,58,43,.35); }
+  .panel h3 { margin:0 0 3px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .who { margin:0 0 8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .panel p { margin:0 0 6px; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel b { color:var(--ink); font-weight:600; }
+  .panel.warn b { color:var(--warn); }
+  .note { margin:10px 0 0; font:11px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:620px) {
+    .grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Здоровье базы · норма, тревога, действие</p>
+  <div class="grid" role="group" aria-label="Показатели здоровья базы">
+    <button class="node" data-node="0" aria-pressed="true">Доступность<small>запрос</small></button>
+    <button class="node" data-node="1" aria-pressed="false">Соединения<small>лимит</small></button>
+    <button class="node" data-node="2" aria-pressed="false">Время ответа<small>хвост</small></button>
+    <button class="node" data-node="3" aria-pressed="false">Медленные<small>журнал</small></button>
+    <button class="node" data-node="4" aria-pressed="false">Блокировки<small>очередь</small></button>
+    <button class="node" data-node="5" aria-pressed="false">Место<small>диск</small></button>
+    <button class="node" data-node="6" aria-pressed="false">Репликация<small>задержка</small></button>
+    <button class="node" data-node="7" aria-pressed="false">Копия<small>возраст</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="n-title">Доступность</h3>
+      <p class="who" id="n-what"></p>
+      <p><b>Норма:</b> <span id="n-norm"></span></p>
+    </div>
+    <div class="panel warn">
+      <p><b>Тревога:</b> <span id="n-alarm"></span></p>
+    </div>
+    <div class="panel">
+      <p><b>Действие:</b> <span id="n-action"></span></p>
+    </div>
+  </div>
+  <p class="note">Порог без действия бесполезен. У каждой тревоги есть первый шаг, иначе оповещение превращается в шум.</p>
+  <div class="readout"><span>показатель: <b id="n-name">доступность</b></span><span id="n-count">1 из 8</span></div>
+</div>
+
+<script>
+  const nodes = [
+    {
+      name:"доступность", title:"Доступность", what:"отвечает ли экземпляр",
+      norm:"Простой запрос к рабочей таблице возвращает результат за обычное время.",
+      alarm:"Соединение не устанавливается, запрос висит или возвращает ошибку доступа.",
+      action:"Проверить службу и порт, прочитать конец журнала ошибок, убедиться, что экземпляр завершил восстановление."
+    },
+    {
+      name:"соединения", title:"Соединения", what:"лимит и утечка пула",
+      norm:"Занято до 70 процентов max_connections, Threads_running невелик.",
+      alarm:"Занято 90 процентов и больше, растёт Aborted_connects, много Sleep от одного пользователя.",
+      action:"Найти держателя соединений, проверить пул приложения и wait_timeout, только потом поднимать лимит."
+    },
+    {
+      name:"время ответа", title:"Время ответа", what:"медиана и хвост",
+      norm:"95 процентов запросов укладываются в порог, обещанный приложению.",
+      alarm:"Медиана выросла вдвое или хвост превышает порог в несколько раз.",
+      action:"Сопоставить с графиком запросов и блокировок, открыть журнал медленных запросов."
+    },
+    {
+      name:"медленные", title:"Медленные запросы", what:"частота и шаблон",
+      norm:"Единицы запросов в час, повторяющихся шаблонов нет.",
+      alarm:"Число растёт, один и тот же запрос повторяется и держит ресурсы.",
+      action:"Разобрать план через EXPLAIN, проверить индекс и условие, сравнить до и после правки."
+    },
+    {
+      name:"блокировки", title:"Блокировки", what:"ожидание и держатель",
+      norm:"Ожидание меньше секунды, очередь не накапливается.",
+      alarm:"Ожидание измеряется минутами, в списке процессов Waiting for table metadata lock.",
+      action:"Найти держателя в innodb_trx и data_locks, завершить зависшую транзакцию, не выполнять ALTER в рабочее время."
+    },
+    {
+      name:"место", title:"Свободное место", what:"данные и журналы",
+      norm:"Свободно не ниже 15 процентов на диске данных и на диске копий.",
+      alarm:"Осталось меньше 5 процентов, двоичные журналы и временные файлы растут.",
+      action:"Очистить журналы по сроку через PURGE BINARY LOGS, убрать временные файлы, расширить диск."
+    },
+    {
+      name:"репликация", title:"Репликация", what:"отставание копии",
+      norm:"Задержка в секунды, потоки репликации работают, копия только для чтения.",
+      alarm:"Задержка в минуты и растёт, поток остановился или копия принимает запись.",
+      action:"Проверить сеть и нагрузку, состояние потоков, не переключать узлы до выяснения причины."
+    },
+    {
+      name:"копия", title:"Возраст копии", what:"последняя успешная",
+      norm:"Последняя успешная копия не старше суток и проверена восстановлением.",
+      alarm:"Задание упало, копии нет или восстановление ни разу не проверяли.",
+      action:"Проверить расписание, место и права, снять копию вручную и развернуть её на отдельном экземпляре."
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".node")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const n = nodes[i];
+    document.getElementById("n-title").textContent = n.title;
+    document.getElementById("n-what").textContent = n.what;
+    document.getElementById("n-norm").textContent = n.norm;
+    document.getElementById("n-alarm").textContent = n.alarm;
+    document.getElementById("n-action").textContent = n.action;
+    document.getElementById("n-name").textContent = n.name;
+    document.getElementById("n-count").textContent = (i + 1) + " из 8";
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % nodes.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + nodes.length - 1) % nodes.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

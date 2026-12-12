@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Жизненный цикл проблемы</title>
+<style>
+:root{color-scheme:light}
+html,body{background:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1f1f22;-webkit-font-smoothing:antialiased}
+.wrap{max-width:680px;margin:0 auto;padding:8px 10px 6px;box-sizing:border-box}
+.head h1{margin:0 0 2px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.head p{margin:0 0 10px;font-size:12.5px;line-height:1.45;color:#63636a}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.step{appearance:none;font:inherit;font-size:12px;line-height:1.2;padding:6px 10px;border:1px solid #d8d8d3;border-radius:999px;background:#fff;color:#333338;cursor:pointer;white-space:nowrap}
+.step:hover{border-color:#b9b9b3}
+.step:focus-visible{outline:2px solid #0f8a63;outline-offset:2px}
+.step[aria-pressed="true"]{border-color:#0f8a63;background:#e1f5ee;box-shadow:inset 0 0 0 1px #0f8a63;color:#0b5c44;font-weight:600}
+.track{height:4px;border-radius:999px;background:#ececea;overflow:hidden;margin:0 0 10px}
+.track span{display:block;height:100%;width:12.5%;border-radius:999px;background:#0f8a63;transition:width .2s ease}
+.card{border:1px solid #d8d8d3;border-radius:10px;background:#fbfbfa;padding:12px 13px;min-height:196px;box-sizing:border-box}
+.card .tag{display:inline-block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#0b5c44;background:#e1f5ee;border:1px solid #b9e3d5;border-radius:4px;padding:2px 6px;margin-bottom:6px}
+.card h2{margin:0 0 8px;font-size:16px;font-weight:600}
+.card dl{margin:0;display:grid;grid-template-columns:88px 1fr;gap:6px 10px;font-size:12.5px;line-height:1.45}
+.card dt{color:#6a6a71;font-weight:600}
+.card dd{margin:0;color:#333338}
+.foot{margin-top:8px;font-size:11px;line-height:1.4;color:#7a7a80}
+@media (max-width:540px){
+.steps{gap:5px}
+.step{font-size:11.5px;padding:5px 9px}
+.card dl{grid-template-columns:1fr;gap:2px}
+.card dt{margin-top:4px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>Жизненный цикл проблемы</h1>
+    <p>Нажимайте статус: карточка показывает действие и артефакт.</p>
+  </div>
+  <div class="steps" role="group" aria-label="Статусы проблемы">
+    <button class="step" type="button" data-step="0" aria-pressed="true">1. Обнаружение</button>
+    <button class="step" type="button" data-step="1" aria-pressed="false">2. Регистрация</button>
+    <button class="step" type="button" data-step="2" aria-pressed="false">3. Приоритет</button>
+    <button class="step" type="button" data-step="3" aria-pressed="false">4. Диагностика</button>
+    <button class="step" type="button" data-step="4" aria-pressed="false">5. Обход</button>
+    <button class="step" type="button" data-step="5" aria-pressed="false">6. Известная ошибка</button>
+    <button class="step" type="button" data-step="6" aria-pressed="false">7. Изменение</button>
+    <button class="step" type="button" data-step="7" aria-pressed="false">8. Закрытие</button>
+  </div>
+  <div class="track" aria-hidden="true"><span id="bar"></span></div>
+  <section class="card" id="card" aria-live="polite"></section>
+  <p class="foot">Порядок не жёсткий: обход часто появляется раньше подтверждённой причины, а проблема может месяцами оставаться известной ошибкой.</p>
+</div>
+<script>
+(function(){
+  var STEPS = [
+    {
+      name: "Обнаружение",
+      action: "Заметить повтор или тренд по инцидентам, мониторингу и сообщениям поставщика.",
+      artifact: "Запись наблюдения со ссылками на связанные инциденты."
+    },
+    {
+      name: "Регистрация",
+      action: "Завести карточку проблемы, описать симптом, масштаб и затронутые склады.",
+      artifact: "Карточка PRB с идентификатором и связями."
+    },
+    {
+      name: "Приоритет",
+      action: "Оценить влияние, частоту и наличие обхода, назначить владельца.",
+      artifact: "Приоритет, владелец и дата пересмотра."
+    },
+    {
+      name: "Диагностика",
+      action: "Собрать факты, выдвинуть и проверить гипотезы, отбросить ложные версии.",
+      artifact: "Журнал анализа и подтверждённая причина."
+    },
+    {
+      name: "Обход",
+      action: "Вернуть сервис, проверить обход и ограничить срок его жизни.",
+      artifact: "Инструкция обхода с условиями применения и сроком."
+    },
+    {
+      name: "Известная ошибка",
+      action: "Опубликовать причину и обход для первой линии.",
+      artifact: "Запись в базе известных ошибок."
+    },
+    {
+      name: "Изменение",
+      action: "Провести исправление через запрос, тест, окно обслуживания и откат.",
+      artifact: "Изменение CHG и результат проверки."
+    },
+    {
+      name: "Закрытие",
+      action: "Проверить период без повторов, обновить документы и мониторинг.",
+      artifact: "Закрытая карточка и обновлённая инструкция."
+    }
+  ];
+  var card = document.getElementById("card");
+  var bar = document.getElementById("bar");
+  var buttons = Array.prototype.slice.call(document.querySelectorAll(".step"));
+
+  function render(i){
+    var s = STEPS[i];
+    card.innerHTML =
+      "<span class=\"tag\">Статус " + (i + 1) + " из " + STEPS.length + "</span>" +
+      "<h2>" + s.name + "</h2>" +
+      "<dl><dt>Действие</dt><dd>" + s.action + "</dd>" +
+      "<dt>Артефакт</dt><dd>" + s.artifact + "</dd></dl>";
+    bar.style.width = Math.round((i + 1) / STEPS.length * 100) + "%";
+    buttons.forEach(function(b, j){
+      b.setAttribute("aria-pressed", j === i ? "true" : "false");
+    });
+  }
+
+  buttons.forEach(function(b){
+    b.addEventListener("click", function(){ render(Number(b.getAttribute("data-step"))); });
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

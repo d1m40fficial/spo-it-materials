@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Окно обслуживания</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFDFB; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warnsoft:#FBEDEA; --amber:#B26A00; --blue:#2F5DA8; --grey:#C9C0B6; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  h3 { margin:0; font-size:19px; line-height:1.2; }
+  .hint { margin:4px 0 8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:8px; }
+  .stop { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 7px 6px; text-align:left; cursor:pointer; color:var(--ink); font:600 11.5px/1.2 "Segoe UI", sans-serif; }
+  .stop small { display:block; margin-top:3px; font:500 9.5px/1.2 Consolas, monospace; color:var(--muted); }
+  .stop[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .stop:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  svg { display:block; width:100%; height:auto; margin:4px 0 2px; }
+  .axis { font:9.5px Consolas, monospace; fill:var(--muted); }
+  .tick { font:600 10px Consolas, monospace; fill:var(--ink); }
+  .seg { font:600 9px "Segoe UI", sans-serif; fill:#fff; }
+  .cap { font:600 10px "Segoe UI", sans-serif; fill:var(--muted); }
+  .legend { display:flex; flex-wrap:wrap; gap:4px 12px; margin:2px 0 8px; font:9.5px/1.3 Consolas, monospace; color:var(--muted); }
+  .legend i { display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:4px; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:11px 13px; display:grid; grid-template-columns:1fr 1fr 1.35fr; gap:12px; }
+  .card .block { min-width:0; }
+  .card .k { margin:0 0 3px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .card .v { margin:0; font-size:12px; line-height:1.42; }
+  .card .v b { color:var(--accent); }
+  .risk { display:inline-block; padding:2px 7px; border-radius:999px; font:600 10.5px/1.5 Consolas, monospace; }
+  .risk.low { background:var(--soft); color:#0B5C44; }
+  .risk.mid { background:#FBF1DC; color:#8A5300; }
+  .risk.high { background:var(--warnsoft); color:var(--warn); }
+  .note { margin:9px 0 0; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout { margin-top:8px; display:flex; justify-content:space-between; gap:10px; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) {
+    .rail { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .card { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Окно обслуживания · время, запас и риск</p>
+  <h3>Окно обслуживания</h3>
+  <p class="hint">Выбирайте сценарий: карточка покажет риск и план отката.</p>
+
+  <div class="rail" role="group" aria-label="Сценарии окна обслуживания">
+    <button class="stop" data-sc="0" aria-pressed="true">Воскресенье<small>01:00-05:00</small></button>
+    <button class="stop" data-sc="1" aria-pressed="false">Будний вечер<small>22:00-23:30</small></button>
+    <button class="stop" data-sc="2" aria-pressed="false">Пятница<small>18:00-19:30</small></button>
+    <button class="stop" data-sc="3" aria-pressed="false">Срочный патч<small>14:00-15:00</small></button>
+  </div>
+
+  <svg viewBox="0 0 680 210" role="img" aria-label="Шкала окна обслуживания: подготовка, остановка, установка, миграция, проверка и резерв на откат">
+    <text x="60" y="24" class="tick" id="scLabel">воскресенье, 01:00-05:00</text>
+    <text x="60" y="40" class="cap" id="scNote">склад не работает, нагрузка минимальна</text>
+
+    <g id="segments"></g>
+
+    <text x="60" y="107" class="axis">доля окна на каждый этап</text>
+    <line x1="60" y1="78" x2="620" y2="78" stroke="#C9C0B6" stroke-width="1"/>
+
+    <text x="60" y="132" class="cap">Резерв на откат</text>
+    <rect x="60" y="140" width="560" height="10" rx="5" fill="#EFEAE4" stroke="#D8D0C6" stroke-width="0.6"/>
+    <rect id="reserveBar" x="60" y="140" width="140" height="10" rx="5" fill="#0F8A63"/>
+    <text x="60" y="170" class="axis" id="reserveText">широкий резерв: откат помещается в окно</text>
+
+    <text x="60" y="192" class="axis">Чем уже резерв и хуже время для бизнеса, тем выше риск.</text>
+  </svg>
+
+  <div class="legend">
+    <span><i style="background:#8A8178"></i>подготовка</span>
+    <span><i style="background:#B26A00"></i>остановка</span>
+    <span><i style="background:#0F8A63"></i>установка</span>
+    <span><i style="background:#2F5DA8"></i>миграция</span>
+    <span><i style="background:#4E8C6A"></i>проверка</span>
+    <span><i style="background:#C9C0B6"></i>резерв</span>
+  </div>
+
+  <div class="card">
+    <div class="block">
+      <p class="k">Риск</p>
+      <p class="v"><span class="risk low" id="risk">низкий</span><br><span id="riskWhy">нагрузка минимальна, впереди полный рабочий день</span></p>
+    </div>
+    <div class="block">
+      <p class="k">Кто на связи</p>
+      <p class="v" id="who">инженер второй линии, администратор БД, кладовщик</p>
+    </div>
+    <div class="block">
+      <p class="k">План отката</p>
+      <p class="v" id="rollback">вернуть копию базы и папку приложения, проверить вход и заказ</p>
+    </div>
+  </div>
+  <p class="note">Срочность меняет срок, но не отменяет копию, проверку и план отката.</p>
+  <div class="readout"><span>сценарий: <b id="scName">воскресенье</b></span><span>резерв: <b id="scReserve">широкий</b></span></div>
+</div>
+
+<script>
+  const scenarios = [
+    {
+      name:"воскресенье", label:"воскресенье, 01:00-05:00",
+      note:"склад не работает, нагрузка минимальна",
+      segs:[
+        {w:10, label:"подготовка", color:"#8A8178"},
+        {w:6, label:"стоп", color:"#B26A00"},
+        {w:20, label:"установка", color:"#0F8A63"},
+        {w:24, label:"миграция", color:"#2F5DA8"},
+        {w:18, label:"проверка", color:"#4E8C6A"},
+        {w:22, label:"резерв", color:"#C9C0B6"}
+      ],
+      reserve:22, reserveText:"широкий резерв: откат помещается в окно",
+      risk:"низкий", riskClass:"low",
+      riskWhy:"нагрузка минимальна, впереди полный рабочий день",
+      who:"инженер второй линии, администратор БД, кладовщик",
+      rollback:"вернуть копию базы и папку приложения, проверить вход и заказ"
+    },
+    {
+      name:"будний вечер", label:"будний вечер, 22:00-23:30",
+      note:"смена закончена, но людей рядом меньше",
+      segs:[
+        {w:12, label:"подготовка", color:"#8A8178"},
+        {w:7, label:"стоп", color:"#B26A00"},
+        {w:26, label:"установка", color:"#0F8A63"},
+        {w:28, label:"миграция", color:"#2F5DA8"},
+        {w:17, label:"проверка", color:"#4E8C6A"},
+        {w:10, label:"резерв", color:"#C9C0B6"}
+      ],
+      reserve:10, reserveText:"узкий резерв: откат возможен, но без запаса",
+      risk:"средний", riskClass:"mid",
+      riskWhy:"после смены, проверять будет только дежурный",
+      who:"дежурный инженер, администратор БД по вызову",
+      rollback:"копии есть, но проверку и возврат выполняет один человек"
+    },
+    {
+      name:"пятница", label:"пятница, 18:00-19:30",
+      note:"склад работает до полуночи, специалисты уходят",
+      segs:[
+        {w:14, label:"подготовка", color:"#8A8178"},
+        {w:8, label:"стоп", color:"#B26A00"},
+        {w:30, label:"установка", color:"#0F8A63"},
+        {w:30, label:"миграция", color:"#2F5DA8"},
+        {w:14, label:"проверка", color:"#4E8C6A"},
+        {w:4, label:"резерв", color:"#C9C0B6"}
+      ],
+      reserve:4, reserveText:"резерва почти нет: откат не помещается",
+      risk:"высокий", riskClass:"high",
+      riskWhy:"впереди выходные, рядом нет нужных специалистов",
+      who:"дежурный, специалисты недоступны до утра",
+      rollback:"план есть, но применять его некому и нечем проверить"
+    },
+    {
+      name:"срочный патч", label:"срочный патч, 14:00-15:00",
+      note:"уязвимость используют, откладывать нельзя",
+      segs:[
+        {w:8, label:"снимок", color:"#8A8178"},
+        {w:6, label:"стоп", color:"#B26A00"},
+        {w:16, label:"патч", color:"#0F8A63"},
+        {w:6, label:"схема", color:"#2F5DA8"},
+        {w:24, label:"проверка", color:"#4E8C6A"},
+        {w:40, label:"резерв", color:"#C9C0B6"}
+      ],
+      reserve:40, reserveText:"резерв есть, но простой идёт в рабочее время",
+      risk:"высокий по влиянию", riskClass:"high",
+      riskWhy:"система нужна пользователям прямо сейчас",
+      who:"инженер по безопасности, администратор ИС",
+      rollback:"вернуть модуль из снимка, проверить вход и ключевые сценарии"
+    }
+  ];
+
+  const buttons = [...document.querySelectorAll(".stop")];
+  const segG = document.getElementById("segments");
+  const SVGNS = "http://www.w3.org/2000/svg";
+  let current = 0;
+
+  function drawSegments(segs) {
+    while (segG.firstChild) segG.removeChild(segG.firstChild);
+    const total = segs.reduce((s, x) => s + x.w, 0);
+    let x = 60;
+    const W = 560;
+    segs.forEach((s) => {
+      const w = (s.w / total) * W;
+      const rect = document.createElementNS(SVGNS, "rect");
+      rect.setAttribute("x", x.toFixed(2));
+      rect.setAttribute("y", 54);
+      rect.setAttribute("width", Math.max(w - 1.5, 1).toFixed(2));
+      rect.setAttribute("height", 24);
+      rect.setAttribute("rx", 3);
+      rect.setAttribute("fill", s.color);
+      segG.appendChild(rect);
+      if (w > 42) {
+        const t = document.createElementNS(SVGNS, "text");
+        t.setAttribute("x", (x + w / 2).toFixed(2));
+        t.setAttribute("y", 70);
+        t.setAttribute("text-anchor", "middle");
+        t.setAttribute("class", "seg");
+        t.textContent = s.label;
+        segG.appendChild(t);
+      }
+      x += w;
+    });
+  }
+
+  function render(i) {
+    current = i;
+    const s = scenarios[i];
+    document.getElementById("scLabel").textContent = s.label;
+    document.getElementById("scNote").textContent = s.note;
+    drawSegments(s.segs);
+    const bar = document.getElementById("reserveBar");
+    bar.setAttribute("width", (560 * s.reserve / 100).toFixed(2));
+    bar.setAttribute("fill", s.reserve >= 18 ? "#0F8A63" : (s.reserve >= 8 ? "#B26A00" : "#A33A2B"));
+    document.getElementById("reserveText").textContent = s.reserveText;
+    const risk = document.getElementById("risk");
+    risk.textContent = s.risk;
+    risk.className = "risk " + s.riskClass;
+    document.getElementById("riskWhy").textContent = s.riskWhy;
+    document.getElementById("who").textContent = s.who;
+    document.getElementById("rollback").textContent = s.rollback;
+    document.getElementById("scName").textContent = s.name;
+    document.getElementById("scReserve").textContent = s.reserve >= 18 ? "широкий" : (s.reserve >= 8 ? "узкий" : "почти нет");
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  render(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Жизненный цикл сервера</title>
+<style>
+:root{color-scheme:light}
+html,body{background:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1f1f22;-webkit-font-smoothing:antialiased}
+.wrap{max-width:680px;margin:0 auto;padding:8px 10px 6px;box-sizing:border-box}
+.head h1{margin:0 0 2px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.head p{margin:0 0 10px;font-size:12.5px;line-height:1.45;color:#63636a}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.step{appearance:none;font:inherit;font-size:11.5px;line-height:1.25;padding:7px 8px;border:1px solid #d8d8d3;border-radius:8px;background:#fff;color:#333338;cursor:pointer;text-align:left}
+.step b{display:block;font-size:10px;letter-spacing:.05em;color:#8a8a92;font-weight:600;margin-bottom:2px}
+.step:hover{border-color:#b9b9b3}
+.step:focus-visible{outline:2px solid #3e63dd;outline-offset:2px}
+.step[aria-pressed="true"]{border-color:#3e63dd;background:#f3f6ff;box-shadow:inset 0 0 0 1px #3e63dd;color:#1c3fb8}
+.step[aria-pressed="true"] b{color:#1c3fb8}
+.card{border:1px solid #d8d8d3;border-radius:10px;background:#fbfbfa;padding:12px 13px;min-height:172px;box-sizing:border-box}
+.card .tag{display:inline-block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#1c3fb8;background:#eef2ff;border:1px solid #c7d3f7;border-radius:4px;padding:2px 6px;margin-bottom:6px}
+.card h2{margin:0 0 8px;font-size:16px;font-weight:600}
+.card dl{margin:0;display:grid;grid-template-columns:104px 1fr;gap:6px 10px;font-size:12.5px;line-height:1.45}
+.card dt{color:#6a6a71;font-weight:600}
+.card dd{margin:0;color:#333338}
+.foot{margin-top:8px;font-size:11px;line-height:1.4;color:#7a7a80}
+@media (max-width:540px){
+.steps{grid-template-columns:repeat(2,minmax(0,1fr))}
+.step{font-size:11px}
+.card dl{grid-template-columns:1fr;gap:2px}
+.card dt{margin-top:4px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>Жизненный цикл сервера</h1>
+    <p>Пройдите цикл: карточка показывает артефакт и проверку.</p>
+  </div>
+  <div class="steps" role="group" aria-label="Шаги жизненного цикла">
+    <button class="step" type="button" data-s="0" aria-pressed="true"><b>Шаг 1</b>Планирование</button>
+    <button class="step" type="button" data-s="1" aria-pressed="false"><b>Шаг 2</b>Закупка</button>
+    <button class="step" type="button" data-s="2" aria-pressed="false"><b>Шаг 3</b>Установка</button>
+    <button class="step" type="button" data-s="3" aria-pressed="false"><b>Шаг 4</b>Ввод в работу</button>
+    <button class="step" type="button" data-s="4" aria-pressed="false"><b>Шаг 5</b>Эксплуатация</button>
+    <button class="step" type="button" data-s="5" aria-pressed="false"><b>Шаг 6</b>Модернизация</button>
+    <button class="step" type="button" data-s="6" aria-pressed="false"><b>Шаг 7</b>Вывод</button>
+  </div>
+  <section class="card" id="card" aria-live="polite"></section>
+  <p class="foot">Пропущенный шаг возвращается сбоем на следующем: без паспорта нет гарантии, без акта нет подтверждения уничтожения данных.</p>
+</div>
+<script>
+(function(){
+  var STEPS = [
+    {
+      name: "Планирование",
+      art: "Расчёт профиля нагрузки и запаса по ресурсам.",
+      check: "Пик нагрузки и рост на год вперёд учтены, запас обоснован.",
+      risk: "Сервер куплен под среднюю нагрузку и не держит пик."
+    },
+    {
+      name: "Закупка",
+      art: "Спецификация с моделями дисков, памяти и гарантией.",
+      check: "Модели есть в списке совместимости контроллера и платы.",
+      risk: "Диск из другой серии не встаёт в контроллер или теряет гарантию."
+    },
+    {
+      name: "Установка",
+      art: "Схема размещения, адреса, маркировка кабелей.",
+      check: "Питание от двух линий, сеть подписана, доступ к воздуху есть.",
+      risk: "Оба блока питания включены в одну розетку или один ИБП."
+    },
+    {
+      name: "Ввод в работу",
+      art: "Акт ввода и паспорт сервера с серийными номерами.",
+      check: "SMART, массив, службы, время, копии и оповещения проверены.",
+      risk: "Сервер работает без паспорта, гарантия и замена диска затягиваются."
+    },
+    {
+      name: "Эксплуатация",
+      art: "Журнал обслуживания, оповещения и история изменений.",
+      check: "Пороги, обновления, чистка, проверка копий и места по плану.",
+      risk: "Отказ находят пользователи, а не мониторинг."
+    },
+    {
+      name: "Модернизация",
+      art: "План замены, окно обслуживания и способ отката.",
+      check: "Тестовый стенд, копия и совместимость новых узлов проверены.",
+      risk: "Память добавлена без проверки каналов и частоты."
+    },
+    {
+      name: "Вывод",
+      art: "Акт вывода из эксплуатации и уничтожения данных.",
+      check: "Диски стёрты, учётные записи и адреса закрыты, учёт обновлён.",
+      risk: "Диск уходит в утиль с рабочими данными и ключами."
+    }
+  ];
+  var card = document.getElementById("card");
+  var buttons = Array.prototype.slice.call(document.querySelectorAll(".step"));
+
+  function render(i){
+    var s = STEPS[i];
+    card.innerHTML =
+      "<span class=\"tag\">Шаг " + (i + 1) + " из " + STEPS.length + "</span>" +
+      "<h2>" + s.name + "</h2>" +
+      "<dl><dt>Артефакт</dt><dd>" + s.art + "</dd>" +
+      "<dt>Проверка</dt><dd>" + s.check + "</dd>" +
+      "<dt>Риск пропуска</dt><dd>" + s.risk + "</dd></dl>";
+    buttons.forEach(function(b, j){
+      b.setAttribute("aria-pressed", j === i ? "true" : "false");
+    });
+  }
+
+  buttons.forEach(function(b){
+    b.addEventListener("click", function(){ render(Number(b.getAttribute("data-s"))); });
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

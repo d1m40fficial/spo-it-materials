@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Маршрут запроса на обслуживание</title>
+<style>
+:root{color-scheme:light}
+html,body{background:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1f1f22;-webkit-font-smoothing:antialiased}
+.wrap{max-width:680px;margin:0 auto;padding:8px 10px 6px;box-sizing:border-box}
+.head h1{margin:0 0 2px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.head p{margin:0 0 10px;font-size:12.5px;line-height:1.45;color:#63636a}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.step{appearance:none;font:inherit;font-size:12px;line-height:1.2;padding:6px 10px;border:1px solid #d8d8d3;border-radius:999px;background:#fff;color:#333338;cursor:pointer;white-space:nowrap}
+.step:hover{border-color:#b9b9b3}
+.step:focus-visible{outline:2px solid #0f8a63;outline-offset:2px}
+.step[aria-pressed="true"]{border-color:#0f8a63;background:#e1f5ee;box-shadow:inset 0 0 0 1px #0f8a63;color:#0b5c44;font-weight:600}
+.track{height:4px;border-radius:999px;background:#ececea;overflow:hidden;margin:0 0 10px}
+.track span{display:block;height:100%;width:12.5%;border-radius:999px;background:#0f8a63;transition:width .2s ease}
+.card{border:1px solid #d8d8d3;border-radius:10px;background:#fbfbfa;padding:12px 13px;min-height:212px;box-sizing:border-box}
+.card .tag{display:inline-block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#0b5c44;background:#e1f5ee;border:1px solid #b9e3d5;border-radius:4px;padding:2px 6px;margin-bottom:6px}
+.card h2{margin:0 0 8px;font-size:16px;font-weight:600}
+.card dl{margin:0;display:grid;grid-template-columns:86px 1fr;gap:6px 10px;font-size:12.5px;line-height:1.45}
+.card dt{color:#6a6a71;font-weight:600}
+.card dd{margin:0;color:#333338}
+.foot{margin-top:8px;font-size:11px;line-height:1.4;color:#7a7a80}
+@media (max-width:540px){
+.steps{gap:5px}
+.step{font-size:11.5px;padding:5px 9px}
+.card dl{grid-template-columns:1fr;gap:2px}
+.card dt{margin-top:4px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>Маршрут запроса на обслуживание</h1>
+    <p>Нажимайте статус: карточка показывает действие и владельца.</p>
+  </div>
+  <div class="steps" role="group" aria-label="Статусы запроса">
+    <button class="step" type="button" data-step="0" aria-pressed="true">1. Зарегистрирован</button>
+    <button class="step" type="button" data-step="1" aria-pressed="false">2. Проверен</button>
+    <button class="step" type="button" data-step="2" aria-pressed="false">3. На согласовании</button>
+    <button class="step" type="button" data-step="3" aria-pressed="false">4. Утверждён</button>
+    <button class="step" type="button" data-step="4" aria-pressed="false">5. В работе</button>
+    <button class="step" type="button" data-step="5" aria-pressed="false">6. Проверка</button>
+    <button class="step" type="button" data-step="6" aria-pressed="false">7. Закрыт</button>
+    <button class="step" type="button" data-step="7" aria-pressed="false">8. Отклонён</button>
+  </div>
+  <div class="track" aria-hidden="true"><span id="bar"></span></div>
+  <section class="card" id="card" aria-live="polite"></section>
+  <p class="foot">Отклонение не завершает разговор: в карточке остаются причина, правило и предложенная альтернатива.</p>
+</div>
+<script>
+(function(){
+  var STEPS = [
+    {
+      name: "Зарегистрирован",
+      action: "Принять обращение, выбрать услугу из каталога, проверить заказчика и канал поступления.",
+      owner: "Первая линия",
+      record: "Номер запроса, услуга, заказчик, время регистрации."
+    },
+    {
+      name: "Проверен",
+      action: "Сверить полноту данных, право роли и наличие основания, вернуть на уточнение при пробелах.",
+      owner: "Первая линия",
+      record: "Комплектность формы и результат проверки права."
+    },
+    {
+      name: "На согласовании",
+      action: "Направить согласующему короткую карточку с услугой, ролью и основанием, следить за сроком ответа.",
+      owner: "Согласующий",
+      record: "Кто согласует, срок ответа, напоминания."
+    },
+    {
+      name: "Утверждён",
+      action: "Назначить исполнителя и плановую дату, поставить запрос в очередь по приоритету.",
+      owner: "Координатор очереди",
+      record: "Исполнитель, плановая дата, место в очереди."
+    },
+    {
+      name: "В работе",
+      action: "Выполнить действие по инструкции: создать учётную запись, назначить роль, подготовить место.",
+      owner: "Исполнитель",
+      record: "Начало работ, выполненные действия, материалы."
+    },
+    {
+      name: "Проверка",
+      action: "Войти тестовой учётной записью, сверить права с ролью, открыть отчёт или файл.",
+      owner: "Исполнитель",
+      record: "Результат проверки и отсутствие лишних прав."
+    },
+    {
+      name: "Закрыт",
+      action: "Получить подтверждение пользователя, закрыть карточку, обновить журнал доступов.",
+      owner: "Заказчик и поддержка",
+      record: "Подтверждение, время выполнения, итог."
+    },
+    {
+      name: "Отклонён",
+      action: "Указать причину со ссылкой на правило и предложить допустимую альтернативу.",
+      owner: "Согласующий",
+      record: "Причина отказа, правило, альтернатива."
+    }
+  ];
+  var card = document.getElementById("card");
+  var bar = document.getElementById("bar");
+  var buttons = Array.prototype.slice.call(document.querySelectorAll(".step"));
+
+  function render(i){
+    var s = STEPS[i];
+    card.innerHTML =
+      "<span class=\"tag\">Статус " + (i + 1) + " из " + STEPS.length + "</span>" +
+      "<h2>" + s.name + "</h2>" +
+      "<dl><dt>Действие</dt><dd>" + s.action + "</dd>" +
+      "<dt>Владелец</dt><dd>" + s.owner + "</dd>" +
+      "<dt>Запись</dt><dd>" + s.record + "</dd></dl>";
+    bar.style.width = Math.round((i + 1) / STEPS.length * 100) + "%";
+    buttons.forEach(function(b, j){
+      b.setAttribute("aria-pressed", j === i ? "true" : "false");
+    });
+  }
+
+  buttons.forEach(function(b){
+    b.addEventListener("click", function(){ render(Number(b.getAttribute("data-step"))); });
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

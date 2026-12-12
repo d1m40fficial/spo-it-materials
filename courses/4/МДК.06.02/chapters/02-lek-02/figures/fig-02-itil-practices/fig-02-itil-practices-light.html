@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Практики ITIL: цель, вход и результат</title>
+<style>
+  :root { --paper:#E8EDF6; --card:#FFFFFF; --ink:#1C2438; --muted:#5A6685; --rule:#BCC7DE; --accent:#2F5DA8; --soft:#F0F4FB; --ok:#2E7D5B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:0 0 10px; }
+  .p { display:flex; flex-direction:column; align-items:flex-start; gap:2px; padding:8px 10px; border:1px solid var(--rule); border-radius:8px; background:var(--card); color:var(--muted); font:600 11px/1.25 "Segoe UI",system-ui,sans-serif; cursor:pointer; text-align:left; transition:background .15s, color .15s, border-color .15s; }
+  .p small { font:500 9.5px/1.2 Consolas,monospace; letter-spacing:.04em; color:var(--muted); }
+  .p:hover { border-color:var(--accent); }
+  .p:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .p.on { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .p.on small { color:#DCE6F7; }
+
+  .bar { height:4px; margin:0 0 10px; border-radius:4px; background:var(--card); border:1px solid var(--rule); overflow:hidden; }
+  .bar span { display:block; height:100%; width:16.6%; background:var(--accent); transition:width .2s; }
+
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .card { padding:10px 11px; border:1px solid var(--rule); border-radius:9px; background:var(--card); }
+  .card.result { background:var(--soft); border-color:var(--accent); }
+  .card.wide { grid-column:1 / -1; }
+  .lbl { margin:0 0 5px; font:600 9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .card.result .lbl, .card.wide .lbl { color:var(--accent); }
+  .card p { margin:0; font-size:12px; line-height:1.5; }
+  .card .big { font-size:13px; font-weight:600; line-height:1.4; margin-bottom:5px; }
+
+  .foot { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:10px; }
+  .nav { display:flex; gap:6px; }
+  .nav button { padding:5px 11px; border:1px solid var(--rule); border-radius:7px; background:var(--card); color:var(--ink); font:600 11px/1.3 "Segoe UI",system-ui,sans-serif; cursor:pointer; }
+  .nav button:hover { border-color:var(--accent); color:var(--accent); }
+  .nav button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .readout { font-size:10.5px; color:var(--muted); margin-left:auto; }
+  .readout b { color:var(--accent); font-weight:700; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+
+  @media (max-width:560px) {
+    .frame { padding:10px; }
+    .grid { grid-template-columns:1fr; }
+    .cards { grid-template-columns:1fr; }
+    .card.wide { grid-column:auto; }
+    .readout { margin-left:0; width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">ITIL · практики</p>
+  <h3>Практики поддержки: цель, вход и результат</h3>
+  <p class="sub">Нажмите практику: карточка показывает цель, вход и результат.</p>
+
+  <div class="grid" id="pract" role="tablist" aria-label="Практики ITIL">
+    <button class="p on" data-k="inc" role="tab" aria-selected="true" aria-controls="panel"><span>Инциденты</span><small>вернуть работу</small></button>
+    <button class="p" data-k="prob" role="tab" aria-selected="false" aria-controls="panel"><span>Проблемы</span><small>найти причину</small></button>
+    <button class="p" data-k="chg" role="tab" aria-selected="false" aria-controls="panel"><span>Изменения</span><small>поменять без сбоя</small></button>
+    <button class="p" data-k="req" role="tab" aria-selected="false" aria-controls="panel"><span>Запросы</span><small>выдать по каталогу</small></button>
+    <button class="p" data-k="kn" role="tab" aria-selected="false" aria-controls="panel"><span>Знания</span><small>сохранить решение</small></button>
+    <button class="p" data-k="sla" role="tab" aria-selected="false" aria-controls="panel"><span>Уровни сервиса</span><small>обещать измеримо</small></button>
+  </div>
+  <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+
+  <div class="cards" id="panel" role="tabpanel" aria-live="polite">
+    <div class="card">
+      <p class="lbl">Цель практики</p>
+      <p class="big" id="g-title">Вернуть услугу в работу</p>
+      <p id="g-text">Сократить время простоя и восстановить обслуживание в согласованный срок.</p>
+    </div>
+    <div class="card result">
+      <p class="lbl">Вход</p>
+      <p class="big" id="i-title">Сообщение о нарушении</p>
+      <p id="i-text">Обращение пользователя или сигнал мониторинга о сбое.</p>
+    </div>
+    <div class="card wide">
+      <p class="lbl">Результат</p>
+      <p id="r-text">Услуга снова доступна, обращение закрыто с подтверждением заявителя.</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="nav">
+      <button id="prev" type="button">← Назад</button>
+      <button id="next" type="button">Дальше →</button>
+    </div>
+    <p class="readout">Практика <b id="ro-n">1</b> из 6 · <b id="ro-name">Инциденты</b></p>
+  </div>
+  <p class="note">Практика это связка цели, входа и результата. Если вход и результат назвать нельзя, это пока намерение, а не практика.</p>
+</div>
+<script>
+(function () {
+  var order = ['inc', 'prob', 'chg', 'req', 'kn', 'sla'];
+  var data = {
+    inc: {
+      name: 'Инциденты',
+      gTitle: 'Вернуть услугу в работу',
+      gText: 'Сократить время простоя и восстановить обслуживание в согласованный срок.',
+      iTitle: 'Сообщение о нарушении',
+      iText: 'Обращение пользователя или сигнал мониторинга о сбое.',
+      rText: 'Услуга снова доступна, обращение закрыто с подтверждением заявителя.'
+    },
+    prob: {
+      name: 'Проблемы',
+      gTitle: 'Найти и убрать причину',
+      gText: 'Разобраться, почему один и тот же сбой повторяется, и не лечить симптом бесконечно.',
+      iTitle: 'Серия инцидентов',
+      iText: 'Повторяющиеся обращения или известный симптом без объяснения.',
+      rText: 'Причина найдена, обходное решение описано, постоянное исправление внедрено.'
+    },
+    chg: {
+      name: 'Изменения',
+      gTitle: 'Провести изменение без сюрпризов',
+      gText: 'Оценить риск, согласовать окно и сохранить возможность отката.',
+      iTitle: 'Потребность что-то поменять',
+      iText: 'Обновление версии, правка конфигурации, новое правило.',
+      rText: 'Изменение внедрено по плану или отменено, результат и откат зафиксированы.'
+    },
+    req: {
+      name: 'Запросы',
+      gTitle: 'Выдать штатную услугу',
+      gText: 'Выполнить просьбу по каталогу с нужным согласованием и в обещанный срок.',
+      iTitle: 'Просьба без нарушения',
+      iText: 'Доступ, программа, почтовый ящик, консультация.',
+      rText: 'Услуга выдана, заявитель подтвердил получение, запрос закрыт.'
+    },
+    kn: {
+      name: 'Знания',
+      gTitle: 'Сохранить проверенное решение',
+      gText: 'Сделать так, чтобы найденный ответ мог повторить другой сотрудник.',
+      iTitle: 'Решённое обращение',
+      iText: 'Инцидент с понятным решением или разбор проблемы.',
+      rText: 'Статья с симптомом, условиями, проверкой и решением, связанная с обращением.'
+    },
+    sla: {
+      name: 'Уровни сервиса',
+      gTitle: 'Договориться об измеримом качестве',
+      gText: 'Связать обещание заказчику с показателями, которые служба реально считает.',
+      iTitle: 'Ожидания и возможности',
+      iText: 'Требования заказчика, ресурсы службы, обязательства поставщиков.',
+      rText: 'Соглашение с показателями, периодами отчёта и порядком пересмотра.'
+    }
+  };
+  var steps = [].slice.call(document.querySelectorAll('.p'));
+  var gTitle = document.getElementById('g-title');
+  var gText = document.getElementById('g-text');
+  var iTitle = document.getElementById('i-title');
+  var iText = document.getElementById('i-text');
+  var rText = document.getElementById('r-text');
+  var roN = document.getElementById('ro-n');
+  var roName = document.getElementById('ro-name');
+  var bar = document.getElementById('bar');
+  var current = 0;
+
+  function apply(i) {
+    current = (i + order.length) % order.length;
+    var d = data[order[current]];
+    steps.forEach(function (b, j) {
+      var on = j === current;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    gTitle.textContent = d.gTitle;
+    gText.textContent = d.gText;
+    iTitle.textContent = d.iTitle;
+    iText.textContent = d.iText;
+    rText.textContent = d.rText;
+    roN.textContent = String(current + 1);
+    roName.textContent = d.name;
+    bar.style.width = ((current + 1) / order.length * 100) + '%';
+  }
+
+  steps.forEach(function (b, i) {
+    b.addEventListener('click', function () { apply(i); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight') { e.preventDefault(); apply(i + 1); steps[current].focus(); }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') { e.preventDefault(); apply(i - 1); steps[current].focus(); }
+      if (e.key === 'Home') { e.preventDefault(); apply(0); steps[current].focus(); }
+      if (e.key === 'End') { e.preventDefault(); apply(order.length - 1); steps[current].focus(); }
+    });
+  });
+  document.getElementById('prev').addEventListener('click', function () { apply(current - 1); });
+  document.getElementById('next').addEventListener('click', function () { apply(current + 1); });
+  apply(0);
+})();
+</script>
+</body>
+</html>

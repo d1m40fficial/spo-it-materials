@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Каркас отчёта и вопросы аудитории</title>
+<style>
+  :root { --paper:#F7F4EC; --card:#FFFDF7; --ink:#2B2A26; --muted:#6A6458; --rule:#E2DAC8; --accent:#2F6F5E; --soft:#DDEBE5; --warn:#9A3B2A; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas,monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .sec { appearance:none; border:1px solid var(--rule); background:var(--card); border-radius:8px; padding:9px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.25 "Segoe UI",sans-serif; }
+  .sec small { display:block; margin-top:3px; font:500 10px/1.2 Consolas,monospace; color:var(--muted); }
+  .sec[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1F4F42; }
+  .sec[aria-pressed="true"] small { color:#3D6B5C; }
+  .sec:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1.1fr .9fr; gap:12px; }
+  .panel { border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:12px 14px; min-height:190px; }
+  .panel h3 { margin:0 0 8px; font:600 16px/1.25 "Segoe UI",sans-serif; }
+  .panel dt { margin:0 0 2px; font:600 10px/1.3 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .panel dd { margin:0 0 9px; font:12.5px/1.5 "Segoe UI",sans-serif; }
+  .panel dd:last-child { margin-bottom:0; }
+  .qa { padding:9px 10px; border-left:3px solid var(--accent); background:#F1F7F3; border-radius:0 7px 7px 0; }
+  .ev { padding:9px 10px; border-left:3px solid var(--rule); background:var(--paper); border-radius:0 7px 7px 0; font-size:12px; color:#4A463C; }
+  .check { margin-top:10px; padding-top:9px; border-top:1px dashed var(--rule); font:11.5px/1.5 "Segoe UI",sans-serif; color:var(--muted); }
+  .check b { color:var(--warn); font-weight:600; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas,monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",sans-serif; color:var(--muted); }
+  @media (max-width:560px) { .frame { padding:12px; } .rail { grid-template-columns:repeat(2,minmax(0,1fr)); } .detail { grid-template-columns:1fr; } .panel { min-height:0; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Отчёт · раздел, вопрос, доказательство</p>
+  <div class="rail" role="group" aria-label="Разделы месячного отчёта">
+    <button class="sec" data-k="sum" aria-pressed="true">Резюме<small>что решаем</small></button>
+    <button class="sec" data-k="vol" aria-pressed="false">Обращения<small>сколько и каких</small></button>
+    <button class="sec" data-k="sla" aria-pressed="false">SLA<small>успели или нет</small></button>
+    <button class="sec" data-k="avail" aria-pressed="false">Доступность<small>сколько работало</small></button>
+    <button class="sec" data-k="inc" aria-pressed="false">Инциденты<small>что ломалось</small></button>
+    <button class="sec" data-k="prob" aria-pressed="false">Проблемы<small>почему повторялось</small></button>
+    <button class="sec" data-k="chg" aria-pressed="false">Изменения<small>что меняли</small></button>
+    <button class="sec" data-k="met" aria-pressed="false">Метрики<small>как работали люди</small></button>
+    <button class="sec" data-k="risk" aria-pressed="false">Риски<small>что помешает</small></button>
+    <button class="sec" data-k="rec" aria-pressed="false">Предложения<small>что делать дальше</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="s-title">Резюме для руководителя</h3>
+      <dl>
+        <dt>Вопрос аудитории</dt>
+        <dd class="qa" id="s-q"></dd>
+        <dt>Доказательство</dt>
+        <dd class="ev" id="s-ev"></dd>
+      </dl>
+      <p class="check">Проверка раздела: <b id="s-check"></b></p>
+    </div>
+    <div class="panel">
+      <dl>
+        <dt>Кто читает</dt>
+        <dd id="s-who"></dd>
+        <dt>Сколько места</dt>
+        <dd id="s-size"></dd>
+        <dt>Частая ошибка</dt>
+        <dd id="s-err"></dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="readout"><span>раздел: <b id="s-key">резюме</b></span><span id="s-count">1 из 10</span></div>
+  <p class="note">Нажимайте раздел: карточка показывает вопрос аудитории и доказательство. Разделы идут в одном порядке каждый месяц, чтобы читатель находил нужное место без поиска.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    sum: {
+      title: 'Резюме для руководителя',
+      q: 'Что главное случилось за месяц и какое решение от меня требуется?',
+      ev: 'Пять или семь фактов с числами и две или три рекомендации. Каждая цифра резюме совпадает с расчётом в своём разделе.',
+      check: 'решения сформулированы, а не только итоги',
+      who: 'директор клиента, спонсор договора',
+      size: 'одна страница, читается отдельно от отчёта',
+      err: 'резюме пересказывает все разделы и не содержит предложений'
+    },
+    vol: {
+      title: 'Объём и структура обращений',
+      q: 'Сколько обращений было, по каким услугам и каналам, растёт ли поток?',
+      ev: 'Выгрузка журнала за период с фильтром по датам, разбивка по услуге, приоритету и каналу, число повторных.',
+      check: 'сумма частей равна общему числу',
+      who: 'сервисный менеджер, заведующий участком',
+      size: 'полстраницы и таблица',
+      err: 'общее число без разбивки и без сравнения с прошлым месяцем'
+    },
+    sla: {
+      title: 'Соблюдение SLA',
+      q: 'Успевали ли в срок и на каких обращениях не успели?',
+      ev: 'Цель и факт по каждому приоритету, число нарушений, худший случай, ссылка на карточки нарушений.',
+      check: 'нарушения перечислены, а не усреднены',
+      who: 'директор, коммерческий директор',
+      size: 'полстраницы с таблицей',
+      err: 'одна средняя доля без цели, знаменателя и разбивки'
+    },
+    avail: {
+      title: 'Доступность сервисов',
+      q: 'Сколько времени системы были недоступны и что считалось недоступностью?',
+      ev: 'Формула, окно обслуживания, данные мониторинга и журнала инцидентов, проверяемые операции.',
+      check: 'окно обслуживания исключено из знаменателя',
+      who: 'директор, администратор ИС',
+      size: 'четверть страницы и график',
+      err: 'простой считается по числу обращений, а не по времени'
+    },
+    inc: {
+      title: 'Инциденты',
+      q: 'Что ломалось, кто пострадал и чем закончилось?',
+      ev: 'Три главных случая по схеме: что произошло, длительность, последствия, действия, остаток работ.',
+      check: 'у каждого крупного случая есть длительность и последствия',
+      who: 'директор, заведующий складом',
+      size: 'одна страница',
+      err: 'перечень из ста строк без выделения значимых случаев'
+    },
+    prob: {
+      title: 'Проблемы и известные ошибки',
+      q: 'Почему сбои повторяются и когда прекратятся?',
+      ev: 'Карточка проблемы: связь с инцидентами, обходное решение, постоянное исправление, владелец, срок.',
+      check: 'у каждой проблемы есть владелец и дата',
+      who: 'администратор ИС, инженеры второй линии',
+      size: 'полстраницы',
+      err: 'проблемы перечислены без связи с конкретными инцидентами'
+    },
+    chg: {
+      title: 'Изменения и обновления',
+      q: 'Что меняли, в какое окно и с каким результатом?',
+      ev: 'Журнал изменений: версия, окно, длительность, замечания после запуска, потребовался ли откат.',
+      check: 'есть результат и сведения об откате',
+      who: 'администратор ИС, заказчик',
+      size: 'четверть страницы',
+      err: 'список установленных версий без последствий для работы'
+    },
+    met: {
+      title: 'Метрики службы',
+      q: 'Как работали первая и вторая линия, где узкое место?',
+      ev: 'Медианы реакции и решения, доля закрытий первой линией, повторные, загрузка инженеров.',
+      check: 'у метрики есть база сравнения',
+      who: 'сервисный менеджер',
+      size: 'полстраницы',
+      err: 'среднее вместо медианы и отсутствие пояснения выбросов'
+    },
+    risk: {
+      title: 'Риски и зависимости',
+      q: 'Что может помешать работе в следующем периоде?',
+      ev: 'Реестр рисков: описание, вероятность, влияние, владелец, меры. Отдельно зависимости от поставщиков и сроков.',
+      check: 'у риска есть владелец и мера',
+      who: 'директор, коммерческий директор',
+      size: 'четверть страницы',
+      err: 'риски описаны общими словами без оценки влияния'
+    },
+    rec: {
+      title: 'Выводы и предложения',
+      q: 'Что делать в следующем периоде, кто отвечает и какой эффект ожидается?',
+      ev: 'Факт с числом, причина, следствие, затем действие, эффект, срок и ответственный. Статус прошлых предложений.',
+      check: 'у предложения есть срок, владелец и измеримый эффект',
+      who: 'директор, сервисный менеджер',
+      size: 'одна страница',
+      err: 'пожелания без расчёта эффекта и без ответственного'
+    }
+  };
+  var order = ['sum','vol','sla','avail','inc','prob','chg','met','risk','rec'];
+  var names = { sum:'резюме', vol:'обращения', sla:'SLA', avail:'доступность', inc:'инциденты', prob:'проблемы', chg:'изменения', met:'метрики', risk:'риски', rec:'предложения' };
+  var buttons = [].slice.call(document.querySelectorAll('.sec'));
+
+  function apply(k) {
+    var d = data[k];
+    document.getElementById('s-title').textContent = d.title;
+    document.getElementById('s-q').textContent = d.q;
+    document.getElementById('s-ev').textContent = d.ev;
+    document.getElementById('s-check').textContent = d.check;
+    document.getElementById('s-who').textContent = d.who;
+    document.getElementById('s-size').textContent = d.size;
+    document.getElementById('s-err').textContent = d.err;
+    document.getElementById('s-key').textContent = names[k];
+    document.getElementById('s-count').textContent = (order.indexOf(k) + 1) + ' из 10';
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-k') === k)); });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.getAttribute('data-k')); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var cur = document.querySelector('.sec[aria-pressed="true"]');
+    if (!cur) return;
+    var i = order.indexOf(cur.getAttribute('data-k'));
+    i = e.key === 'ArrowRight' ? (i + 1) % order.length : (i + order.length - 1) % order.length;
+    apply(order[i]);
+    document.querySelector('.sec[data-k="' + order[i] + '"]').focus();
+  });
+  apply('sum');
+})();
+</script>
+</body>
+</html>

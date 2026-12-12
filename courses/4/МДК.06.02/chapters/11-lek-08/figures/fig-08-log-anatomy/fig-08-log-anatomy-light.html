@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Анатомия записи журнала</title>
+<style>
+:root{color-scheme:light}
+html,body{background:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1f1f22;-webkit-font-smoothing:antialiased}
+.wrap{max-width:680px;margin:0 auto;padding:8px 10px 6px;box-sizing:border-box}
+.head h1{margin:0 0 2px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.head p{margin:0 0 10px;font-size:12.5px;line-height:1.45;color:#63636a}
+.line{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+.field{appearance:none;font:inherit;text-align:left;padding:5px 8px;border:1px solid #d8d8d3;border-radius:8px;background:#fff;color:#333338;cursor:pointer;line-height:1.25}
+.field b{display:block;font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:#8a8a92;font-weight:600;margin-bottom:2px}
+.field span{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:11.5px;white-space:nowrap}
+.field:hover{border-color:#b9b9b3}
+.field:focus-visible{outline:2px solid #3e63dd;outline-offset:2px}
+.field[aria-pressed="true"]{border-color:#3e63dd;background:#f3f6ff;box-shadow:inset 0 0 0 1px #3e63dd}
+.field[aria-pressed="true"] b{color:#1c3fb8}
+.card{border:1px solid #d8d8d3;border-radius:10px;background:#fbfbfa;padding:12px 13px;min-height:158px;box-sizing:border-box}
+.card .tag{display:inline-block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#1c3fb8;background:#eef2ff;border:1px solid #c7d3f7;border-radius:4px;padding:2px 6px;margin-bottom:6px}
+.card h2{margin:0 0 8px;font-size:16px;font-weight:600}
+.card dl{margin:0;display:grid;grid-template-columns:118px 1fr;gap:6px 10px;font-size:12.5px;line-height:1.45}
+.card dt{color:#6a6a71;font-weight:600}
+.card dd{margin:0;color:#333338}
+.foot{margin-top:8px;font-size:11px;line-height:1.4;color:#7a7a80}
+@media (max-width:540px){
+.field span{font-size:10.5px;white-space:normal}
+.card dl{grid-template-columns:1fr;gap:2px}
+.card dt{margin-top:4px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>Анатомия записи журнала</h1>
+    <p>Нажимайте поле: карточка показывает назначение и типичную ошибку.</p>
+  </div>
+  <div class="line" role="group" aria-label="Поля записи журнала">
+    <button class="field" type="button" data-f="0" aria-pressed="true"><b>время</b><span>2026-10-27T09:11:58.412+03:00</span></button>
+    <button class="field" type="button" data-f="1" aria-pressed="false"><b>уровень</b><span>ERROR</span></button>
+    <button class="field" type="button" data-f="2" aria-pressed="false"><b>источник</b><span>order.save</span></button>
+    <button class="field" type="button" data-f="3" aria-pressed="false"><b>событие</b><span>order_save_failed</span></button>
+    <button class="field" type="button" data-f="4" aria-pressed="false"><b>запрос</b><span>request=8f3c1a</span></button>
+    <button class="field" type="button" data-f="5" aria-pressed="false"><b>пользователь</b><span>user=ivanova</span></button>
+    <button class="field" type="button" data-f="6" aria-pressed="false"><b>объект</b><span>order=SO-10482</span></button>
+    <button class="field" type="button" data-f="7" aria-pressed="false"><b>ошибка</b><span>errno=28</span></button>
+    <button class="field" type="button" data-f="8" aria-pressed="false"><b>длительность</b><span>duration=2412ms</span></button>
+  </div>
+  <section class="card" id="card" aria-live="polite"></section>
+  <p class="foot">Поле без значения хуже отсутствующего: на него нельзя опереться в запросе.</p>
+</div>
+<script>
+(function(){
+  var FIELDS = [
+    {
+      name: "Время",
+      value: "2026-10-27T09:11:58.412+03:00",
+      purpose: "Привязывает запись к общей шкале и позволяет сопоставить источники.",
+      error: "Пишут локальное время без смещения, и события разных серверов не сходятся."
+    },
+    {
+      name: "Уровень",
+      value: "ERROR",
+      purpose: "Задаёт фильтр при поиске и отделяет отказ от предупреждения.",
+      error: "Оставляют только ERROR и теряют WARNING, которые показывали развитие сбоя."
+    },
+    {
+      name: "Источник",
+      value: "order.save",
+      purpose: "Показывает компонент, который написал запись.",
+      error: "Пишут имя файла или потока вместо стабильного имени компонента."
+    },
+    {
+      name: "Событие",
+      value: "order_save_failed",
+      purpose: "Даёт стабильный код для группировки и подсчёта похожих случаев.",
+      error: "Пишут только текст сообщения, и каждая формулировка создаёт новую группу."
+    },
+    {
+      name: "Идентификатор запроса",
+      value: "request=8f3c1a",
+      purpose: "Связывает записи приложения, веб-сервера и СУБД в одну историю.",
+      error: "Передают идентификатор только в одном слое, и история обрывается."
+    },
+    {
+      name: "Пользователь",
+      value: "user=ivanova",
+      purpose: "Показывает, чья операция выполнялась и кого затронул сбой.",
+      error: "Пишут пароль или токен вместо логина и создают утечку."
+    },
+    {
+      name: "Объект",
+      value: "order=SO-10482",
+      purpose: "Позволяет открыть заказ или документ, о котором идёт речь.",
+      error: "Не пишут номер объекта, и разбор начинается с поиска по времени."
+    },
+    {
+      name: "Код ошибки",
+      value: "errno=28",
+      purpose: "Называет техническую причину отказа без догадок.",
+      error: "Оставляют только текст исключения без кода и источника."
+    },
+    {
+      name: "Длительность",
+      value: "duration=2412ms",
+      purpose: "Отделяет медленную операцию от быстрой и показывает момент замедления.",
+      error: "Считают длительность как разность меток времени, и перевод часов даёт минус."
+    }
+  ];
+  var card = document.getElementById("card");
+  var buttons = Array.prototype.slice.call(document.querySelectorAll(".field"));
+
+  function render(i){
+    var f = FIELDS[i];
+    card.innerHTML =
+      "<span class=\"tag\">Поле " + (i + 1) + " из " + FIELDS.length + "</span>" +
+      "<h2>" + f.name + "</h2>" +
+      "<dl><dt>Назначение</dt><dd>" + f.purpose + "</dd>" +
+      "<dt>Типичная ошибка</dt><dd>" + f.error + "</dd></dl>";
+    buttons.forEach(function(b, j){
+      b.setAttribute("aria-pressed", j === i ? "true" : "false");
+    });
+  }
+
+  buttons.forEach(function(b){
+    b.addEventListener("click", function(){ render(Number(b.getAttribute("data-f"))); });
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

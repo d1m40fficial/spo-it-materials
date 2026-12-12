@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Сообщение от запроса до подтверждения</title>
+<style>
+  :root { --paper:#FAF6EC; --card:#FFFDF7; --ink:#24303A; --muted:#5F6A73; --line:#CFC5AE; --accent:#9A7300; --soft:#F1E7CC; --green:#2F7D54; --blue:#2C5D8A; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .steps { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:5px; margin-bottom:11px; }
+  .step { position:relative; border:1px solid var(--line); border-radius:7px; background:#fff; padding:8px 4px 7px; text-align:center; cursor:pointer; font:600 10px/1.25 "Segoe UI", sans-serif; color:var(--muted); transition:border-color .15s, background .15s, color .15s; }
+  .step:hover { border-color:var(--accent); color:var(--ink); }
+  .step:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .step .n { display:block; font:700 9px/1 Consolas, monospace; color:var(--muted); margin-bottom:4px; }
+  .step[aria-pressed="true"] { background:var(--soft); border-color:var(--accent); color:#5C4600; }
+  .step[aria-pressed="true"] .n { color:var(--accent); }
+  .step.done .n::after { content:" ✓"; color:var(--green); }
+  .card { border:1px solid var(--line); border-radius:9px; background:var(--card); padding:12px 13px 11px; min-height:132px; }
+  .card-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:7px; }
+  .card-title { margin:0; font:700 13px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .card-count { font:600 10px/1 Consolas, monospace; color:var(--muted); white-space:nowrap; }
+  .q { margin:0 0 8px; font:11.5px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .q b { color:var(--accent); font-weight:700; }
+  .res { display:flex; gap:7px; align-items:flex-start; border-top:1px solid var(--line); padding-top:8px; font:11px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .dot { flex:0 0 auto; width:7px; height:7px; margin-top:4px; border-radius:50%; background:var(--green); }
+  .res b { color:var(--ink); font-weight:600; }
+  .nav { display:flex; justify-content:space-between; gap:8px; margin-top:9px; }
+  .nav button { border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:6px; padding:5px 10px; font:600 10.5px/1.2 "Segoe UI", sans-serif; cursor:pointer; }
+  .nav button:hover { border-color:var(--accent); color:var(--accent); }
+  .nav button:disabled { opacity:.4; cursor:default; border-color:var(--line); color:var(--muted); }
+  .readout { margin-top:8px; display:flex; justify-content:space-between; gap:8px; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:640px) {
+    .frame { padding:11px; }
+    .steps { grid-template-columns:repeat(4, minmax(0,1fr)); }
+    .readout { flex-direction:column; gap:3px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Обращение · от запроса до подтверждения</p>
+  <div class="steps" role="group" aria-label="Шаги обращения">
+    <button type="button" class="step" data-i="0" aria-pressed="true"><span class="n">01</span>Запрос</button>
+    <button type="button" class="step" data-i="1" aria-pressed="false"><span class="n">02</span>Факты</button>
+    <button type="button" class="step" data-i="2" aria-pressed="false"><span class="n">03</span>Приоритет</button>
+    <button type="button" class="step" data-i="3" aria-pressed="false"><span class="n">04</span>Действие</button>
+    <button type="button" class="step" data-i="4" aria-pressed="false"><span class="n">05</span>Обновление</button>
+    <button type="button" class="step" data-i="5" aria-pressed="false"><span class="n">06</span>Проверка</button>
+    <button type="button" class="step" data-i="6" aria-pressed="false"><span class="n">07</span>Закрытие</button>
+  </div>
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <h3 class="card-title" id="title">Запрос</h3>
+      <span class="card-count" id="count">шаг 1 из 7</span>
+    </div>
+    <p class="q" id="q"><b>Вопрос:</b> что остановилось, у кого и когда?</p>
+    <div class="res"><span class="dot" id="dot"></span><span id="res"><b>Результат:</b> обращение 1043, склад Тула, накладная не печатается с 07:35.</span></div>
+  </div>
+  <div class="nav">
+    <button type="button" id="prev">Назад</button>
+    <button type="button" id="next">Следующий шаг</button>
+  </div>
+  <div class="readout"><span>нажимайте шаги или листайте</span><span>каждый шаг отвечает на свой вопрос</span></div>
+</div>
+<script>
+(function () {
+  var data = [
+    { t:"Запрос", q:"что остановилось, у кого и когда?", r:"обращение 1043, склад Тула, накладная не печатается с 07:35." },
+    { t:"Факты", q:"что видно на экране и у кого ещё так же?", r:"очередь печати, две задачи с ошибкой, два рабочих места на складе." },
+    { t:"Приоритет", q:"насколько это важно и срочно?", r:"высокий: остановлена отгрузка, машина ждёт у ворот." },
+    { t:"Действие", q:"что проверяем и что делаем прямо сейчас?", r:"очищаем очередь печати, выдаём ручную отметку для отгрузки." },
+    { t:"Обновление", q:"что человек знает о ходе работ?", r:"сообщено: что делаем, что делать сейчас, следующий контакт в 08:00." },
+    { t:"Проверка", q:"работает ли у пользователя после решения?", r:"Сергей проверил печать и подтвердил результат." },
+    { t:"Закрытие", q:"что останется в истории?", r:"причина, обходной вариант, мера и договорённость записаны в карточку." }
+  ];
+  var steps = [].slice.call(document.querySelectorAll(".step"));
+  var title = document.getElementById("title");
+  var count = document.getElementById("count");
+  var q = document.getElementById("q");
+  var res = document.getElementById("res");
+  var dot = document.getElementById("dot");
+  var active = 0;
+
+  function render(i) {
+    active = Math.max(0, Math.min(data.length - 1, i));
+    var d = data[active];
+    steps.forEach(function (s, k) {
+      s.setAttribute("aria-pressed", k === active ? "true" : "false");
+      s.classList.toggle("done", k < active);
+    });
+    title.textContent = d.t;
+    count.textContent = "шаг " + (active + 1) + " из " + data.length;
+    q.innerHTML = "<b>Вопрос:</b> " + d.q;
+    res.innerHTML = "<b>Результат:</b> " + d.r;
+    dot.style.background = active >= 5 ? "var(--green)" : active >= 2 ? "var(--accent)" : "var(--blue)";
+    document.getElementById("prev").disabled = active === 0;
+    document.getElementById("next").disabled = active === data.length - 1;
+  }
+  steps.forEach(function (s) { s.addEventListener("click", function () { render(+s.dataset.i); }); });
+  document.getElementById("prev").addEventListener("click", function () { render(active - 1); });
+  document.getElementById("next").addEventListener("click", function () { render(active + 1); });
+  render(0);
+})();
+</script>
+</body>
+</html>

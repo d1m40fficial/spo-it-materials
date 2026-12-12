@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Метрики поддержки: смысл, источник, искажение</title>
+<style>
+  :root { --paper:#EDF1F6; --card:#FFFFFF; --ink:#20303F; --muted:#5B6B7A; --line:#C3CEDB; --accent:#2F5D8A; --soft:#E3EDF7; --warn:#8A5A12; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 3px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+  .metrics { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin:0 0 10px; }
+  .metric { border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--muted); padding:8px 5px 7px; text-align:center; cursor:pointer; font:600 10.5px/1.2 "Segoe UI", sans-serif; transition:background .15s, color .15s, border-color .15s; }
+  .metric b { display:block; margin-bottom:3px; font:700 9.5px/1 Consolas, monospace; letter-spacing:.05em; color:var(--accent); }
+  .metric:hover { border-color:var(--accent); color:var(--ink); }
+  .metric:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .metric.on { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .metric.on b { color:#FFFFFF; }
+  .card { border:1px solid var(--line); border-radius:9px; background:var(--card); padding:11px 12px; min-height:196px; }
+  .card-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:8px; }
+  .card-title { margin:0; font:700 13px/1.25 "Segoe UI", sans-serif; }
+  .card-count { font:600 10px/1 Consolas, monospace; color:var(--muted); white-space:nowrap; }
+  .row { display:grid; grid-template-columns:86px minmax(0,1fr); gap:8px; padding:6px 0; border-top:1px solid #E6ECF3; font-size:11.5px; line-height:1.42; }
+  .row:first-of-type { border-top:0; padding-top:0; }
+  .lbl { font:600 9.5px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .val { color:var(--ink); }
+  .row.trap .val { color:var(--warn); }
+  .nav { display:flex; justify-content:space-between; gap:8px; margin-top:9px; }
+  .nav button { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:6px; padding:5px 10px; font:600 10.5px/1.2 "Segoe UI", sans-serif; cursor:pointer; }
+  .nav button:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+  .nav button:disabled { opacity:.4; cursor:default; }
+  .nav button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .readout { margin-top:8px; display:flex; justify-content:space-between; gap:8px; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:640px) {
+    .frame { padding:11px; }
+    .metrics { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .row { grid-template-columns:72px minmax(0,1fr); }
+    .readout { flex-direction:column; gap:3px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Поддержка · метрики</p>
+  <h3>Что измеряет метрика и где она врёт</h3>
+  <p class="sub">Выберите метрику: карточка покажет смысл, источник и типичное искажение.</p>
+  <div class="metrics" id="metrics" role="tablist" aria-label="Метрики поддержки">
+    <button type="button" class="metric on" data-i="0" role="tab" aria-selected="true" aria-controls="panel"><b>01</b>Реакция</button>
+    <button type="button" class="metric" data-i="1" role="tab" aria-selected="false" aria-controls="panel"><b>02</b>Решение</button>
+    <button type="button" class="metric" data-i="2" role="tab" aria-selected="false" aria-controls="panel"><b>03</b>SLA</button>
+    <button type="button" class="metric" data-i="3" role="tab" aria-selected="false" aria-controls="panel"><b>04</b>Первая линия</button>
+    <button type="button" class="metric" data-i="4" role="tab" aria-selected="false" aria-controls="panel"><b>05</b>Первый контакт</button>
+    <button type="button" class="metric" data-i="5" role="tab" aria-selected="false" aria-controls="panel"><b>06</b>Повторы</button>
+    <button type="button" class="metric" data-i="6" role="tab" aria-selected="false" aria-controls="panel"><b>07</b>CSAT</button>
+    <button type="button" class="metric" data-i="7" role="tab" aria-selected="false" aria-controls="panel"><b>08</b>Доступность</button>
+  </div>
+  <div class="card" id="panel" role="tabpanel" aria-live="polite">
+    <div class="card-head">
+      <h3 class="card-title" id="title">Время реакции</h3>
+      <span class="card-count" id="count">1 из 8</span>
+    </div>
+    <div class="row"><span class="lbl">Смысл</span><span class="val" id="mean">как быстро человек получил первый содержательный ответ</span></div>
+    <div class="row"><span class="lbl">Источник</span><span class="val" id="src">поле «первый ответ», отметка инженера, а не автоответ</span></div>
+    <div class="row trap"><span class="lbl">Искажение</span><span class="val" id="trap">автописьмо «заявка принята» засчитывают как ответ</span></div>
+    <div class="row"><span class="lbl">Пара</span><span class="val" id="pair">время решения и доля решений с первого контакта</span></div>
+  </div>
+  <div class="nav">
+    <button type="button" id="prev">Назад</button>
+    <button type="button" id="next">Следующая метрика</button>
+  </div>
+  <div class="readout"><span>нажимайте метрики или листайте</span><span>норма и владелец есть у каждой</span></div>
+</div>
+<script>
+(function () {
+  var data = [
+    { t:"Время реакции", mean:"как быстро человек получил первый содержательный ответ", src:"поле «первый ответ», отметка инженера, а не автоответ", trap:"автописьмо «заявка принята» засчитывают как ответ", pair:"время решения и доля решений с первого контакта" },
+    { t:"Время решения", mean:"сколько прошло от регистрации до подтверждённого результата", src:"события «регистрация», «решение», «подтверждение»", trap:"закрытие без подтверждения и пауза «ожидание пользователя»", pair:"медиана, 90-й процентиль и доля обращений старше суток" },
+    { t:"Соблюдение SLA", mean:"какая доля обращений уложилась в договорный срок", src:"срок из договора, приоритет и отметка решения", trap:"понижение приоритета и перенос срока задним числом", pair:"повторные обращения и возраст старейшей заявки" },
+    { t:"Доля первой линии", mean:"какая часть обращений закрыта без передачи дальше", src:"поле «линия закрытия» в карточке обращения", trap:"формальное закрытие сложных заявок ради показателя", pair:"повторные обращения и решения с первого контакта" },
+    { t:"Первый контакт", mean:"какая часть вопросов решена без возврата к теме", src:"связка заявок одного пользователя по теме за неделю", trap:"закрытие в срок, после которого человек возвращается", pair:"доля первой линии и удовлетворённость" },
+    { t:"Повторные обращения", mean:"какая доля проблем вернулась в установленное окно", src:"признак повтора и связь с предыдущей заявкой", trap:"дописывание старой заявки вместо регистрации новой", pair:"доля решений с первого контакта и причины повторов" },
+    { t:"Удовлетворённость", mean:"какая доля оценок четыре и пять после закрытия", src:"опрос после закрытия и число полученных ответов", trap:"низкий отклик и опрос только довольных пользователей", pair:"доля отклика и повторные обращения" },
+    { t:"Доступность", mean:"какую долю времени сервис или функция работает", src:"мониторинг, инциденты и согласованные плановые окна", trap:"все сбои объявляют плановыми и исключают из расчёта", pair:"число и длительность инцидентов, время восстановления" }
+  ];
+  var buttons = [].slice.call(document.querySelectorAll(".metric"));
+  var current = 0;
+
+  function render(i) {
+    current = Math.max(0, Math.min(data.length - 1, i));
+    var d = data[current];
+    buttons.forEach(function (b, j) {
+      var on = j === current;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+    });
+    document.getElementById("title").textContent = d.t;
+    document.getElementById("count").textContent = (current + 1) + " из " + data.length;
+    document.getElementById("mean").textContent = d.mean;
+    document.getElementById("src").textContent = d.src;
+    document.getElementById("trap").textContent = d.trap;
+    document.getElementById("pair").textContent = d.pair;
+    document.getElementById("prev").disabled = current === 0;
+    document.getElementById("next").disabled = current === data.length - 1;
+  }
+  buttons.forEach(function (b, i) {
+    b.addEventListener("click", function () { render(i); });
+    b.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render(i + 1); buttons[current].focus(); }
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render(i - 1); buttons[current].focus(); }
+      if (e.key === "Home") { e.preventDefault(); render(0); buttons[current].focus(); }
+      if (e.key === "End") { e.preventDefault(); render(data.length - 1); buttons[current].focus(); }
+    });
+  });
+  document.getElementById("prev").addEventListener("click", function () { render(current - 1); });
+  document.getElementById("next").addEventListener("click", function () { render(current + 1); });
+  render(0);
+})();
+</script>
+</body>
+</html>

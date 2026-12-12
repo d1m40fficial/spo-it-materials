@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Уровни эскалации обращения</title>
+<style>
+  :root { --paper:#EDF1F6; --card:#FFFFFF; --ink:#20303F; --muted:#5B6B7A; --line:#C3CEDB; --accent:#2F5D8A; --soft:#E3EDF7; --green:#2F7D54; --amber:#8A5A12; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 3px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+  .levels { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px; margin:0 0 10px; }
+  .level { border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--muted); padding:8px 4px 7px; text-align:center; cursor:pointer; font:600 10.5px/1.2 "Segoe UI", sans-serif; transition:background .15s, color .15s, border-color .15s; }
+  .level b { display:block; margin-bottom:3px; font:700 9.5px/1 Consolas, monospace; letter-spacing:.05em; color:var(--accent); }
+  .level:hover { border-color:var(--accent); color:var(--ink); }
+  .level:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .level.on { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .level.on b { color:#FFFFFF; }
+  .card { border:1px solid var(--line); border-radius:9px; background:var(--card); padding:11px 12px; min-height:168px; }
+  .card-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:8px; }
+  .card-title { margin:0; font:700 13px/1.25 "Segoe UI", sans-serif; }
+  .card-count { font:600 10px/1 Consolas, monospace; color:var(--muted); white-space:nowrap; }
+  .row { display:grid; grid-template-columns:74px minmax(0,1fr); gap:8px; padding:6px 0; border-top:1px solid #E6ECF3; font-size:11.5px; line-height:1.42; }
+  .row:first-of-type { border-top:0; padding-top:0; }
+  .lbl { font:600 9.5px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .row.msg .val { font-weight:600; color:var(--ink); }
+  .val { color:var(--ink); }
+  .nav { display:flex; justify-content:space-between; gap:8px; margin-top:9px; }
+  .nav button { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:6px; padding:5px 10px; font:600 10.5px/1.2 "Segoe UI", sans-serif; cursor:pointer; }
+  .nav button:hover { border-color:var(--accent); color:var(--accent); }
+  .nav button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .readout { margin-top:8px; display:flex; justify-content:space-between; gap:8px; font:10px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:640px) {
+    .frame { padding:11px; }
+    .levels { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .readout { flex-direction:column; gap:3px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Обращение · эскалация</p>
+  <h3>Кому передают разговор и что сообщают</h3>
+  <p class="sub">Выберите уровень: карточка покажет аудиторию, канал и сообщение.</p>
+  <div class="levels" id="levels" role="tablist" aria-label="Уровни эскалации">
+    <button type="button" class="level on" data-i="0" role="tab" aria-selected="true" aria-controls="panel"><b>01</b>Первая линия</button>
+    <button type="button" class="level" data-i="1" role="tab" aria-selected="false" aria-controls="panel"><b>02</b>Вторая линия</button>
+    <button type="button" class="level" data-i="2" role="tab" aria-selected="false" aria-controls="panel"><b>03</b>Руководитель</button>
+    <button type="button" class="level" data-i="3" role="tab" aria-selected="false" aria-controls="panel"><b>04</b>Менеджер</button>
+    <button type="button" class="level" data-i="4" role="tab" aria-selected="false" aria-controls="panel"><b>05</b>Подрядчик</button>
+  </div>
+  <div class="card" id="panel" role="tabpanel" aria-live="polite">
+    <div class="card-head">
+      <h3 class="card-title" id="title">Первая линия</h3>
+      <span class="card-count" id="count">уровень 1 из 5</span>
+    </div>
+    <div class="row"><span class="lbl">Повод</span><span class="val" id="when">обращение принято, нужен владелец связи</span></div>
+    <div class="row"><span class="lbl">Аудитория</span><span class="val" id="who">пользователь и его руководитель</span></div>
+    <div class="row"><span class="lbl">Канал</span><span class="val" id="chan">телефон, затем письмо</span></div>
+    <div class="row msg"><span class="lbl">Сообщение</span><span class="val" id="msg">Принял обращение 1043. Вернусь с ответом в 08:00, даже если результата ещё не будет.</span></div>
+  </div>
+  <div class="nav">
+    <button type="button" id="prev">Назад</button>
+    <button type="button" id="next">Следующий уровень</button>
+  </div>
+  <div class="readout"><span>нажимайте уровни или листайте</span><span>ответственность за связь не передаётся</span></div>
+</div>
+<script>
+(function () {
+  var data = [
+    { t:"Первая линия", when:"обращение принято, нужен владелец связи", who:"пользователь и его руководитель", chan:"телефон, затем письмо", msg:"Принял обращение 1043. Вернусь с ответом в 08:00, даже если результата ещё не будет." },
+    { t:"Вторая линия", when:"не хватает компетенции или прав", who:"инженер второй линии", chan:"заявка и телефон", msg:"Очередь печати, две задачи в ошибке. Проверено: локальная печать работает. Нужна проверка службы печати." },
+    { t:"Руководитель", when:"срок SLA подходит к концу или конфликт", who:"руководитель смены", chan:"звонок и карточка", msg:"До срока осталось мало, причина не найдена. Прошу решение по второй линии и обходному варианту." },
+    { t:"Менеджер", when:"нужны деньги, доступы или решение заказчика", who:"сервисный менеджер и заказчик", chan:"письмо и встреча", msg:"Два варианта восстановления, сроки и последствия. Нужен выбор до 15:00." },
+    { t:"Подрядчик", when:"причина в модуле подрядчика", who:"подрядчик по договору", chan:"заявка и защищённая почта", msg:"Модуль формирования PDF, версия 4.2, журнал приложен. Нужен ответ по договору." }
+  ];
+  var levels = [].slice.call(document.querySelectorAll(".level"));
+  var current = 0;
+
+  function render(i) {
+    current = Math.max(0, Math.min(data.length - 1, i));
+    var d = data[current];
+    levels.forEach(function (b, j) {
+      var on = j === current;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+      b.tabIndex = on ? 0 : -1;
+    });
+    document.getElementById("title").textContent = d.t;
+    document.getElementById("count").textContent = "уровень " + (current + 1) + " из " + data.length;
+    document.getElementById("when").textContent = d.when;
+    document.getElementById("who").textContent = d.who;
+    document.getElementById("chan").textContent = d.chan;
+    document.getElementById("msg").textContent = d.msg;
+    document.getElementById("prev").disabled = current === 0;
+    document.getElementById("next").disabled = current === data.length - 1;
+  }
+  levels.forEach(function (b, i) {
+    b.addEventListener("click", function () { render(i); });
+    b.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render(i + 1); levels[current].focus(); }
+      if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render(i - 1); levels[current].focus(); }
+      if (e.key === "Home") { e.preventDefault(); render(0); levels[current].focus(); }
+      if (e.key === "End") { e.preventDefault(); render(data.length - 1); levels[current].focus(); }
+    });
+  });
+  document.getElementById("prev").addEventListener("click", function () { render(current - 1); });
+  document.getElementById("next").addEventListener("click", function () { render(current + 1); });
+  render(0);
+})();
+</script>
+</body>
+</html>

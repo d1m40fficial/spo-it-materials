@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Путь обращения</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:14px; }
+  .stop { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 7px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .stop small { display:block; margin-top:4px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .stop[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .stop:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:150px; }
+  .panel h3 { margin:0 0 2px; font:600 16px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .who { margin:0 0 10px; font:12px/1.4 Consolas, monospace; color:var(--muted); }
+  .panel p { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel b { color:var(--ink); font-weight:600; }
+  .result b { color:var(--accent); }
+  .note { margin:10px 0 0; font:11px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:520px) {
+    .rail { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Обращение · от приёма до закрытия</p>
+  <div class="rail" role="group" aria-label="Шаги обращения">
+    <button class="stop" data-step="0" aria-pressed="true">Приём<small>симптом</small></button>
+    <button class="stop" data-step="1" aria-pressed="false">Регистрация<small>номер</small></button>
+    <button class="stop" data-step="2" aria-pressed="false">Классификация<small>приоритет</small></button>
+    <button class="stop" data-step="3" aria-pressed="false">Диагностика<small>гипотеза</small></button>
+    <button class="stop" data-step="4" aria-pressed="false">Эскалация<small>полномочия</small></button>
+    <button class="stop" data-step="5" aria-pressed="false">Проверка<small>результат</small></button>
+    <button class="stop" data-step="6" aria-pressed="false">Закрытие<small>история</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">Приём</h3>
+      <p class="who" id="d-who"></p>
+      <p><b>Вопрос шага:</b> <span id="d-question"></span></p>
+    </div>
+    <div class="panel result">
+      <p><b>Результат:</b> <span id="d-result"></span></p>
+      <p><b>Что остаётся в журнале:</b> <span id="d-record"></span></p>
+    </div>
+  </div>
+  <p class="note">Если результат не подтверждён, обращение возвращается в работу и не закрывается.</p>
+  <div class="readout"><span>шаг: <b id="d-step">приём</b></span><span id="d-count">1 из 7</span></div>
+</div>
+
+<script>
+  const steps = [
+    {
+      name:"приём", title:"Приём",
+      who:"оператор service desk",
+      question:"Что случилось и как срочно?",
+      result:"симптом уточнён, обходной путь найден или исключён",
+      record:"канал обращения, время, контакт"
+    },
+    {
+      name:"регистрация", title:"Регистрация",
+      who:"оператор service desk",
+      question:"Кто, когда и какая система?",
+      result:"создана карточка с номером и статусом",
+      record:"автор, объект, симптом, исполнитель"
+    },
+    {
+      name:"классификация", title:"Классификация",
+      who:"оператор service desk",
+      question:"Что это за работа и насколько важно?",
+      result:"категория, приоритет и маршрут назначены",
+      record:"категория, влияние, срочность"
+    },
+    {
+      name:"диагностика", title:"Диагностика",
+      who:"первая линия",
+      question:"Можно ли решить по инструкции?",
+      result:"типовые причины проверены, есть решение или гипотеза",
+      record:"проверенные шаги и вывод"
+    },
+    {
+      name:"эскалация", title:"Эскалация",
+      who:"вторая или третья линия",
+      question:"Кто имеет доступ и полномочия?",
+      result:"обращение передано с журналом и владельцем",
+      record:"причина передачи и новый исполнитель"
+    },
+    {
+      name:"проверка", title:"Проверка",
+      who:"владелец обращения",
+      question:"Пользователь может работать?",
+      result:"результат подтверждён на рабочем месте",
+      record:"подтверждение пользователя"
+    },
+    {
+      name:"закрытие", title:"Закрытие",
+      who:"service desk",
+      question:"Что записать в историю?",
+      result:"итог, причина и статья в базе знаний",
+      record:"решение, причина, ссылка на статью"
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".stop")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const s = steps[i];
+    document.getElementById("d-title").textContent = s.title;
+    document.getElementById("d-who").textContent = s.who;
+    document.getElementById("d-question").textContent = s.question;
+    document.getElementById("d-result").textContent = s.result;
+    document.getElementById("d-record").textContent = s.record;
+    document.getElementById("d-step").textContent = s.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из 7";
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % steps.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + steps.length - 1) % steps.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

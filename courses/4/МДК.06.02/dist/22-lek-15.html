@@ -346,6 +346,10 @@ html.quiz-pending .pager { display: none; }
 .syllabus > li:hover { transform: scale(1.012); box-shadow: 0 16px 34px -26px rgba(0,0,0,.45); z-index: 1; position: relative; }
 .syllabus > li.pinned { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .syllabus > li.pinned .n { color: var(--accent); }
+.pinned-start { margin: 24px 0 8px; padding: 16px 16px 4px; border: 1px solid var(--accent); border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--accent) inset; }
+.pinned-kicker { font: 700 11px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.pinned-dek { margin: 8px 0 10px; max-width: 70ch; color: var(--ink-2); font-size: 14.5px; }
+.pinned-syllabus { margin: 8px 0 0; }
 .syllabus .lesson-card { --n-w: 82px; display: grid; grid-template-columns: minmax(0, 1fr) 66px; grid-template-rows: auto auto 1fr; gap: 4px 14px; padding: 16px 20px 16px var(--n-w); color: inherit; text-decoration: none; border-radius: inherit; position: relative; }
 .syllabus .lesson-card-static { cursor: default; }
 .syllabus .lesson-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -433,6 +437,7 @@ html.quiz-pending .pager { display: none; }
 .quiz-attempts { font: 12px var(--font-mono); color: var(--ink-3); }
 .quiz-attempts.limit { color: var(--quiz-bad); font-weight: 600; }
 .modal-name-line { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
+.modal-subject { margin: -6px 0 12px; font: 600 14px/1.4 var(--font-body); color: var(--ink-2); letter-spacing: .01em; }
 .quiz-q.missing { outline: 2px solid var(--quiz-bad); outline-offset: 2px; }
 .quiz-note[hidden] { display: none; }
 .quiz-submit-note { margin: 14px 0 0; }
@@ -740,9 +745,10 @@ html.modal-open { overflow: hidden; }
   overflow-y: auto; scrollbar-width: thin; min-height: 0; flex: 1 1 auto;
   border: 0; background: none; padding: 0 4px 0 0;
 }
-.side-toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.side-toc ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.side-toc li { min-width: 0; }
 .side-toc a, .side-toc .side-item {
-  display: flex; gap: 9px; align-items: flex-start;
+  display: flex; gap: 9px; align-items: center; min-width: 0;
   padding: 7px 9px; border-radius: 7px; color: var(--ink-2);
   text-decoration: none; font: 500 13.5px/1.35 var(--font-body); letter-spacing: -.005em;
 }
@@ -756,9 +762,18 @@ html.modal-open { overflow: hidden; }
 .side-toc a.is-locked:hover { background: none; color: var(--ink-3); }
 .side-toc .side-item.is-locked, .side-toc .side-item.is-planned { color: var(--ink-3); }
 .side-num {
-  flex: none; min-width: 18px; color: var(--ink-3);
-  font: 650 11px/1.45 var(--font-mono); text-align: right;
+  flex: 0 0 40px; width: 40px; color: var(--ink-3); text-align: center;
+  font: 650 11px/1.35 var(--font-mono); align-self: center;
+  display: flex; align-items: center; justify-content: center;
 }
+.side-title { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.side-title-inner { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-toc a .toc-ico {
+  flex: none; width: 14px; height: 14px; background: currentColor; opacity: .5;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2h7.5A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-14A1.5 1.5 0 0 1 3 17.5z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2h7.5A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-14A1.5 1.5 0 0 1 3 17.5z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.side-toc a.is-active .toc-ico { opacity: .9; }
 .side-toc a.is-active .side-num { color: var(--accent); }
 .lesson-progress {
   position: fixed; left: 18px; bottom: 18px; z-index: 75;
@@ -1079,18 +1094,20 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </style>
 </head>
 <body>
-<header class="site-topbar"><div class="topbar-left"><button type="button" class="toc-toggle" data-toc-toggle aria-controls="lessonToc" aria-expanded="false" aria-label="Открыть содержание занятия"><span></span><span></span><span></span></button><a class="site-brand" href="../../index.html" data-site-link aria-label="Material, на главную"><span class="site-mark"><svg viewBox="0 0 40 40" role="img" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#1D2130"/><g fill="none" stroke="#7C9BFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity=".62"><path d="M9 27.5 20 32l11-4.5"/><path d="M9 23.5 20 28l11-4.5"/></g><path d="M12 12.5v10.1h3.2v-6.2l4.8 3.8 4.8-3.8v6.2H28V12.5h-3.1L20 16.4l-4.9-3.9z" fill="#F7F4EE"/></svg></span><span class="site-name">Material</span></a></div><nav class="site-nav" aria-label="Разделы сайта"><a class="nav-item" href="../../index.html" data-site-link>Курсы</a><span class="nav-sep" aria-hidden="true">›</span><a class="nav-item" href="../index.html" data-site-link>Предметы</a><span class="nav-sep" aria-hidden="true">›</span><a class="nav-item" href="index.html" data-site-link>Занятия</a></nav><div class="topbar-tools"><button type="button" class="topbar-btn" data-pdf title="Экспорт в PDF" aria-label="Экспорт в PDF, откроется окно печати"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg><span>PDF</span></button><button type="button" class="topbar-btn topbar-theme" data-theme-toggle aria-pressed="false" title="Смена темы" aria-label="Смена темы"><span class="theme-ico" aria-hidden="true"><svg class="ico-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ico-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span></button></div></header><button type="button" class="to-top" data-to-top title="К началу страницы" aria-label="К началу страницы"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button><div class="toc-backdrop" aria-hidden="true"></div><div class="lesson-frame" aria-hidden="true"></div><div class="lesson-layout"><aside class="lesson-sidebar" id="lessonToc" aria-label="Содержание занятия"><div class="lesson-sidebar-head"><span>Содержание занятия</span></div><nav class="side-toc"><ol><li><a href="#пятница-когда-всё-пошло-не-по-плану" class="is-active">Пятница, когда всё пошло не по плану</a></li><li><a href="#зачем-обновлять-и-чем-рискуют" class="is-locked" aria-disabled="true" tabindex="-1">Зачем обновлять и чем рискуют</a></li><li><a href="#тестовый-стенд-это-не-роскошь" class="is-locked" aria-disabled="true" tabindex="-1">Тестовый стенд это не роскошь</a></li><li><a href="#окно-обслуживания" class="is-locked" aria-disabled="true" tabindex="-1">Окно обслуживания</a></li><li><a href="#порядок-установки" class="is-locked" aria-disabled="true" tabindex="-1">Порядок установки</a></li><li><a href="#коммуникация-с-пользователями" class="is-locked" aria-disabled="true" tabindex="-1">Коммуникация с пользователями</a></li><li><a href="#проверка-после-обновления" class="is-locked" aria-disabled="true" tabindex="-1">Проверка после обновления</a></li><li><a href="#план-отката" class="is-locked" aria-disabled="true" tabindex="-1">План отката</a></li><li><a href="#типовые-ошибки" class="is-locked" aria-disabled="true" tabindex="-1">Типовые ошибки</a></li><li><a href="#вывод" class="is-locked" aria-disabled="true" tabindex="-1">Вывод</a></li><li><a href="#тест" class="is-locked" aria-disabled="true" tabindex="-1">Тест</a></li></ol></nav><div class="lesson-progress read-progress" role="progressbar" aria-label="Прогресс чтения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="lesson-progress-head"><b>Прогресс</b><span data-progress-value>0%</span></div><div class="lesson-progress-track"><span data-progress-fill></span></div></div></aside><main class="page lesson-page"><header class="hero hero-lesson" data-shader data-accent="#2F6F5E" data-seed="0.948">
+<header class="site-topbar"><div class="topbar-left"><button type="button" class="toc-toggle" data-toc-toggle aria-controls="lessonToc" aria-expanded="false" aria-label="Открыть содержание занятия"><span></span><span></span><span></span></button><a class="site-brand" href="../../index.html" data-site-link aria-label="Material, на главную"><span class="site-mark"><svg viewBox="0 0 40 40" role="img" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#1D2130"/><g fill="none" stroke="#7C9BFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity=".62"><path d="M9 27.5 20 32l11-4.5"/><path d="M9 23.5 20 28l11-4.5"/></g><path d="M12 12.5v10.1h3.2v-6.2l4.8 3.8 4.8-3.8v6.2H28V12.5h-3.1L20 16.4l-4.9-3.9z" fill="#F7F4EE"/></svg></span><span class="site-name">Material</span></a></div><nav class="site-nav" aria-label="Разделы сайта"><a class="nav-item" href="../../index.html" data-site-link>Курсы</a><span class="nav-sep" aria-hidden="true">›</span><a class="nav-item" href="../index.html" data-site-link>Предметы</a><span class="nav-sep" aria-hidden="true">›</span><a class="nav-item" href="index.html" data-site-link>Занятия</a></nav><div class="topbar-tools"><button type="button" class="topbar-btn" data-pdf title="Экспорт в PDF" aria-label="Экспорт в PDF, откроется окно печати"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg><span>PDF</span></button><button type="button" class="topbar-btn topbar-theme" data-theme-toggle aria-pressed="false" title="Смена темы" aria-label="Смена темы"><span class="theme-ico" aria-hidden="true"><svg class="ico-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ico-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span></button></div></header><button type="button" class="to-top" data-to-top title="К началу страницы" aria-label="К началу страницы"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button><div class="toc-backdrop" aria-hidden="true"></div><div class="lesson-frame" aria-hidden="true"></div><div class="lesson-layout"><aside class="lesson-sidebar" id="lessonToc" aria-label="Содержание занятия"><div class="lesson-sidebar-head"><span>Содержание занятия</span></div><nav class="side-toc"><ol><li><a href="#пятница-когда-всё-пошло-не-по-плану" class="is-active">Пятница, когда всё пошло не по плану</a></li><li><a href="#зачем-обновлять-и-чем-рискуют" class="is-locked" aria-disabled="true" tabindex="-1">Зачем обновлять и чем рискуют</a></li><li><a href="#виды-обновлений-и-каденция" class="is-locked" aria-disabled="true" tabindex="-1">Виды обновлений и каденция</a></li><li><a href="#обновление-это-процесс-а-не-замена-файлов" class="is-locked" aria-disabled="true" tabindex="-1">Обновление это процесс, а не замена файлов</a></li><li><a href="#тестовый-стенд-копия-рабочего-мира" class="is-locked" aria-disabled="true" tabindex="-1">Тестовый стенд: копия рабочего мира</a></li><li><a href="#окно-обслуживания-и-запас-на-откат" class="is-locked" aria-disabled="true" tabindex="-1">Окно обслуживания и запас на откат</a></li><li><a href="#сценарии-окна-и-цена-спешки" class="is-locked" aria-disabled="true" tabindex="-1">Сценарии окна и цена спешки</a></li><li><a href="#резервная-копия-снимок-и-план-отката" class="is-locked" aria-disabled="true" tabindex="-1">Резервная копия, снимок и план отката</a></li><li><a href="#совместимость-и-миграция" class="is-locked" aria-disabled="true" tabindex="-1">Совместимость и миграция</a></li><li><a href="#коммуникация-с-пользователями" class="is-locked" aria-disabled="true" tabindex="-1">Коммуникация с пользователями</a></li><li><a href="#автоматизация-обновлений" class="is-locked" aria-disabled="true" tabindex="-1">Автоматизация обновлений</a></li><li><a href="#патчи-безопасности" class="is-locked" aria-disabled="true" tabindex="-1">Патчи безопасности</a></li><li><a href="#мониторинг-после-обновления" class="is-locked" aria-disabled="true" tabindex="-1">Мониторинг после обновления</a></li><li><a href="#типичные-ошибки" class="is-locked" aria-disabled="true" tabindex="-1">Типичные ошибки</a></li><li><a href="#вывод" class="is-locked" aria-disabled="true" tabindex="-1">Вывод</a></li><li><a href="#источники" class="is-locked" aria-disabled="true" tabindex="-1">Источники</a></li><li><a href="#тест" class="is-locked" aria-disabled="true" tabindex="-1">Тест</a></li></ol></nav><div class="lesson-progress read-progress" role="progressbar" aria-label="Прогресс чтения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="lesson-progress-head"><b>Прогресс</b><span data-progress-value>0%</span></div><div class="lesson-progress-track"><span data-progress-fill></span></div></div></aside><main class="page lesson-page"><header class="hero hero-lesson" data-shader data-accent="#2F6F5E" data-seed="0.948">
 <canvas class="shader-bg" width="820" height="300" aria-hidden="true" style="background:linear-gradient(135deg,#08090D,#2F6F5E 58%,#08090D)"></canvas>
 <div class="badges"><span class="pill dark">Занятие 27</span><span class="pill">Инженерно-техническая поддержка сопровождения ИС</span></div>
 <div class="hero-panel"><h1>Обновление, которое не останавливает склад</h1><p class="dek">Обновление проходит спокойно, когда у него есть тестовый стенд, окно обслуживания, проверочные сценарии и заранее написанный план отката.</p></div>
 <div class="glyph" aria-hidden="true">Л15</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Различать плановое обновление и срочное исправление</li><li>Проверять обновление на тестовом стенде до установки</li><li>Составлять план отката на случай неудачного обновления</li></ul></section><article class="prose"><h2 id="пятница-когда-всё-пошло-не-по-плану"><span class="num">01</span>Пятница, когда всё пошло не по плану</h2>
 <p>Пятница, 17:40. Инженер второй линии «Сервис-ИТ» получил письмо от разработчика «Склад+»: вышла версия 4.8, в ней исправлена ошибка расчёта скидки и закрыта уязвимость в форме входа. В письме одна строка: «Рекомендуем обновиться в ближайшее время».</p>
-<p>Инженер открыл рабочий сервер, остановил службу приложения, заменил папку с программой, запустил скрипт миграции базы и поднял службу обратно. Через двадцать минут кладовщики вечерней смены сообщили, что не могут провести приёмку: новая версия требовала поле, которого в их справочнике не было. Откат никто не готовил, копия базы была ночная, а склад работал до полуночи.</p>
-<p>Обновление само по себе не опасно. Опасна установка без подготовки: без тестового стенда, без окна обслуживания, без проверочных сценариев и без плана отката. В этом случае любая мелочь превращается в простой.</p>
+<p>Инженер открыл рабочий сервер, остановил службу приложения, заменил папку с программой, запустил скрипт миграции базы и поднял службу обратно. Вскоре кладовщики вечерней смены сообщили, что не могут провести приёмку: новая версия требовала поле, которого в их справочнике не было. Откат никто не готовил, копия базы была ночная, а склад работал до полуночи.</p>
+<p>Разберём, что здесь произошло. Формально инженер сделал всё, что написано в письме: установил версию, выполнил миграцию, запустил службу. Но он не проверил, как новая версия ведёт себя на данных склада, не согласовал время работ с теми, кто в это время работает, не снял копию файлов приложения и не написал условия, при которых обязан вернуться назад. Каждое из этих упущений по отдельности кажется мелочью. Вместе они превратили плановое исправление в простой вечерней смены.</p>
+<p>Обновление само по себе не опасно. Опасна установка без подготовки: без тестового стенда, без окна обслуживания, без проверочных сценариев и без плана отката. В этом случае любая мелочь превращается в простой, а срочность письма подталкивает действовать быстрее, чем следует.</p>
 <p>Главный вопрос лекции: как поставить обновление так, чтобы система продолжила работать, а в случае неудачи вернулась к прежнему состоянию за понятное время.</p>
 <h2 id="зачем-обновлять-и-чем-рискуют"><span class="num">02</span>Зачем обновлять и чем рискуют</h2>
-<p>Обновления ставят по четырём причинам. Первая и главная: закрытие уязвимостей. Производитель узнаёт о дыре, выпускает исправление, и до установки система остаётся уязвимой. Вторая: поддержка версии. Пока версия поддерживается, производитель отвечает на вопросы и выпускает исправления. Третья: совместимость. Новые браузеры, драйверы и операционные системы перестают работать со старыми версиями. Четвёртая: новые функции, которые нужны бизнесу.</p>
-<p>У обновления всегда есть цена. Меняется поведение программы, и часть привычных действий может сломаться. Меняется схема базы, и старый код перестаёт с ней работать. Требуется простой, потому что службы нужно остановить. Появляется риск регресса: то, что работало раньше, ломается после установки.</p>
+<p>Обновления ставят по четырём причинам. Первая и главная: закрытие уязвимостей. Производитель узнаёт о дыре, выпускает исправление, и до установки система остаётся уязвимой. Между публикацией исправления и началом атак часто проходят считанные дни: злоумышленники читают описание уязвимости и готовят использование. Чем дольше патч не установлен, тем шире окно возможностей для атаки.</p>
+<p>Вторая причина: поддержка версии. Пока версия поддерживается, производитель отвечает на вопросы, выпускает исправления и совместимые обновления. Когда поддержка заканчивается, ошибки остаются неисправленными, а новый браузер или драйвер может перестать работать со старым продуктом. Третья причина: совместимость. Операционная система, СУБД, браузеры и офисные пакеты развиваются, и старая версия приложения постепенно теряет связь с окружением. Четвёртая причина: новые функции, которые нужны бизнесу, например выгрузка в новую бухгалтерскую систему или поддержка нового типа документов.</p>
+<p>У обновления всегда есть цена. Меняется поведение программы, и часть привычных действий может сломаться. Меняется схема базы, и старый код перестаёт с ней работать. Требуется простой, потому что службы нужно остановить. Появляется риск регресса: то, что работало раньше, ломается после установки. Добавляется нагрузка на людей: кто-то должен проверить сценарии, ответить на звонки и разобрать замечания.</p>
 <table>
 <thead>
 <tr>
@@ -1117,7 +1134,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <td>срочное исправление безопасности</td>
 <td>один модуль или патч</td>
 <td>инженер по безопасности</td>
-<td>в течение суток</td>
+<td>в короткий срок</td>
 </tr>
 <tr>
 <td>обновление драйвера или ОС</td>
@@ -1127,12 +1144,128 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </tr>
 </tbody>
 </table>
-<p>Срочное исправление отличается от планового не размером, а сроком. Уязвимость, которую используют злоумышленники, ждать квартала не может. Но и срочность не отменяет копию и проверку: исправление ставится быстрее, а порядок действий остаётся тем же.</p>
+<p>Срочное исправление отличается от планового не размером, а сроком. Уязвимость, которую используют злоумышленники, ждать квартала не может. Но и срочность не отменяет копию и проверку: исправление ставится быстрее, а порядок действий остаётся тем же. Разница в том, что часть проверок выполняется на стенде заранее, а в окне остаются только необходимые.</p>
+<p>Полезно разделять обновление и исправление. Исправление меняет поведение точечно, часто в одном модуле. Обновление версии может затронуть схему базы, интерфейс, интеграции и настройки. Чем шире изменение, тем больше проверок и тем осторожнее выбирается время. Ошибка новичка в том, что маленький патч считают безопасным и ставят без стенда, а большое обновление ставят в тот же вечер, что и патч.</p>
+<h2 id="виды-обновлений-и-каденция"><span class="num">03</span>Виды обновлений и каденция</h2>
+<p>Каденция это регулярность, с которой обновления выходят и устанавливаются. У производителя есть свой цикл выпуска, у компании свой цикл установки, и эти циклы не совпадают. Если компания ставит обновления раз в год, она накапливает десятки исправлений и приходит к большому скачку, в котором сложно найти причину сбоя. Если ставит каждое исправление сразу, она тратит много сил на проверки и живёт в постоянных изменениях.</p>
+<p>Разумная каденция опирается на критичность системы, скорость изменений и календарь бизнеса. Для «Северного склада» плановые обновления приложения идут раз в квартал, обновления СУБД раз в полгода, патчи безопасности ежемесячно, а критические исправления вне графика. Такой график даёт предсказуемость: пользователи знают, когда ждать работ, а команда успевает подготовить стенд и документацию.</p>
+<p>Каденцию нарушают две крайности. Первая: обновляться только тогда, когда что-то сломалось. Тогда система годами живёт на неподдерживаемой версии, а первое обновление становится крупным проектом с непредсказуемым результатом. Вторая: ставить всё, что вышло, не глядя на совместимость. Тогда команда тратит силы на изменения, которые не нужны бизнесу, и рискует получить регресс в самой неподходящий момент.</p>
+<p>В каденции есть понятие заморозки. Это период, когда обновления не ставятся: закрытие месяца, сдача отчётности, сезон распродаж, итоговая аттестация, дни инвентаризации. Заморозка не отменяет исправления безопасности, но требует отдельного решения и более строгой проверки. Календарь заморозок согласуют заранее и хранят вместе с планом обновлений, иначе срочный патч совпадает с самой загруженной неделей.</p>
+<p>Отдельно различают минорное и мажорное обновление. Минорное меняет младший номер версии, исправляет ошибки и обычно сохраняет совместимость. Мажорное меняет старший номер, может потребовать миграции, новых драйверов и переобучения пользователей. Для минорного достаточно короткой проверки, для мажорного нужен полный цикл: стенд, план миграции, проверка интеграций и обучение.</p>
+<table>
+<thead>
+<tr>
+<th>Вид изменения</th>
+<th>Пример</th>
+<th>Риск</th>
+<th>Что проверяют</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>патч безопасности</td>
+<td>закрытие уязвимости входа</td>
+<td>высокий при промедлении</td>
+<td>вход, права, журналы</td>
+</tr>
+<tr>
+<td>минорное обновление</td>
+<td>версия 4.7.3 вместо 4.7.2</td>
+<td>низкий или средний</td>
+<td>ключевые сценарии</td>
+</tr>
+<tr>
+<td>мажорное обновление</td>
+<td>переход на 5.0</td>
+<td>высокий</td>
+<td>миграцию, интеграции, интерфейс</td>
+</tr>
+<tr>
+<td>обновление СУБД</td>
+<td>MySQL 8.0 на 8.4</td>
+<td>высокий</td>
+<td>совместимость запросов и драйверов</td>
+</tr>
+<tr>
+<td>обновление ОС</td>
+<td>пакет обновлений сервера</td>
+<td>средний</td>
+<td>службы, драйверы, порты</td>
+</tr>
+</tbody>
+</table>
+<p>Каденция не должна быть самоцелью. Смысл в том, чтобы изменения шли небольшими порциями, каждая из которых проверена и обратима. Мелкое обновление проще проверить, быстрее откатить и легче объяснить пользователям. Крупное обновление, накопленное за год, требует больше людей, больше времени и даёт больше поводов для сбоя.</p>
+<h2 id="обновление-это-процесс-а-не-замена-файлов"><span class="num">04</span>Обновление это процесс, а не замена файлов</h2>
+<p>У обновления есть начало и конец, и между ними проходит несколько решений. Сначала решают, нужно ли обновление и какая версия подходит. Потом проверяют на стенде. Затем согласуют окно, снимают копии, останавливают систему, устанавливают, мигрируют базу, проверяют сценарии и только потом открывают доступ. Каждый шаг оставляет запись, по которой работу можно повторить или разобрать.</p>
+<figure class="figure" data-fig="fig-15-update-flow" data-one="H4sIAAAAAAAC/51aW2/byBV+z6+Y0iggt5IsyZf10pK3TmIDCyzQott9KII8UNLI5oYitSRlx80GiJ1u0sJBghR9KIrdZIN9aB+dxIoVJ5aB/gLyH/U7Z0iKkijb8YMlcWbOZb5znaGrv7r5+xt/+vMf1sWW37ZWr1XpS1iGvVnT3K5GA9Jo4qstfUM0tgzXk35N6/qtwrIWD9tGW9a0bVPudBzX10TDsX1pY9mO2fS3ak25bTZkgR/ywrRN3zSsgtcwLFkrExPf9C25GrwMH4b74RMRDILXwSk+3wQfgh5+9cNn1Tm16FrV83fpWwjddRxf3BOFQsfoSFef2VjbWNqYX8GAad/RZyo358sLFXpsd33Z1GcWry8uLpVowGg0oJ8+U9pYXltiCs9p4Xm9vLG4vk7PlmlL3d2sG7mFxfzC5/mlpXyxvDRLUzuGa+sza/Pza5Xr8bMi37i+fnN9bUXch3a/gWZ1527BM/9i2pt63XGb0i1gRE0TzHksaO5iXdtwN01bh2p1o3Fn03W6dlP3XcP2OoYLRVeAqOW4+rbh5nhz0KMFjAsto21au7r2tdx0pPjmSy0vvF3Pl+1C18RPMCh40jVbSmax5cJQpNdQimLJAIKp0lIvd+4Kz7HMplDTBEYyW3CNptn19HKlg710jGaT9ldeAk15mT4WOtEei3JX1l1nJ7VDURLlEs2T+vpSqSQ+79ydKxcr4oYDEC3Dy4u2YzvYeEOuCEv6PiTSEwmBBWR7Rfjyrl9geFqO29a7HSjfMDw5ChMbfTbSxDVMC2o0Ta9jGbv6pms2VwR9FgAWhnxZAG23bXu6KzvS8HMLUMS028bdXClfbrmz4LRpdPQlUl7tBsb0faetpzbs+U4HYgxoZEC/htRtx5YX4jo0x0yr1RoHejmNM+ASn+GPBxkIwzI3bd2SLXKTrusBgI5jIgDdaW7DuJP5GPgR5xn3GN6Q1zasNHp1y2ncSVDACn0hMeliSVl4uk2n2ohk3TJc0yh0XOl5slnTfLcrtdscSYxImlbF8Ch8aoaCcTYWNFO6vnhjYSElQ285ja5X2DY9s25RODhdn8O9MmaeREK0oOC0Wsh+eiWxdxPZ79KOBS8S+FN+VB4y6Ri2tJI9XjL4OIgmHCeJxkoSiHDiwpY0N7d8vbxYGhO6NT8am5WR0KSYJjsuTvWRSf9i5jtbztSYj/xu4ROdQ+nbGWW7POQ6r7heTtUMznVwnpJkdxR6QCROJtLrWv4ESeIuvMh2fDnUlgCAwqVY3fKV1XVRjuGPCWuOP4Vv7IQtS+Lp267nm63dQlSMdUa4UJf+jpR25IQps5SvZJZYm6lYZCL4u7ZsmobIIbuqrkBfrECVWXEPk8NsfW5+rkzm5/uKOgnKqWGYLI1DLxUkkYr3r1Xnok6jOhe1QFSt8dU0t0UDCHk1jQuqRs1ItROPRUVPWw1ejLcxQU/87xjtTbgvgjMMHmLwUARHwUDQLyz/ED7FY9LzdJh1SiAhownXQeekUeR3NMEZ0zLq0qppwX/B5W3Qz2yhWE+wq3dRtuyYI2VETTQN3yigcejUtFLEcjQJozuLFO6HD5jvodpRlavDKgZ64YNwjwQJKIBFfTydAEWer84psZfToTyuQ8uwPFLiVbjP2zmKxZ5F2kB4cEJgMqInGDuDdv2ria9ME/8CnE/JWv20jBgBqNALPqr9Q6VBcMxjh+H+1dSYn6pGuAccDiMDY9uxCscYPCPgqYs+Y31OWIO/M2qHV9NjYZoev0zRI/wrBt/DmQ8YCgimhWyp91h2RassTlPjR1jhLW/zEYdNpMRe+APZg/yhT0FGep6GB3DZK4lfmib+5agLDsU/UqBTKFx1z59NE/rTeLoYRuI7HKMecD6JDYBkkPICziyTylTnkGdWr40lHJVM49SRmuDUGY1jBp2ECfWQb+mYdk66mNuaT4iSnImGQYvo6edqlPnUotVqfTX4B0UbsQr3RPg3znKHOtRfFVXUKDsi/q4rUfQcmzjQ8JBRtLvMXQhV0LUxkT8DrePwIVB8Ql4e7k/KiwnHpSU8/gPKAWV8DpTwOaJgjxLEG5E2U9DLYt1Ax3fORoY/Ehip5wD0XAQEBD0G+hSfvVjsWRSDymcoGD7mVSZ7SwEiOGOM7FkggAbBO5X10sm2T0d1EHPK7aWZMPf3vOM3XPOQBQ+QlgbY6CkLHhSzSptqJbBj3rAyso4IiQChgMDmorpJeMXQpFBroBkGizLcPjgWywl4DFXs4VWv4ZodnxRAc+T5glh7oiZuMcL3IhPSrYauxQLRn7FrY2SKa2v5iBAujFVveBVhAfuGj0Twr+AVV8Y9xu8N10cywXvCuMfQHAFpTCacYn8Gu3+DGbILO8+w1MIAyPkwNBIdM3+sHI4Zhs9iy3+RcFQeC359qk6YJzNBC1Ir8lI4J2ULpBc0KvmkklMi4bo2ui1yGdgq7jGGcsh9GYa0smfMDX5Jjp+nzMQFVWOq+/kM/FknLvkpC7wajo1gTmzfKSzDB+R3AEO5vIC6fbZTPwvdl2TIaHWfvP4DWyoWMwTkMaL2qfL2U5Q5KjwPk9LzdBJnzI7VSEbx42jJikILOH6ICmaqv0jVrvCHCYAzQnas9PQo2/TZUcgvCJgR8UBkOvyxhUZbnpQpXmTPp81yCY9ncnKrj8pKUb9wqEwigufBP7ODIkk6qTQ1GIGcE5VgD1T2/Bg+VKGigkals1N19zglWGIQKEgg8AM1NEnoD/IjxnqNwWNVeOM+iJYK3vszCDmYDJIj3mkqIPKMECs8GHJ/f66hxh0tbaTJuZG4OQd5ZK1M5JVmw4wzFH/IOaLP6CD/ZMTEHpz1Iaz1OupPjlkBlVKfcaxhCfexyeDY9vhQEx6o9Hduy5uRkYZ9+jhm/Tyfztgn9qMKFlfK88CfjPIU+L9cAP6Vk9YrZngWgddL0tZkykHTRIyUbQH9Ccc9qnSGcVK9e5QxVNVmtCdaeTrI9hhQUn9PLbygCkT9Wwz2CQfIaVJCzvHxsbSZAvnH8ZnL+veUzPIyyceHSTFIjhOvKeUKnu9TVQhOspw8wXpflYjJQzkH/JAJd1Lh/iR6qVbxk3L32OE43cKMz5znkf04sI7iBoH7yh6VHMHm67Pd91OMUlD+HPcSUPlp7KREhifKwdQd9saLVj8T0ZEVcTfxHJCcxI9Jd0v++yZJoj0OAe5Bwyfwa87dag9k1MmqSoqdFEhVoh+pn4/jpHQe9KeT57MU/D9lzY6YgMYjs6uCOWKTLJijo4YCoc/uOgCbvrpsGlDSpV6cIw6OeYDvfmaxO1JpEa57NrI8LyYS99hRk/A9ipsjlSSmwJtqGoNeXgxzcj7jtBrhjM/bK0nPrg6u3LUXi8UmrvTbuHEsAhB392tpyYbvuGuWldP4zl+bZVK8T6J3JPRODYQlGmp17QYhCN1sXLDnzPgWcrjOXFED6qyAAT4v3DJvq/FE9qb01y1JP6/vftnMJYfh2SK9qLmh7mGJvMjjF1LTUXiSFqMXUibn4EnyeOpCHtHZdpKDmrgEPR9gs+hp4kJ6Pu9NUlN8XUirjoHjxDlT/FaUZ/GhRedDTXGKfKmI14nrRmMrl6vnxbezorYq6kW88FnzfdfEGpnT0pcxiOdvRa0G/xBfCHVLKnQR3dDgPvqa8tks5mbEHK9r1reh3FcmdmvD+7SGZTbugHOOVyQ+qdglO56kuyN3m86OTZSSSZUTmy08FzHJimprLm6m/0j33Jr4/nsxPnOTOMD/MYE9koCbsmXA2Dncrke65OK4YCh/rWKhaEl7099K7uCzxH6FN5SZUr/pfILMtDhRmKrCfcYrIi/hATcB0aEfNwfqHn9O/cfD/wHF7BpnAiEAAA=="><iframe title="Figure 1: fig-15-update-flow" scrolling="no"></iframe><figcaption>Пройдите обновление: карточка показывает вопрос и результат каждого шага.</figcaption></figure>
+
+<p>На каждом шаге есть вопрос, на который нужен ответ. Какая версия и зачем. Повторит ли стенд рабочую конфигурацию. Когда можно остановить систему и чем вернуться. Кто и что останавливает. Совпадает ли установка с инструкцией. Прошла ли миграция без ошибок. Работают ли ключевые сценарии. Что происходит после открытия. Если ответа нет, шаг не пройден, даже если действие выполнено.</p>
+<table>
+<thead>
+<tr>
+<th>Шаг</th>
+<th>Вопрос</th>
+<th>Результат</th>
+<th>Запись</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>планирование</td>
+<td>какая версия и зачем</td>
+<td>состав работ и риски известны</td>
+<td>версия, причина, окно</td>
+</tr>
+<tr>
+<td>стенд</td>
+<td>повторит ли стенд конфигурацию</td>
+<td>установка и миграция прошли</td>
+<td>результат сценариев</td>
+</tr>
+<tr>
+<td>окно и копии</td>
+<td>когда остановить и чем вернуться</td>
+<td>окно согласовано, копии сняты</td>
+<td>дата, окно, место копий</td>
+</tr>
+<tr>
+<td>остановка</td>
+<td>кто и что останавливает</td>
+<td>запись прекращена</td>
+<td>время и ответственный</td>
+</tr>
+<tr>
+<td>установка</td>
+<td>совпадает ли с инструкцией</td>
+<td>файлы и настройки заменены</td>
+<td>версия и отклонения</td>
+</tr>
+<tr>
+<td>миграция</td>
+<td>прошла ли схема</td>
+<td>структура обновлена</td>
+<td>журнал миграции</td>
+</tr>
+<tr>
+<td>проверка</td>
+<td>работают ли сценарии</td>
+<td>приёмка пройдена</td>
+<td>чек-лист и замечания</td>
+</tr>
+<tr>
+<td>наблюдение</td>
+<td>что после открытия</td>
+<td>службы и журналы под контролем</td>
+<td>решение и обращения</td>
+</tr>
+</tbody>
+</table>
+<p>Порядок нарушают по-разному. Иногда начинают с установки, а инструкцию читают, когда появилась ошибка. Иногда проверяют только то, что служба запустилась, и не проверяют бизнес-сценарий. Иногда снимают копию базы, но забывают папку приложения и файлы настройки. Иногда открывают доступ до окончания проверки, потому что «люди ждут». Каждое нарушение сокращает путь к тому самому вечеру, с которого началась лекция.</p>
 <div class="gate-step" data-gate>
-<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Почему нельзя ставить обновление сразу на рабочий сервер?</span></button></p>
-<div class="gate-content" hidden><h2 id="тестовый-стенд-это-не-роскошь"><span class="num">03</span>Тестовый стенд это не роскошь</h2>
-<p>Тестовый стенд повторяет рабочую конфигурацию настолько, насколько это возможно. Там та же версия СУБД, те же настройки, те же расширения и та же версия приложения. Данные берут из копии рабочей базы, но обезличивают: имена клиентов заменяют, телефоны и адреса удаляют.</p>
-<p>Стенд отвечает на три вопроса. Запустится ли новая версия на нашей конфигурации. Пройдёт ли миграция базы без ошибок и за какое время. Работают ли ключевые сценарии после обновления.</p>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Почему обновление начинают не с рабочего сервера, а со стенда?</span></button></p>
+<div class="gate-content" hidden><h2 id="тестовый-стенд-копия-рабочего-мира"><span class="num">05</span>Тестовый стенд: копия рабочего мира</h2>
+<p>Тестовый стенд повторяет рабочую конфигурацию настолько, насколько это возможно. Там та же версия СУБД, те же настройки, те же расширения и та же версия приложения. Данные берут из копии рабочей базы, но обезличивают: имена клиентов заменяют, телефоны и адреса удаляют. Стенд не обязан быть мощным, но он обязан быть похожим по составу компонентов.</p>
+<p>Стенд отвечает на три вопроса. Запустится ли новая версия на нашей конфигурации. Пройдёт ли миграция базы без ошибок и сколько времени она займёт. Работают ли ключевые сценарии после обновления. Если хотя бы один ответ отрицательный, установка на рабочий сервер откладывается до устранения причины.</p>
 <table>
 <thead>
 <tr>
@@ -1150,7 +1283,7 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <tr>
 <td>миграция базы</td>
 <td>выполнить скрипт на копии</td>
-<td>нет ошибок, время известно</td>
+<td>нет ошибок, длительность известна</td>
 </tr>
 <tr>
 <td>вход и права</td>
@@ -1172,82 +1305,126 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <td>открыть печатную форму</td>
 <td>форма открывается и печатает</td>
 </tr>
+<tr>
+<td>обмен с бухгалтерией</td>
+<td>выгрузить и загрузить файл</td>
+<td>файл читается без ошибок</td>
+</tr>
 </tbody>
 </table>
-<p>Сценарии приёмки пишут заранее и хранят в базе знаний. Один и тот же список проверок используют при каждом обновлении, поэтому результат сравнивают с прошлым разом, а не с воспоминаниями.</p>
-<p>Отдельно замеряют время миграции. Если на стенде скрипт шёл сорок минут на копии базы, на рабочем сервере он пойдёт не быстрее, а скорее дольше из-за нагрузки. Это время входит в окно обслуживания.</p></div>
-</div>
-
-<div class="gate-step" data-gate>
-<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Как выбрать время работ и что успеть сделать в окне?</span></button></p>
-<div class="gate-content" hidden><h2 id="окно-обслуживания"><span class="num">04</span>Окно обслуживания</h2>
+<p>Сценарии приёмки пишут заранее и хранят в базе знаний. Один и тот же список проверок используют при каждом обновлении, поэтому результат сравнивают с прошлым разом, а не с воспоминаниями. Хороший сценарий содержит действие, ожидаемый результат и признак отказа. «Проверить заказ» сценарием не является, а «создать заказ из трёх строк, проверить номер и сумму» является.</p>
+<p>Стенд должен повторять не только версии, но и настройки. Часто разница кроется в кодировке, часовом поясе, режиме SQL, размере буфера или наборе расширений. На стенде с другими настройками миграция проходит, а на рабочем сервере падает. Поэтому конфигурацию стенда сравнивают с рабочей по контрольному списку, а не «на глаз».</p>
+<p>Отдельно замеряют длительность миграции. Если на стенде скрипт шёл долго на копии базы, на рабочем сервере он пойдёт не быстрее, а скорее дольше из-за нагрузки и большего объёма данных. Этот замер входит в окно обслуживания и определяет, останется ли время на проверку и откат.</p>
+<p>У стенда есть ограничения. Он не воспроизводит реальную нагрузку, поведение пользователей и все внешние интеграции. Поэтому после установки на рабочем сервере всё равно нужна проверка. Стенд снижает вероятность сбоя, но не даёт гарантии. Его задача в том, чтобы дорогие ошибки обнаруживались до окна, а не во время него.</p>
+<p>Стенд устаревает. Если его обновляют раз в год, он перестаёт отражать рабочую среду, и проверка теряет смысл. Поэтому стенд входит в регулярный цикл: те же патчи, те же настройки, та же версия приложения, что и на рабочем сервере. Иногда дешевле держать стенд на виртуальной машине и обновлять его из того же хранилища, чем поддерживать отдельное железо.</p>
+<h2 id="окно-обслуживания-и-запас-на-откат"><span class="num">06</span>Окно обслуживания и запас на откат</h2>
 <p>Окно обслуживания это согласованный промежуток времени, когда систему можно остановить. Для «Северного склада» это воскресенье с 01:00 до 05:00. В это время склад не отгружает, бухгалтерия не закрывает документы, а нагрузка на базу минимальна.</p>
-<p>Окно выбирают по трём условиям. Нагрузка минимальна. Есть запас времени на откат, а не только на установку. Рядом есть люди, которые могут проверить работу системы: администратор ИС, менеджер, кладовщик.</p>
+<p>Окно выбирают по трём условиям. Нагрузка минимальна. Есть запас на откат, а не только на установку. Рядом есть люди, которые могут проверить работу системы: администратор ИС, менеджер, кладовщик. Если хотя бы одно условие не выполнено, окно переносят или меняют состав работ.</p>
 <table>
 <thead>
 <tr>
 <th>Этап в окне</th>
 <th>Что делается</th>
-<th>Запас времени</th>
+<th>Что должно остаться</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>подготовка</td>
 <td>копия базы, снимок сервера, проверка места</td>
-<td>30 минут</td>
+<td>копии проверены и доступны</td>
 </tr>
 <tr>
 <td>остановка</td>
 <td>службы приложения и задания расписания</td>
-<td>10 минут</td>
+<td>запись прекращена</td>
 </tr>
 <tr>
 <td>установка</td>
 <td>замена файлов, миграция базы</td>
-<td>60 минут</td>
+<td>версия и схема обновлены</td>
 </tr>
 <tr>
 <td>проверка</td>
 <td>сценарии приёмки</td>
-<td>40 минут</td>
+<td>результат по каждому пункту</td>
 </tr>
 <tr>
 <td>решение</td>
 <td>открыть доступ или откатывать</td>
-<td>20 минут</td>
+<td>решение записано</td>
 </tr>
 <tr>
 <td>резерв</td>
 <td>непредвиденные задержки</td>
-<td>60 минут</td>
+<td>запас на откат</td>
 </tr>
 </tbody>
 </table>
-<p>Если установка и проверка занимают всё окно целиком, откат уже не поместится. Поэтому в плане всегда оставляют резерв не меньше часа.</p>
-<p>Окно согласуют заранее. За две недели владелец ИС получает письмо с датой, временем, составом работ и влиянием на пользователей. За три дня приходит напоминание. За день до работ публикуется объявление в интерфейсе системы. В ночь работ на связи остаются инженер второй линии, администратор БД и представитель клиента.</p>
-<h2 id="порядок-установки"><span class="num">05</span>Порядок установки</h2>
-<p>Порядок одинаков для планового обновления и для срочного исправления.</p>
-<ol>
-<li>Прочитать инструкцию производителя и список изменений. Особое внимание строкам о несовместимости и о миграции базы.</li>
-<li>Пройти обновление на тестовом стенде и записать результат каждого сценария.</li>
-<li>Согласовать окно обслуживания и предупредить пользователей.</li>
-<li>Снять полную копию базы и сохранить её отдельно от сервера.</li>
-<li>Сделать снимок сервера или копию папки приложения и файлов настройки.</li>
-<li>Остановить службы и задания расписания, чтобы данные не менялись во время работ.</li>
-<li>Установить обновление по инструкции, выполнить миграцию базы.</li>
-<li>Запустить службы и пройти сценарии приёмки.</li>
-<li>Открыть доступ пользователям и наблюдать за системой первые часы.</li>
-<li>Записать результат в журнал изменений.</li>
-</ol>
-<p>Шаг 5 часто недооценивают. Копия базы возвращает данные, но не возвращает файлы программы и настройки. Если новая версия заменила конфигурационный файл, откат без его копии превращается в восстановление по памяти.</p>
-<div class="codehilite" data-lang="text"><pre><span></span><code><span class="nb">Copy-Item</span> <span class="n">-Path</span> <span class="p">.../</span><span class="n">sklad_app</span> <span class="n">-Destination</span> <span class="p">.../</span><span class="n">backup</span><span class="p">/</span><span class="n">sklad_app_before_4</span><span class="p">.</span><span class="n">8</span> <span class="n">-Recurse</span>
-<span class="nb">Copy-Item</span> <span class="n">-Path</span> <span class="p">.../</span><span class="n">xampp</span><span class="p">/</span><span class="n">apache</span><span class="p">/</span><span class="n">conf</span><span class="p">\</span><span class="n">extra</span><span class="p">\</span><span class="n">httpd-vhosts</span><span class="p">.</span><span class="n">conf</span> <span class="n">-Destination</span> <span class="p">.../</span><span class="n">backup</span><span class="p">/</span>
-</code></pre></div>
+<p>Если установка и проверка занимают всё окно целиком, откат уже не поместится. Поэтому в плане всегда оставляют резерв. Резерв это не «свободное время», а обязательная часть окна, которая существует для возврата. Когда резерв исчезает, решение об откате принимается не по фактам, а по часам на стене, и это худший из возможных способов.</p>
+<p>Окно согласуют заранее. Владелец ИС получает письмо с датой, временем, составом работ и влиянием на пользователей. Ближе к дате приходит напоминание. Накануне работ публикуется объявление в интерфейсе системы. В ночь работ на связи остаются инженер второй линии, администратор БД и представитель клиента.</p>
+<p>Окно для срочного патча может быть короче и начинаться днём. Это не отменяет подготовку: копию снимают, проверку проводят, план отката держат наготове. Разница в том, что часть проверок уже выполнена на стенде, а риск простоя в рабочее время признан меньшим, чем риск использования уязвимости. Такое решение принимает владелец ИС вместе с инженером по безопасности, а не один администратор.</p>
+<h2 id="сценарии-окна-и-цена-спешки"><span class="num">07</span>Сценарии окна и цена спешки</h2>
+<p>Одно и то же обновление в разное время даёт разный риск. Воскресная ночь с широким резервом и полным составом людей похожа на плановую операцию. Пятничный вечер с узким резервом похож на авантюру, даже если версия та же. Поэтому окно выбирают не по удобству инженера, а по нагрузке, доступности людей и запасу на возврат.</p>
+<figure class="figure" data-fig="fig-15-update-window" data-one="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"><iframe title="Figure 2: fig-15-update-window" scrolling="no"></iframe><figcaption>Выбирайте сценарий: карточка показывает риск и план отката.</figcaption></figure>
 
-<p>Копию базы снимают перед остановкой служб, но после остановки запись прекращается, и данные больше не меняются. Если между копией и остановкой прошло время, в базе могли появиться новые документы, и их нужно учесть.</p>
-<h2 id="коммуникация-с-пользователями"><span class="num">06</span>Коммуникация с пользователями</h2>
-<p>Пользователь не должен узнавать об обновлении в момент, когда система уже недоступна. Сообщение состоит из четырёх частей: когда, что, сколько, что делать.</p>
+<p>Сценарии на шкале показывают одно правило: риск растёт не от размера обновления, а от условий, в которых оно выполняется. Широкий резерв, полный состав дежурных и низкая нагрузка делают риск низким. Узкий резерв, недоступность специалистов и работающий бизнес делают риск высоким. Срочный патч может быть оправдан, но он не становится безопасным только из-за срочности.</p>
+<p>Пятничный вечер плох не сам по себе, а тем, что впереди выходные. Если обновление сломает приёмку, рядом не будет ни разработчика, ни администратора БД, ни кладовщика, который заметит ошибку. Ошибка проживёт в системе до утра понедельника и проявится, когда склад уже начал работу. Цена исправления вырастет, потому что данные за выходные могли быть внесены неправильно.</p>
+<p>Рабочий день тоже не всегда плох. Если система не влияет на текущие операции, а патч закрывает активно используемую уязвимость, дневное окно может быть меньшим злом. Решение опирается на два вопроса: что случится, если подождать, и что случится, если обновление не удастся. Ответы записывают до работ, а не после.</p>
+<h2 id="резервная-копия-снимок-и-план-отката"><span class="num">08</span>Резервная копия, снимок и план отката</h2>
+<p>Копия перед обновлением нужна не для отчётности, а для возврата. Копируют базу данных, папку приложения, файлы настройки, сертификаты, задания расписания и всё, что новая версия может изменить. Если система обменивается файлами с бухгалтерией, сохраняют и шаблоны обмена, потому что их формат тоже может поменяться.</p>
+<p>Копия базы и снимок сервера решают разные задачи. Копия базы возвращает данные на определённый момент. Снимок возвращает состояние всего сервера, включая программу и настройки. Снимок удобен для быстрого отката, но он занимает место и может быть несогласованным, если снят на работающей системе. Поэтому в плане указывают, что именно и в каком порядке восстанавливается.</p>
+<p>Копию проверяют до окна. Проверка означает не «файл существует», а «копия разворачивается и приложение с ней работает». Если копия ни разу не восстанавливалась, никто не знает, откроется ли она и хватит ли места. Проверка копии на стенде занимает время, но она дешевле, чем обнаружение нерабочей копии в момент аварии.</p>
+<p>Копии хранят отдельно от сервера и отдельно от учётной записи, под которой работает приложение. Если копия лежит на том же диске, она исчезнет вместе с диском. Если доступ к ней открыт той же учётной записью, её может испортить злоумышленник или ошибочный скрипт. Правило простое: копия должна пережить ту аварию, от которой она защищает.</p>
+<p>План отката пишут до установки, а не после первой ошибки. В нём четыре части: условие отката, что именно откатывается, в каком порядке и кто принимает решение. Условие формулируют измеримо. Например: не проходит вход под ролью кладовщика, не создаётся заказ, миграция завершилась с ошибкой, проверка не уложилась в резерв окна. Формулировка «работает плохо» условием не является.</p>
+<table>
+<thead>
+<tr>
+<th>Что откатывается</th>
+<th>Как</th>
+<th>Что теряется</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>файлы приложения</td>
+<td>вернуть папку из копии</td>
+<td>изменения, сделанные после копии</td>
+</tr>
+<tr>
+<td>настройки</td>
+<td>вернуть конфигурационный файл</td>
+<td>локальные правки периода</td>
+</tr>
+<tr>
+<td>схема базы</td>
+<td>развернуть копию до обновления</td>
+<td>данные, записанные в новой структуре</td>
+</tr>
+<tr>
+<td>данные</td>
+<td>применить журнал до момента остановки</td>
+<td>операции после выбранной точки</td>
+</tr>
+</tbody>
+</table>
+<p>Откат схемы базы это восстановление копии, снятой перед обновлением. Если новая версия успела записать данные в новую структуру, при откате эти данные теряются. Поэтому запись останавливают до установки и не открывают доступ, пока проверка не пройдена. Чем дольше система работает в новом состоянии до решения об откате, тем больше данных придётся потерять или переносить вручную.</p>
+<p>У отката есть альтернатива: исправление вперёд. Иногда быстрее выпустить маленький патч, чем возвращать всё назад. Решение зависит от характера ошибки. Если ошибка в отображении и не портит данные, можно исправить вперёд. Если ошибка в расчётах, блокировках или миграции, откат безопаснее, потому что новые данные уже могли быть испорчены.</p>
+<p>Решение об откате принимает сервисный менеджер вместе с владельцем ИС. Инженер сообщает факты и оценку времени, решение фиксируется в журнале изменений с временем и фамилией. Один человек не должен одновременно быть исполнителем, судьёй и тем, кто объясняет бизнесу потери.</p></div>
+</div>
+
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Как проверить совместимость и не потерять данные при миграции?</span></button></p>
+<div class="gate-content" hidden><h2 id="совместимость-и-миграция"><span class="num">09</span>Совместимость и миграция</h2>
+<p>Совместимость означает, что новая версия работает с окружением, данными и соседними системами. Проверяют несколько слоёв. Операционная система и драйверы. Версия СУБД и режим SQL. Браузеры пользователей. Расширения и плагины. Форматы файлов обмена. Права доступа и службы аутентификации. Каждый слой может сломаться независимо от остальных.</p>
+<p>Миграция базы это изменение структуры данных. Она может добавить поле, изменить тип, создать индекс, переименовать таблицу или перенести данные. Простая миграция выполняется одной командой, сложная требует нескольких этапов и проверки на каждом. Ошибка в миграции опасна тем, что её иногда замечают не сразу, а после того, как в новой структуре появились рабочие данные.</p>
+<p>Совместимость проверяют не только «до», но и «после». Старый код может работать с новой схемой, если изменения обратно совместимы. Новый код может не работать со старой схемой, если он ожидает новое поле. Поэтому миграцию и приложение обновляют согласованно, а в плане указывают, в каком порядке это делается и что будет, если один шаг отстанет.</p>
+<p>Для крупных изменений используют приём расширения и сжатия. Сначала добавляют новое поле или таблицу, не удаляя старое. Потом приложение начинает писать в оба места. Затем данные переносят и сверяют. Только после этого старую структуру удаляют. Такой порядок позволяет откатить приложение, не откатывая базу, и снижает риск потерять данные при переключении.</p>
+<p>Миграционные скрипты должны быть идемпотентными: повторный запуск не должен ломать схему и дублировать данные. Если скрипт упал на середине, его запускают снова, и он должен продолжить с того места, где остановился. Для этого в скрипте хранят отметку о выполненных шагах и проверяют, существует ли уже поле или таблица.</p>
+<p>Долгая миграция блокирует таблицы и мешает работе. Поэтому большие таблицы обрабатывают порциями, следят за блокировками и за журналом. Иногда миграцию разбивают на ночи: в первую добавляют структуру, во вторую переносят данные, в третью переключают приложение. Каждая ночь заканчивается проверкой, а не надеждой, что всё пройдёт.</p>
+<p>После миграции проверяют числа. Количество строк до и после, суммы, контрольные значения, отсутствие пустых обязательных полей. Если новая версия добавила поле, оно должно быть заполнено у старых записей или иметь понятное значение по умолчанию. Пустое поле, которое код считает обязательным, проявится не в миграции, а в первом же заказе.</p>
+<h2 id="коммуникация-с-пользователями"><span class="num">10</span>Коммуникация с пользователями</h2>
+<p>Пользователь не должен узнавать об обновлении в момент, когда система уже недоступна. Сообщение состоит из четырёх частей: когда, что, сколько, что делать. Когда начнутся и закончатся работы. Что именно меняется. Как это повлияет на работу. Что сделать до и после.</p>
 <div class="codehilite" data-lang="text"><pre><span></span><code>Тема: плановые работы в системе «Склад+» 16 ноября
 
 Когда: воскресенье, 16 ноября, с 01:00 до 05:00.
@@ -1257,105 +1434,37 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 Контакт: дежурный инженер, телефон поддержки.
 </code></pre></div>
 
-<p>Во время работ сообщения обновляют по этапам: «работы начались», «установка завершена, идёт проверка», «система открыта». Если работы затягиваются, сообщение выходит до истечения обещанного срока, а не после.</p>
-<p>После открытия пользователям дают короткую инструкцию: что изменилось, куда нажать, куда сообщить о проблеме. Первые обращения после обновления приходят в течение часа, и их нужно принимать быстро.</p></div>
-</div>
-
-<div class="gate-step" data-gate>
-<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Как проверить обновление и что делать, если оно не удалось?</span></button></p>
-<div class="gate-content" hidden><h2 id="проверка-после-обновления"><span class="num">07</span>Проверка после обновления</h2>
-<p>Проверка после обновления идёт по тому же списку сценариев, что и на стенде. Разница в том, что теперь проверяют рабочие данные и реальные учётные записи.</p>
-<table>
-<thead>
-<tr>
-<th>Проверка</th>
-<th>Что смотрят</th>
-<th>Признак отказа</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>службы</td>
-<td>запущены ли приложение и СУБД</td>
-<td>служба не стартует или перезапускается</td>
-</tr>
-<tr>
-<td>вход</td>
-<td>вход под администратором, менеджером, кладовщиком</td>
-<td>ошибка входа или пустой экран</td>
-</tr>
-<tr>
-<td>справочники</td>
-<td>открываются ли товары, контрагенты, склады</td>
-<td>пустые списки или ошибка чтения</td>
-</tr>
-<tr>
-<td>заказ</td>
-<td>создание, изменение, удаление тестового заказа</td>
-<td>неверная сумма или номер</td>
-</tr>
-<tr>
-<td>отчёт</td>
-<td>отчёт за смену и за неделю</td>
-<td>цифры расходятся с эталоном</td>
-</tr>
-<tr>
-<td>обмен</td>
-<td>импорт прайса и выгрузка в бухгалтерию</td>
-<td>файл не читается</td>
-</tr>
-<tr>
-<td>журнал</td>
-<td>есть ли ошибки после запуска</td>
-<td>повторяющиеся ошибки в журнале</td>
-</tr>
-</tbody>
-</table>
-<p>Проверку выполняют вместе с представителем клиента. Инженер видит, что служба запущена, а кладовщик видит, что кнопка приёмки не работает. Обе точки зрения нужны.</p>
-<p>Отдельно смотрят журнал приложения и журнал СУБД за первые минуты после запуска. Ошибки, которые не видны в интерфейсе, часто видны там: не найдено поле, несовпадение кодировки, отсутствующая таблица.</p>
-<h2 id="план-отката"><span class="num">08</span>План отката</h2>
-<p>План отката пишут до установки, а не после первой ошибки. В нём четыре части: условие отката, что именно откатывается, сколько это займёт и кто принимает решение.</p>
-<p>Условие отката формулируют измеримо. Например: не проходит вход под ролью кладовщика, не создаётся заказ, миграция завершилась с ошибкой, проверка длится дольше резерва окна. Формулировка «работает плохо» условием не является.</p>
-<table>
-<thead>
-<tr>
-<th>Что откатывается</th>
-<th>Как</th>
-<th>Время</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>файлы приложения</td>
-<td>вернуть папку из копии</td>
-<td>10 минут</td>
-</tr>
-<tr>
-<td>настройки</td>
-<td>вернуть конфигурационный файл</td>
-<td>5 минут</td>
-</tr>
-<tr>
-<td>схема базы</td>
-<td>развернуть копию до обновления</td>
-<td>40 минут</td>
-</tr>
-<tr>
-<td>данные</td>
-<td>применить журнал до момента остановки</td>
-<td>15 минут</td>
-</tr>
-</tbody>
-</table>
-<p>Откат схемы базы это восстановление копии, снятой перед обновлением. Если новая версия успела записать данные в новую структуру, эти данные при откате теряются. Поэтому запись останавливают до установки и не открывают доступ, пока проверка не пройдена.</p>
-<p>Решение об откате принимает сервисный менеджер вместе с владельцем ИС. Инженер сообщает факты и оценку времени, решение фиксируется в журнале изменений с временем и фамилией.</p>
-<h2 id="типовые-ошибки"><span class="num">09</span>Типовые ошибки</h2>
-<p>Первая ошибка: установка без тестового стенда. Стенд кажется лишней работой, пока обновление не сломает справочник.</p>
+<p>Во время работ сообщения обновляют по этапам: «работы начались», «установка завершена, идёт проверка», «система открыта». Если работы затягиваются, сообщение выходит до истечения обещанного срока, а не после. Молчание пользователи заполняют тревогой и звонками, а поддержка тратит силы на объяснения вместо работы.</p>
+<p>После открытия пользователям дают короткую инструкцию: что изменилось, куда нажать, куда сообщить о проблеме. Обращения после обновления приходят сразу после открытия, и их нужно принимать быстро. Если проблема массовая, сообщение должно сказать об этом прямо и назвать время следующего обновления.</p>
+<p>Отдельно сообщают об откате, если он произошёл. Формулировка «возвращаемся к прежней версии, данные за период проверяются» честнее, чем тишина. Пользователи простят задержку, если понимают, что происходит. Они не простят потерю документов, о которой узнали от коллег.</p>
+<h2 id="автоматизация-обновлений"><span class="num">11</span>Автоматизация обновлений</h2>
+<p>Автоматизация полезна там, где действия повторяются и их результат можно проверить. Сбор версий, скачивание дистрибутива, запуск установки на стенде, снятие копии, прогон сценариев, публикация отчёта и запись в журнал поддаются автоматизации. Решение об откате и общение с бизнесом остаются за людьми, потому что требуют оценки контекста.</p>
+<p>Автоматизированный конвейер обновления состоит из этапов. Проверка версии и контрольной суммы дистрибутива. Установка на чистый стенд. Миграция на копии данных. Прогон сценариев. Сравнение результата с эталоном. Подготовка отчёта. Остановка конвейера при первом расхождении. Такой конвейер не заменяет инженера, но снимает с него рутину и делает результат повторяемым.</p>
+<p>У автоматизации есть цена. Скрипт нужно поддерживать, обновлять при изменении среды и защищать от ошибок. Секреты не должны лежать в скрипте открытым текстом. Пароли и ключи хранят в защищённом хранилище, а доступ к запуску ограничивают. Автоматический запуск без подтверждения опасен: ошибка в скрипте тиражируется быстрее, чем ошибка человека.</p>
+<p>Автоматизацию вводят постепенно. Сначала автоматизируют проверки и отчёты, потом установку на стенде, затем снятие копий. Установку на рабочий сервер автоматизируют последней, когда конвейер доказал устойчивость. На каждом этапе сохраняют ручной обходной путь: если автоматика не работает, обновление можно выполнить по инструкции.</p>
+<p>Отдельно автоматизируют инвентаризацию. Команда должна знать, какие версии приложения, СУБД, драйверов и ОС стоят на каждом сервере. Без инвентаризации невозможно понять, какие системы затронуты уязвимостью и какие обновления уже установлены. Таблица версий, которая обновляется автоматически, экономит часы при разборе инцидента.</p>
+<h2 id="патчи-безопасности"><span class="num">12</span>Патчи безопасности</h2>
+<p>Патч безопасности закрывает конкретную уязвимость. Уязвимости присваивают идентификатор CVE и оценивают по шкале CVSS, но оценка не заменяет оценки контекста. Высокая оценка уязвимости в сервисе, который не доступен из сети, ещё не требует немедленной установки, а средняя оценка в форме входа, открытой всем, требует срочности. Уязвимость в форме входа опасна независимо от формальной оценки.</p>
+<p>Приоритет патча зависит от трёх факторов. Доступность системы из сети. Наличие работающего использования уязвимости. Ценность данных, к которым она открывает доступ. Если уязвимость уже используют, патч становится срочным, а компенсирующие меры вводят до установки: ограничение доступа, блокировку функции, усиление журналирования.</p>
+<p>История даёт два наглядных примера. В 2017 году уязвимость в библиотеке Apache Struts позволила выполнить код на сервере. Исправление вышло в марте, а крупная утечка данных произошла позже, когда патч не был установлен. В том же году червь WannaCry использовал уязвимость протокола SMB, исправление для которой также существовало заранее. Оба случая показывают, что наличие патча не равно его установке.</p>
+<p>Срочный патч не отменяет проверку. Сокращают не этапы, а их длительность: используют заранее подготовленный стенд, ограниченный набор сценариев и готовый план отката. Если патч ставится на многие серверы, сначала обновляют один, проверяют, затем остальные. Массовая установка без проверки превращает одну ошибку в отказ всего парка.</p>
+<p>У патча есть и обратная сторона. Иногда исправление меняет поведение библиотеки и ломает приложение. Поэтому после установки проверяют не только уязвимость, но и ключевые сценарии. Если патч нельзя откатить, заранее делают снимок и продумывают, как вернуть модуль. Патч без плана возврата допустим только тогда, когда риск промедления выше риска сбоя.</p>
+<h2 id="мониторинг-после-обновления"><span class="num">13</span>Мониторинг после обновления</h2>
+<p>После открытия доступ система не становится проверенной. Она становится наблюдаемой. Мониторинг смотрит на доступность службы, число ошибок, время ответа, блокировки базы, длину очередей, обмен с внешними системами, свободное место и потребление памяти. Отдельно смотрят журналы приложения и СУБД, потому что часть ошибок не видна в интерфейсе.</p>
+<p>Хороший мониторинг опирается на базовые значения, то есть на обычные показатели до обновления. Если время ответа выросло вдвое относительно обычного, это повод проверить, даже если формально система работает. Без базовых значений непонятно, что считать нормой. Поэтому показатели снимают до работ и сравнивают с ними после.</p>
+<p>Проверяют не только технические показатели, но и бизнес-сценарии. Синтетический заказ, тестовая приёмка, построение отчёта, выгрузка в бухгалтерию. Такие проверки можно запускать автоматически и получать сигнал раньше, чем поступят звонки. Они не заменяют живого пользователя, но сокращают время обнаружения.</p>
+<p>Первые обращения пользователей это тоже источник данных. Их группируют по теме: вход, заказы, отчёты, печать, обмен. Если обращений по одной теме становится больше обычного, проверяют соответствующий сценарий. Массовые одинаковые обращения почти всегда указывают на регресс, а не на ошибку отдельного пользователя.</p>
+<p>Решение «откатывать или исправлять» принимают по фактам. Если ошибка не портит данные и есть быстрый обходной путь, можно исправлять вперёд. Если ошибка в расчётах, блокировках или миграции, откат безопаснее. Если данных уже записано много, оценивают, сколько придётся переносить вручную. Решение фиксируют вместе с причиной.</p>
+<p>После стабилизации проводят разбор. Что прошло по плану. Что заняло больше времени. Какие проверки не сработали. Какие ошибки заметили пользователи первыми. Что изменить в сценариях, окне и плане отката. Разбор нужен не для поиска виноватого, а для того, чтобы следующее обновление прошло спокойнее.</p>
+<h2 id="типичные-ошибки"><span class="num">14</span>Типичные ошибки</h2>
+<p>Первая ошибка: установка без тестового стенда. Стенд кажется лишней работой, пока обновление не сломает справочник. Экономия на стенде почти всегда оплачивается простоем.</p>
 <p>Вторая: обновление в пятницу вечером или перед закрытием месяца. Если что-то пойдёт не так, рядом никого не будет, а исправлять придётся в самое напряжённое время.</p>
-<p>Третья: отсутствие копии файлов приложения. Копия базы есть, а конфигурация и модули потеряны.</p>
-<p>Четвёртая: проверка только инженером. Служба запущена, а бизнес-сценарий не работает.</p>
-<p>Пятая: откат «по памяти». Без записанного плана откат превращается в импровизацию под давлением.</p>
-<p>Шестая: молчание. Пользователи узнают о работах, когда система уже недоступна, и звонят все сразу.</p>
+<p>Третья: отсутствие копии файлов приложения. Копия базы есть, а конфигурация и модули потеряны. Откат без копии файлов превращается в восстановление по памяти.</p>
+<p>Четвёртая: проверка только инженером. Служба запущена, а бизнес-сценарий не работает. Приёмка с пользователем ловит то, что не видно в журнале.</p>
+<p>Пятая: откат «по памяти». Без записанного плана откат превращается в импровизацию под давлением. В аварии люди делают не то, что знают, а то, что успели проговорить.</p>
+<p>Шестая: молчание. Пользователи узнают о работах, когда система уже недоступна, и звонят все сразу. Поддержка захлёбывается, а бизнес теряет доверие.</p>
+<p>Седьмая: игнорирование списка изменений. В нём написано о несовместимости, новых обязательных полях и порядке миграции. Пропущенная строка стоит дороже, чем чтение документа целиком.</p>
+<p>Восьмая: установка всего парка сразу. Один сервер обновляют первым, проверяют, и только потом переходят к остальным. Массовая установка без пилота тиражирует ошибку.</p>
 <table>
 <thead>
 <tr>
@@ -1395,20 +1504,43 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 <td>поток звонков</td>
 <td>сообщение за две недели</td>
 </tr>
+<tr>
+<td>список изменений не прочитан</td>
+<td>пропущена несовместимость</td>
+<td>разбор изменений до стенда</td>
+</tr>
+<tr>
+<td>весь парк сразу</td>
+<td>отказ всех серверов</td>
+<td>пилот на одном сервере</td>
+</tr>
 </tbody>
 </table>
-<h2 id="вывод"><span class="num">10</span>Вывод</h2>
+<h2 id="вывод"><span class="num">15</span>Вывод</h2>
 <p>Обновление это управляемое изменение, а не замена файлов. Сначала проверяют на стенде, потом согласуют окно, снимают копии, устанавливают, проверяют сценарии и только затем открывают доступ. План отката существует до начала работ и содержит измеримые условия.</p>
 <ul>
 <li>Обновление закрывает уязвимости и поддерживает совместимость, но меняет поведение системы.</li>
+<li>Каденция задаёт регулярность, а окно обслуживания задаёт безопасное время работ.</li>
 <li>Тестовый стенд повторяет конфигурацию и проверяет установку, миграцию и бизнес-сценарии.</li>
 <li>Окно обслуживания включает резерв на откат, а не только время установки.</li>
-<li>Копируют и базу, и файлы приложения с настройками.</li>
+<li>Копируют и базу, и файлы приложения с настройками, а копию проверяют восстановлением.</li>
 <li>Проверку проводят вместе с пользователем по заранее написанным сценариям.</li>
-<li>План отката содержит условие, состав, время и ответственного.</li>
+<li>План отката содержит условие, состав, порядок и ответственного.</li>
+<li>После открытия систему наблюдают по базовым значениям и обращениям, а решение об откате фиксируют.</li>
 </ul>
-<h2 id="тест"><span class="num">11</span>Тест</h2>
-<div class="quiz" data-quiz data-quiz-guard><div class="quiz-who"><label class="quiz-who-label"><span>ФИО</span><input type="text" class="quiz-name" data-quiz-name maxlength="80" autocomplete="off" placeholder="Иванов Иван Иванович"></label><span class="quiz-attempts" data-quiz-attempts>две попытки на лекцию</span><span class="quiz-note" data-who-note hidden></span></div><div class="quiz-q" data-type="single" data-correct="1" data-q="1"><p class="quiz-p"><span class="quiz-no" aria-hidden="true">01</span>Чем срочное исправление отличается от планового обновления?</p><div class="opts"><label class="opt"><input type="radio" name="q176_0" value="2" autocomplete="off"><span>Тем, что оно не требует копии</span></label><label class="opt"><input type="radio" name="q176_0" value="0" autocomplete="off" data-ok><span>Сроком: его ставят быстрее, часто в течение суток</span></label><label class="opt"><input type="radio" name="q176_0" value="3" autocomplete="off"><span>Тем, что его ставит пользователь</span></label><label class="opt"><input type="radio" name="q176_0" value="1" autocomplete="off"><span>Тем, что его не нужно проверять</span></label></div><p class="quiz-why" hidden>Срочность сокращает срок, но не отменяет копию и проверку.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="2" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">02</span>Когда пишут план отката?</p><div class="opts"><label class="opt"><input type="radio" name="q176_1" value="2" autocomplete="off"><span>После открытия доступа</span></label><label class="opt"><input type="radio" name="q176_1" value="0" autocomplete="off" data-ok><span>До установки обновления</span></label><label class="opt"><input type="radio" name="q176_1" value="1" autocomplete="off"><span>После первой ошибки</span></label><label class="opt"><input type="radio" name="q176_1" value="3" autocomplete="off"><span>В конце отчётного месяца</span></label></div><p class="quiz-why" hidden>План создаётся заранее и содержит измеримые условия отката.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="3" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">03</span>Какие данные нужны для сообщения пользователям о работах?</p><div class="opts"><label class="opt"><input type="checkbox" name="q176_2" value="2" autocomplete="off" data-ok><span>Контакт дежурного инженера</span></label><label class="opt"><input type="checkbox" name="q176_2" value="3" autocomplete="off"><span>Пароль администратора базы</span></label><label class="opt"><input type="checkbox" name="q176_2" value="0" autocomplete="off" data-ok><span>Дата и время окна обслуживания</span></label><label class="opt"><input type="checkbox" name="q176_2" value="4" autocomplete="off"><span>Внутренний номер порта СУБД</span></label><label class="opt"><input type="checkbox" name="q176_2" value="1" autocomplete="off" data-ok><span>Что именно меняется и как это влияет на работу</span></label></div><p class="quiz-why" hidden>Пользователю нужны сроки, влияние и контакт, а не технические детали.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="4" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">04</span>Что должен повторять тестовый стенд?</p><div class="opts"><label class="opt"><input type="radio" name="q176_3" value="1" autocomplete="off"><span>Только имя базы данных</span></label><label class="opt"><input type="radio" name="q176_3" value="2" autocomplete="off"><span>Только версию браузера пользователя</span></label><label class="opt"><input type="radio" name="q176_3" value="0" autocomplete="off" data-ok><span>Конфигурацию рабочего сервера и версии компонентов</span></label><label class="opt"><input type="radio" name="q176_3" value="3" autocomplete="off"><span>Только размер диска</span></label></div><p class="quiz-why" hidden>Стенд нужен для проверки установки и миграции в условиях, близких к рабочим.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="5" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">05</span>Как называется возврат системы к прежней версии после неудачного обновления?</p><input type="text" class="short-answer" data-answers="[&quot;откат&quot;, &quot;откат обновления&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называется возврат системы к прежней версии после неудачного обновления?"><p class="quiz-why" hidden>Откат выполняется по заранее написанному плану с измеримыми условиями.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="6" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">06</span>Почему обновление не ставят в пятницу вечером?</p><div class="opts"><label class="opt"><input type="radio" name="q176_5" value="3" autocomplete="off"><span>В пятницу запрещены обновления</span></label><label class="opt"><input type="radio" name="q176_5" value="1" autocomplete="off"><span>В пятницу нельзя делать копии</span></label><label class="opt"><input type="radio" name="q176_5" value="2" autocomplete="off"><span>В пятницу сервер выключается сам</span></label><label class="opt"><input type="radio" name="q176_5" value="0" autocomplete="off" data-ok><span>В случае сбоя рядом не будет нужных людей</span></label></div><p class="quiz-why" hidden>Работы планируют на время, когда есть кто исправить проблему.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="7" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">07</span>Что входит в окно обслуживания кроме установки?</p><div class="opts"><label class="opt"><input type="radio" name="q176_6" value="2" autocomplete="off"><span>Только уведомление пользователей</span></label><label class="opt"><input type="radio" name="q176_6" value="1" autocomplete="off"><span>Только замена файлов</span></label><label class="opt"><input type="radio" name="q176_6" value="0" autocomplete="off" data-ok><span>Подготовка, проверка и резерв на откат</span></label><label class="opt"><input type="radio" name="q176_6" value="3" autocomplete="off"><span>Только создание копии</span></label></div><p class="quiz-why" hidden>Без резерва откат не поместится в окно.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="8" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">08</span>Какие признаки говорят, что обновление прошло неудачно?</p><div class="opts"><label class="opt"><input type="checkbox" name="q176_7" value="3" autocomplete="off"><span>Тестовый заказ создан с верной суммой</span></label><label class="opt"><input type="checkbox" name="q176_7" value="2" autocomplete="off" data-ok><span>В журнале повторяется ошибка о ненайденном поле</span></label><label class="opt"><input type="checkbox" name="q176_7" value="1" autocomplete="off" data-ok><span>Отчёт за смену показывает другие цифры</span></label><label class="opt"><input type="checkbox" name="q176_7" value="4" autocomplete="off"><span>Вход под всеми ролями работает</span></label><label class="opt"><input type="checkbox" name="q176_7" value="0" autocomplete="off" data-ok><span>Служба приложения перезапускается сама</span></label></div><p class="quiz-why" hidden>Это признаки регресса, неполной миграции или несовместимости.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="9" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">09</span>Зачем нужно обновлять программное обеспечение?</p><div class="opts"><label class="opt"><input type="radio" name="q176_8" value="2" autocomplete="off"><span>Чтобы отказаться от резервного копирования</span></label><label class="opt"><input type="radio" name="q176_8" value="0" autocomplete="off" data-ok><span>Чтобы закрыть уязвимости и сохранить поддержку версии</span></label><label class="opt"><input type="radio" name="q176_8" value="3" autocomplete="off"><span>Чтобы увеличить число пользователей</span></label><label class="opt"><input type="radio" name="q176_8" value="1" autocomplete="off"><span>Чтобы уменьшить размер базы</span></label></div><p class="quiz-why" hidden>Обновления закрывают дыры в защите и продлевают поддержку производителя.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="10" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">10</span>Зачем на стенде замеряют время миграции?</p><div class="opts"><label class="opt"><input type="radio" name="q176_9" value="1" autocomplete="off"><span>Чтобы ускорить работу процессора</span></label><label class="opt"><input type="radio" name="q176_9" value="2" autocomplete="off"><span>Чтобы уменьшить размер копии</span></label><label class="opt"><input type="radio" name="q176_9" value="3" autocomplete="off"><span>Чтобы проверить пароль администратора</span></label><label class="opt"><input type="radio" name="q176_9" value="0" autocomplete="off" data-ok><span>Чтобы понять, поместится ли она в окно обслуживания</span></label></div><p class="quiz-why" hidden>Время миграции на стенде задаёт нижнюю границу времени работ.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="11" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">11</span>Как называется промежуток времени, когда систему можно остановить для работ?</p><input type="text" class="short-answer" data-answers="[&quot;окно обслуживания&quot;, &quot;окно работ&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называется промежуток времени, когда систему можно остановить для работ?"><p class="quiz-why" hidden>Окно обслуживания согласуют заранее и включают в него резерв на откат.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="12" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">12</span>Что копируют перед обновлением кроме базы данных?</p><div class="opts"><label class="opt"><input type="radio" name="q176_11" value="3" autocomplete="off"><span>Только браузерную историю</span></label><label class="opt"><input type="radio" name="q176_11" value="1" autocomplete="off"><span>Только журнал обращений</span></label><label class="opt"><input type="radio" name="q176_11" value="0" autocomplete="off" data-ok><span>Файлы приложения и файлы настройки</span></label><label class="opt"><input type="radio" name="q176_11" value="2" autocomplete="off"><span>Только ярлыки на рабочем столе</span></label></div><p class="quiz-why" hidden>Копия базы не возвращает программу и конфигурацию.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="13" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">13</span>Что входит в проверку после обновления?</p><div class="opts"><label class="opt"><input type="checkbox" name="q176_12" value="2" autocomplete="off" data-ok><span>Построение отчёта за смену</span></label><label class="opt"><input type="checkbox" name="q176_12" value="4" autocomplete="off"><span>Отключение журнала приложения</span></label><label class="opt"><input type="checkbox" name="q176_12" value="1" autocomplete="off" data-ok><span>Создание тестового заказа</span></label><label class="opt"><input type="checkbox" name="q176_12" value="3" autocomplete="off"><span>Удаление резервной копии</span></label><label class="opt"><input type="checkbox" name="q176_12" value="0" autocomplete="off" data-ok><span>Вход под разными ролями</span></label></div><p class="quiz-why" hidden>Проверяют реальные бизнес-сценарии, а не только запуск службы.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="14" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">14</span>Что смотрят в журнале приложения сразу после запуска обновлённой версии?</p><div class="opts"><label class="opt"><input type="radio" name="q176_13" value="3" autocomplete="off"><span>Расписание резервного копирования</span></label><label class="opt"><input type="radio" name="q176_13" value="2" autocomplete="off"><span>Размер свободного места на диске</span></label><label class="opt"><input type="radio" name="q176_13" value="1" autocomplete="off"><span>Список пользователей, которые ещё не вошли</span></label><label class="opt"><input type="radio" name="q176_13" value="0" autocomplete="off" data-ok><span>Ошибки, которых не видно в интерфейсе</span></label></div><p class="quiz-why" hidden>Ненайденное поле или несовпадение кодировки проявляются в журнале раньше, чем в интерфейсе.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="15" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">15</span>Какое условие отката сформулировано правильно?</p><div class="opts"><label class="opt"><input type="radio" name="q176_14" value="1" autocomplete="off"><span>Система работает как-то не так</span></label><label class="opt"><input type="radio" name="q176_14" value="2" autocomplete="off"><span>Пользователи жалуются</span></label><label class="opt"><input type="radio" name="q176_14" value="0" autocomplete="off" data-ok><span>Не создаётся заказ под ролью кладовщика</span></label><label class="opt"><input type="radio" name="q176_14" value="3" autocomplete="off"><span>Настроение плохое</span></label></div><p class="quiz-why" hidden>Условие должно быть проверяемым, а не оценочным.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><p class="quiz-note quiz-submit-note" data-quiz-note hidden></p><div class="quiz-result" data-quiz-result hidden aria-live="polite"><span class="label">Результат теста</span><h3>Тест завершён</h3><p class="modal-name-line">ФИО: <b data-student-name></b></p><p class="modal-result" data-modal-result></p><p class="modal-result" data-modal-wrong></p><dl class="modal-times"><div><dt>Время выполнения теста</dt><dd data-test-time>00:00</dd></div><div><dt>Время просмотра лекции</dt><dd data-view-time>00:00</dd></div></dl></div></div></div>
+<h2 id="источники"><span class="num">16</span>Источники</h2>
+<ol>
+<li>Операционная система. Википедия. https://ru.wikipedia.org/wiki/Операционная_система</li>
+<li>Информационная система. Википедия. https://ru.wikipedia.org/wiki/Информационная_система</li>
+<li>Система управления базами данных. Википедия. https://ru.wikipedia.org/wiki/Система_управления_базами_данных</li>
+<li>Руководство по архитектуре приложений Azure. Microsoft Learn. https://learn.microsoft.com/ru-ru/azure/architecture/guide/</li>
+<li>Электронный фонд нормативно-технической документации. https://docs.cntd.ru/document/1200124394</li>
+<li>ISO/IEC 20000-1:2018. Information technology. Service management. Part 1: Service management system requirements. https://www.iso.org/standard/70636.html</li>
+<li>ISO/IEC 27001:2022. Information security, cybersecurity and privacy protection. Information security management systems. Requirements. https://www.iso.org/standard/82875.html</li>
+<li>Федеральное агентство по техническому регулированию и метрологии. https://www.rst.gov.ru/</li>
+</ol>
+<h2 id="тест"><span class="num">17</span>Тест</h2>
+<div class="quiz" data-quiz data-quiz-guard><div class="quiz-who"><label class="quiz-who-label"><span>ФИО</span><input type="text" class="quiz-name" data-quiz-name maxlength="80" autocomplete="off" placeholder="Иванов Иван Иванович"></label><span class="quiz-attempts" data-quiz-attempts>две попытки на лекцию</span><span class="quiz-note" data-who-note hidden></span></div><div class="quiz-q" data-type="single" data-correct="1" data-q="1"><p class="quiz-p"><span class="quiz-no" aria-hidden="true">01</span>Что копируют перед обновлением кроме базы данных?</p><div class="opts"><label class="opt"><input type="radio" name="q234_0" value="3" autocomplete="off"><span>Только браузерную историю</span></label><label class="opt"><input type="radio" name="q234_0" value="1" autocomplete="off"><span>Только журнал обращений</span></label><label class="opt"><input type="radio" name="q234_0" value="0" autocomplete="off" data-ok><span>Файлы приложения и файлы настройки</span></label><label class="opt"><input type="radio" name="q234_0" value="2" autocomplete="off"><span>Только ярлыки на рабочем столе</span></label></div><p class="quiz-why" hidden>Копия базы не возвращает программу и конфигурацию.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="2" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">02</span>Зачем нужно обновлять программное обеспечение?</p><div class="opts"><label class="opt"><input type="radio" name="q234_1" value="2" autocomplete="off"><span>Чтобы отказаться от резервного копирования</span></label><label class="opt"><input type="radio" name="q234_1" value="0" autocomplete="off" data-ok><span>Чтобы закрыть уязвимости и сохранить поддержку версии</span></label><label class="opt"><input type="radio" name="q234_1" value="3" autocomplete="off"><span>Чтобы увеличить число пользователей</span></label><label class="opt"><input type="radio" name="q234_1" value="1" autocomplete="off"><span>Чтобы уменьшить размер базы</span></label></div><p class="quiz-why" hidden>Обновления закрывают дыры в защите и продлевают поддержку производителя.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="3" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">03</span>Что входит в проверку после обновления?</p><div class="opts"><label class="opt"><input type="checkbox" name="q234_2" value="2" autocomplete="off" data-ok><span>Построение отчёта за смену</span></label><label class="opt"><input type="checkbox" name="q234_2" value="4" autocomplete="off"><span>Отключение журнала приложения</span></label><label class="opt"><input type="checkbox" name="q234_2" value="1" autocomplete="off" data-ok><span>Создание тестового заказа</span></label><label class="opt"><input type="checkbox" name="q234_2" value="3" autocomplete="off"><span>Удаление резервной копии</span></label><label class="opt"><input type="checkbox" name="q234_2" value="0" autocomplete="off" data-ok><span>Вход под разными ролями</span></label></div><p class="quiz-why" hidden>Проверяют реальные бизнес-сценарии, а не только запуск службы.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="4" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">04</span>Как называется промежуток времени, когда систему можно остановить для работ?</p><input type="text" class="short-answer" data-answers="[&quot;окно обслуживания&quot;, &quot;окно работ&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называется промежуток времени, когда систему можно остановить для работ?"><p class="quiz-why" hidden>Окно обслуживания согласуют заранее и включают в него резерв на откат.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="5" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">05</span>Когда пишут план отката?</p><div class="opts"><label class="opt"><input type="radio" name="q234_4" value="2" autocomplete="off"><span>После открытия доступа</span></label><label class="opt"><input type="radio" name="q234_4" value="0" autocomplete="off" data-ok><span>До установки обновления</span></label><label class="opt"><input type="radio" name="q234_4" value="1" autocomplete="off"><span>После первой ошибки</span></label><label class="opt"><input type="radio" name="q234_4" value="3" autocomplete="off"><span>В конце отчётного месяца</span></label></div><p class="quiz-why" hidden>План создаётся заранее и содержит измеримые условия отката.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="6" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">06</span>Какое условие отката сформулировано правильно?</p><div class="opts"><label class="opt"><input type="radio" name="q234_5" value="1" autocomplete="off"><span>Система работает как-то не так</span></label><label class="opt"><input type="radio" name="q234_5" value="2" autocomplete="off"><span>Пользователи жалуются</span></label><label class="opt"><input type="radio" name="q234_5" value="0" autocomplete="off" data-ok><span>Не создаётся заказ под ролью кладовщика</span></label><label class="opt"><input type="radio" name="q234_5" value="3" autocomplete="off"><span>Настроение плохое</span></label></div><p class="quiz-why" hidden>Условие должно быть проверяемым, а не оценочным.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="7" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">07</span>Какие данные нужны для сообщения пользователям о работах?</p><div class="opts"><label class="opt"><input type="checkbox" name="q234_6" value="2" autocomplete="off" data-ok><span>Контакт дежурного инженера</span></label><label class="opt"><input type="checkbox" name="q234_6" value="3" autocomplete="off"><span>Пароль администратора базы</span></label><label class="opt"><input type="checkbox" name="q234_6" value="0" autocomplete="off" data-ok><span>Дата и время окна обслуживания</span></label><label class="opt"><input type="checkbox" name="q234_6" value="4" autocomplete="off"><span>Внутренний номер порта СУБД</span></label><label class="opt"><input type="checkbox" name="q234_6" value="1" autocomplete="off" data-ok><span>Что именно меняется и как это влияет на работу</span></label></div><p class="quiz-why" hidden>Пользователю нужны сроки, влияние и контакт, а не технические детали.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="8" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">08</span>Что входит в окно обслуживания кроме установки?</p><div class="opts"><label class="opt"><input type="radio" name="q234_7" value="2" autocomplete="off"><span>Только уведомление пользователей</span></label><label class="opt"><input type="radio" name="q234_7" value="1" autocomplete="off"><span>Только замена файлов</span></label><label class="opt"><input type="radio" name="q234_7" value="0" autocomplete="off" data-ok><span>Подготовка, проверка и резерв на откат</span></label><label class="opt"><input type="radio" name="q234_7" value="3" autocomplete="off"><span>Только создание копии</span></label></div><p class="quiz-why" hidden>Без резерва откат не поместится в окно.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="9" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">09</span>Что должен повторять тестовый стенд?</p><div class="opts"><label class="opt"><input type="radio" name="q234_8" value="1" autocomplete="off"><span>Только имя базы данных</span></label><label class="opt"><input type="radio" name="q234_8" value="2" autocomplete="off"><span>Только версию браузера пользователя</span></label><label class="opt"><input type="radio" name="q234_8" value="0" autocomplete="off" data-ok><span>Конфигурацию рабочего сервера и версии компонентов</span></label><label class="opt"><input type="radio" name="q234_8" value="3" autocomplete="off"><span>Только размер диска</span></label></div><p class="quiz-why" hidden>Стенд нужен для проверки установки и миграции в условиях, близких к рабочим.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="10" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">10</span>Как называется возврат системы к прежней версии после неудачного обновления?</p><input type="text" class="short-answer" data-answers="[&quot;откат&quot;, &quot;откат обновления&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Как называется возврат системы к прежней версии после неудачного обновления?"><p class="quiz-why" hidden>Откат выполняется по заранее написанному плану с измеримыми условиями.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="11" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">11</span>Чем срочное исправление отличается от планового обновления?</p><div class="opts"><label class="opt"><input type="radio" name="q234_10" value="2" autocomplete="off"><span>Тем, что оно не требует копии</span></label><label class="opt"><input type="radio" name="q234_10" value="0" autocomplete="off" data-ok><span>Сроком: его ставят быстрее, часто в короткий срок</span></label><label class="opt"><input type="radio" name="q234_10" value="3" autocomplete="off"><span>Тем, что его ставит пользователь</span></label><label class="opt"><input type="radio" name="q234_10" value="1" autocomplete="off"><span>Тем, что его не нужно проверять</span></label></div><p class="quiz-why" hidden>Срочность сокращает срок, но не отменяет копию и проверку.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="12" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">12</span>Что проверяют сразу после обновления?</p><div class="opts"><label class="opt"><input type="radio" name="q234_11" value="3" autocomplete="off"><span>Только расписание копирования</span></label><label class="opt"><input type="radio" name="q234_11" value="2" autocomplete="off"><span>Только список пользователей</span></label><label class="opt"><input type="radio" name="q234_11" value="1" autocomplete="off"><span>Только свободное место на диске</span></label><label class="opt"><input type="radio" name="q234_11" value="0" autocomplete="off" data-ok><span>Ошибки в журналах и рост числа обращений</span></label></div><p class="quiz-why" hidden>Журналы и обращения показывают регресс раньше, чем отчёты.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="3" data-q="13" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">13</span>Какие признаки говорят, что обновление прошло неудачно?</p><div class="opts"><label class="opt"><input type="checkbox" name="q234_12" value="3" autocomplete="off"><span>Тестовый заказ создан с верной суммой</span></label><label class="opt"><input type="checkbox" name="q234_12" value="2" autocomplete="off" data-ok><span>В журнале повторяется ошибка о ненайденном поле</span></label><label class="opt"><input type="checkbox" name="q234_12" value="1" autocomplete="off" data-ok><span>Отчёт за смену показывает другие цифры</span></label><label class="opt"><input type="checkbox" name="q234_12" value="4" autocomplete="off"><span>Вход под всеми ролями работает</span></label><label class="opt"><input type="checkbox" name="q234_12" value="0" autocomplete="off" data-ok><span>Служба приложения перезапускается сама</span></label></div><p class="quiz-why" hidden>Это признаки регресса, неполной миграции или несовместимости.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="14" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">14</span>Зачем на стенде замеряют длительность миграции?</p><div class="opts"><label class="opt"><input type="radio" name="q234_13" value="2" autocomplete="off"><span>Чтобы уменьшить размер копии</span></label><label class="opt"><input type="radio" name="q234_13" value="1" autocomplete="off"><span>Чтобы ускорить работу процессора</span></label><label class="opt"><input type="radio" name="q234_13" value="3" autocomplete="off"><span>Чтобы проверить пароль администратора</span></label><label class="opt"><input type="radio" name="q234_13" value="0" autocomplete="off" data-ok><span>Чтобы понять, поместится ли она в окно обслуживания</span></label></div><p class="quiz-why" hidden>Замер на стенде задаёт нижнюю границу времени работ.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="15" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">15</span>Что даёт автоматизация обновлений?</p><div class="opts"><label class="opt"><input type="radio" name="q234_14" value="1" autocomplete="off"><span>Полную отмену резервного копирования</span></label><label class="opt"><input type="radio" name="q234_14" value="2" autocomplete="off"><span>Право не проверять сценарии</span></label><label class="opt"><input type="radio" name="q234_14" value="0" autocomplete="off" data-ok><span>Повторяемость проверок и отчёт о результате</span></label><label class="opt"><input type="radio" name="q234_14" value="3" autocomplete="off"><span>Замену решения об откате</span></label></div><p class="quiz-why" hidden>Автоматика снимает рутину, но решение об откате остаётся за людьми.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><p class="quiz-note quiz-submit-note" data-quiz-note hidden></p><div class="quiz-result" data-quiz-result hidden aria-live="polite"><span class="label">Результат теста</span><h3>Тест завершён</h3><p class="modal-subject">МДК.06.02 Лекция 15</p><p class="modal-name-line">ФИО: <b data-student-name></b></p><p class="modal-result" data-modal-result></p><p class="modal-result" data-modal-wrong></p><dl class="modal-times"><div><dt>Время выполнения теста</dt><dd data-test-time>00:00</dd></div><div><dt>Время просмотра лекции</dt><dd data-view-time>00:00</dd></div></dl></div></div></div>
 </div></article><nav class="pager"><a class="" href="21-lek-14.html"><span>← Предыдущее занятие</span>Лекция 14. Восстановление</a><a class="next" style="text-align:right;margin-left:auto" href="23-prakt-08.html"><span>Следующее занятие →</span>Практика 8. Откат после сбоя и установка обновления</a></nav></main></div>
 <div class="modal" data-modal="warn" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="warn-title">
@@ -1682,7 +1814,8 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
   if(!bar && !links.length) return;
   var fill=bar?bar.querySelector('[data-progress-fill]'):null;
   var value=bar?bar.querySelector('[data-progress-value]'):null;
-  var ticking=false, maxPct=0, total=heads.length;
+  var ticking=false, maxPct=0, unlocked=-1, total=heads.length;
+  var free=!!document.querySelector('.side-toc[data-free]');
   function setLocks(current){
     links.forEach(function(a,i){
       var locked = i > current;
@@ -1702,6 +1835,22 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
       e.preventDefault();
       e.stopImmediatePropagation();
     }, true);
+  });
+  links.forEach(function(a){
+    a.addEventListener('click', function(){
+      if(!free || a.classList.contains('is-locked')) return;
+      var href=a.getAttribute('href')||'';
+      if(href.charAt(0)!=='#') return;
+      function settle(){
+        var el=document.getElementById(href.slice(1));
+        if(!el) return;
+        var y=el.getBoundingClientRect().top+window.scrollY-topOffset();
+        window.scrollTo(0, Math.max(0, y));
+        active();
+      }
+      setTimeout(settle, 450);
+      setTimeout(settle, 1100);
+    });
   });
   function topOffset(){
     return (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'))||64)+42;
@@ -1745,7 +1894,11 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
     if(!links.length) return;
     var st=sectionStats();
     if(st.current<0) return;
-    setLocks(Math.max(st.reached, st.current));
+    if(!free){
+      var target=Math.max(st.reached, st.current);
+      if(target>unlocked) unlocked=target;
+      setLocks(unlocked);
+    }
     links.forEach(function(a,i){ a.classList.toggle('is-active', i===st.current); });
   }
   function onScroll(){ if(ticking) return; ticking=true;
@@ -1801,6 +1954,29 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
       });
     });
   });
+})();
+
+(function(){
+  var FIX = "<style>html{color-scheme:__T__!important}html,body{background:transparent!important;margin:0!important}.iso-page{margin:6px auto 4px!important}<\/style><script>window.__errs=[];addEventListener('error',function(e){__errs.push(String(e.message))});<\/script>";
+  function size(f){ try{ var d=f.contentDocument; if(!d||!d.body) return;
+    f.style.height = Math.max(d.documentElement.scrollHeight, d.body.scrollHeight) + 'px'; }catch(e){} }
+  function load(fig){
+    var t='light'; if(fig.dataset.loaded===t) return; fig.dataset.loaded=t;
+    var f=fig.querySelector('iframe'), one=fig.getAttribute('data-one');
+    var b=atob(one || fig.getAttribute('data-light')), bytes=Uint8Array.from(b, function(c){return c.charCodeAt(0)});
+    f.style.colorScheme = 'light';
+    new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text().then(function(html){
+      if (one) html = html.split('data-theme="dark"').join('data-theme="light"');
+      html = html.replace('</head>', FIX.split('__T__').join('light') + '</head>');
+      f.srcdoc = html;
+    });
+    f.onload=function(){ size(f); setTimeout(function(){size(f)},300); setTimeout(function(){size(f)},1200);
+      try{ new ResizeObserver(function(){size(f)}).observe(f.contentDocument.body); }catch(e){} };
+  }
+  var figs=[].slice.call(document.querySelectorAll('figure.figure'));
+  var io = 'IntersectionObserver' in window ? new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ load(e.target); io.unobserve(e.target);} }); }, {rootMargin:'600px'}) : null;
+  figs.forEach(function(f){ io ? io.observe(f) : load(f); });
+  addEventListener('resize', function(){ figs.forEach(function(f){ var i=f.querySelector('iframe'); if(f.dataset.loaded) size(i); }); });
 })();
 
 (function(){

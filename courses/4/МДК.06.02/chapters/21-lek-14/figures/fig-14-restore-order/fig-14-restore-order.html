@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Порядок восстановления: шаг, вопрос и результат</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFDFB; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warnsoft:#FBEDEA; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px; margin-bottom:14px; }
+  .node { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 8px 7px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; min-height:54px; }
+  .node small { display:block; margin-top:4px; font:500 9.5px/1.2 Consolas, monospace; color:var(--muted); }
+  .node[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .node[aria-pressed="true"] small { color:#0B5C44; }
+  .node:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:11px 13px; min-height:140px; }
+  .panel.warn { background:var(--warnsoft); border-color:rgba(163,58,43,.35); }
+  .panel .k { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .panel h3 { margin:0 0 6px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel b { color:var(--ink); font-weight:600; }
+  .panel.warn b { color:var(--warn); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:620px) {
+    .grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Восстановление · шаг, вопрос, результат</p>
+  <div class="grid" role="group" aria-label="Шаги восстановления">
+    <button class="node" data-node="0" aria-pressed="true">Остановить<small>потери</small></button>
+    <button class="node" data-node="1" aria-pressed="false">Зафиксировать<small>факты</small></button>
+    <button class="node" data-node="2" aria-pressed="false">Сохранить<small>состояние</small></button>
+    <button class="node" data-node="3" aria-pressed="false">Выбрать<small>точку</small></button>
+    <button class="node" data-node="4" aria-pressed="false">Подготовить<small>площадку</small></button>
+    <button class="node" data-node="5" aria-pressed="false">Развернуть<small>копию и журнал</small></button>
+    <button class="node" data-node="6" aria-pressed="false">Проверить<small>целостность</small></button>
+    <button class="node" data-node="7" aria-pressed="false">Сверить<small>данные</small></button>
+    <button class="node" data-node="8" aria-pressed="false">Открыть<small>доступ</small></button>
+    <button class="node" data-node="9" aria-pressed="false">Провести<small>разбор</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <p class="k">Вопрос шага</p>
+      <h3 id="n-title">Остановить распространение</h3>
+      <p>Что ещё может испортить данные прямо сейчас?</p>
+    </div>
+    <div class="panel">
+      <p class="k">Результат</p>
+      <p><b id="n-result"></b></p>
+    </div>
+    <div class="panel warn">
+      <p class="k">Цена пропуска</p>
+      <p><b id="n-risk"></b></p>
+    </div>
+  </div>
+  <div class="readout"><span>шаг: <b id="n-name">остановить распространение</b></span><span id="n-count">1 из 10</span></div>
+</div>
+
+<script>
+  const nodes = [
+    {
+      name:"остановить распространение", title:"Остановить распространение",
+      question:"Что ещё может испортить данные прямо сейчас?",
+      result:"Скрипт снят с расписания, учётная запись заблокирована, запись остановлена. Потери прекращены.",
+      risk:"Скрипт сработает по расписанию ещё раз, и восстановление начнётся с новой порчи."
+    },
+    {
+      name:"зафиксировать факты", title:"Зафиксировать факты",
+      question:"Что и когда произошло, пока память свежа?",
+      result:"Записаны время обнаружения, признаки, действия до сбоя. Снимки экрана и журналы скопированы.",
+      risk:"Причина остаётся догадкой, а журналы перезаписываются по кругу."
+    },
+    {
+      name:"сохранить состояние", title:"Сохранить испорченное состояние",
+      question:"Из чего будем разбираться и куда откатываться?",
+      result:"Копия испорченной базы и журналы лежат в отдельной папке, рабочую базу можно не трогать.",
+      risk:"Повторное восстановление с другой точкой становится невозможным."
+    },
+    {
+      name:"выбрать точку", title:"Выбрать точку восстановления",
+      question:"Какой момент был последним верным?",
+      result:"Известны дата, время и обоснование. Выбрана граница до ошибочного действия.",
+      risk:"Восстановится та же порча или потеряется лишняя работа."
+    },
+    {
+      name:"подготовить площадку", title:"Подготовить площадку",
+      question:"Где развернуть базу, не трогая рабочую?",
+      result:"Отдельный экземпляр, достаточно места, та же версия СУБД и учётная запись для проверки.",
+      risk:"Рабочая база будет перезаписана, и откат превратится в новое восстановление."
+    },
+    {
+      name:"развернуть копию и журнал", title:"Развернуть копию и журнал",
+      question:"До какого момента доводим журнал?",
+      result:"Полная копия загружена, журнал применён до выбранного момента, база отвечает на запросы.",
+      risk:"Данные отстают от точки или обгоняют её и снова содержат порчу."
+    },
+    {
+      name:"проверить целостность", title:"Проверить целостность",
+      question:"Целы ли файлы и связи между таблицами?",
+      result:"CHECK TABLE без пометки corrupt, осиротевших строк нет, счётчик AUTO_INCREMENT не откатился.",
+      risk:"Повреждение переносится в рабочую базу и проявится позже."
+    },
+    {
+      name:"сверить данные", title:"Сверить данные",
+      question:"Те ли это данные, что ожидали?",
+      result:"Число строк, суммы и контрольные документы совпали с эталоном. Приложение открывает карточку.",
+      risk:"Ошибка всплывёт у пользователя в самый неподходящий момент."
+    },
+    {
+      name:"открыть доступ", title:"Открыть доступ и объявить",
+      question:"Кто подтвердил готовность и что сказать пользователям?",
+      result:"Приложение переключено, доступ открыт, сообщение называет объём потерь и канал поддержки.",
+      risk:"Пользователи узнают о сбое из слухов и начнут вводить данные повторно."
+    },
+    {
+      name:"провести разбор", title:"Провести разбор",
+      question:"Что изменить, чтобы сбой не повторился?",
+      result:"Хронология, причина, меры, сроки и владельцы записаны в регламент и базу знаний.",
+      risk:"Та же ошибка повторится, потому что выводы остались в памяти одного инженера."
+    }
+  ];
+
+  const buttons = Array.from(document.querySelectorAll(".node"));
+  const title = document.getElementById("n-title");
+  const result = document.getElementById("n-result");
+  const risk = document.getElementById("n-risk");
+  const name = document.getElementById("n-name");
+  const count = document.getElementById("n-count");
+  const questions = [
+    "Что ещё может испортить данные прямо сейчас?",
+    "Что и когда произошло, пока память свежа?",
+    "Из чего будем разбираться и куда откатываться?",
+    "Какой момент был последним верным?",
+    "Где развернуть базу, не трогая рабочую?",
+    "До какого момента доводим журнал?",
+    "Целы ли файлы и связи между таблицами?",
+    "Те ли это данные, что ожидали?",
+    "Кто подтвердил готовность и что сказать пользователям?",
+    "Что изменить, чтобы сбой не повторился?"
+  ];
+
+  function select(i) {
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
+    const n = nodes[i];
+    title.textContent = n.title;
+    title.parentElement.querySelector("p:last-child").textContent = questions[i];
+    result.textContent = n.result;
+    risk.textContent = n.risk;
+    name.textContent = n.name;
+    count.textContent = (i + 1) + " из 10";
+  }
+
+  buttons.forEach((b, i) => b.addEventListener("click", () => select(i)));
+  document.querySelector(".grid").addEventListener("keydown", (e) => {
+    const active = buttons.findIndex((b) => b.getAttribute("aria-pressed") === "true");
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); buttons[(active + 1) % 10].focus(); select((active + 1) % 10); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); buttons[(active + 9) % 10].focus(); select((active + 9) % 10); }
+  });
+  select(0);
+</script>
+</body>
+</html>

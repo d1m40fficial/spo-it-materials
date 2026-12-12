@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Оценка влияния сбоя: RTO, RPO и стратегия</title>
+<style>
+  :root { --paper:#F7F4EC; --card:#FFFDF7; --ink:#2B2A26; --muted:#6A6458; --rule:#E2DAC8; --accent:#2F6F5E; --soft:#DDEBE5; --warn:#9A3B2A; --amber:#8A6A2A; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas,monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .scenario { appearance:none; border:1px solid var(--rule); background:var(--card); border-radius:8px; padding:9px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.25 "Segoe UI",sans-serif; }
+  .scenario small { display:block; margin-top:3px; font:500 10px/1.2 Consolas,monospace; color:var(--muted); }
+  .scenario[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1F4F42; }
+  .scenario[aria-pressed="true"] small { color:#3D6B5C; }
+  .scenario:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .panel { border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:13px 15px; }
+  .panel h3 { margin:0 0 10px; font:600 17px/1.25 "Segoe UI",sans-serif; }
+  .metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-bottom:11px; }
+  .metric { border:1px solid var(--rule); border-radius:8px; padding:8px 9px; background:#FBF8EF; }
+  .metric dt { margin:0 0 3px; font:600 9px/1.2 Consolas,monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .metric dd { margin:0; font:600 14px/1.25 "Segoe UI",sans-serif; }
+  .metric dd span { display:block; margin-top:2px; font:500 10px/1.3 "Segoe UI",sans-serif; color:var(--muted); font-weight:400; }
+  .timeline { margin:0 0 11px; }
+  .tl-track { position:relative; height:10px; border-radius:5px; background:#E9E2D2; overflow:hidden; }
+  .tl-fill { position:absolute; inset:0 auto 0 0; background:#C9B98F; border-radius:5px 0 0 5px; }
+  .tl-mark { position:absolute; top:-3px; width:3px; height:16px; background:var(--accent); border-radius:2px; }
+  .tl-cap { display:flex; justify-content:space-between; gap:8px; margin-top:4px; font:10px/1.35 Consolas,monospace; color:var(--muted); }
+  .tl-cap b { color:var(--accent); font-weight:600; }
+  dl.block { margin:0 0 9px; }
+  dl.block:last-child { margin-bottom:0; }
+  dl.block dt { margin:0 0 2px; font:600 10px/1.3 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  dl.block dd { margin:0; font:12.5px/1.5 "Segoe UI",sans-serif; }
+  .strategy { padding:9px 10px; border-left:3px solid var(--accent); background:#F1F7F3; border-radius:0 7px 7px 0; }
+  .impact { padding:9px 10px; border-left:3px solid var(--warn); background:#F7ECE7; border-radius:0 7px 7px 0; color:#6B2B1F; font-size:12px; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas,monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",sans-serif; color:var(--muted); }
+  @media (max-width:560px) { .frame { padding:12px; } .rail { grid-template-columns:repeat(2,minmax(0,1fr)); } .metric dd { font-size:13px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Оценка влияния · цели и стратегия</p>
+  <div class="rail" role="group" aria-label="Сценарии сбоя">
+    <button class="scenario" data-k="orders" aria-pressed="true">Отгрузка<small>«Склад+» и база</small></button>
+    <button class="scenario" data-k="files" aria-pressed="false">Файлы<small>общие документы</small></button>
+    <button class="scenario" data-k="network" aria-pressed="false">Сеть офиса<small>доступ в интернет</small></button>
+    <button class="scenario" data-k="vpn" aria-pressed="false">VPN складов<small>связь с офисом</small></button>
+    <button class="scenario" data-k="site" aria-pressed="false">Сайт<small>заказы и витрина</small></button>
+    <button class="scenario" data-k="mail" aria-pressed="false">Почта<small>письма клиентов</small></button>
+  </div>
+
+  <div class="panel">
+    <h3 id="m-title">Отгрузка заказов</h3>
+    <div class="metrics">
+      <dl class="metric"><dt>RTO</dt><dd id="m-rto">4 часа<span>вернуть сервис</span></dd></dl>
+      <dl class="metric"><dt>RPO</dt><dd id="m-rpo">15 минут<span>потерять данные</span></dd></dl>
+      <dl class="metric"><dt>MTPD</dt><dd id="m-mtpd">1 день<span>порог потерь</span></dd></dl>
+    </div>
+
+    <div class="timeline">
+      <div class="tl-track"><div class="tl-fill" id="m-fill"></div><div class="tl-mark" id="m-mark"></div></div>
+      <div class="tl-cap"><span>начало сбоя</span><span id="m-cap">RTO 4 часа из 24</span><span>MTPD</span></div>
+    </div>
+
+    <dl class="block"><dt>Стратегия</dt><dd class="strategy" id="m-strategy"></dd></dl>
+    <dl class="block"><dt>Влияние на бизнес</dt><dd class="impact" id="m-impact"></dd></dl>
+  </div>
+
+  <div class="readout"><span>сценарий: <b id="m-key">отгрузка</b></span><span id="m-count">1 из 6</span></div>
+  <p class="note">Выбирайте сценарий: карточка показывает RTO, RPO и стратегию. Полоса показывает, какую часть пути к необратимым потерям занимает допустимое восстановление.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    orders: {
+      title: 'Отгрузка заказов',
+      rto: '4 часа', rpo: '15 минут', mtpd: '1 рабочий день',
+      rtoH: 4, mtpdH: 24,
+      strategy: 'Тёплая площадка, реплика базы с задержкой до 15 минут, готовые образы серверов.',
+      impact: 'Стоят четыре склада и 12 машин, под риском около 425 тыс. руб. выручки в час. Через сутки срываются сроки поставки.',
+      key: 'отгрузка'
+    },
+    files: {
+      title: 'Файловый сервер',
+      rto: '8 часов', rpo: '24 часа', mtpd: '2 рабочих дня',
+      rtoH: 8, mtpdH: 48,
+      strategy: 'Копии на отдельном носителе и восстановление на другой узел. Общие папки доступны только после проверки.',
+      impact: 'Документы недоступны, часть работы идёт по бумаге. К концу дня начинают задерживаться согласования и счета.',
+      key: 'файлы'
+    },
+    network: {
+      title: 'Сеть офиса',
+      rto: '2 часа', rpo: 'не применяется', mtpd: '4 часа',
+      rtoH: 2, mtpdH: 4,
+      strategy: 'Резервный провайдер и второй канал. Переключение проверяют раз в квартал на рабочем трафике.',
+      impact: 'В офисе не работает ни одна операция, склады теряют связь. Через четыре часа простой становится необратимым для дневной отгрузки.',
+      key: 'сеть офиса'
+    },
+    vpn: {
+      title: 'VPN для складов',
+      rto: '4 часа', rpo: 'не применяется', mtpd: '1 рабочий день',
+      rtoH: 4, mtpdH: 24,
+      strategy: 'Мобильное подключение и телефон. Задания передают голосом, данные вносят после восстановления.',
+      impact: 'Склады работают по телефону, растёт число ошибок ввода. К концу дня накапливается очередь необработанных заказов.',
+      key: 'VPN складов'
+    },
+    site: {
+      title: 'Сайт компании',
+      rto: '24 часа', rpo: '1 час', mtpd: '3 рабочих дня',
+      rtoH: 24, mtpdH: 72,
+      strategy: 'Статическая копия у провайдера и отдельная форма заказа. Менеджеры принимают заказы по телефону.',
+      impact: 'Клиенты не видят витрину и часть заказов уходит конкурентам. Через три дня потери заказов становятся устойчивыми.',
+      key: 'сайт'
+    },
+    mail: {
+      title: 'Корпоративная почта',
+      rto: '8 часов', rpo: '24 часа', mtpd: '2 рабочих дня',
+      rtoH: 8, mtpdH: 48,
+      strategy: 'Облако с независимым хранением и доступ через браузер. Контакты и переписка выгружаются отдельно.',
+      impact: 'Письма клиентов ждут, часть запросов идёт через мессенджер. К концу второго дня страдает переписка по договорам.',
+      key: 'почта'
+    }
+  };
+  var order = ['orders','files','network','vpn','site','mail'];
+  var buttons = [].slice.call(document.querySelectorAll('.scenario'));
+
+  function apply(k) {
+    var d = data[k];
+    document.getElementById('m-title').textContent = d.title;
+    document.getElementById('m-rto').innerHTML = d.rto + '<span>вернуть сервис</span>';
+    document.getElementById('m-rpo').innerHTML = d.rpo + '<span>потерять данные</span>';
+    document.getElementById('m-mtpd').innerHTML = d.mtpd + '<span>порог потерь</span>';
+    document.getElementById('m-strategy').textContent = d.strategy;
+    document.getElementById('m-impact').textContent = d.impact;
+    document.getElementById('m-key').textContent = d.key;
+    document.getElementById('m-count').textContent = (order.indexOf(k) + 1) + ' из 6';
+    var share = Math.max(6, Math.min(100, Math.round(d.rtoH / d.mtpdH * 100)));
+    document.getElementById('m-fill').style.width = share + '%';
+    document.getElementById('m-mark').style.left = 'calc(' + share + '% - 1px)';
+    document.getElementById('m-cap').textContent = 'RTO ' + d.rto + ' из ' + Math.round(d.mtpdH) + ' ч';
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-k') === k)); });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.getAttribute('data-k')); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var cur = document.querySelector('.scenario[aria-pressed="true"]');
+    if (!cur) return;
+    var i = order.indexOf(cur.getAttribute('data-k'));
+    i = e.key === 'ArrowRight' ? (i + 1) % order.length : (i + order.length - 1) % order.length;
+    apply(order[i]);
+    document.querySelector('.scenario[data-k="' + order[i] + '"]').focus();
+  });
+  apply('orders');
+})();
+</script>
+</body>
+</html>

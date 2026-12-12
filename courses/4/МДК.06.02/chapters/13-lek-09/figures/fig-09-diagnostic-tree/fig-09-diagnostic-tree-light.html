@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Дерево гипотез</title>
+<style>
+:root{color-scheme:light}
+html,body{background:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1f1f22;-webkit-font-smoothing:antialiased}
+.wrap{max-width:680px;margin:0 auto;padding:8px 10px 6px;box-sizing:border-box}
+.head h1{margin:0 0 2px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.head p{margin:0 0 10px;font-size:12.5px;line-height:1.45;color:#63636a}
+.symptom{border:1px solid #d8d8d3;border-radius:8px;background:#fff;padding:7px 9px;font-size:12px;line-height:1.4;margin-bottom:6px}
+.symptom b{display:block;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:#8a8a92;font-weight:600;margin-bottom:2px}
+.branches{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.branch{appearance:none;font:inherit;font-size:11.5px;line-height:1.2;padding:5px 8px;border:1px solid #d8d8d3;border-radius:8px;background:#fff;color:#333338;cursor:pointer}
+.branch:hover{border-color:#b9b9b3}
+.branch:focus-visible{outline:2px solid #3e63dd;outline-offset:2px}
+.branch[aria-pressed="true"]{border-color:#3e63dd;background:#f3f6ff;box-shadow:inset 0 0 0 1px #3e63dd;color:#1c3fb8;font-weight:600}
+.stem{font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:#8a8a92;font-weight:600;margin:0 0 5px}
+.hyps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:10px}
+.hyp{appearance:none;font:inherit;font-size:11.5px;line-height:1.25;text-align:left;padding:6px 8px;border:1px solid #d8d8d3;border-radius:8px;background:#fff;color:#333338;cursor:pointer}
+.hyp:hover{border-color:#b9b9b3}
+.hyp:focus-visible{outline:2px solid #3e63dd;outline-offset:2px}
+.hyp[aria-pressed="true"]{border-color:#3e63dd;background:#f3f6ff;box-shadow:inset 0 0 0 1px #3e63dd}
+.hyp[aria-pressed="true"] b{color:#1c3fb8}
+.hyp b{display:block;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:#8a8a92;font-weight:600;margin-bottom:2px}
+.card{border:1px solid #d8d8d3;border-radius:10px;background:#fbfbfa;padding:12px 13px;min-height:172px;box-sizing:border-box}
+.card .tag{display:inline-block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#1c3fb8;background:#eef2ff;border:1px solid #c7d3f7;border-radius:4px;padding:2px 6px;margin-bottom:6px}
+.card h2{margin:0 0 8px;font-size:16px;font-weight:600}
+.card dl{margin:0;display:grid;grid-template-columns:104px 1fr;gap:6px 10px;font-size:12.5px;line-height:1.45}
+.card dt{color:#6a6a71;font-weight:600}
+.card dd{margin:0;color:#333338}
+.foot{margin-top:8px;font-size:11px;line-height:1.4;color:#7a7a80}
+@media (max-width:540px){
+.hyps{grid-template-columns:1fr}
+.card dl{grid-template-columns:1fr;gap:2px}
+.card dt{margin-top:4px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>Дерево гипотез</h1>
+    <p>Выбирайте ветвь: карточка показывает проверку и вывод.</p>
+  </div>
+  <div class="symptom"><b>Симптом</b>«Склад+ не работает»: уточните операцию, ошибку и число пострадавших.</div>
+  <div class="branches" id="branches" role="group" aria-label="Ветви симптома"></div>
+  <p class="stem">Гипотезы выбранной ветви</p>
+  <div class="hyps" id="hyps" role="group" aria-label="Гипотезы"></div>
+  <section class="card" id="card" aria-live="polite"></section>
+  <p class="foot">Гипотеза без предсказания не проверка. Сравнивайте ожидание с фактом.</p>
+</div>
+<script>
+(function(){
+  var BRANCHES = [
+    {
+      name: "Не открывается совсем",
+      items: [
+        {
+          short: "Адрес не получен",
+          name: "Адрес не получен по DHCP",
+          check: "Посмотреть адрес на рабочем месте пользователя.",
+          expect: "Адрес из диапазона 169.254.x.x, шлюз не отвечает.",
+          conclusion: "Причина на рабочем месте или в коммутаторе, сервер не при чём."
+        },
+        {
+          short: "Имя ведёт не туда",
+          name: "Имя разрешается в старый адрес",
+          check: "Сравнить ответ nslookup с адресом сервера.",
+          expect: "Имя указывает на прежний адрес после переезда.",
+          conclusion: "Причина на слое имён, правится запись DNS и кеш."
+        },
+        {
+          short: "Служба не слушает",
+          name: "Служба не принимает порт",
+          check: "Проверить TCP-порт командой Test-NetConnection.",
+          expect: "TcpTestSucceeded равен False при работающем ping.",
+          conclusion: "Сеть дошла, причина в службе или в правиле фильтрации."
+        }
+      ]
+    },
+    {
+      name: "Вход не проходит",
+      items: [
+        {
+          short: "Учётная запись",
+          name: "Блокировка или неверный пароль",
+          check: "Войти под тестовой учётной записью в том же браузере.",
+          expect: "Тестовая запись входит, личная нет.",
+          conclusion: "Причина в учётной записи, приложение и сеть в порядке."
+        },
+        {
+          short: "Служба каталога",
+          name: "Служба каталога недоступна",
+          check: "Проверить порт службы каталога с сервера приложения.",
+          expect: "Соединение не устанавливается, в журнале отказ проверки.",
+          conclusion: "Причина в зависимости приложения, проверяют каталог."
+        },
+        {
+          short: "Срок записи службы",
+          name: "Истёк срок учётной записи службы",
+          check: "Журнал приложения и журнал службы по времени входа.",
+          expect: "Ошибка проверки подлинности, другие проверки проходят.",
+          conclusion: "Продлевают срок или меняют учётную запись службы."
+        }
+      ]
+    },
+    {
+      name: "Ошибка при сохранении",
+      items: [
+        {
+          short: "Диск заполнен",
+          name: "Диск заполнен журналами",
+          check: "Посмотреть свободное место и число инодов на сервере.",
+          expect: "Свободно 0, в журнале ошибка записи.",
+          conclusion: "Чистят место, настраивают ротацию и срок хранения."
+        },
+        {
+          short: "Блокировка в базе",
+          name: "Транзакция держит строку",
+          check: "Список процессов СУБД и время ожидания.",
+          expect: "Запрос ждёт, процессор свободен, очередь растёт.",
+          conclusion: "Завершают или сокращают транзакцию, меняют порядок захвата."
+        },
+        {
+          short: "Ошибка после обновления",
+          name: "Ошибка в новом коде",
+          check: "Найти в журнале запись по request id и времени.",
+          expect: "Исключение в методе, который изменили при обновлении.",
+          conclusion: "Откатывают изменение или исправляют код, данные целы."
+        }
+      ]
+    },
+    {
+      name: "Отвечает медленно",
+      items: [
+        {
+          short: "Очередь диска",
+          name: "Узкое место в диске",
+          check: "Сравнить очередь и время отклика с обычным уровнем.",
+          expect: "Очередь растёт, процессор свободен.",
+          conclusion: "Ищут тяжёлую копию или перестройку массива, а не память."
+        },
+        {
+          short: "Нехватка памяти",
+          name: "Подкачка вместо работы",
+          check: "Посмотреть доступную память и активность подкачки.",
+          expect: "Свободной памяти мало, подкачка растёт, отклик падает.",
+          conclusion: "Находят утечку или добавляют память, проверяют процессы."
+        },
+        {
+          short: "Задача в пик",
+          name: "Копия или отчёт в пик нагрузки",
+          check: "Сверить расписание задач со временем жалоб.",
+          expect: "Задача начинается за несколько минут до замедления.",
+          conclusion: "Переносят задачу или ограничивают её нагрузку."
+        }
+      ]
+    }
+  ];
+  var branchesEl = document.getElementById("branches");
+  var hypsEl = document.getElementById("hyps");
+  var card = document.getElementById("card");
+  var b = 0, h = 0;
+
+  BRANCHES.forEach(function(br, i){
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "branch";
+    btn.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+    btn.textContent = br.name;
+    btn.addEventListener("click", function(){ b = i; h = 0; renderBranches(); renderHyps(); renderCard(); });
+    branchesEl.appendChild(btn);
+  });
+
+  function renderBranches(){
+    Array.prototype.forEach.call(branchesEl.children, function(el, i){
+      el.setAttribute("aria-pressed", i === b ? "true" : "false");
+    });
+  }
+
+  function renderHyps(){
+    hypsEl.innerHTML = "";
+    BRANCHES[b].items.forEach(function(item, i){
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "hyp";
+      btn.setAttribute("aria-pressed", i === h ? "true" : "false");
+      btn.innerHTML = "<b>" + (i + 1) + "</b>" + item.short;
+      btn.addEventListener("click", function(){ h = i; renderHyps(); renderCard(); });
+      hypsEl.appendChild(btn);
+    });
+  }
+
+  function renderCard(){
+    var item = BRANCHES[b].items[h];
+    card.innerHTML =
+      "<span class=\"tag\">Ветвь " + (b + 1) + " · гипотеза " + (h + 1) + " из " + BRANCHES[b].items.length + "</span>" +
+      "<h2>" + item.name + "</h2>" +
+      "<dl><dt>Проверка</dt><dd>" + item.check + "</dd>" +
+      "<dt>Ожидание</dt><dd>" + item.expect + "</dd>" +
+      "<dt>Вывод</dt><dd>" + item.conclusion + "</dd></dl>";
+  }
+
+  renderHyps();
+  renderCard();
+})();
+</script>
+</body>
+</html>

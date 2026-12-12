@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта задач СУБД</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:14px; }
+  .node { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 7px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; min-height:56px; }
+  .node small { display:block; margin-top:4px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .node[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .node[aria-pressed="true"] small { color:#0B5C44; }
+  .node:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1.15fr .85fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:168px; }
+  .panel h3 { margin:0 0 2px; font:600 16px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .who { margin:0 0 10px; font:12px/1.4 Consolas, monospace; color:var(--muted); }
+  .panel p { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel b { color:var(--ink); font-weight:600; }
+  .risk b { color:var(--warn); }
+  .note { margin:10px 0 0; font:11px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Задачи СУБД · область и риск</p>
+  <div class="grid" role="group" aria-label="Задачи СУБД">
+    <button class="node" data-node="0" aria-pressed="true">Хранение<small>целостность</small></button>
+    <button class="node" data-node="1" aria-pressed="false">Транзакции<small>журналы</small></button>
+    <button class="node" data-node="2" aria-pressed="false">Доступ<small>роли</small></button>
+    <button class="node" data-node="3" aria-pressed="false">Индексы<small>быстродействие</small></button>
+    <button class="node" data-node="4" aria-pressed="false">Блокировки<small>очередь</small></button>
+    <button class="node" data-node="5" aria-pressed="false">Копии<small>восстановление</small></button>
+    <button class="node" data-node="6" aria-pressed="false">Репликация<small>копия узла</small></button>
+    <button class="node" data-node="7" aria-pressed="false">Обслуживание<small>версии</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="n-title">Хранение и целостность</h3>
+      <p class="who" id="n-what"></p>
+      <p><b>Задача:</b> <span id="n-role"></span></p>
+      <p><b>Что проверять:</b> <span id="n-check"></span></p>
+    </div>
+    <div class="panel risk">
+      <p><b>Типовой риск:</b> <span id="n-risk"></span></p>
+    </div>
+  </div>
+  <p class="note">Область это не пункт меню, а зона ответственности. У каждой свой отказ, поэтому симптом сначала относят к области, а потом проверяют.</p>
+  <div class="readout"><span>область: <b id="n-name">хранение</b></span><span id="n-count">1 из 8</span></div>
+</div>
+
+<script>
+  const nodes = [
+    {
+      name:"хранение", title:"Хранение и целостность", what:"страницы, типы, ограничения",
+      role:"Хранит строки в файлах, проверяет типы и ограничения, не даёт записать недопустимое значение.",
+      risk:"Повреждённый файл, неверный тип или отключённая проверка. Ошибка видна не сразу, а при чтении.",
+      check:"CHECK TABLE, сообщения о повреждении в журнале ошибок, список ограничений."
+    },
+    {
+      name:"транзакции", title:"Транзакции и журналы", what:"BEGIN, COMMIT, redo, undo",
+      role:"Применяет изменения целиком или отменяет их, хранит журналы для отката и восстановления после сбоя.",
+      risk:"Долгая транзакция, рост undo и потеря подтверждённых данных при неверной настройке.",
+      check:"innodb_trx, размер журналов, строки о восстановлении в журнале ошибок."
+    },
+    {
+      name:"доступ", title:"Доступ и роли", what:"учётные записи, GRANT",
+      role:"Проверяет пользователя, адрес подключения и права на объекты, ведёт учётные записи приложений.",
+      risk:"Общий root, права ALL, забытая учётная запись уволенного сотрудника.",
+      check:"SHOW GRANTS, список пользователей, адреса в записях, журнал подключений."
+    },
+    {
+      name:"индексы", title:"Индексы и быстродействие", what:"планы, статистика, буфер",
+      role:"Строит индексы, собирает статистику и выбирает план выполнения запроса.",
+      risk:"Полный перебор, лишние индексы, устаревшая статистика и малый буферный пул.",
+      check:"EXPLAIN, журнал медленных запросов, ANALYZE TABLE, размер буфера."
+    },
+    {
+      name:"блокировки", title:"Блокировки и очередь", what:"строки, метаданные",
+      role:"Не даёт двум транзакциям изменить одну строку одновременно и снимает блокировки после COMMIT.",
+      risk:"Забытый COMMIT, ALTER в рабочее время и взаимная блокировка останавливают таблицу.",
+      check:"innodb_trx, data_locks, data_lock_waits, состояние Waiting for table metadata lock."
+    },
+    {
+      name:"копии", title:"Резервное копирование", what:"логика, файлы, расписание",
+      role:"Снимает согласованную копию, хранит её по регламенту и даёт материал для восстановления.",
+      risk:"Копия без проверки, нет места, нет доступа или в копии отсутствуют права.",
+      check:"Дата последней копии, журнал задания, тест восстановления, состав объектов."
+    },
+    {
+      name:"репликация", title:"Репликация", what:"копия для чтения и отказа",
+      role:"Повторяет изменения на другой узел, разгружает чтение и сокращает простой при отказе.",
+      risk:"Отставание копии, разделение узлов и попытка заменить репликой резервную копию.",
+      check:"SHOW REPLICA STATUS, задержка, режим только для чтения, состояние потоков."
+    },
+    {
+      name:"обслуживание", title:"Обновления и обслуживание", what:"версии, миграции, окно",
+      role:"Обновляет версии, проводит изменения схемы и регламентные работы по плану.",
+      risk:"Непроверенная версия, ALTER без окна и расхождение схем тестовой и рабочей базы.",
+      check:"Версия, примечания к выпуску, скрипты миграций, план отказа."
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".node")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const n = nodes[i];
+    document.getElementById("n-title").textContent = n.title;
+    document.getElementById("n-what").textContent = n.what;
+    document.getElementById("n-role").textContent = n.role;
+    document.getElementById("n-risk").textContent = n.risk;
+    document.getElementById("n-check").textContent = n.check;
+    document.getElementById("n-name").textContent = n.name;
+    document.getElementById("n-count").textContent = (i + 1) + " из 8";
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % nodes.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + nodes.length - 1) % nodes.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

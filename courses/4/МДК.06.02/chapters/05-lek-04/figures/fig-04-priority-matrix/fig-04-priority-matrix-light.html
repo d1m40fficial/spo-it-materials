@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Матрица влияния и срочности</title>
+<style>
+  :root { --paper:#E8EDF6; --card:#FFFFFF; --ink:#1C2438; --muted:#5A6685; --rule:#BCC7DE; --accent:#2F5DA8; --soft:#F0F4FB; --p1:#A63B32; --p2:#9A6A12; --p3:#2F5DA8; --p4:#2E7D5B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+
+  .pickers { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 9px; }
+  .pick { padding:8px 9px; border:1px solid var(--rule); border-radius:9px; background:var(--card); }
+  .pick .lbl { margin:0 0 6px; font:600 9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .row { display:flex; gap:5px; }
+  .opt { flex:1; padding:6px 3px; border:1px solid var(--rule); border-radius:7px; background:var(--soft); color:var(--ink); font:600 10.5px/1.25 "Segoe UI",system-ui,sans-serif; text-align:center; cursor:pointer; transition:background .15s, color .15s, border-color .15s; }
+  .opt:hover { border-color:var(--accent); }
+  .opt:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .opt.on { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+
+  .cards { display:grid; grid-template-columns:1fr 1.2fr; gap:8px; }
+  .card { padding:10px 11px; border:1px solid var(--rule); border-radius:9px; background:var(--card); }
+  .card.result { background:var(--soft); border-color:var(--accent); }
+  .card p { margin:0; font-size:12px; line-height:1.5; }
+  .card .lbl { margin:0 0 5px; font:600 9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .card.result .lbl { color:var(--accent); }
+
+  .prio { display:flex; align-items:baseline; gap:7px; margin:0 0 3px; }
+  .prio .code { font:700 26px/1 Consolas,monospace; letter-spacing:.02em; }
+  .prio .name { font-size:12px; font-weight:600; color:var(--muted); }
+  .prio .code.p1 { color:var(--p1); }
+  .prio .code.p2 { color:var(--p2); }
+  .prio .code.p3 { color:var(--p3); }
+  .prio .code.p4 { color:var(--p4); }
+  .term { display:flex; flex-wrap:wrap; gap:4px 14px; margin:6px 0 0; }
+  .term span { font-size:11px; color:var(--muted); }
+  .term b { display:block; font:700 13px/1.2 Consolas,monospace; color:var(--ink); }
+  .example { margin:7px 0 0; font-size:11.5px; line-height:1.45; color:var(--muted); }
+  .example b { color:var(--ink); font-weight:600; }
+
+  .foot { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:10px; }
+  .readout { font-size:10.5px; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:700; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+
+  @media (max-width:560px) {
+    .frame { padding:10px; }
+    .pickers { grid-template-columns:1fr; }
+    .cards { grid-template-columns:1fr; }
+    .opt { font-size:10px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Инциденты · приоритет</p>
+  <h3>Влияние, срочность и срок</h3>
+  <p class="sub">Выбирайте влияние и срочность: карточка показывает приоритет и срок.</p>
+
+  <div class="pickers">
+    <div class="pick">
+      <p class="lbl">Влияние</p>
+      <div class="row" role="group" aria-label="Влияние">
+        <button class="opt on" data-k="impact" data-v="high" aria-pressed="true">Высокое</button>
+        <button class="opt" data-k="impact" data-v="mid" aria-pressed="false">Среднее</button>
+        <button class="opt" data-k="impact" data-v="low" aria-pressed="false">Низкое</button>
+      </div>
+    </div>
+    <div class="pick">
+      <p class="lbl">Срочность</p>
+      <div class="row" role="group" aria-label="Срочность">
+        <button class="opt on" data-k="urgency" data-v="high" aria-pressed="true">Высокая</button>
+        <button class="opt" data-k="urgency" data-v="mid" aria-pressed="false">Средняя</button>
+        <button class="opt" data-k="urgency" data-v="low" aria-pressed="false">Низкая</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="cards" aria-live="polite">
+    <div class="card result">
+      <p class="lbl">Приоритет</p>
+      <div class="prio"><span class="code p1" id="p-code">P1</span><span class="name" id="p-name">критический</span></div>
+      <div class="term">
+        <span>Реакция<b id="t-react">15 минут</b></span>
+        <span>Решение<b id="t-fix">4 часа</b></span>
+      </div>
+    </div>
+    <div class="card">
+      <p class="lbl">Что это значит на складе</p>
+      <p class="example" id="p-example"><b>Приёмка стоит на всех площадках.</b> Машины на разгрузке, смена не закрывается. Работу начинает дежурный инженер, руководитель подключается сразу.</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <p class="readout">Выбрано: влияние <b id="ro-i">высокое</b>, срочность <b id="ro-u">высокая</b></p>
+  </div>
+  <p class="note">Приоритет пересматривают по фактам: массовый сбой поднимает уровень, отключённый кабель у одного пользователя опускает.</p>
+</div>
+<script>
+(function () {
+  var levels = {
+    high: 'высокое', mid: 'среднее', low: 'низкое'
+  };
+  var urgNames = { high: 'высокая', mid: 'средняя', low: 'низкая' };
+  var matrix = {
+    'high-high': { code: 'P1', name: 'критический', react: '15 минут', fix: '4 часа',
+      ex: '<b>Приёмка стоит на всех площадках.</b> Машины на разгрузке, смена не закрывается. Работу начинает дежурный инженер, руководитель подключается сразу.' },
+    'high-mid': { code: 'P1', name: 'критический', react: '15 минут', fix: '4 часа',
+      ex: '<b>Склад не проводит документы, но обход есть.</b> Проводки переносят вручную, поэтому срочность средняя. Приоритет остаётся высшим: влияние слишком велико.' },
+    'high-low': { code: 'P2', name: 'высокий', react: '30 минут', fix: '1 рабочий день',
+      ex: '<b>Не работает отчёт за прошлый месяц.</b> Текущая смена работает, простой не растёт. Задачу берут в работу в тот же день, но без ночного аврала.' },
+    'mid-high': { code: 'P1', name: 'критический', react: '15 минут', fix: '4 часа',
+      ex: '<b>Один склад в разгар поставки.</b> Влияние среднее, зато простой идёт прямо сейчас. Приоритет поднимают, пока машины стоят.' },
+    'mid-mid': { code: 'P2', name: 'высокий', react: '30 минут', fix: '1 рабочий день',
+      ex: '<b>Не печатаются накладные у части менеджеров.</b> Документы оформляют позже, отгрузка не остановлена. Решение ищут в течение дня.' },
+    'mid-low': { code: 'P3', name: 'обычный', react: '2 часа', fix: '3 рабочих дня',
+      ex: '<b>Медленно открывается карточка товара.</b> Работать можно, неудобство терпимо. Задачу ставят в план и проверяют после срочных обращений.' },
+    'low-high': { code: 'P2', name: 'высокий', react: '30 минут', fix: '1 рабочий день',
+      ex: '<b>Один кладовщик не может войти.</b> Рядом свободный терминал, но человек ждёт. Помогают быстро, хотя система в целом работает.' },
+    'low-mid': { code: 'P3', name: 'обычный', react: '2 часа', fix: '3 рабочих дня',
+      ex: '<b>Не сохраняется фильтр в списке.</b> Пользователь обходит настройку заново. Обращение решают в обычной очереди.' },
+    'low-low': { code: 'P4', name: 'низкий', react: '4 часа', fix: '5 рабочих дней',
+      ex: '<b>Неудобная подпись кнопки.</b> Работа не страдает. Правку включают в плановое обновление вместе с другими мелкими доработками.' }
+  };
+  var impact = 'high', urgency = 'high';
+  var code = document.getElementById('p-code');
+  var name = document.getElementById('p-name');
+  var react = document.getElementById('t-react');
+  var fix = document.getElementById('t-fix');
+  var example = document.getElementById('p-example');
+  var roI = document.getElementById('ro-i');
+  var roU = document.getElementById('ro-u');
+  var opts = [].slice.call(document.querySelectorAll('.opt'));
+
+  function render() {
+    var d = matrix[impact + '-' + urgency];
+    code.textContent = d.code;
+    code.className = 'code ' + d.code.toLowerCase();
+    name.textContent = d.name;
+    react.textContent = d.react;
+    fix.textContent = d.fix;
+    example.innerHTML = d.ex;
+    roI.textContent = levels[impact];
+    roU.textContent = urgNames[urgency];
+    opts.forEach(function (b) {
+      var on = (b.getAttribute('data-k') === 'impact' ? b.getAttribute('data-v') === impact : b.getAttribute('data-v') === urgency);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  opts.forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.getAttribute('data-k') === 'impact') { impact = b.getAttribute('data-v'); }
+      else { urgency = b.getAttribute('data-v'); }
+      render();
+    });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); b.nextElementSibling && b.nextElementSibling.focus(); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); b.previousElementSibling && b.previousElementSibling.focus(); }
+    });
+  });
+  render();
+})();
+</script>
+</body>
+</html>

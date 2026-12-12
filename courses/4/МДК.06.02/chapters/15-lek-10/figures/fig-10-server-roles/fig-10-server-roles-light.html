@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Роли сервера</title>
+<style>
+:root{color-scheme:light}
+html,body{background:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1f1f22;-webkit-font-smoothing:antialiased}
+.wrap{max-width:680px;margin:0 auto;padding:8px 10px 6px;box-sizing:border-box}
+.head h1{margin:0 0 2px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.head p{margin:0 0 10px;font-size:12.5px;line-height:1.45;color:#63636a}
+.roles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.role{appearance:none;font:inherit;font-size:11.5px;line-height:1.25;padding:7px 8px;border:1px solid #d8d8d3;border-radius:8px;background:#fff;color:#333338;cursor:pointer;text-align:left}
+.role b{display:block;font-size:10px;letter-spacing:.05em;color:#8a8a92;font-weight:600;margin-bottom:2px}
+.role:hover{border-color:#b9b9b3}
+.role:focus-visible{outline:2px solid #3e63dd;outline-offset:2px}
+.role[aria-pressed="true"]{border-color:#3e63dd;background:#f3f6ff;box-shadow:inset 0 0 0 1px #3e63dd;color:#1c3fb8}
+.role[aria-pressed="true"] b{color:#1c3fb8}
+.card{border:1px solid #d8d8d3;border-radius:10px;background:#fbfbfa;padding:12px 13px;min-height:172px;box-sizing:border-box}
+.card .tag{display:inline-block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#1c3fb8;background:#eef2ff;border:1px solid #c7d3f7;border-radius:4px;padding:2px 6px;margin-bottom:6px}
+.card h2{margin:0 0 8px;font-size:16px;font-weight:600}
+.card dl{margin:0;display:grid;grid-template-columns:104px 1fr;gap:6px 10px;font-size:12.5px;line-height:1.45}
+.card dt{color:#6a6a71;font-weight:600}
+.card dd{margin:0;color:#333338}
+.foot{margin-top:8px;font-size:11px;line-height:1.4;color:#7a7a80}
+@media (max-width:540px){
+.roles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.role{font-size:11px}
+.card dl{grid-template-columns:1fr;gap:2px}
+.card dt{margin-top:4px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>Роли сервера</h1>
+    <p>Выбирайте роль: карточка показывает ресурсы и риски.</p>
+  </div>
+  <div class="roles" role="group" aria-label="Роли сервера">
+    <button class="role" type="button" data-s="0" aria-pressed="true"><b>Роль 1</b>Файловый</button>
+    <button class="role" type="button" data-s="1" aria-pressed="false"><b>Роль 2</b>Веб-сервер</button>
+    <button class="role" type="button" data-s="2" aria-pressed="false"><b>Роль 3</b>Приложения</button>
+    <button class="role" type="button" data-s="3" aria-pressed="false"><b>Роль 4</b>СУБД</button>
+    <button class="role" type="button" data-s="4" aria-pressed="false"><b>Роль 5</b>Контроллер домена</button>
+    <button class="role" type="button" data-s="5" aria-pressed="false"><b>Роль 6</b>Копирование</button>
+    <button class="role" type="button" data-s="6" aria-pressed="false"><b>Роль 7</b>Гипервизор</button>
+  </div>
+  <section class="card" id="card" aria-live="polite"></section>
+  <p class="foot">Совмещение ролей экономит машины, но делает узкое место и риск общими. Профиль нагрузки важнее названия роли.</p>
+</div>
+<script>
+(function(){
+  var ROLES = [
+    {
+      name: "Файловый сервер",
+      limit: "Диск, сеть и метаданные каталога: много последовательного чтения и запись общих документов.",
+      check: "Свободное место, очередь диска, скорость канала и рост каталогов.",
+      risk: "Общий каталог растёт быстрее диска и однажды останавливает запись."
+    },
+    {
+      name: "Веб-сервер",
+      limit: "Процессор на TLS и сеть: страницы и файлы уходят клиентам.",
+      check: "Число соединений, время ответа, доля ошибок 5xx.",
+      risk: "Всплеск запросов поднимает очередь и маскирует медленное приложение."
+    },
+    {
+      name: "Сервер приложений",
+      limit: "Процессор и память: код «Склад+», сборка мусора, отчёты.",
+      check: "Загрузка ядер, память процесса, паузы и число параллельных задач.",
+      risk: "Утечка памяти и тяжёлый отчёт конкурируют с рабочими запросами."
+    },
+    {
+      name: "Сервер СУБД",
+      limit: "Диск по IOPS и задержке, память под кеш данных и журнал.",
+      check: "Очередь диска, медленные запросы, журнал ошибок.",
+      risk: "Массив занят на 100 процентов при свободном процессоре: все ждут данные."
+    },
+    {
+      name: "Контроллер домена",
+      limit: "Доступность и задержка ответа, нагрузка обычно невелика.",
+      check: "Служба каталога, синхронизация времени, репликация.",
+      risk: "Отказ блокирует вход во все системы, хотя датчики показывают простой."
+    },
+    {
+      name: "Сервер копирования",
+      limit: "Диск на запись и сеть: длинные последовательные потоки.",
+      check: "Окно копирования, доля ошибок, свободное место и срок хранения.",
+      risk: "Копия идёт в рабочие часы и отбирает диск у базы."
+    },
+    {
+      name: "Гипервизор",
+      limit: "Память и процессор всех машин, сеть и хранилище узла.",
+      check: "Переподписка памяти, steal time, миграции и запас узла.",
+      risk: "Одна машина забирает ресурсы, остальные получают steal time."
+    }
+  ];
+  var card = document.getElementById("card");
+  var buttons = Array.prototype.slice.call(document.querySelectorAll(".role"));
+
+  function render(i){
+    var s = ROLES[i];
+    card.innerHTML =
+      "<span class=\"tag\">Роль " + (i + 1) + " из " + ROLES.length + "</span>" +
+      "<h2>" + s.name + "</h2>" +
+      "<dl><dt>Узкое место</dt><dd>" + s.limit + "</dd>" +
+      "<dt>Что проверять</dt><dd>" + s.check + "</dd>" +
+      "<dt>Типичный риск</dt><dd>" + s.risk + "</dd></dl>";
+    buttons.forEach(function(b, j){
+      b.setAttribute("aria-pressed", j === i ? "true" : "false");
+    });
+  }
+
+  buttons.forEach(function(b){
+    b.addEventListener("click", function(){ render(Number(b.getAttribute("data-s"))); });
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

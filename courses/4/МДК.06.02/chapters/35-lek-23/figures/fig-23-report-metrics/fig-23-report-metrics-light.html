@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Показатель отчёта: смысл, тренд, искажение</title>
+<style>
+  :root { --paper:#F7F4EC; --card:#FFFDF7; --ink:#2B2A26; --muted:#6A6458; --rule:#E2DAC8; --accent:#2F6F5E; --soft:#DDEBE5; --warn:#9A3B2A; --up:#2F6F5E; --down:#9A3B2A; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas,monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .metric { appearance:none; border:1px solid var(--rule); background:var(--card); border-radius:8px; padding:9px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.25 "Segoe UI",sans-serif; }
+  .metric small { display:block; margin-top:3px; font:500 10px/1.2 Consolas,monospace; color:var(--muted); }
+  .metric[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1F4F42; }
+  .metric[aria-pressed="true"] small { color:#3D6B5C; }
+  .metric:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1.08fr .92fr; gap:12px; }
+  .panel { border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:12px 14px; min-height:200px; }
+  .panel h3 { margin:0 0 8px; font:600 16px/1.25 "Segoe UI",sans-serif; }
+  .panel dt { margin:0 0 2px; font:600 10px/1.3 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .panel dd { margin:0 0 9px; font:12.5px/1.5 "Segoe UI",sans-serif; }
+  .panel dd:last-child { margin-bottom:0; }
+  .trend { padding:9px 10px; border-left:3px solid var(--accent); background:#F1F7F3; border-radius:0 7px 7px 0; font:12.5px/1.5 "Segoe UI",sans-serif; }
+  .trend b { font-weight:600; }
+  .risk { padding:9px 10px; border-left:3px solid var(--warn); background:#F7ECE7; border-radius:0 7px 7px 0; font:12px/1.5 "Segoe UI",sans-serif; color:#6B2B1F; }
+  .spark { margin:10px 0 0; }
+  .spark svg { display:block; width:100%; height:96px; }
+  .spark figcaption { margin-top:4px; font:10.5px/1.4 Consolas,monospace; color:var(--muted); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas,monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",sans-serif; color:var(--muted); }
+  @media (max-width:560px) { .frame { padding:12px; } .rail { grid-template-columns:repeat(2,minmax(0,1fr)); } .detail { grid-template-columns:1fr; } .panel { min-height:0; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Показатель · смысл, тренд, искажение</p>
+  <div class="rail" role="group" aria-label="Показатели отчёта">
+    <button class="metric" data-k="avail" aria-pressed="true">Доступность<small>время работы</small></button>
+    <button class="metric" data-k="sla" aria-pressed="false">Доля SLA<small>соблюдение сроков</small></button>
+    <button class="metric" data-k="resolve" aria-pressed="false">Медиана решения<small>типичный случай</small></button>
+    <button class="metric" data-k="repeat" aria-pressed="false">Повторные<small>качество решения</small></button>
+    <button class="metric" data-k="first" aria-pressed="false">Первая линия<small>без эскалации</small></button>
+    <button class="metric" data-k="load" aria-pressed="false">Загрузка<small>ресурс инженеров</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="m-title">Доступность</h3>
+      <dl>
+        <dt>Смысл</dt>
+        <dd id="m-sense"></dd>
+        <dt>Тренд</dt>
+        <dd class="trend" id="m-trend"></dd>
+        <dt>Искажение</dt>
+        <dd class="risk" id="m-risk"></dd>
+      </dl>
+    </div>
+    <div class="panel">
+      <figure class="spark">
+        <svg id="m-chart" viewBox="0 0 300 96" role="img" aria-label="Тренд показателя за шесть месяцев"></svg>
+        <figcaption id="m-cap">июнь, июль, август, сентябрь, октябрь, ноябрь</figcaption>
+      </figure>
+      <dl>
+        <dt>Что проверять в отчёте</dt>
+        <dd id="m-check" style="font-size:12px"></dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="readout"><span>показатель: <b id="m-key">доступность</b></span><span id="m-count">1 из 6</span></div>
+  <p class="note">Выбирайте показатель: карточка показывает смысл, тренд и искажение. Цифра за один месяц почти ничего не говорит, сравнение с базой и прошлыми периодами говорит больше.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    avail: {
+      title: 'Доступность',
+      sense: 'Доля времени, когда сервис выполняет основные операции. Из знаменателя исключают согласованное окно обслуживания, иначе плановые работы выглядят аварией.',
+      trend: 'июнь 99,71 → июль 99,68 → август 99,62 процента. Снижение небольшое, но три месяца подряд.',
+      risk: 'недоступностью считают только полный отказ. Медленная работа и ошибки сохранения в цифру не попадают.',
+      check: 'формула, окно обслуживания, перечень проверяемых операций, полнота данных мониторинга.',
+      points: [99.71, 99.68, 99.62, 99.55, 99.60, 99.58],
+      min: 99.4, max: 99.8,
+      label: 'проценты'
+    },
+    sla: {
+      title: 'Доля соблюдения SLA',
+      sense: 'Какая часть обращений уложилась в срок по каждому приоритету. Считается отдельно для реакции и для решения, иначе быстрый ответ маскирует долгое восстановление.',
+      trend: 'июнь 97,1 → июль 96,4 → август 95,9 процента. Общая доля падает при неизменной цели 98 процентов.',
+      risk: 'средняя доля скрывает провал на критичных обращениях. Три нарушения по высокому приоритету важнее красивой общей цифры.',
+      check: 'цель, знаменатель, паузы в ожидании пользователя, перечень нарушений и худший случай.',
+      points: [97.1, 96.4, 95.9, 95.2, 94.8, 95.0],
+      min: 93.5, max: 98,
+      label: 'проценты'
+    },
+    resolve: {
+      title: 'Медиана времени решения',
+      sense: 'Типичное время от регистрации до восстановления услуги. Медиана устойчива к единичным выбросам, поэтому честнее среднего описывает обычное обращение.',
+      trend: 'июнь 4,2 → июль 4,6 → август 5,1 часа. Рост совпал с обновлением клиента и ростом повторных обращений.',
+      risk: 'среднее значение сдвигает один девятичасовой случай. Отчёт без медианы и без разбора выбросов вводит в заблуждение.',
+      check: 'медиана, среднее, девяностый процентиль, число выбросов и их причины.',
+      points: [4.2, 4.6, 5.1, 5.4, 5.0, 4.7],
+      min: 3.6, max: 5.8,
+      label: 'часы'
+    },
+    repeat: {
+      title: 'Доля повторных обращений',
+      sense: 'Какая часть обращений связана с той же проблемой в согласованный срок. Показывает, было ли решение настоящим или временным.',
+      trend: 'июнь 6,1 → июль 7,4 → август 8,8 процента. Рост начался после версии 1.8.4 и устаревших статей базы знаний.',
+      risk: 'без правила связывания карточек показатель занижают: проблема та же, а карточка новая. Рост доли иногда прячут, меняя срок связи.',
+      check: 'правило связи, срок повторности, список повторных карточек, связь с проблемами.',
+      points: [6.1, 7.4, 8.8, 9.2, 8.5, 7.9],
+      min: 5.5, max: 9.8,
+      label: 'проценты'
+    },
+    first: {
+      title: 'Закрытие первой линией',
+      sense: 'Какая часть обращений решена без передачи на вторую линию. Показывает качество базы знаний и разгрузку инженеров.',
+      trend: 'июнь 74 → июль 72 → август 71 процент. Снижение объясняется новыми статьями после обновления.',
+      risk: 'погоня за процентом заставляет закрывать сложное формально. Доля растёт, а качество решения падает.',
+      check: 'отметка линии в карточке, доля переоткрытых, выборочная проверка закрытий.',
+      points: [74, 72, 71, 69, 70, 72],
+      min: 66, max: 76,
+      label: 'проценты'
+    },
+    load: {
+      title: 'Загрузка инженеров',
+      sense: 'Сколько обращений и часов приходится на инженера за период. Показывает, хватает ли смен и где образуется очередь.',
+      trend: 'июнь 38 → июль 42 → август 47 обращений на инженера. Рост выше планового уровня 40.',
+      risk: 'число обращений без веса по сложности уравнивает пароль и разбор СУБД. Переработки при этом не видны.',
+      check: 'вес обращения, часы по табелю, очередь в пиковые дни, доля переработок.',
+      points: [38, 42, 47, 49, 44, 41],
+      min: 34, max: 52,
+      label: 'обращений'
+    }
+  };
+  var order = ['avail','sla','resolve','repeat','first','load'];
+  var names = { avail:'доступность', sla:'доля SLA', resolve:'медиана решения', repeat:'повторные', first:'первая линия', load:'загрузка' };
+  var buttons = [].slice.call(document.querySelectorAll('.metric'));
+  var svg = document.getElementById('m-chart');
+
+  function chart(d) {
+    var W = 300, H = 96, padL = 34, padR = 8, padT = 10, padB = 16;
+    var min = d.min, max = d.max, span = max - min || 1;
+    function fmt(v) { return String(v).replace('.', ','); }
+    var step = (W - padL - padR) / (d.points.length - 1);
+    var pts = d.points.map(function (v, i) {
+      return [padL + i * step, padT + (1 - (v - min) / span) * (H - padT - padB)];
+    });
+    var grid = '';
+    [0, 0.5, 1].forEach(function (t) {
+      var y = padT + t * (H - padT - padB);
+      grid += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="#E2DAC8" stroke-width="1"/>';
+    });
+    var area = 'M' + pts[0][0] + ',' + (H - padB) + ' ' + pts.map(function (p) { return 'L' + p[0] + ',' + p[1]; }).join(' ') + ' L' + pts[pts.length - 1][0] + ',' + (H - padB) + ' Z';
+    var line = pts.map(function (p, i) { return (i ? 'L' : 'M') + p[0] + ',' + p[1]; }).join(' ');
+    var dots = pts.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="2.6" fill="#2F6F5E"/>'; }).join('');
+    var labels = '<text x="' + (padL - 6) + '" y="' + (padT + 4) + '" text-anchor="end" font-family="Consolas,monospace" font-size="8" fill="#6A6458">' + fmt(max) + '</text>' +
+                 '<text x="' + (padL - 6) + '" y="' + (H - padB + 3) + '" text-anchor="end" font-family="Consolas,monospace" font-size="8" fill="#6A6458">' + fmt(min) + '</text>' +
+                 '<text x="' + padL + '" y="' + (H - 3) + '" font-family="Consolas,monospace" font-size="8" fill="#6A6458">июн</text>' +
+                 '<text x="' + (W - padR) + '" y="' + (H - 3) + '" text-anchor="end" font-family="Consolas,monospace" font-size="8" fill="#6A6458">ноя</text>';
+    svg.innerHTML = grid +
+      '<path d="' + area + '" fill="#DDEBE5" opacity=".55"/>' +
+      '<path d="' + line + '" fill="none" stroke="#2F6F5E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+      dots + labels;
+  }
+
+  function apply(k) {
+    var d = data[k];
+    document.getElementById('m-title').textContent = d.title;
+    document.getElementById('m-sense').textContent = d.sense;
+    document.getElementById('m-trend').textContent = d.trend;
+    document.getElementById('m-risk').textContent = d.risk;
+    document.getElementById('m-check').textContent = d.check;
+    document.getElementById('m-key').textContent = names[k];
+    document.getElementById('m-count').textContent = (order.indexOf(k) + 1) + ' из 6';
+    document.getElementById('m-cap').textContent = 'июнь, июль, август, сентябрь, октябрь, ноябрь, ' + d.label;
+    chart(d);
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-k') === k)); });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.getAttribute('data-k')); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var cur = document.querySelector('.metric[aria-pressed="true"]');
+    if (!cur) return;
+    var i = order.indexOf(cur.getAttribute('data-k'));
+    i = e.key === 'ArrowRight' ? (i + 1) % order.length : (i + order.length - 1) % order.length;
+    apply(order[i]);
+    document.querySelector('.metric[data-k="' + order[i] + '"]').focus();
+  });
+  apply('avail');
+})();
+</script>
+</body>
+</html>

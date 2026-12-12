@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Уровни диагностики</title>
+<style>
+:root{color-scheme:light}
+html,body{background:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1f1f22;-webkit-font-smoothing:antialiased}
+.wrap{max-width:680px;margin:0 auto;padding:8px 10px 6px;box-sizing:border-box}
+.head h1{margin:0 0 2px;font-size:18px;font-weight:600;letter-spacing:-.01em}
+.head p{margin:0 0 10px;font-size:12.5px;line-height:1.45;color:#63636a}
+.levels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:10px}
+.level{appearance:none;font:inherit;text-align:left;padding:6px 8px;border:1px solid #d8d8d3;border-radius:8px;background:#fff;color:#333338;cursor:pointer;line-height:1.25;display:grid;grid-template-columns:18px 1fr;gap:6px;align-items:start}
+.level b{display:block;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:#8a8a92;font-weight:600;margin-bottom:2px}
+.level span{font-size:11.5px}
+.level i{font-style:normal;font-size:10px;color:#8a8a92;display:block;margin-top:2px}
+.level em{font-style:normal;font-size:10.5px;font-weight:600;color:#a4a4ab;line-height:1.6}
+.level:hover{border-color:#b9b9b3}
+.level:focus-visible{outline:2px solid #3e63dd;outline-offset:2px}
+.level[aria-pressed="true"]{border-color:#3e63dd;background:#f3f6ff;box-shadow:inset 0 0 0 1px #3e63dd}
+.level[aria-pressed="true"] b,.level[aria-pressed="true"] em{color:#1c3fb8}
+.card{border:1px solid #d8d8d3;border-radius:10px;background:#fbfbfa;padding:12px 13px;min-height:170px;box-sizing:border-box}
+.card .tag{display:inline-block;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#1c3fb8;background:#eef2ff;border:1px solid #c7d3f7;border-radius:4px;padding:2px 6px;margin-bottom:6px}
+.card h2{margin:0 0 8px;font-size:16px;font-weight:600}
+.card dl{margin:0;display:grid;grid-template-columns:124px 1fr;gap:6px 10px;font-size:12.5px;line-height:1.45}
+.card dt{color:#6a6a71;font-weight:600}
+.card dd{margin:0;color:#333338}
+.foot{margin-top:8px;font-size:11px;line-height:1.4;color:#7a7a80}
+@media (max-width:540px){
+.levels{grid-template-columns:1fr}
+.level span{font-size:12px}
+.card dl{grid-template-columns:1fr;gap:2px}
+.card dt{margin-top:4px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <h1>Уровни диагностики</h1>
+    <p>Нажимайте уровень: карточка показывает симптом и инструмент.</p>
+  </div>
+  <div class="levels" role="group" aria-label="Уровни диагностики">
+    <button class="level" type="button" data-l="0" aria-pressed="true"><em>1</em><span><b>рабочее место</b>адрес, кабель, браузер<i>за секунды</i></span></button>
+    <button class="level" type="button" data-l="1" aria-pressed="false"><em>2</em><span><b>сеть</b>узел, маршрут, потери<i>ping, tracert</i></span></button>
+    <button class="level" type="button" data-l="2" aria-pressed="false"><em>3</em><span><b>имена</b>запись DNS и кеш<i>nslookup</i></span></button>
+    <button class="level" type="button" data-l="3" aria-pressed="false"><em>4</em><span><b>транспорт</b>TCP-порт и фильтр<i>Test-NetConnection</i></span></button>
+    <button class="level" type="button" data-l="4" aria-pressed="false"><em>5</em><span><b>служба</b>процесс и зависимости<i>Get-Service, ss</i></span></button>
+    <button class="level" type="button" data-l="5" aria-pressed="false"><em>6</em><span><b>ресурсы</b>диск, память, очередь<i>df, free, top</i></span></button>
+    <button class="level" type="button" data-l="6" aria-pressed="false"><em>7</em><span><b>приложение</b>код ответа и журнал<i>журнал, request id</i></span></button>
+    <button class="level" type="button" data-l="7" aria-pressed="false"><em>8</em><span><b>данные</b>блокировки и запись<i>журнал СУБД</i></span></button>
+  </div>
+  <section class="card" id="card" aria-live="polite"></section>
+  <p class="foot">Уровень отвечает на один вопрос. Ответ не доказывает состояние соседнего уровня.</p>
+</div>
+<script>
+(function(){
+  var LEVELS = [
+    {
+      name: "Рабочее место",
+      symptom: "Страница не открывается, в адресе 169.254.x.x, браузер показывает ошибку сети.",
+      tool: "ipconfig или ip -br addr, замена патч-корда, другой браузер.",
+      excluded: "Сеть и сервер, если адрес получен и шлюз отвечает."
+    },
+    {
+      name: "Сеть",
+      symptom: "Узел не отвечает, ответ идёт долго, пакеты теряются.",
+      tool: "ping серией, tracert до узла.",
+      excluded: "Службу и приложение: достижимость узла ничего о них не говорит."
+    },
+    {
+      name: "Имена",
+      symptom: "По адресу страница открывается, по имени нет, или открывается старый узел.",
+      tool: "nslookup, Resolve-DnsName, проверка кеша и файла hosts.",
+      excluded: "Порт и приложение, если имя разрешилось верно."
+    },
+    {
+      name: "Транспорт",
+      symptom: "Соединение с портом не устанавливается, хотя узел отвечает.",
+      tool: "Test-NetConnection с портом, ss -ltnp на сервере.",
+      excluded: "Ответ приложения: открытый порт не гарантирует верный код."
+    },
+    {
+      name: "Служба",
+      symptom: "Порт не слушает, служба остановлена или падает после старта.",
+      tool: "Get-Service, systemctl status, журнал службы.",
+      excluded: "Ресурсы сервера и код приложения, если служба слушает и отвечает."
+    },
+    {
+      name: "Ресурсы",
+      symptom: "Система медленно отвечает, ошибки записи, код 500 при живом приложении.",
+      tool: "df -h, df -i, free -m, top, очередь диска.",
+      excluded: "Сеть и имена: запрос уже дошёл до сервера."
+    },
+    {
+      name: "Приложение",
+      symptom: "Код 500, исключение в журнале, ошибка на одной операции.",
+      tool: "Журнал приложения, поиск по request id и времени.",
+      excluded: "Данные и блокировки, если журнал показывает ошибку кода."
+    },
+    {
+      name: "Данные",
+      symptom: "Долгие ожидания, взаимные блокировки, отказ записи в таблицу.",
+      tool: "Журнал СУБД, список процессов и ожиданий, размер журнала транзакций.",
+      excluded: "Клиент и сеть: запрос дошёл до базы и ждёт ресурс."
+    }
+  ];
+  var card = document.getElementById("card");
+  var buttons = Array.prototype.slice.call(document.querySelectorAll(".level"));
+
+  function render(i){
+    var l = LEVELS[i];
+    card.innerHTML =
+      "<span class=\"tag\">Уровень " + (i + 1) + " из " + LEVELS.length + "</span>" +
+      "<h2>" + l.name + "</h2>" +
+      "<dl><dt>Симптом</dt><dd>" + l.symptom + "</dd>" +
+      "<dt>Инструмент</dt><dd>" + l.tool + "</dd>" +
+      "<dt>Что исключает</dt><dd>" + l.excluded + "</dd></dl>";
+    buttons.forEach(function(b, j){
+      b.setAttribute("aria-pressed", j === i ? "true" : "false");
+    });
+  }
+
+  buttons.forEach(function(b){
+    b.addEventListener("click", function(){ render(Number(b.getAttribute("data-l"))); });
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

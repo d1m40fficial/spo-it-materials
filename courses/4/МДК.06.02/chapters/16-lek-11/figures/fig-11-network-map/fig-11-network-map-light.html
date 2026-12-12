@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта сегментов сети</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:14px; }
+  .node { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 7px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; min-height:52px; }
+  .node small { display:block; margin-top:4px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .node[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .node[aria-pressed="true"] small { color:#0B5C44; }
+  .node:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:170px; }
+  .panel h3 { margin:0 0 2px; font:600 16px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .who { margin:0 0 10px; font:12px/1.4 Consolas, monospace; color:var(--muted); }
+  .panel p { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel b { color:var(--ink); font-weight:600; }
+  .risk b { color:var(--warn); }
+  .note { margin:10px 0 0; font:11px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Сегменты сети · роль и риск</p>
+  <div class="grid" role="group" aria-label="Сегменты сети">
+    <button class="node" data-node="0" aria-pressed="true">Рабочие места<small>VLAN 10</small></button>
+    <button class="node" data-node="1" aria-pressed="false">Серверная<small>VLAN 20</small></button>
+    <button class="node" data-node="2" aria-pressed="false">Гости<small>VLAN 30</small></button>
+    <button class="node" data-node="3" aria-pressed="false">Управление<small>VLAN 40</small></button>
+    <button class="node" data-node="4" aria-pressed="false">Транк и ядро<small>L2</small></button>
+    <button class="node" data-node="5" aria-pressed="false">Шлюз<small>L3</small></button>
+    <button class="node" data-node="6" aria-pressed="false">Туннели<small>VPN</small></button>
+    <button class="node" data-node="7" aria-pressed="false">Интернет и NAT<small>WAN</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="n-title">Рабочие места</h3>
+      <p class="who" id="n-addr"></p>
+      <p><b>Роль:</b> <span id="n-role"></span></p>
+      <p><b>Что проверять:</b> <span id="n-check"></span></p>
+    </div>
+    <div class="panel risk">
+      <p><b>Типовой риск:</b> <span id="n-risk"></span></p>
+    </div>
+  </div>
+  <p class="note">Сегмент это не просто список адресов. У каждого своя роль и свой отказ, и проверять их нужно отдельно.</p>
+  <div class="readout"><span>узел: <b id="n-name">рабочие места</b></span><span id="n-count">1 из 8</span></div>
+</div>
+
+<script>
+  const nodes = [
+    {
+      name:"рабочие места", title:"Рабочие места", addr:"VLAN 10 · 10.10.10.0/24 · шлюз 10.10.10.1",
+      role:"Клиенты ИС: браузер, тонкий клиент, телефония. Адреса выдаёт DHCP, срок аренды ограничен.",
+      risk:"Пул DHCP исчерпан или адрес занят дважды. Связь пропадает у части людей, остальные работают.",
+      check:"ipconfig /all, журнал DHCP, arp -a на двух машинах."
+    },
+    {
+      name:"серверная", title:"Серверная", addr:"VLAN 20 · 10.10.20.0/24 · шлюз 10.10.20.1",
+      role:"Приложение «Склад+», СУБД и файловый сервер. Наружу открыты только нужные порты.",
+      risk:"Один фильтр или один шлюз на всю серверную. Ошибка в правиле отключает все системы сразу.",
+      check:"Test-NetConnection по портам 8080, 3306, 445; журналы фильтра."
+    },
+    {
+      name:"гости", title:"Гости", addr:"VLAN 30 · 10.10.70.0/24 · шлюз 10.10.70.1",
+      role:"Гостевой Wi-Fi и ноутбуки подрядчиков. Свой пул, короткая аренда, только интернет.",
+      risk:"Метка VLAN снята не там, и гости попадают в офисную сеть. Это утечка, а не удобство.",
+      check:"Таблица VLAN на транке, доступность внутренних адресов из гостевой сети."
+    },
+    {
+      name:"управление", title:"Управление", addr:"VLAN 40 · 10.10.80.0/24 · шлюз 10.10.80.1",
+      role:"Интерфейсы коммутаторов, гипервизоров и точек доступа. Доступ только с мест инженеров.",
+      risk:"Пароль по умолчанию или общий на все устройства. Доступ к управлению равен доступу ко всей сети.",
+      check:"Список учётных записей, источник подключения, журнал входов."
+    },
+    {
+      name:"транк и ядро", title:"Транк и ядро", addr:"L2 · 802.1Q · метки VLAN",
+      role:"Связывает VLAN между коммутаторами. Каждый кадр несёт метку с номером VLAN.",
+      risk:"Петля или неверная метка. Сеть ложится целиком, загрузка портов под сто процентов.",
+      check:"Состояние дерева, счётчики широковещательных кадров, список разрешённых VLAN."
+    },
+    {
+      name:"шлюз", title:"Шлюз", addr:"L3 · 10.10.10.1 · маршрут по умолчанию",
+      role:"Маршрутизация между подсетями и правила фильтрации. Здесь решается, что и куда можно.",
+      risk:"Асимметричный маршрут или лишнее правило. Соединение устанавливается, но большие ответы теряются.",
+      check:"Таблица маршрутов, tracert в обе стороны, журнал срабатываний."
+    },
+    {
+      name:"туннели", title:"Туннели", addr:"VPN · 10.10.30.0/24, 10.10.40.0/24, 10.10.50.0/24",
+      role:"Постоянные каналы до Тулы, Твери и Калуги. Адреса площадок видны внутри туннеля.",
+      risk:"MTU меньше обычного и нет контроля живости. Мелкое проходит, крупное зависает.",
+      check:"Состояние туннеля, ping с запретом фрагментации, tracert из площадки."
+    },
+    {
+      name:"интернет и NAT", title:"Интернет и NAT", addr:"WAN · внешний адрес · таблица преобразований",
+      role:"Выход наружу через преобразование адресов. Внутренние адреса снаружи не видны.",
+      risk:"Один внешний адрес на всех. Журналы теряют автора запроса, а старые сессии обрываются.",
+      check:"Журнал преобразований, время жизни сессии, загрузка внешнего канала."
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".node")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const n = nodes[i];
+    document.getElementById("n-title").textContent = n.title;
+    document.getElementById("n-addr").textContent = n.addr;
+    document.getElementById("n-role").textContent = n.role;
+    document.getElementById("n-risk").textContent = n.risk;
+    document.getElementById("n-check").textContent = n.check;
+    document.getElementById("n-name").textContent = n.name;
+    document.getElementById("n-count").textContent = (i + 1) + " из 8";
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % nodes.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + nodes.length - 1) % nodes.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

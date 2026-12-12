@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Точка восстановления на шкале времени</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFDFB; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warnsoft:#FBEDEA; --amber:#B26A00; --blue:#2F5DA8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  h3 { margin:0; font-size:19px; line-height:1.2; }
+  .hint { margin:4px 0 8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .control { border:1px solid var(--line); border-radius:9px; background:var(--card); padding:9px 11px 10px; margin-bottom:8px; }
+  .control .top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .control label { font:600 11.5px/1.2 "Segoe UI", sans-serif; color:var(--ink); }
+  .control output { font:600 13px/1 Consolas, monospace; color:var(--accent); }
+  input[type=range] { width:100%; margin:8px 0 2px; accent-color:var(--accent); }
+  .scale { display:flex; justify-content:space-between; font:8.5px/1.2 Consolas, monospace; color:var(--muted); gap:2px; }
+  svg { display:block; width:100%; height:auto; margin:4px 0 4px; }
+  .axis { font:9.5px Consolas, monospace; fill:var(--muted); }
+  .tick { font:600 9.5px Consolas, monospace; fill:var(--ink); }
+  .cap { font:600 10px "Segoe UI", sans-serif; fill:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:11px 13px; display:grid; grid-template-columns:1.15fr 1.15fr 1fr; gap:12px; }
+  .card .block { min-width:0; }
+  .card .k { margin:0 0 3px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .card .v { margin:0; font-size:12px; line-height:1.42; }
+  .card .v b { color:var(--accent); }
+  .card .v.warn b { color:var(--warn); }
+  .note { margin:9px 0 0; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:560px) { .card { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Точка восстановления · копия и журнал</p>
+  <h3>Точка на шкале времени</h3>
+  <p class="hint">Двигайте точку восстановления: карточка покажет нужные копию и журнал.</p>
+
+  <div class="control">
+    <div class="top"><label for="point">Точка восстановления</label><output id="pointOut" for="point">02:46:58</output></div>
+    <input id="point" type="range" min="0" max="5" step="1" value="1" aria-label="Точка восстановления на шкале времени">
+    <div class="scale"><span>01:00</span><span>02:46:58</span><span>02:47:03</span><span>02:47:04</span><span>09:12</span><span>09:20</span></div>
+  </div>
+
+  <svg viewBox="0 0 680 250" role="img" aria-label="Шкала времени: полная копия воскресенья, непрерывный журнал и события ночи">
+    <text x="60" y="34" class="tick" id="selLabel">точка: 02:46:58</text>
+    <text x="60" y="50" class="cap">полная копия: воскресенье</text>
+
+    <rect x="60" y="76" width="560" height="12" rx="6" fill="#E1F5EE" stroke="#9AD3BC" stroke-width="0.6"/>
+    <text x="340" y="70" text-anchor="middle" class="cap">непрерывный журнал изменений</text>
+
+    <line x1="50" y1="120" x2="630" y2="120" stroke="#C9C0B6" stroke-width="1"/>
+    <line x1="60" y1="94" x2="60" y2="138" stroke="#0F8A63" stroke-width="1.4"/>
+    <circle cx="60" cy="120" r="3.4" fill="#0F8A63"/>
+
+    <g id="ticks">
+      <line x1="100" y1="120" x2="100" y2="132" stroke="#C9C0B6"/>
+      <text x="100" y="150" text-anchor="middle" class="axis">01:00</text>
+      <text x="100" y="165" text-anchor="middle" class="cap">ночь</text>
+
+      <line x1="210" y1="120" x2="210" y2="136" stroke="#A33A2B"/>
+      <text x="210" y="150" text-anchor="middle" class="axis">02:46:58</text>
+      <text x="210" y="165" text-anchor="middle" class="cap">последний заказ</text>
+
+      <line x1="320" y1="120" x2="320" y2="132" stroke="#C9C0B6"/>
+      <text x="320" y="150" text-anchor="middle" class="axis">02:47:03</text>
+      <text x="320" y="165" text-anchor="middle" class="cap">скрипт</text>
+
+      <line x1="400" y1="120" x2="400" y2="136" stroke="#A33A2B"/>
+      <text x="400" y="150" text-anchor="middle" class="axis">02:47:04</text>
+      <text x="400" y="165" text-anchor="middle" class="cap">удаление</text>
+
+      <line x1="520" y1="120" x2="520" y2="132" stroke="#C9C0B6"/>
+      <text x="520" y="150" text-anchor="middle" class="axis">09:12</text>
+      <text x="520" y="165" text-anchor="middle" class="cap">звонок</text>
+
+      <line x1="600" y1="120" x2="600" y2="132" stroke="#C9C0B6"/>
+      <text x="600" y="150" text-anchor="middle" class="axis">09:20</text>
+      <text x="600" y="165" text-anchor="middle" class="cap">стоп</text>
+    </g>
+
+    <line id="markerLine" x1="210" y1="88" x2="210" y2="120" stroke="#0F8A63" stroke-width="2" stroke-dasharray="3 3"/>
+    <polygon id="markerTri" points="210,126 204,114 216,114" fill="#0F8A63"/>
+    <text x="60" y="205" class="axis">Слева направо: ночь, ошибочный скрипт, обнаружение и остановка записи.</text>
+    <text x="60" y="222" class="axis">Верная граница до 02:47:03. Поздняя точка возвращает испорченные данные.</text>
+  </svg>
+
+  <div class="card">
+    <div class="block">
+      <p class="k">Копия и журнал</p>
+      <p class="v"><b id="copy">Полная копия воскресенья</b><br><span id="journal">журнал до 02:46:58</span></p>
+    </div>
+    <div class="block">
+      <p class="k">Порядок действий</p>
+      <p class="v" id="order">1. Развернуть полную копию. 2. Применить журнал до выбранного момента. 3. Проверить и сверить.</p>
+    </div>
+    <div class="block">
+      <p class="k">Итог</p>
+      <p class="v warn" id="result"><b>Верная точка.</b> Порча ещё не произошла, потеряны только операции после 02:46:58.</p>
+    </div>
+  </div>
+  <p class="note">Полная копия даёт основу, журнал доводит её до выбранного момента. Восстановление всегда идёт на отдельную базу.</p>
+</div>
+
+<script>
+  const stops = [
+    {
+      x:100, time:"01:00",
+      copy:"Полная копия воскресенья", journal:"журнал до 01:00",
+      order:"1. Развернуть полную копию. 2. Применить журнал до 01:00. 3. Проверить и сверить.",
+      result:"<b>Слишком рано.</b> Данные верны, но потеряна вся работа после 01:00, часть которой можно было сохранить.",
+      warn:true
+    },
+    {
+      x:210, time:"02:46:58",
+      copy:"Полная копия воскресенья", journal:"журнал до 02:46:58",
+      order:"1. Развернуть полную копию. 2. Применить журнал до 02:46:58. 3. Проверить целостность и сверить документы.",
+      result:"<b>Верная точка.</b> Порча ещё не произошла, потеряны только операции после 02:46:58.",
+      warn:false
+    },
+    {
+      x:320, time:"02:47:03",
+      copy:"Полная копия воскресенья", journal:"журнал до 02:47:03",
+      order:"1. Развернуть полную копию. 2. Применить журнал до 02:47:03. 3. Убедиться, что удаление не попало в точку.",
+      result:"<b>Граница риска.</b> Скрипт уже запущен, но удаление ещё не выполнено. Безопаснее вернуться на 02:46:58.",
+      warn:true
+    },
+    {
+      x:400, time:"02:47:04",
+      copy:"Полная копия воскресенья", journal:"журнал до 02:47:04",
+      order:"1. Развернуть полную копию. 2. Применить журнал до 02:47:04. 3. Проверить число заказов.",
+      result:"<b>Порча внутри точки.</b> 8 400 строк уже удалены, и восстановление вернёт испорченные данные.",
+      warn:true
+    },
+    {
+      x:520, time:"09:12",
+      copy:"Полная копия воскресенья", journal:"журнал до 09:12",
+      order:"1. Не возвращаться на эту точку. 2. Выбрать границу до 02:47:03. 3. Добрать утренние документы вручную.",
+      result:"<b>Точка после сбоя.</b> Данные испорчены, а работа утра до обнаружения потеряна дважды.",
+      warn:true
+    },
+    {
+      x:600, time:"09:20",
+      copy:"Полная копия воскресенья", journal:"журнал до 09:20",
+      order:"1. Не возвращаться на эту точку. 2. Выбрать границу до 02:47:03. 3. Сверить документы после открытия.",
+      result:"<b>Запись остановлена, но точка после удаления.</b> Остановка потерь не делает позднюю точку верной.",
+      warn:true
+    }
+  ];
+
+  const slider = document.getElementById("point");
+  const out = document.getElementById("pointOut");
+  const markerLine = document.getElementById("markerLine");
+  const markerTri = document.getElementById("markerTri");
+  const selLabel = document.getElementById("selLabel");
+  const copy = document.getElementById("copy");
+  const journal = document.getElementById("journal");
+  const order = document.getElementById("order");
+  const result = document.getElementById("result");
+
+  function render() {
+    const i = Number(slider.value);
+    const s = stops[i];
+    out.textContent = s.time;
+    markerLine.setAttribute("x1", s.x);
+    markerLine.setAttribute("x2", s.x);
+    markerTri.setAttribute("points", s.x + ",126 " + (s.x - 6) + ",114 " + (s.x + 6) + ",114");
+    selLabel.textContent = "точка: " + s.time;
+    copy.textContent = s.copy;
+    journal.textContent = s.journal;
+    order.textContent = s.order;
+    result.innerHTML = s.result;
+    result.classList.toggle("warn", s.warn);
+  }
+
+  slider.addEventListener("input", render);
+  render();
+</script>
+</body>
+</html>

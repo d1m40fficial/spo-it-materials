@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Метрики уровня услуги</title>
+<style>
+  :root { --paper:#F7F4EC; --card:#FFFDF7; --ink:#2B2A26; --muted:#6A6458; --rule:#E2DAC8; --accent:#2F6F5E; --soft:#DDEBE5; --warn:#9A3B2A; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas,monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .metric { appearance:none; border:1px solid var(--rule); background:var(--card); border-radius:8px; padding:9px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.25 "Segoe UI",sans-serif; }
+  .metric small { display:block; margin-top:3px; font:500 10px/1.2 Consolas,monospace; color:var(--muted); }
+  .metric[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1F4F42; }
+  .metric:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1.15fr .85fr; gap:12px; }
+  .panel { border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:12px 14px; min-height:168px; }
+  .panel h3 { margin:0 0 6px; font:600 15px/1.25 "Segoe UI",sans-serif; }
+  .panel p { margin:0 0 8px; font:12.5px/1.5 "Segoe UI",sans-serif; color:var(--muted); }
+  .panel p b { color:var(--ink); font-weight:600; }
+  .formula { margin:0 0 8px; padding:8px 9px; border:1px solid var(--rule); border-radius:7px; background:var(--paper); font:11.5px/1.5 Consolas,monospace; color:#1F4F42; }
+  .risk { margin:0; padding:8px 9px; border-left:3px solid var(--warn); background:#F7ECE7; border-radius:0 7px 7px 0; font:12px/1.45 "Segoe UI",sans-serif; color:#6B2B1F; }
+  .scale { margin-top:10px; }
+  .scale-head { display:flex; justify-content:space-between; font:10px/1.3 Consolas,monospace; color:var(--muted); margin-bottom:4px; }
+  .bar { display:flex; gap:4px; }
+  .bar span { flex:1; height:9px; border-radius:3px; background:var(--rule); }
+  .bar span.on { background:var(--accent); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas,monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",sans-serif; color:var(--muted); }
+  @media (max-width:560px) { .frame { padding:12px; } .rail { grid-template-columns:repeat(2,minmax(0,1fr)); } .detail { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Уровень услуги · метрика, формула, риск</p>
+  <div class="rail" role="group" aria-label="Метрики уровня услуги">
+    <button class="metric" data-k="avail" aria-pressed="true">Доступность<small>время работы</small></button>
+    <button class="metric" data-k="react" aria-pressed="false">Время реакции<small>первый ответ</small></button>
+    <button class="metric" data-k="resolve" aria-pressed="false">Время решения<small>восстановление</small></button>
+    <button class="metric" data-k="first" aria-pressed="false">Закрытие первой линией<small>без эскалации</small></button>
+    <button class="metric" data-k="repeat" aria-pressed="false">Повторные обращения<small>качество решения</small></button>
+    <button class="metric" data-k="cover" aria-pressed="false">Полнота измерений<small>данные мониторинга</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="m-title">Доступность</h3>
+      <p id="m-sense"></p>
+      <p class="formula" id="m-formula"></p>
+      <p><b>Риск:</b> <span id="m-risk"></span></p>
+    </div>
+    <div class="panel">
+      <div class="scale">
+        <div class="scale-head"><span>насколько метрика чувствительна к сбою</span><span id="m-level"></span></div>
+        <div class="bar" id="m-bar"></div>
+      </div>
+      <p class="note" id="m-note"></p>
+    </div>
+  </div>
+
+  <div class="readout"><span>метрика: <b id="m-key">доступность</b></span><span id="m-count">1 из 6</span></div>
+  <p class="note">Нажмите метрику или используйте стрелки клавиатуры. Хороший SLA держит несколько метрик сразу: одна цифра всегда что-то скрывает.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    avail: {
+      title: 'Доступность',
+      sense: 'Доля времени, когда услуга отвечает и выполняет основные операции. Показывает, сколько сбоев заказчик готов терпеть за период.',
+      formula: 'доступность = (время периода − время недоступности) / время периода',
+      risk: 'спор о том, что считать недоступностью: сайт открывается, а сохранение приёмки не работает. Нужен перечень проверяемых операций.',
+      level: 'высокая',
+      bars: 5,
+      note: 'Источник: внешний мониторинг и журнал проверок. Пропуск данных не равен нулю простоя.'
+    },
+    react: {
+      title: 'Время реакции',
+      sense: 'Как быстро служба подтвердила обращение содержательным ответом: статус, следующий шаг и ожидаемое время.',
+      formula: 'реакция = первый содержательный ответ − регистрация',
+      risk: 'формальные отписки улучшают цифру, но не помогают пользователю. Метрику проверяют вместе с повторными обращениями.',
+      level: 'средняя',
+      bars: 3,
+      note: 'Источник: журнал обращений с метками регистрации и первого ответа.'
+    },
+    resolve: {
+      title: 'Время решения',
+      sense: 'Сколько проходит от регистрации до восстановления услуги и подтверждения результата. Основная метрика для инцидентов.',
+      formula: 'решение = восстановление − регистрация − согласованные паузы',
+      risk: 'паузы без записанного правила и разный календарь дают две разные цифры. Спор выигрывает тот, у кого лучше документ.',
+      level: 'высокая',
+      bars: 5,
+      note: 'Источник: журнал обращений и отметка подтверждения пользователем.'
+    },
+    first: {
+      title: 'Закрытие первой линией',
+      sense: 'Какая часть обращений решена без передачи на вторую линию. Показывает качество знаний и разгрузку инженеров.',
+      formula: 'доля = закрытые первой линией / все закрытые обращения',
+      risk: 'погоня за процентом заставляет закрывать сложное формально. Растёт доля, но падает качество решения.',
+      level: 'средняя',
+      bars: 3,
+      note: 'Источник: журнал с отметкой линии, закрывшей обращение.'
+    },
+    repeat: {
+      title: 'Повторные обращения',
+      sense: 'Доля обращений, связанных с той же проблемой в согласованный срок. Показывает, что решение было настоящим.',
+      formula: 'доля = повторные обращения / все обращения за период',
+      risk: 'неверная связь карточек искажает картину: проблема та же, а карточка новая. Нужно правило связывания.',
+      level: 'высокая',
+      bars: 4,
+      note: 'Источник: журнал и правило связи карточек по пользователю, услуге и причине.'
+    },
+    cover: {
+      title: 'Полнота измерений',
+      sense: 'Доля времени, когда мониторинг и журнал действительно собирали данные. Без неё остальные метрики недоказуемы.',
+      formula: 'полнота = время с достоверными данными / время периода',
+      risk: 'пропуск данных принимают за отсутствие простоев и показывают в отчёте красивую цифру.',
+      level: 'средняя',
+      bars: 3,
+      note: 'Источник: сам мониторинг и служебный журнал сбора данных.'
+    }
+  };
+  var order = ['avail', 'react', 'resolve', 'first', 'repeat', 'cover'];
+  var names = { avail: 'доступность', react: 'время реакции', resolve: 'время решения', first: 'закрытие первой линией', repeat: 'повторные обращения', cover: 'полнота измерений' };
+  var buttons = document.querySelectorAll('.metric');
+  var bar = document.getElementById('m-bar');
+
+  function apply(k) {
+    var d = data[k];
+    document.getElementById('m-title').textContent = d.title;
+    document.getElementById('m-sense').textContent = d.sense;
+    document.getElementById('m-formula').textContent = d.formula;
+    document.getElementById('m-risk').textContent = d.risk;
+    document.getElementById('m-level').textContent = d.level;
+    document.getElementById('m-key').textContent = names[k];
+    document.getElementById('m-count').textContent = (order.indexOf(k) + 1) + ' из 6';
+    document.getElementById('m-note').textContent = d.note;
+    bar.innerHTML = '';
+    for (var i = 0; i < 5; i++) {
+      var s = document.createElement('span');
+      if (i < d.bars) s.className = 'on';
+      bar.appendChild(s);
+    }
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.k === k)); });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.dataset.k); });
+  });
+  document.addEventListener('keydown', function (e) {
+    var cur = document.querySelector('.metric[aria-pressed="true"]');
+    if (!cur) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var i = order.indexOf(cur.dataset.k);
+    i = e.key === 'ArrowRight' ? (i + 1) % order.length : (i + order.length - 1) % order.length;
+    apply(order[i]);
+    document.querySelector('.metric[data-k="' + order[i] + '"]').focus();
+  });
+  apply('avail');
+})();
+</script>
+</body>
+</html>

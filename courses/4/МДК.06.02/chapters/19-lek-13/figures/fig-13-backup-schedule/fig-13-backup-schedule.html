@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Расписание резервного копирования</title>
+<style>
+  :root { --paper:#F7F4EC; --card:#FFFDF7; --ink:#2B2A26; --muted:#6A6458; --rule:#E2DAC8; --accent:#2F6F5E; --soft:#DDEBE5; --warn:#9A3B2A; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas,monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; margin-bottom:10px; }
+  .day { appearance:none; border:1px solid var(--rule); background:var(--card); border-radius:8px; padding:7px 4px; text-align:center; cursor:pointer; color:var(--ink); font:600 11px/1.2 "Segoe UI",sans-serif; }
+  .day small { display:block; margin-top:3px; font:500 9px/1.15 Consolas,monospace; color:var(--muted); }
+  .day[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1F4F42; }
+  .day[aria-pressed="true"] small { color:#1F4F42; }
+  .day:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .journal { display:flex; align-items:center; gap:8px; margin-bottom:12px; padding:6px 9px; border:1px dashed var(--accent); border-radius:7px; background:var(--card); font:10.5px/1.3 Consolas,monospace; color:#1F4F42; }
+  .journal span { flex:1; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .panel { border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:12px 14px; min-height:172px; }
+  .panel h3 { margin:0 0 6px; font:600 15px/1.25 "Segoe UI",sans-serif; }
+  .panel p { margin:0 0 8px; font:12.5px/1.5 "Segoe UI",sans-serif; color:var(--muted); }
+  .panel p b { color:var(--ink); font-weight:600; }
+  .value { margin:0 0 8px; padding:8px 9px; border:1px solid var(--rule); border-radius:7px; background:var(--paper); font:11.5px/1.5 Consolas,monospace; color:#1F4F42; }
+  .load { margin-top:8px; }
+  .load-head { display:flex; justify-content:space-between; font:10px/1.3 Consolas,monospace; color:var(--muted); margin-bottom:4px; }
+  .bar { display:flex; gap:4px; }
+  .bar span { flex:1; height:9px; border-radius:3px; background:var(--rule); }
+  .bar span.on { background:var(--accent); }
+  .bar span.hot { background:var(--warn); }
+  .range { display:block; width:100%; margin:10px 0 2px; accent-color:var(--accent); }
+  .range-label { display:flex; justify-content:space-between; font:10px/1.3 Consolas,monospace; color:var(--muted); }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas,monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",sans-serif; color:var(--muted); }
+  @media (max-width:560px) { .frame { padding:12px; } .detail { grid-template-columns:1fr; } .panel { min-height:0; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Расписание · окно, нагрузка, покрытие</p>
+  <div class="week" id="week" role="group" aria-label="Дни недели"></div>
+  <div class="journal"><span>журнал изменений передаётся непрерывно</span><b>24/7</b></div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="s-title">Полная копия в воскресенье</h3>
+      <p id="s-sense"></p>
+      <p class="value" id="s-window"></p>
+      <p><b>Покрытие:</b> <span id="s-cover"></span></p>
+    </div>
+    <div class="panel">
+      <div class="load">
+        <div class="load-head"><span>нагрузка на систему в эту ночь</span><b id="s-loadword"></b></div>
+        <div class="bar" id="s-loadbar"></div>
+      </div>
+      <p class="note" id="s-note"></p>
+      <p class="note" id="s-cover2"></p>
+    </div>
+  </div>
+
+  <input class="range" id="s-range" type="range" min="0" max="6" step="1" value="6" aria-label="День полной копии">
+  <div class="range-label"><span>Пн</span><span>полная копия</span><span>Вс</span></div>
+
+  <div class="readout"><span>полная копия: <b id="s-key">воскресенье</b></span><span id="s-count">7 из 7</span></div>
+  <p class="note">Двигайте ползунок или выбирайте день. Полная копия занимает окно 01:00-05:00, разностные идут остальные шесть ночей, журнал передаётся постоянно.</p>
+</div>
+<script>
+(function () {
+  var days = [
+    { short:'Пн', full:'понедельник', load:'высокая', bars:5, reserve:'5 %', sense:'Полная копия совпадает с недельным пиком приёмки: склад принимает товар, база нагружена.', note:'Окно почти без запаса. Копия может не успеть до утра.', cover:'24 часа по базе, 15 минут по журналу', cover2:'Разностных до следующей полной: 6. Но первая же ночь после полной самая тяжёлая для восстановления.' },
+    { short:'Вт', full:'вторник', load:'средняя', bars:3, reserve:'10 %', sense:'Обычный рабочий день. Нагрузка умеренная, но окно всё ещё короткое.', note:'Небольшой запас окна. Полную копию лучше не ставить в этот день.', cover:'24 часа по базе, 15 минут по журналу', cover2:'Разностных до следующей полной: 6.' },
+    { short:'Ср', full:'среда', load:'средняя', bars:3, reserve:'20 %', sense:'Середина недели. Нагрузка ровная, окно оставляет запас.', note:'Допустимый день, если воскресенье занято другими работами.', cover:'24 часа по базе, 15 минут по журналу', cover2:'Разностных до следующей полной: 6.' },
+    { short:'Чт', full:'четверг', load:'средняя', bars:3, reserve:'25 %', sense:'Спокойнее, чем в начале недели, но до выходного ещё далеко.', note:'Запас окна растёт, риск не уложиться снижается.', cover:'24 часа по базе, 15 минут по журналу', cover2:'Разностных до следующей полной: 6.' },
+    { short:'Пт', full:'пятница', load:'высокая', bars:5, reserve:'15 %', sense:'Закрытие недели: бухгалтерия готовит отчёты, нагрузка на базу высокая.', note:'Полная копия конкурирует с отчётами и отгрузкой.', cover:'24 часа по базе, 15 минут по журналу', cover2:'Разностных до следующей полной: 6.' },
+    { short:'Сб', full:'суббота', load:'низкая', bars:2, reserve:'40 %', sense:'Выходной день. Операций мало, копия идёт быстро и почти не мешает.', note:'Хороший запас окна, но между полными копиями проходит почти неделя.', cover:'24 часа по базе, 15 минут по журналу', cover2:'Разностных до следующей полной: 6.' },
+    { short:'Вс', full:'воскресенье', load:'низкая', bars:1, reserve:'45 %', sense:'Минимальная нагрузка на склад. Полная копия укладывается в окно с запасом.', note:'Рекомендуемый день: запас окна наибольший, риск не уложиться минимален.', cover:'24 часа по базе, 15 минут по журналу', cover2:'Разностных до следующей полной: 6.' }
+  ];
+  var week = document.getElementById('week');
+  var range = document.getElementById('s-range');
+  var chosen = 6;
+
+  days.forEach(function (d, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'day';
+    b.dataset.i = String(i);
+    b.setAttribute('aria-pressed', 'false');
+    b.innerHTML = d.short + '<small>' + (i === chosen ? 'полная' : 'разн.') + '</small>';
+    b.addEventListener('click', function () { choose(i); });
+    week.appendChild(b);
+  });
+
+  function fillLoad(bars) {
+    var box = document.getElementById('s-loadbar');
+    box.innerHTML = '';
+    for (var i = 0; i < 5; i++) {
+      var s = document.createElement('span');
+      if (i < bars) s.className = i >= 4 ? 'on hot' : 'on';
+      box.appendChild(s);
+    }
+  }
+
+  function choose(i) {
+    chosen = i;
+    var d = days[i];
+    document.getElementById('s-title').textContent = 'Полная копия в ' + d.full;
+    document.getElementById('s-sense').textContent = d.sense;
+    document.getElementById('s-window').textContent = 'окно 01:00-05:00, запас ' + d.reserve;
+    document.getElementById('s-cover').textContent = d.cover;
+    document.getElementById('s-loadword').textContent = d.load;
+    document.getElementById('s-note').textContent = d.note;
+    document.getElementById('s-cover2').textContent = d.cover2;
+    document.getElementById('s-key').textContent = d.full;
+    document.getElementById('s-count').textContent = (i + 1) + ' из 7';
+    range.value = String(i);
+    fillLoad(d.bars);
+    week.querySelectorAll('.day').forEach(function (b) {
+      var on = Number(b.dataset.i) === i;
+      b.setAttribute('aria-pressed', String(on));
+      b.querySelector('small').textContent = on ? 'полная' : 'разн.';
+    });
+  }
+
+  range.addEventListener('input', function () { choose(Number(range.value)); });
+  choose(chosen);
+})();
+</script>
+</body>
+</html>

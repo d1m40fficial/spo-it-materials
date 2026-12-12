@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Жизненный цикл статьи базы знаний</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin-bottom:14px; }
+  .stop { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 8px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .stop small { display:block; margin-top:4px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .stop[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .stop:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:140px; }
+  .panel h3 { margin:0 0 2px; font:600 16px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .who { margin:0 0 10px; font:12px/1.4 Consolas, monospace; color:var(--muted); }
+  .panel p { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel b { color:var(--ink); font-weight:600; }
+  .result b { color:var(--accent); }
+  .warn b { color:var(--warn); }
+  .note { margin:10px 0 0; font:11px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:520px) {
+    .rail { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Статья · состояние, действие, проверка</p>
+  <div class="rail" role="group" aria-label="Шаги жизненного цикла статьи">
+    <button class="stop" data-step="0" aria-pressed="true">Черновик<small>пишут</small></button>
+    <button class="stop" data-step="1" aria-pressed="false">Ревью<small>проверяют</small></button>
+    <button class="stop" data-step="2" aria-pressed="false">Публикация<small>открывают</small></button>
+    <button class="stop" data-step="3" aria-pressed="false">Использование<small>решают</small></button>
+    <button class="stop" data-step="4" aria-pressed="false">Обновление<small>правят</small></button>
+    <button class="stop" data-step="5" aria-pressed="false">Архив<small>сохраняют</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel result">
+      <h3 id="d-title">Черновик</h3>
+      <p class="who" id="d-who"></p>
+      <p><b>Состояние:</b> <span id="d-state"></span></p>
+    </div>
+    <div class="panel warn">
+      <p><b>Проверка шага:</b> <span id="d-check"></span></p>
+      <p><b>Риск, если пропустить:</b> <span id="d-risk"></span></p>
+    </div>
+  </div>
+  <p class="note">Самая опасная точка цикла это публикация без ревью: ошибка расходится по поддержке быстрее, чем её замечают.</p>
+  <div class="readout"><span>состояние: <b id="d-step">черновик</b></span><span id="d-count">1 из 6</span></div>
+</div>
+
+<script>
+  const steps = [
+    {
+      name:"черновик", title:"Черновик",
+      who:"действие: автор пишет по горячему обращению",
+      state:"текст ещё не опубликован и доступен только автору",
+      check:"совпадают ли шаги с текущей версией системы",
+      risk:"в черновик попадут догадки вместо проверенных действий"
+    },
+    {
+      name:"ревью", title:"Ревью",
+      who:"действие: коллега проходит статью и задаёт вопросы",
+      state:"текст проверен, но ещё не открыт пользователям",
+      check:"доходит ли новичок до результата без помощи автора",
+      risk:"пропуски и опасные шаги увидит первый пользователь"
+    },
+    {
+      name:"публикация", title:"Публикация",
+      who:"действие: владелец открывает одну рабочую версию",
+      state:"статья доступна читателям и поиску",
+      check:"заполнены владелец, версия, дата и классификация",
+      risk:"без служебных данных некому отвечать за актуальность"
+    },
+    {
+      name:"использование", title:"Использование",
+      who:"действие: статью применяют в обращениях и отмечают пользу",
+      state:"статья работает и собирает обратную связь",
+      check:"есть ли ссылки из карточек обращений и отметки «помогло»",
+      risk:"без связи с обращениями польза останется незамеченной"
+    },
+    {
+      name:"обновление", title:"Обновление",
+      who:"действие: владелец правит текст по поводу",
+      state:"статья сверена с системой и получила новую версию",
+      check:"изменены ли шаги, снимки экрана и связанные ссылки",
+      risk:"старая версия начнёт вводить читателей в заблуждение"
+    },
+    {
+      name:"архив", title:"Архив",
+      who:"действие: владелец скрывает статью из поиска",
+      state:"материал сохранён для истории и помечен как устаревший",
+      check:"указана ли замена или причина архивации",
+      risk:"пользователь по старой ссылке попадёт в пустоту"
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".stop")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const s = steps[i];
+    document.getElementById("d-title").textContent = s.title;
+    document.getElementById("d-who").textContent = s.who;
+    document.getElementById("d-state").textContent = s.state;
+    document.getElementById("d-check").textContent = s.check;
+    document.getElementById("d-risk").textContent = s.risk;
+    document.getElementById("d-step").textContent = s.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из 6";
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % steps.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + steps.length - 1) % steps.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>
