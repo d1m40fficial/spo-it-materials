@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Цикл выполнения команды</title>
+<style>
+  :root { --paper:#FAF6EE; --ink:#26241F; --muted:#5C574C; --accent:#9A7300; --soft:#F1E7CC; --line:rgba(38,36,31,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:5px; margin-bottom:12px; }
+  .step { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 5px 7px; text-align:left; cursor:pointer; color:var(--ink); font:600 11.5px/1.2 "Segoe UI", sans-serif; }
+  .step small { display:block; margin-top:3px; font:500 9px/1.2 Consolas, monospace; color:var(--muted); }
+  .step[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#5E4600; }
+  .step:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:10px 12px; }
+  .panel h3 { margin:0 0 5px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .panel p { margin:0; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel b { color:var(--ink); font-weight:600; }
+  .who { margin-top:9px; display:flex; flex-wrap:wrap; gap:4px; }
+  .tag { padding:2px 7px; border:1px solid var(--line); border-radius:999px; font:10px/1.5 Consolas, monospace; color:var(--muted); background:var(--paper); }
+  .state { margin-top:10px; border-top:1px dashed var(--line); padding-top:8px; font:10.5px/1.45 Consolas, monospace; color:var(--muted); }
+  .state b { color:var(--ink); font-weight:600; }
+  .readout { margin-top:8px; display:flex; justify-content:space-between; gap:10px; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .rail { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Цикл команды · шаг, действие, результат</p>
+  <div class="rail" role="group" aria-label="Шаги цикла">
+    <button class="step" data-i="0" aria-pressed="true">Выборка<small>fetch</small></button>
+    <button class="step" data-i="1" aria-pressed="false">Дешифровка<small>decode</small></button>
+    <button class="step" data-i="2" aria-pressed="false">Операнды<small>read</small></button>
+    <button class="step" data-i="3" aria-pressed="false">Исполнение<small>execute</small></button>
+    <button class="step" data-i="4" aria-pressed="false">Запись<small>writeback</small></button>
+  </div>
+  <div class="detail">
+    <div class="panel">
+      <h3>Действие</h3>
+      <p id="d-action"></p>
+      <div class="who" id="d-who"></div>
+    </div>
+    <div class="panel">
+      <h3>Результат</h3>
+      <p id="d-result"></p>
+    </div>
+  </div>
+  <p class="state" id="d-state"></p>
+  <div class="readout"><span>шаг: <b id="d-name">выборка</b></span><span id="d-count">1 из 5</span></div>
+</div>
+
+<script>
+  const steps = [
+    { name:"выборка",
+      action:"устройство управления подаёт на шину адреса значение из счётчика команд. Кэш или память возвращает слово по этому адресу, и оно записывается в регистр команды.",
+      result:"в регистре команды лежит код команды, а счётчик команд уже указывает на следующую.",
+      who:["счётчик команд","шина адреса","кэш L1","регистр команды"],
+      state:"PC = 0x1000, IR = ADD R1, R2, R3, PC = 0x1004" },
+    { name:"дешифровка",
+      action:"дешифратор разбирает код операции и поля операндов. Он определяет, что это сложение, и указывает, какие регистры нужно прочитать.",
+      result:"появляется набор управляющих сигналов, а сложная команда делится на микрокоманды.",
+      who:["регистр команды","дешифратор","устройство управления"],
+      state:"IR = ADD R1, R2, R3, сигнал: читать R2 и R3" },
+    { name:"операнды",
+      action:"регистровый файл выдаёт значения по номерам R2 и R3. Если операнд задан в памяти, здесь же вычисляется его адрес.",
+      result:"на входах АЛУ появляются готовые значения, ждать больше нечего.",
+      who:["регистры","АЛУ","блок вычисления адреса"],
+      state:"R2 = 15, R3 = 27, операнды готовы" },
+    { name:"исполнение",
+      action:"АЛУ выполняет операцию над операндами и выставляет флаги результата. Для загрузки из памяти на этом шаге считается адрес.",
+      result:"получен результат 42 и набор флагов, например признак нуля снят.",
+      who:["АЛУ","регистр флагов"],
+      state:"результат = 42, ZF = 0, CF = 0" },
+    { name:"запись",
+      action:"результат возвращается в регистр или в память. Для записи в память слово сначала попадает в буфер, а шина получает адрес и данные.",
+      result:"регистр R1 содержит 42, команда завершена, цикл начинается снова.",
+      who:["регистры","кэш данных","шина данных"],
+      state:"R1 = 42, PC = 0x1004, готов к следующей команде" }
+  ];
+  const buttons = [...document.querySelectorAll(".step")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const s = steps[i];
+    document.getElementById("d-action").textContent = s.action;
+    document.getElementById("d-result").textContent = s.result;
+    document.getElementById("d-state").innerHTML = "состояние: <b>" + s.state + "</b>";
+    document.getElementById("d-who").innerHTML = s.who.map(w => '<span class="tag">' + w + "</span>").join("");
+    document.getElementById("d-name").textContent = s.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из " + steps.length;
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % steps.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + steps.length - 1) % steps.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Уровни вычислительной системы</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#9A7300; --soft:#F3E9CF; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .stack { display:grid; gap:6px; margin-bottom:10px; }
+  .lvl { appearance:none; display:flex; align-items:center; gap:10px; width:100%; text-align:left; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 10px; cursor:pointer; color:var(--ink); font:600 13px/1.2 "Segoe UI", sans-serif; }
+  .lvl small { display:block; margin-top:2px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .lvl .no { flex:0 0 26px; font:600 10px/1 Consolas, monospace; color:var(--muted); text-align:center; border-right:1px solid var(--line); padding-right:8px; }
+  .lvl[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#5E4700; }
+  .lvl[aria-pressed="true"] small { color:#7A5F12; }
+  .lvl:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .flow { margin:0 0 12px; font:11px/1.4 Consolas, monospace; color:var(--muted); text-align:center; }
+  .detail { display:grid; grid-template-columns:1.1fr .9fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:138px; }
+  .panel h3 { margin:0 0 6px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p:last-child { margin-bottom:0; }
+  .panel b { color:var(--ink); font-weight:600; }
+  .notice { margin:0 0 8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:520px) {
+    .frame { padding:14px 14px 12px; }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Уровни · вопрос и пример</p>
+  <div class="stack" role="group" aria-label="Уровни вычислительной системы">
+    <button class="lvl" data-i="0" aria-pressed="true"><span class="no">01</span><span>Прикладной<small>задача человека</small></span></button>
+    <button class="lvl" data-i="1" aria-pressed="false"><span class="no">02</span><span>Системный<small>права и ресурсы</small></span></button>
+    <button class="lvl" data-i="2" aria-pressed="false"><span class="no">03</span><span>Драйверный<small>команды устройства</small></span></button>
+    <button class="lvl" data-i="3" aria-pressed="false"><span class="no">04</span><span>Шинный<small>доставка пакетов</small></span></button>
+    <button class="lvl" data-i="4" aria-pressed="false"><span class="no">05</span><span>Аппаратный<small>физическая запись</small></span></button>
+  </div>
+  <p class="flow">запрос идёт вниз · результат возвращается вверх</p>
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">Прикладной</h3>
+      <p><b>Вопрос:</b> <span id="d-q"></span></p>
+      <p><b>Пример:</b> <span id="d-ex"></span></p>
+    </div>
+    <div class="panel">
+      <p class="notice">Соседний уровень видит только контракт</p>
+      <p><b>Граница:</b> <span id="d-b"></span></p>
+      <p><b>Скрыто сверху:</b> <span id="d-h"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>уровень: <b id="d-name">прикладной</b></span><span id="d-count">1 из 5</span></div>
+</div>
+
+<script>
+  const levels = [
+    { name:"прикладной", title:"Прикладной", q:"Какую задачу решает человек?", ex:"Видеоредактор просит записать готовый файл на флешку.", b:"системные вызовы", h:"файловая система, драйверы, адреса" },
+    { name:"системный", title:"Системный", q:"Можно ли писать и куда?", ex:"Ядро проверяет права, находит свободное место и выделяет буфер.", b:"интерфейс драйвера", h:"устройство контроллера и шины" },
+    { name:"драйверный", title:"Драйверный", q:"Как превратить запрос в команды контроллера?", ex:"Драйвер USB делит поток на блоки и заполняет очередь.", b:"протокол шины", h:"физика носителя и формат сигналов" },
+    { name:"шинный", title:"Шинный", q:"Как доставить пакеты по линиям?", ex:"Контроллер USB выдаёт пакеты в шину и ждёт подтверждения.", b:"электрические сигналы", h:"внутреннее устройство микросхем" },
+    { name:"аппаратный", title:"Аппаратный", q:"Какое состояние изменится физически?", ex:"Ячейки NAND получают заряд и сохраняют биты.", b:"нижний уровень, дальше только физика", h:"замысел программы" }
+  ];
+  const buttons = [...document.querySelectorAll(".lvl")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const s = levels[i];
+    document.getElementById("d-title").textContent = s.title;
+    document.getElementById("d-q").textContent = s.q;
+    document.getElementById("d-ex").textContent = s.ex;
+    document.getElementById("d-b").textContent = s.b;
+    document.getElementById("d-h").textContent = s.h;
+    document.getElementById("d-name").textContent = s.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из 5";
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); render((current + 1) % levels.length); }
+    if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); render((current + levels.length - 1) % levels.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

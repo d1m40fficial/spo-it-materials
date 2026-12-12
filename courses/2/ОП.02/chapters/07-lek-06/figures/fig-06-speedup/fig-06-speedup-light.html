@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ускорение конвейера и предел по закону Амдала</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#9A7300; --soft:#EDE5D2; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .controls { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .ctl { display:grid; grid-template-columns:1fr auto; gap:4px 10px; align-items:center; margin:0 0 10px; }
+  .ctl:last-child { margin-bottom:0; }
+  .ctl label { font-size:12px; line-height:1.4; }
+  .ctl output { font:600 12px/1.2 Consolas, monospace; color:var(--accent); min-width:48px; text-align:right; }
+  input[type="range"] { grid-column:1 / -1; width:100%; accent-color:#9A7300; margin:0; height:22px; }
+  .card { margin-top:10px; border:1px solid var(--line); border-radius:8px; background:#fff; padding:10px 12px; }
+  .card h3 { margin:0 0 8px; font:600 12px/1.3 "Segoe UI", sans-serif; color:var(--accent); text-transform:uppercase; letter-spacing:.06em; }
+  .row { display:flex; justify-content:space-between; gap:10px; align-items:baseline; font-size:12px; line-height:1.4; }
+  .row b { font:600 13px/1.2 Consolas, monospace; color:var(--ink); white-space:nowrap; }
+  .bar { height:8px; background:var(--soft); border-radius:99px; overflow:hidden; margin:5px 0 3px; }
+  .bar i { display:block; height:100%; background:var(--accent); border-radius:99px; transition:width .15s; }
+  .note { margin:0 0 10px; font-size:11px; line-height:1.45; color:var(--muted); }
+  .note.last { margin-bottom:0; }
+  .hint { margin:8px 0 0; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Два предела · настройте параметры</p>
+
+  <div class="controls">
+    <div class="ctl">
+      <label for="k">Число стадий конвейера</label>
+      <output id="kv" for="k">5</output>
+      <input id="k" type="range" min="3" max="12" step="1" value="5">
+    </div>
+    <div class="ctl">
+      <label for="p">Доля параллельной работы</label>
+      <output id="pv" for="p">90%</output>
+      <input id="p" type="range" min="0" max="100" step="5" value="90">
+    </div>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <h3>Ускорение и предел</h3>
+    <div class="row"><span>Конвейер, поток 200 команд</span><b id="kv2">4,90 из 5,00</b></div>
+    <div class="bar"><i id="kbar" style="width:98%"></i></div>
+    <p class="note" id="knote">Предел равен числу стадий, но заполнение и опустошение не дают его достичь.</p>
+
+    <div class="row"><span>Восемь ядер</span><b id="av">4,71</b></div>
+    <div class="bar"><i id="abar" style="width:47%"></i></div>
+    <p class="note last" id="anote">Предел 10,0 при 90% параллельной работы.</p>
+  </div>
+  <p class="hint">Конвейер ускоряет ядро, ядра ускоряют параллельную часть. Итог задаёт то звено, которое упирается первым.</p>
+</div>
+
+<script>
+  const k = document.getElementById("k");
+  const p = document.getElementById("p");
+  const kv = document.getElementById("kv");
+  const pv = document.getElementById("pv");
+  const kv2 = document.getElementById("kv2");
+  const kbar = document.getElementById("kbar");
+  const knote = document.getElementById("knote");
+  const av = document.getElementById("av");
+  const abar = document.getElementById("abar");
+  const anote = document.getElementById("anote");
+
+  const num = v => v.toFixed(2).replace(".", ",");
+  const pct = v => Math.max(0, Math.min(100, Math.round(v * 100))) + "%";
+
+  function draw() {
+    const st = Number(k.value);
+    const share = Number(p.value) / 100;
+    const cores = 8;
+    const n = 200;
+
+    const pipe = st * n / (st + n - 1);
+    kv.textContent = st;
+    kv2.textContent = num(pipe) + " из " + st + ",00";
+    kbar.style.width = pct(pipe / st);
+    knote.textContent = "Предел равен числу стадий: " + st + ",00. Поток из 200 команд подходит к нему, но не достигает.";
+
+    const amd = 1 / ((1 - share) + share / cores);
+    pv.textContent = Math.round(share * 100) + "%";
+    av.textContent = num(amd);
+
+    if (share >= 1) {
+      abar.style.width = "100%";
+      anote.textContent = "Последовательной части нет, предел не ограничен, восемь ядер дают 8,00.";
+    } else {
+      const limit = 1 / (1 - share);
+      abar.style.width = pct(amd / limit);
+      anote.textContent = "Предел " + num(limit) + " при " + Math.round(share * 100) + "% параллельной работы.";
+    }
+  }
+
+  k.addEventListener("input", draw);
+  p.addEventListener("input", draw);
+  draw();
+</script>
+</body>
+</html>

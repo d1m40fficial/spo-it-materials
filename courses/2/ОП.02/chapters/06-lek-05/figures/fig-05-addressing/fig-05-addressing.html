@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Способы адресации и вычисление адреса</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#9A7300; --soft:#F4EBCF; --line:rgba(45,49,66,.16); }
+  *{box-sizing:border-box} html,body{margin:0;background:transparent;color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif}
+  .frame{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px 12px}
+  .eyebrow{margin:0 0 9px;font:600 9px/1.2 Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .switch{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px}
+  .switch button{border:1px solid var(--line);border-radius:6px;background:#fff;padding:6px 8px;font:10px/1.3 Consolas,monospace;color:var(--muted);cursor:pointer}
+  .switch button[aria-pressed="true"]{border-color:var(--accent);background:var(--soft);color:#5C4400}
+  .card{border:1px solid var(--line);border-radius:7px;background:#fff;padding:9px 11px;font:11px/1.5 Consolas,monospace;color:var(--muted)}
+  .card b{color:var(--ink);font:600 12px/1.3 "Segoe UI",sans-serif}
+  .readout{margin-top:8px;font:11px/1.45 Consolas,monospace;color:var(--muted)}
+  .readout b{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Адресация · пример и вычисление адреса</p>
+  <div class="switch" id="switch" role="group" aria-label="Способ адресации"></div>
+  <div class="card" id="card"></div>
+  <div class="readout">адрес: <b id="n"></b></div>
+</div>
+<script>
+  const d={
+    imm:["Непосредственная","LOAD R1, 42","не вычисляется, 42 берётся из команды","константы, известные при сборке","42 из команды"],
+    reg:["Регистровая","ADD R3, R1, R2","не нужен, значения уже в R1 и R2","арифметика без обращения к памяти","нет, операнды в регистрах"],
+    dir:["Прямая","LOAD R1, [0x2000]","адрес 0x2000 стоит в поле команды","глобальные переменные с фиксированным адресом","0x2000"],
+    ind:["Косвенная","LOAD R1, [[0x1000]]","[0x1000] = 0x2000, затем слово по 0x2000","указатели и цепочки ссылок","0x1000, затем 0x2000"],
+    rind:["Регистровая косвенная","LOAD R1, [R3]","R3 = 0x2000, адрес равен 0x2000","перебор массива с приращением указателя","0x2000"],
+    disp:["Со смещением","LOAD R1, [R3 + 8]","R3 = 0x2000, 0x2000 + 8 = 0x2008","поля структуры и локальные переменные","0x2008"],
+    idx:["Индексная","LOAD R1, [R3 + R4*4]","R3 = 0x2000, R4 = 2, итого 0x2008","таблицы и двумерные массивы","0x2008"],
+    pcrel:["Относительная","LOAD R1, [PC + 16]","PC = 0x0100, 0x0100 + 16 = 0x0110","позиционно-независимый код библиотек","0x0110"]
+  };
+  const order=["imm","reg","dir","ind","rind","disp","idx","pcrel"];
+  const sw=document.getElementById("switch"),card=document.getElementById("card"),n=document.getElementById("n");
+  sw.innerHTML=order.map(k=>`<button data-a="${k}" aria-pressed="false">${d[k][0]}</button>`).join("");
+  function render(k){
+    const [t,ex,calc,use,addr]=d[k];
+    card.innerHTML=`<b>${t}</b><br><br><b>Пример:</b> ${ex}<br><b>Адрес:</b> ${calc}<br><b>Когда:</b> ${use}`;
+    n.textContent=addr;
+    [...sw.querySelectorAll("button")].forEach(x=>x.setAttribute("aria-pressed",x.dataset.a===k?"true":"false"));
+  }
+  sw.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>render(b.dataset.a)));
+  render("rind");
+</script>
+</body>
+</html>
