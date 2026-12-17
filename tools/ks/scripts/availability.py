@@ -10,6 +10,7 @@ The file is grouped by year and discipline:
 A discipline that is not listed is unrestricted. A chapter is open when its
 ordinal among the lectures (or practicals) of the course is less than or equal
 to the number in the file. A missing number means that kind is unrestricted.
+`Открытый Экзамен = 1` opens the exam page; 0 or a missing line keeps it closed.
 """
 import re
 from pathlib import Path
@@ -17,6 +18,7 @@ from pathlib import Path
 YEAR_RE = re.compile(r"^\s*(\d+)\s*(?:курс)?\s*$", re.I)
 LEK_RE = re.compile(r"^\s*Открытые\s+Лекции\s*=\s*(\d+)\s*$", re.I)
 PRAKT_RE = re.compile(r"^\s*Открытые\s+Практики\s*=\s*(\d+)\s*$", re.I)
+EXAM_RE = re.compile(r"^\s*Открытый\s+Экзамен\s*=\s*(\d+)\s*$", re.I)
 
 
 def normalize_title(value) -> str:
@@ -35,16 +37,16 @@ def availability_file(start: Path):
 
 
 def load_availability(start: Path) -> dict:
-    """Map (year, normalized title) to (open lectures, open practicals)."""
+    """Map (year, normalized title) to (open lectures, open practicals, exam)."""
     path = availability_file(start)
     if not path:
         return {}
 
-    table, year, title, lek, prakt = {}, "", "", None, None
+    table, year, title, lek, prakt, exam = {}, "", "", None, None, None
 
     def commit():
         if title:
-            table[(year, normalize_title(title))] = (lek, prakt)
+            table[(year, normalize_title(title))] = (lek, prakt, exam)
 
     for raw in path.read_text(encoding="utf-8-sig").splitlines():
         line = raw.split("#", 1)[0].rstrip()
@@ -58,22 +60,35 @@ def load_availability(start: Path) -> dict:
         if match:
             prakt = int(match.group(1))
             continue
+        match = EXAM_RE.match(line)
+        if match:
+            exam = int(match.group(1))
+            continue
         if raw[:1].isspace():
             continue
         commit()
         year_match = YEAR_RE.match(line)
         if year_match:
-            year, title, lek, prakt = year_match.group(1), "", None, None
+            year, title, lek, prakt, exam = year_match.group(1), "", None, None, None
         else:
-            title, lek, prakt = line.strip(), None, None
+            title, lek, prakt, exam = line.strip(), None, None, None
     commit()
     return table
 
 
 def limits_for(course: dict, table: dict):
-    """Return (open lectures, open practicals) or None when the course is unrestricted."""
+    """Return (open lectures, open practicals, exam) or None when unrestricted."""
     key = (str(course.get("year", "")), normalize_title(course.get("title", "")))
     return table.get(key)
+
+
+def exam_open(course: dict, table: dict) -> bool:
+    """The exam is closed unless availability.txt explicitly opens it."""
+    limits = limits_for(course, table)
+    if not limits:
+        return False
+    exam = limits[2] if len(limits) > 2 else None
+    return exam is not None and exam >= 1
 
 
 def chapter_kind(chapter: dict) -> str:
@@ -125,10 +140,12 @@ def summary(course: dict, table: dict) -> str:
     limits = limits_for(course, table)
     if limits is None:
         return ""
-    lek, prakt = limits
+    lek, prakt, exam = limits[0], limits[1], (limits[2] if len(limits) > 2 else None)
     parts = []
     if lek is not None:
         parts.append(f"лекции {lek}")
     if prakt is not None:
         parts.append(f"практики {prakt}")
+    if exam is not None and exam >= 1:
+        parts.append("экзамен открыт")
     return "Открыто: " + ", ".join(parts) if parts else ""

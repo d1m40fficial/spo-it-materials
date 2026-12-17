@@ -17,11 +17,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _pages import (accent_vars, code_class, esc, is_cards, is_individual_project, lesson_slots,
                     load_course, page, plan_title, plural_lessons, plural_sections, short_title,
                     topbar, ASSETS)  # noqa: E402
-from availability import is_open, load_availability, summary  # noqa: E402
+from availability import exam_open, is_open, load_availability, summary  # noqa: E402
 from plan_xlsx import plan_filename, write_plan_xlsx  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SHADER_JS = (ASSETS / "shader.js").read_text(encoding="utf-8")
+EXAM_PLAN_CSS = r"""
+.exam-start{margin:24px 0 8px;padding:18px 20px;border:1px solid var(--accent);border-radius:16px;background:var(--card)}
+.exam-start h2{margin:8px 0 6px;font:800 22px/1.2 var(--font-display);letter-spacing:-.02em}
+.exam-start p{margin:0 0 14px;max-width:72ch;color:var(--ink-2);line-height:1.55}
+.exam-start .exam-open{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;background:var(--accent);color:#fff;text-decoration:none;font:700 14px var(--font-body)}
+.exam-start .exam-open:hover{filter:brightness(.95)}
+"""
 
 
 def chapter_dir(c: dict) -> str:
@@ -249,6 +256,17 @@ def build_course(root: Path) -> Path:
     dist = root / "dist"
     dist.mkdir(exist_ok=True)
     availability = load_availability(root)
+    exam_file = root / "exam.json"
+    exam_built = False
+    if exam_open(c, availability) and exam_file.exists():
+        r = subprocess.run([sys.executable, str(HERE / "build_exam.py"), str(exam_file)],
+                           capture_output=True, text=True)
+        print((r.stdout or r.stderr).strip())
+        exam_built = r.returncode == 0
+    if not exam_built:
+        stale = dist / "exam.html"
+        if stale.exists():
+            stale.unlink()
     cards = is_cards(c)
     chapters = c.get("chapters", [])
     items, pinned_items, written = [], [], 0
@@ -414,6 +432,18 @@ def build_course(root: Path) -> Path:
             f'<ol class="syllabus pinned-syllabus">{"".join(pinned_items)}</ol>'
             '</section>'
         )
+    exam_html = ""
+    if exam_built:
+        exam_title = esc(c.get("code", ""))
+        exam_html = (
+            '<section class="exam-start">'
+            '<div class="pinned-kicker">Экзамен</div>'
+            f'<h2>{exam_title} · {esc(c.get("title", ""))}</h2>'
+            '<p>Итоговый экзамен по дисциплине: 20 вопросов из банка в 30, случайная выборка. '
+            'Вопросы и варианты ответов перемешиваются при каждом запуске.</p>'
+            '<a class="exam-open" href="exam.html">Открыть экзамен →</a>'
+            '</section>'
+        )
     plan_side = (
         f'<aside class="lesson-sidebar plan-sidebar" id="lessonToc" aria-label="{plan_side_title}">'
         f'<div class="lesson-sidebar-head"><span>{plan_side_title}</span>'
@@ -429,12 +459,13 @@ def build_course(root: Path) -> Path:
 <h1>{esc(c['title'])}</h1><p class="dek">{esc(c.get('tagline', ''))}</p>
 <div class="{glyph_class}" aria-hidden="true">{esc(code)}</div></header>
     {outcomes}{prereq}
+{exam_html}
 {pinned_html}
 <article class="prose"><h2 class="nonum" style="margin-top:36px">{plan_heading}</h2></article>
 {plan_intro}
 <ol class="syllabus">{''.join(items)}</ol></main></div>"""
     out = dist / "index.html"
-    out.write_text(page(c["title"], body, accent_vars(c), "", SHADER_JS), encoding="utf-8")
+    out.write_text(page(c["title"], body, accent_vars(c), EXAM_PLAN_CSS, SHADER_JS), encoding="utf-8")
     print(f"wrote {out}: {n_ch} chapters, {written} written")
     return out
 
