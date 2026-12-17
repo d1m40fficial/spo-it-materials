@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Список: индексы и срез</title>
+<style>
+  :root { --paper:#f7f4ee; --card:#fffdf8; --ink:#2d3142; --muted:#5a6478; --accent:#2f6f5e; --accent-soft:#ddebe5; --rule:rgba(45,49,66,.16); --warn:#9c3b2e; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:16px 16px 12px; max-width:680px; margin:0 auto; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:19px; line-height:1.2; }
+  .len { font:12px/1.4 Consolas,monospace; color:var(--muted); white-space:nowrap; }
+  .len b { color:var(--ink); }
+  .hint { margin:10px 0 0; font-size:12px; line-height:1.45; color:var(--muted); }
+  .list { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; margin:14px 0 8px; }
+  .cell { border:0; padding:0; background:transparent; font:inherit; color:inherit; cursor:pointer; text-align:center; min-width:0; }
+  .idx { display:block; font:11px/1.3 Consolas,monospace; color:var(--muted); margin-bottom:3px; }
+  .val { display:grid; place-items:center; min-height:46px; border:1px solid var(--rule); border-radius:8px; background:var(--card); font:600 15px/1 Consolas,monospace; color:var(--ink); transition:background .15s,border-color .15s; }
+  .neg { display:block; margin-top:3px; font:10px/1.3 Consolas,monospace; color:var(--accent); }
+  .cell:hover .val, .cell:focus-visible .val { border-color:var(--accent); }
+  .cell:focus-visible { outline:2px solid var(--accent); outline-offset:2px; border-radius:8px; }
+  .cell.in-slice .val { background:var(--accent-soft); border-color:var(--accent); }
+  .cell.active .val { box-shadow:0 0 0 2px var(--accent); border-color:var(--accent); }
+  .controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 0 10px; }
+  .slider { display:block; background:var(--card); border:1px solid var(--rule); border-radius:9px; padding:7px 10px 5px; min-width:0; }
+  .slider span { display:flex; justify-content:space-between; gap:8px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  .slider b { color:var(--ink); font-size:11px; }
+  .slider input { width:100%; margin:5px 0 0; accent-color:var(--accent); }
+  .cards { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:9px 10px; min-width:0; }
+  .card .label { display:block; font:600 9px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .card b { display:block; margin:4px 0 2px; font:600 15px/1.25 Consolas,monospace; overflow-wrap:anywhere; color:var(--ink); }
+  .card small { display:block; font-size:11px; line-height:1.4; color:var(--muted); }
+  .card .result { margin-top:5px; padding-top:5px; border-top:1px solid var(--rule); font:600 13px/1.35 Consolas,monospace; color:var(--accent); overflow-wrap:anywhere; }
+  .note { margin:10px 0 0; padding-top:9px; border-top:1px solid var(--rule); font-size:12px; line-height:1.5; color:var(--muted); }
+  .note b { color:var(--ink); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .list { gap:4px; }
+    .val { min-height:40px; font-size:13px; }
+    .cards { grid-template-columns:1fr; }
+    .controls { grid-template-columns:1fr; }
+    .cell.active .val { box-shadow:0 0 0 1px var(--accent); }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Список · индексы и срез</p>
+      <h3>Измерения температуры</h3>
+    </div>
+    <div class="len">len = <b id="len">5</b></div>
+  </div>
+  <p class="hint">Нажмите на элемент: карточка покажет прямой и отрицательный индекс. Двигайте границы, чтобы изменить срез.</p>
+  <div class="list" id="list" role="group" aria-label="Элементы списка"></div>
+  <div class="controls">
+    <label class="slider"><span>Начало <b id="start-val">1</b></span><input id="start" type="range" min="0" max="5" step="1" value="1" aria-label="Начало среза"></label>
+    <label class="slider"><span>Конец, не входит <b id="stop-val">4</b></span><input id="stop" type="range" min="0" max="5" step="1" value="4" aria-label="Конец среза"></label>
+  </div>
+  <div class="cards">
+    <div class="card">
+      <span class="label">Элемент</span>
+      <b id="elem-main">temps[0]</b>
+      <small id="elem-note">Нажмите на любой элемент списка.</small>
+    </div>
+    <div class="card">
+      <span class="label">Срез</span>
+      <b id="slice-main">temps[1:4]</b>
+      <small id="slice-note">индексы 1, 2, 3; граница 4 не входит</small>
+      <div class="result" id="slice-result">[21.7, 22.1, 20.9]</div>
+    </div>
+  </div>
+  <p class="note"><b>Индексы с нуля.</b> Отрицательный индекс считается с конца: -1 это последний элемент. Верхняя граница среза не включается, а выход границ за длину списка не даёт ошибки.</p>
+</div>
+<script>
+(function () {
+  var data = [21.4, 21.7, 22.1, 20.9, 23.0];
+  var active = -1;
+  var list = document.getElementById('list');
+  var start = document.getElementById('start');
+  var stop = document.getElementById('stop');
+  var startVal = document.getElementById('start-val');
+  var stopVal = document.getElementById('stop-val');
+  var elemMain = document.getElementById('elem-main');
+  var elemNote = document.getElementById('elem-note');
+  var sliceMain = document.getElementById('slice-main');
+  var sliceNote = document.getElementById('slice-note');
+  var sliceResult = document.getElementById('slice-result');
+  var lenEl = document.getElementById('len');
+
+  function render() {
+    var a = Number(start.value);
+    var b = Number(stop.value);
+    list.innerHTML = '';
+    data.forEach(function (value, i) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cell' + (i === active ? ' active' : '') + (i >= a && i < b ? ' in-slice' : '');
+      btn.setAttribute('aria-label', 'Элемент с индексом ' + i + ', значение ' + value);
+      btn.innerHTML = '<span class="idx">' + i + '</span>' +
+        '<span class="val">' + value + '</span>' +
+        '<span class="neg">' + (i - data.length) + '</span>';
+      btn.addEventListener('click', function () {
+        active = i;
+        elemMain.textContent = 'temps[' + i + '] = ' + value;
+        elemNote.textContent = 'Отрицательный индекс: temps[' + (i - data.length) + '] = ' + value;
+        render();
+      });
+      list.appendChild(btn);
+    });
+
+    startVal.textContent = a;
+    stopVal.textContent = b;
+    sliceMain.textContent = 'temps[' + a + ':' + b + ']';
+    var part = data.slice(a, b);
+    var shown = '[' + part.join(', ') + ']';
+    sliceResult.textContent = shown;
+    if (part.length === 0) {
+      sliceNote.textContent = 'пустой диапазон, ошибки нет';
+    } else {
+      var indices = [];
+      for (var k = a; k < b; k += 1) indices.push(k);
+      sliceNote.textContent = 'индексы ' + indices.join(', ') + '; граница ' + b + ' не входит; длина ' + part.length;
+    }
+    lenEl.textContent = data.length;
+  }
+
+  start.addEventListener('input', render);
+  stop.addEventListener('input', render);
+  render();
+})();
+</script>
+</body>
+</html>

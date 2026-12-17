@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Срез строки: границы и результат</title>
+<style>
+  :root { --paper:#F7F4EE; --card:#FFFFFF; --ink:#2D3142; --muted:#5B5560; --rule:rgba(45,49,66,.14); --accent:#2F6F5E; --soft:#DDEBE5; --gray:#F1EFE8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:16px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 11px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+  .word { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:10px 8px 8px; margin-bottom:10px; }
+  .cells { display:flex; justify-content:center; gap:5px; flex-wrap:nowrap; }
+  .cell { flex:1 1 0; max-width:58px; min-width:0; text-align:center; }
+  .neg { font:10px/1.2 Consolas,monospace; color:var(--accent); min-height:13px; }
+  .box { display:grid; place-items:center; height:42px; border:1px solid var(--rule); border-radius:7px; background:var(--paper); font:600 16px/1 Consolas,monospace; transition:background .15s,border-color .15s,color .15s; }
+  .pos { margin-top:4px; font:10px/1.2 Consolas,monospace; color:var(--muted); min-height:13px; }
+  .cell.active .box { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .cell.active .pos, .cell.active .neg { color:var(--accent); font-weight:700; }
+  .legend { margin:8px 0 0; text-align:center; font-size:10.5px; line-height:1.4; color:var(--muted); }
+
+  .sliders { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:10px; background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:11px 13px; }
+  .slider label { display:flex; justify-content:space-between; align-items:baseline; gap:8px; font-size:12px; font-weight:600; margin-bottom:6px; }
+  .slider label span { font:600 11px/1 Consolas,monospace; color:var(--accent); }
+  input[type="range"] { width:100%; accent-color:var(--accent); margin:0; }
+  .steps { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .steps span { font-size:11.5px; color:var(--muted); margin-right:2px; }
+  .steps button { font:600 12px/1.15 Consolas,monospace; padding:7px 10px; border-radius:8px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  .steps button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .steps button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:13px 15px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:9px; border-bottom:1px solid var(--rule); }
+  .num { font:600 11px/1 Consolas,monospace; color:var(--accent); letter-spacing:.08em; }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; font-weight:700; }
+  .badge { margin-left:auto; font:600 10px/1 "Segoe UI",system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  dl { margin:0; }
+  .row { display:grid; grid-template-columns:150px minmax(0,1fr); gap:10px; padding:8px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:2px; }
+  dt { font:600 10.5px/1.4 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  dd { margin:0; font-size:12.5px; line-height:1.5; }
+  code { font:12px/1.4 Consolas,monospace; overflow-wrap:anywhere; }
+  .result { display:inline-block; padding:3px 7px; border-radius:6px; background:var(--soft); color:#174235; font:600 12px/1.4 Consolas,monospace; overflow-wrap:anywhere; }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .cells { gap:3px; }
+    .box { height:34px; font-size:13px; }
+    .neg, .pos { font-size:9px; }
+    .sliders { grid-template-columns:1fr; gap:9px; }
+    .row { grid-template-columns:1fr; gap:4px; }
+    dt { font-size:10px; }
+    dd { font-size:12px; }
+  }
+</style>
+</head>
+<body data-theme="dark">
+<div class="frame">
+  <p class="eyebrow">Строки · срезы</p>
+  <h3>Срез строки: границы и результат</h3>
+  <p class="sub">Двигайте ползунки начала и конца: карточка покажет индексы, результат среза и длину.</p>
+
+  <div class="word" aria-label="Строка алгоритм по индексам">
+    <div class="cells" id="cells"></div>
+    <p class="legend">Верхняя строка: отрицательные индексы. Нижняя строка: индексы от нуля. Правая граница stop не включается.</p>
+  </div>
+
+  <div class="sliders">
+    <div class="slider">
+      <label for="start">Начало start <span id="startOut">1</span></label>
+      <input type="range" id="start" min="0" max="8" step="1" value="1">
+    </div>
+    <div class="slider">
+      <label for="stop">Конец stop <span id="stopOut">4</span></label>
+      <input type="range" id="stop" min="0" max="8" step="1" value="4">
+    </div>
+  </div>
+
+  <div class="steps" role="group" aria-label="Шаг среза">
+    <span>Шаг step:</span>
+    <button type="button" data-step="1" aria-pressed="true">1</button>
+    <button type="button" data-step="2" aria-pressed="false">2</button>
+    <button type="button" data-step="-1" aria-pressed="false">-1</button>
+  </div>
+
+  <div class="card" id="s-card" aria-live="polite">
+    <div class="card-head">
+      <span class="num">срез</span>
+      <h2 id="s-title">word[1:4]</h2>
+      <span class="badge" id="s-badge">3 символа</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Выражение</dt><dd><code id="s-expr"></code></dd></div>
+      <div class="row"><dt>Индексы</dt><dd id="s-indices"></dd></div>
+      <div class="row"><dt>Результат</dt><dd><span class="result" id="s-result"></span></dd></div>
+      <div class="row"><dt>Длина</dt><dd id="s-len"></dd></div>
+    </dl>
+  </div>
+
+  <p class="note">Шаг -1 читает строку справа налево: тогда начало должно быть правее конца. Значение stop = 8 означает границу после последнего символа.</p>
+</div>
+
+<script>
+(function () {
+  var word = 'алгоритм';
+  var len = word.length;
+  var state = { start: 1, stop: 4, step: 1 };
+  var cells = document.getElementById('cells');
+  var start = document.getElementById('start');
+  var stop = document.getElementById('stop');
+  var startOut = document.getElementById('startOut');
+  var stopOut = document.getElementById('stopOut');
+  var stepButtons = document.querySelectorAll('.steps button');
+
+  function indicesFor(st, sp, step) {
+    var out = [];
+    var i;
+    if (step > 0) {
+      for (i = st; i < len && i < sp; i += step) {
+        out.push(i);
+      }
+    } else {
+      var from = Math.min(st, len - 1);
+      for (i = from; i > sp && i >= 0; i += step) {
+        out.push(i);
+      }
+    }
+    return out;
+  }
+
+  function buildCells() {
+    cells.innerHTML = '';
+    for (var i = 0; i < len; i++) {
+      var d = document.createElement('div');
+      d.className = 'cell';
+      d.dataset.i = String(i);
+      d.innerHTML = '<div class="neg">' + (i - len) + '</div>' +
+        '<div class="box">' + word[i] + '</div>' +
+        '<div class="pos">' + i + '</div>';
+      cells.appendChild(d);
+    }
+  }
+
+  function render() {
+    var idx = indicesFor(state.start, state.stop, state.step);
+    var stepPart = state.step === 1 ? '' : ':' + state.step;
+    var expr = 'word[' + state.start + ':' + state.stop + stepPart + ']';
+    var result = idx.map(function (i) { return word[i]; }).join('');
+    var quoted = result === '' ? '""' : '"' + result + '"';
+
+    startOut.textContent = String(state.start);
+    stopOut.textContent = String(state.stop);
+
+    stepButtons.forEach(function (b) {
+      b.setAttribute('aria-pressed', Number(b.dataset.step) === state.step ? 'true' : 'false');
+    });
+
+    Array.prototype.forEach.call(cells.children, function (cell) {
+      var i = Number(cell.dataset.i);
+      cell.classList.toggle('active', idx.indexOf(i) !== -1);
+    });
+
+    document.getElementById('s-title').textContent = expr;
+    document.getElementById('s-badge').textContent = idx.length + ' ' + plural(idx.length);
+    document.getElementById('s-expr').textContent = expr;
+    document.getElementById('s-indices').textContent = idx.length ? idx.join(', ') : 'нет индексов';
+    document.getElementById('s-result').textContent = quoted;
+    document.getElementById('s-len').textContent = result === ''
+      ? '0, срез пуст'
+      : String(result.length) + ', ' + plural(result.length);
+  }
+
+  function plural(n) {
+    var mod10 = n % 10;
+    var mod100 = n % 100;
+    if (mod10 === 1 && mod100 !== 11) return 'символ';
+    if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return 'символа';
+    return 'символов';
+  }
+
+  start.addEventListener('input', function () { state.start = Number(start.value); render(); });
+  stop.addEventListener('input', function () { state.stop = Number(stop.value); render(); });
+  stepButtons.forEach(function (b) {
+    b.addEventListener('click', function () { state.step = Number(b.dataset.step); render(); });
+  });
+
+  buildCells();
+  render();
+})();
+</script>
+</body>
+</html>

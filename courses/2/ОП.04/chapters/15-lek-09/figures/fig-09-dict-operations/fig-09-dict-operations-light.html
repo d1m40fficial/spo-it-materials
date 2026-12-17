@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Словарь: операции, сложность и риск</title>
+<style>
+  :root { --paper:#f7f4ee; --card:#fffdf8; --ink:#2d3142; --muted:#5a6478; --accent:#2f6f5e; --accent-soft:#ddebe5; --rule:rgba(45,49,66,.16); --warn:#9c3b2e; --warn-soft:#f8e9e4; --blue:#2f5580; --blue-soft:#e5edf7; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:16px 16px 12px; max-width:680px; margin:0 auto; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:19px; line-height:1.2; }
+  .base { font:11px/1.45 Consolas,monospace; color:var(--muted); text-align:right; overflow-wrap:anywhere; max-width:300px; }
+  .rail { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:12px 0 10px; }
+  .op { appearance:none; border:1px solid var(--rule); background:var(--card); color:var(--ink); border-radius:8px; padding:8px 7px; text-align:left; cursor:pointer; font:600 11px/1.25 Consolas,monospace; overflow-wrap:anywhere; min-width:0; }
+  .op:hover { border-color:var(--accent); }
+  .op:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .op[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); color:#1f4f43; }
+  .card { border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:12px 13px 11px; }
+  .code { margin:0 0 9px; padding:7px 9px; border-radius:7px; background:rgba(45,49,66,.06); font:600 13px/1.35 Consolas,monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .result-line { display:grid; grid-template-columns:120px 1fr; gap:6px 10px; align-items:baseline; padding:6px 0; border-top:1px solid var(--rule); }
+  .result-line:first-of-type { border-top:0; padding-top:2px; }
+  .label { font:600 9px/1.35 Consolas,monospace; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); padding-top:2px; }
+  .value { font:600 14px/1.35 Consolas,monospace; color:var(--ink); overflow-wrap:anywhere; min-width:0; }
+  .value.accent { color:var(--accent); }
+  .value.error { color:var(--warn); background:var(--warn-soft); border-radius:6px; padding:3px 7px; display:inline-block; }
+  .after { display:flex; flex-wrap:wrap; gap:4px; margin-top:2px; }
+  .chip { display:inline-block; padding:3px 6px; border:1px solid var(--rule); border-radius:6px; background:var(--paper); font:600 12px/1.2 Consolas,monospace; color:var(--ink); }
+  .chip.removed { border-color:#d7a69a; background:var(--warn-soft); color:var(--warn); text-decoration:line-through; }
+  .chip.added { border-color:var(--accent); background:var(--accent-soft); color:#1f4f43; }
+  .chip.updated { border-color:var(--blue); background:var(--blue-soft); color:var(--blue); }
+  .row { display:grid; grid-template-columns:120px 1fr; gap:6px 10px; padding:7px 0; border-top:1px solid var(--rule); }
+  .row .text { font:13px/1.45 "Segoe UI",system-ui,sans-serif; color:var(--ink); }
+  .row.warn .label, .row.warn .text { color:var(--warn); }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:9px; font:11px/1.4 Consolas,monospace; color:var(--muted); flex-wrap:wrap; }
+  .readout b { color:var(--accent); font-weight:600; }
+  .note { margin:9px 0 0; padding-top:8px; border-top:1px solid var(--rule); font-size:12px; line-height:1.5; color:var(--muted); }
+  .note b { color:var(--ink); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .head { align-items:flex-start; flex-direction:column; gap:4px; }
+    .base { text-align:left; max-width:none; }
+    .rail { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .result-line, .row { grid-template-columns:1fr; gap:2px; }
+    .label { padding-top:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Словарь · операции, сложность, риск</p>
+      <h3>Что вернёт операция</h3>
+    </div>
+    <div class="base">prices = {"кружка": 640, "блюдце": 420, "коробка": 40}</div>
+  </div>
+
+  <div class="rail" id="rail" role="group" aria-label="Операции со словарём"></div>
+
+  <div class="card" aria-live="polite">
+    <p class="code" id="c-code">prices["блюдце"]</p>
+    <div class="result-line">
+      <div class="label">Результат</div>
+      <div class="value accent" id="c-result">420</div>
+    </div>
+    <div class="result-line">
+      <div class="label">Словарь после</div>
+      <div class="value" id="c-after"></div>
+    </div>
+    <div class="row">
+      <div class="label">Сложность</div>
+      <div class="text" id="c-complexity">O(1) в среднем</div>
+    </div>
+    <div class="row warn">
+      <div class="label">Риск</div>
+      <div class="text" id="c-risk"></div>
+    </div>
+  </div>
+
+  <div class="readout"><span>операция: <b id="r-name">read</b></span><span id="r-count">1 из 9</span></div>
+  <p class="note"><b>Как читать карточку.</b> Каждая кнопка показывает выражение на исходном словаре, его результат, состояние словаря после операции и среднюю сложность. Добавленный ключ выделен зелёным, обновлённый синим, удалённый перечёркнут. Риск напоминает, что вернёт вызов и какие данные он изменит.</p>
+</div>
+
+<script>
+(function () {
+  var ops = [
+    {
+      name: "read", code: "prices[\"блюдце\"]", result: "420", error: false,
+      after: [["кружка", 640, ""], ["блюдце", 420, ""], ["коробка", 40, ""]], unchanged: true,
+      complexity: "O(1) в среднем",
+      risk: "KeyError, если ключа нет. Прямое обращение рассчитано на обязательный ключ."
+    },
+    {
+      name: "get", code: "prices.get(\"чашка\", 0)", result: "0", error: false,
+      after: [["кружка", 640, ""], ["блюдце", 420, ""], ["коробка", 40, ""]], unchanged: true,
+      complexity: "O(1) в среднем",
+      risk: "get не создаёт ключ. Без второго аргумента вернётся None, а не ноль."
+    },
+    {
+      name: "missing", code: "prices[\"чашка\"]", result: "KeyError: 'чашка'", error: true,
+      after: [["кружка", 640, ""], ["блюдце", 420, ""], ["коробка", 40, ""]], unchanged: true,
+      complexity: "O(1) в среднем",
+      risk: "Исключение останавливает программу, если ключа нет. Проверяйте in или берите get."
+    },
+    {
+      name: "add", code: "prices[\"чашка\"] = 950", result: "нет значения", error: false,
+      after: [["кружка", 640, ""], ["блюдце", 420, ""], ["коробка", 40, ""], ["чашка", 950, "added"]],
+      complexity: "O(1) в среднем",
+      risk: "Присваивание записывает 950 и не возвращает значение. Опечатка в ключе молча создаст лишнюю пару."
+    },
+    {
+      name: "update", code: "prices[\"кружка\"] = 610", result: "нет значения", error: false,
+      after: [["кружка", 610, "updated"], ["блюдце", 420, ""], ["коробка", 40, ""]],
+      complexity: "O(1) в среднем",
+      risk: "Старое значение 640 перезаписывается на 610 без предупреждения. Размер словаря не меняется."
+    },
+    {
+      name: "del", code: "del prices[\"коробка\"]", result: "нет значения", error: false,
+      after: [["кружка", 640, ""], ["блюдце", 420, ""], ["коробка", 40, "removed"]],
+      complexity: "O(1) в среднем",
+      risk: "KeyError, если ключа нет. Удалённую пару нельзя восстановить без копии."
+    },
+    {
+      name: "pop", code: "prices.pop(\"блюдце\")", result: "420", error: false,
+      after: [["кружка", 640, ""], ["блюдце", 420, "removed"], ["коробка", 40, ""]],
+      complexity: "O(1) в среднем",
+      risk: "При отсутствии ключа KeyError. Второй аргумент задаёт запасное значение."
+    },
+    {
+      name: "setdefault", code: "prices.setdefault(\"чайник\", 1200)", result: "1200", error: false,
+      after: [["кружка", 640, ""], ["блюдце", 420, ""], ["коробка", 40, ""], ["чайник", 1200, "added"]],
+      complexity: "O(1) в среднем",
+      risk: "Меняет словарь. Если ключ уже есть, вернёт старое значение и проигнорирует новое."
+    },
+    {
+      name: "in", code: "\"кружка\" in prices", result: "True", error: false,
+      after: [["кружка", 640, ""], ["блюдце", 420, ""], ["коробка", 40, ""]], unchanged: true,
+      complexity: "O(1) в среднем",
+      risk: "Проверяет только ключи, а не значения. Для проверки значения нужен перебор values()."
+    }
+  ];
+  var current = 0;
+  var rail = document.getElementById("rail");
+
+  ops.forEach(function (op, i) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "op";
+    btn.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+    btn.textContent = op.code;
+    btn.addEventListener("click", function () { show(i); });
+    rail.appendChild(btn);
+  });
+
+  function renderAfter(op) {
+    var box = document.getElementById("c-after");
+    box.innerHTML = "";
+    op.after.forEach(function (item) {
+      var chip = document.createElement("span");
+      chip.className = "chip" + (item[2] ? " " + item[2] : "");
+      chip.textContent = "\"" + item[0] + "\": " + item[1];
+      box.appendChild(chip);
+    });
+    if (op.unchanged) {
+      var note = document.createElement("small");
+      note.style.font = "11px/1.4 Consolas,monospace";
+      note.style.color = "#5a6478";
+      note.style.marginLeft = "2px";
+      note.textContent = "без изменений";
+      box.appendChild(note);
+    }
+  }
+
+  function show(i) {
+    current = i;
+    var op = ops[i];
+    var result = document.getElementById("c-result");
+    document.getElementById("c-code").textContent = op.code;
+    result.textContent = op.result;
+    result.className = "value " + (op.error ? "error" : "accent");
+    document.getElementById("c-complexity").textContent = op.complexity;
+    document.getElementById("c-risk").textContent = op.risk;
+    document.getElementById("r-name").textContent = op.name;
+    document.getElementById("r-count").textContent = (i + 1) + " из " + ops.length;
+    renderAfter(op);
+    var buttons = rail.querySelectorAll(".op");
+    for (var j = 0; j < buttons.length; j += 1) {
+      buttons[j].setAttribute("aria-pressed", j === i ? "true" : "false");
+    }
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      e.preventDefault();
+      show((current + 1) % ops.length);
+    }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      e.preventDefault();
+      show((current + ops.length - 1) % ops.length);
+    }
+  });
+
+  show(0);
+})();
+</script>
+</body>
+</html>

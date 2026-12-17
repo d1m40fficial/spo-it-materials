@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Логические операторы: таблица истинности</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --card:#FFFFFF; --ink:#2D3142; --muted:#5B5560;
+    --line:rgba(45,49,66,.14); --accent:#BF4520; --accent-ink:#8A2F14;
+    --soft:#FAECE7; --ok:#E1F5EE; --ok-ink:#085041; --gray:#F1EFE8;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0; font-size:19px; line-height:1.2; font-weight:600; }
+  .hint { margin:0; font:11px/1.4 Consolas, monospace; color:var(--muted); white-space:nowrap; }
+  .tabs { display:flex; gap:6px; margin:12px 0 10px; flex-wrap:wrap; }
+  .tabs button, .toggle {
+    appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px;
+    padding:7px 12px; cursor:pointer; color:var(--ink);
+    font:600 13px/1.2 Consolas, monospace;
+  }
+  .tabs button small { display:block; margin-top:3px; font:500 10px/1.2 "Segoe UI", sans-serif; color:var(--muted); }
+  .tabs button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--accent-ink); }
+  .tabs button[aria-pressed="true"] small { color:var(--accent-ink); }
+  .tabs button:focus-visible, .toggle:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .layout { display:grid; grid-template-columns:.95fr 1.05fr; gap:14px; align-items:start; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .panel h2 { margin:0 0 8px; font-size:13px; font-weight:600; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font:12px/1.35 Consolas, monospace; }
+  th, td { text-align:center; padding:7px 6px; border-bottom:1px solid var(--line); }
+  th { font-weight:600; color:var(--muted); background:var(--gray); }
+  tbody tr.current td { background:var(--soft); color:var(--accent-ink); font-weight:600; }
+  tbody tr.current td:last-child { border-right:1px solid var(--accent); }
+  tbody tr.current td:first-child { border-left:1px solid var(--accent); }
+  tbody tr:last-child td { border-bottom:1px solid var(--line); }
+  .result-true { color:var(--ok-ink); font-weight:600; }
+  .result-false { color:var(--muted); }
+  .switches { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .toggle { font-size:12px; padding:6px 10px; }
+  .toggle[aria-pressed="true"] { background:var(--soft); border-color:var(--accent); color:var(--accent-ink); }
+  .toggle[aria-pressed="false"] { background:var(--gray); color:var(--muted); }
+  .toggle:disabled { opacity:.45; cursor:not-allowed; }
+  .rule { margin:0 0 8px; font-size:12.5px; line-height:1.45; color:var(--muted); }
+  .rule b { color:var(--ink); }
+  .example { margin:0 0 8px; padding:9px 10px; border-radius:8px; background:var(--gray); font:12px/1.5 Consolas, monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .example .res { font-weight:700; color:var(--accent-ink); }
+  .status { margin:0; font-size:12.5px; line-height:1.45; color:var(--muted); min-height:38px; }
+  @media (max-width:560px) {
+    .head { align-items:flex-start; flex-direction:column; gap:2px; }
+    .hint { white-space:normal; }
+    .layout { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Логика · and / or / not</p>
+      <h1>Таблица истинности и пример</h1>
+    </div>
+    <p class="hint">выберите оператор</p>
+  </div>
+
+  <div class="tabs" role="group" aria-label="Логический оператор">
+    <button type="button" data-op="and" aria-pressed="true">A and B<small>оба истинны</small></button>
+    <button type="button" data-op="or" aria-pressed="false">A or B<small>хотя бы один</small></button>
+    <button type="button" data-op="not" aria-pressed="false">not A<small>переворот</small></button>
+  </div>
+
+  <div class="layout">
+    <div class="panel">
+      <h2 id="tableTitle">Таблица истинности для and</h2>
+      <table aria-labelledby="tableTitle">
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="switches" role="group" aria-label="Значения операндов">
+        <button type="button" class="toggle" id="togA" aria-pressed="true">A = True</button>
+        <button type="button" class="toggle" id="togB" aria-pressed="false">B = False</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Карточка оператора</h2>
+      <p class="rule" id="rule"></p>
+      <p class="example" id="example"></p>
+      <p class="status" id="status"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var state = { op:'and', a:true, b:false };
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs button'));
+  var togA = document.getElementById('togA');
+  var togB = document.getElementById('togB');
+  var thead = document.getElementById('thead');
+  var tbody = document.getElementById('tbody');
+  var tableTitle = document.getElementById('tableTitle');
+  var rule = document.getElementById('rule');
+  var example = document.getElementById('example');
+  var status = document.getElementById('status');
+
+  var meta = {
+    and: {
+      title:'Таблица истинности для and',
+      rule:'<b>and</b> истинно только тогда, когда истинны оба операнда. В остальных трёх строках результат ложен.',
+      expr:'total > 5000 and member',
+      names:{ a:'сумма больше 5000', b:'покупатель в клубе' }
+    },
+    or: {
+      title:'Таблица истинности для or',
+      rule:'<b>or</b> ложно только тогда, когда ложны оба операнда. Достаточно одного истинного операнда, чтобы результат стал истинным.',
+      expr:'day == "сб" or day == "вс"',
+      names:{ a:'день суббота', b:'день воскресенье' }
+    },
+    not: {
+      title:'Таблица истинности для not',
+      rule:'<b>not</b> это унарный оператор: он переворачивает одно значение. Истина становится ложью, а ложь истиной.',
+      expr:'not member',
+      names:{ a:'покупатель в клубе', b:'' }
+    }
+  };
+
+  function boolText(v) { return v ? 'True' : 'False'; }
+  function calc(op, a, b) {
+    if (op === 'and') return a && b;
+    if (op === 'or') return a || b;
+    return !a;
+  }
+
+  function render() {
+    var m = meta[state.op];
+    var val = calc(state.op, state.a, state.b);
+
+    tabs.forEach(function (t) {
+      t.setAttribute('aria-pressed', t.dataset.op === state.op ? 'true' : 'false');
+    });
+
+    togA.textContent = 'A = ' + boolText(state.a);
+    togA.setAttribute('aria-pressed', state.a ? 'true' : 'false');
+    togB.textContent = 'B = ' + boolText(state.b);
+    togB.setAttribute('aria-pressed', state.b ? 'true' : 'false');
+    togB.disabled = state.op === 'not';
+    togB.setAttribute('aria-disabled', state.op === 'not' ? 'true' : 'false');
+
+    tableTitle.textContent = m.title;
+    rule.innerHTML = m.rule;
+
+    if (state.op === 'not') {
+      thead.innerHTML = '<tr><th>A</th><th>not A</th></tr>';
+      var rowsUnary = [true, false].map(function (a) {
+        var out = !a;
+        var cur = a === state.a;
+        return '<tr class="' + (cur ? 'current' : '') + '"><td>' + boolText(a) + '</td>' +
+          '<td class="' + (out ? 'result-true' : 'result-false') + '">' + boolText(out) + '</td></tr>';
+      });
+      tbody.innerHTML = rowsUnary.join('');
+      example.innerHTML = 'member = ' + boolText(state.a) +
+        ' → <code>not member</code> = <span class="res">' + boolText(val) + '</span>';
+      status.textContent = 'Переключатель B не участвует: у not один операнд, поэтому в таблице две строки.';
+    } else {
+      var opLabel = state.op;
+      thead.innerHTML = '<tr><th>A</th><th>B</th><th>A ' + opLabel + ' B</th></tr>';
+      var combos = [[true, true], [true, false], [false, true], [false, false]];
+      var rows = combos.map(function (c) {
+        var out = calc(state.op, c[0], c[1]);
+        var cur = c[0] === state.a && c[1] === state.b;
+        return '<tr class="' + (cur ? 'current' : '') + '"><td>' + boolText(c[0]) + '</td>' +
+          '<td>' + boolText(c[1]) + '</td>' +
+          '<td class="' + (out ? 'result-true' : 'result-false') + '">' + boolText(out) + '</td></tr>';
+      });
+      tbody.innerHTML = rows.join('');
+      example.innerHTML =
+        'A = ' + boolText(state.a) + ' (' + m.names.a + ')<br>' +
+        'B = ' + boolText(state.b) + ' (' + m.names.b + ')<br>' +
+        '<code>' + m.expr + '</code> → <span class="res">' + boolText(val) + '</span>';
+      if (state.op === 'and') {
+        status.textContent = state.a && state.b
+          ? 'Оба операнда истинны, поэтому конъюнкция истинна.'
+          : 'Хотя бы один операнд ложен, поэтому конъюнкция ложна.';
+      } else {
+        status.textContent = state.a || state.b
+          ? 'Хотя бы один операнд истинен, поэтому дизъюнкция истинна.'
+          : 'Оба операнда ложны, поэтому дизъюнкция ложна.';
+      }
+    }
+  }
+
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      state.op = t.dataset.op;
+      if (state.op === 'not') state.b = false;
+      render();
+    });
+  });
+  togA.addEventListener('click', function () { state.a = !state.a; render(); });
+  togB.addEventListener('click', function () { if (state.op !== 'not') { state.b = !state.b; render(); } });
+  render();
+})();
+</script>
+</body>
+</html>

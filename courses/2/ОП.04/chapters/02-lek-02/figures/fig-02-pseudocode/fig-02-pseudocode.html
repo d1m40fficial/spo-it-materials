@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Пошаговый разбор ветвления</title>
+<style>
+  :root { --paper:#F7FAFC; --ink:#1A1916; --muted:#4A4740; --accent:#185FA5; --soft:#E6F1FB; --line:#C6D2DA; --ok:#0B6B3A; --ok-bg:#EAF3DE; --skip:#8A949C; color-scheme:light; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 14px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.3 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .hint { margin:0 0 10px; font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .presets { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px; }
+  .presets button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:6px 9px; font:600 11px/1.2 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .presets button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0C447C; }
+  .presets button:focus-visible, .nav button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .grid { display:grid; grid-template-columns:minmax(0, 1.06fr) minmax(0, 0.94fr); gap:10px; align-items:start; }
+  .code { border:1px solid var(--line); border-radius:8px; background:#fff; padding:8px 0; overflow:hidden; }
+  .line { padding:1px 8px 1px 10px; border-left:3px solid transparent; font:11.5px/1.55 Consolas, "Courier New", monospace; white-space:pre; color:var(--ink); }
+  .line.active { background:var(--soft); border-left-color:var(--accent); color:#0C447C; font-weight:700; }
+  .line.skipped { color:var(--skip); text-decoration:line-through; }
+  .side { display:flex; flex-direction:column; gap:8px; min-width:0; }
+  .vars { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:5px; }
+  .var { border:1px solid var(--line); border-radius:6px; background:#fff; padding:5px 6px; text-align:center; }
+  .var b { display:block; font:700 9px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .var span { display:block; margin-top:2px; font:700 13px/1.2 Consolas, monospace; color:var(--ink); }
+  .var.hot { border-color:var(--accent); background:var(--soft); }
+  .var.hot span { color:#0C447C; }
+  .card { border:1px solid var(--line); border-radius:8px; background:#fff; padding:10px 11px; }
+  .kicker { margin:0 0 7px; font:700 9px/1.3 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .row { margin:0 0 8px; }
+  .row:last-child { margin-bottom:0; }
+  .row .label { display:block; font:700 9px/1.3 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .row p { margin:2px 0 0; font:12.5px/1.48 "Segoe UI", sans-serif; color:var(--ink); }
+  .row.res { padding:7px 8px; border:1px solid #BFD6A8; border-radius:6px; background:var(--ok-bg); }
+  .row.res .label { color:var(--ok); }
+  .row.res p { color:#173404; }
+  .nav { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; padding-top:9px; border-top:1px solid #DCE4EA; }
+  .nav button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:7px 12px; font:600 12px/1 "Segoe UI", sans-serif; color:#0C447C; cursor:pointer; }
+  .nav button:disabled { color:#9AA5AD; cursor:default; background:#F3F6F8; }
+  .steps { font:600 11px/1.2 Consolas, monospace; color:var(--muted); text-align:center; }
+  @media (max-width:520px) {
+    .frame { padding:12px 11px; }
+    .grid { grid-template-columns:minmax(0, 1fr); }
+    .line { font-size:11px; }
+    .nav button { padding:7px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Псевдокод · максимум из трёх</p>
+  <p class="hint">Выберите набор данных, затем проходите шаги кнопками «Назад» и «Далее».</p>
+
+  <div class="presets" role="group" aria-label="Набор входных данных">
+    <button type="button" data-idx="0" aria-pressed="true">a=7, b=3, c=5</button>
+    <button type="button" data-idx="1" aria-pressed="false">a=2, b=9, c=4</button>
+    <button type="button" data-idx="2" aria-pressed="false">a=2, b=9, c=12</button>
+  </div>
+
+  <div class="grid">
+    <div class="code" id="code" aria-label="Текст псевдокода"></div>
+    <div class="side">
+      <div class="vars" aria-label="Значения переменных">
+        <div class="var"><b>a</b><span id="va"></span></div>
+        <div class="var"><b>b</b><span id="vb"></span></div>
+        <div class="var"><b>c</b><span id="vc"></span></div>
+        <div class="var hot"><b>m</b><span id="vm"></span></div>
+      </div>
+      <div class="card" aria-live="polite">
+        <p class="kicker" id="stepKind">Ввод</p>
+        <div class="row">
+          <span class="label">Условие</span>
+          <p id="condition"></p>
+        </div>
+        <div class="row res">
+          <span class="label">Результат</span>
+          <p id="result"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button type="button" id="prev">Назад</button>
+    <span class="steps" id="counter">Шаг 1 из 5</span>
+    <button type="button" id="next">Далее</button>
+  </div>
+</div>
+<script>
+(function(){
+  var LINES = [
+    "НАЧАЛО",
+    "  ВВОД a, b, c",
+    "  m = a",
+    "  ЕСЛИ b > m ТО",
+    "    m = b",
+    "  КОНЕЦ ЕСЛИ",
+    "  ЕСЛИ c > m ТО",
+    "    m = c",
+    "  КОНЕЦ ЕСЛИ",
+    "  ВЫВОД m",
+    "КОНЕЦ"
+  ];
+  var INPUTS = [[7, 3, 5], [2, 9, 4], [2, 9, 12]];
+
+  var code = document.getElementById("code");
+  var va = document.getElementById("va");
+  var vb = document.getElementById("vb");
+  var vc = document.getElementById("vc");
+  var vm = document.getElementById("vm");
+  var stepKind = document.getElementById("stepKind");
+  var condition = document.getElementById("condition");
+  var result = document.getElementById("result");
+  var counter = document.getElementById("counter");
+  var prevBtn = document.getElementById("prev");
+  var nextBtn = document.getElementById("next");
+  var presetBtns = document.querySelectorAll(".presets button");
+
+  var currentInput = 0;
+  var currentStep = 0;
+  var steps = [];
+
+  LINES.forEach(function(text, i){
+    var div = document.createElement("div");
+    div.className = "line";
+    div.setAttribute("data-line", String(i));
+    div.textContent = text;
+    code.appendChild(div);
+  });
+
+  function buildSteps(a, b, c){
+    var out = [];
+    var m = "не задано";
+    var skipped = [];
+
+    out.push({ line: 1, kind: "Ввод", cond: "На этом шаге условие не проверяется.", res: "Получены значения: a = " + a + ", b = " + b + ", c = " + c + ".", m: m, skipped: skipped.slice() });
+    m = a;
+    out.push({ line: 2, kind: "Присваивание", cond: "На этом шаге условие не проверяется.", res: "m = a = " + a + ". Кандидат на максимум задан.", m: m, skipped: skipped.slice() });
+
+    var firstYes = b > m;
+    out.push({
+      line: 3,
+      kind: "Первое условие",
+      cond: "b > m: " + b + " > " + m + " → " + (firstYes ? "да" : "нет") + ".",
+      res: firstYes ? "Условие истинно, переход к ветви m = b." : "Условие ложно, ветвь m = b пропущена. m остаётся равным " + m + ".",
+      m: m,
+      skipped: firstYes ? skipped.slice() : skipped.concat([4])
+    });
+    if (firstYes) {
+      m = b;
+      out.push({ line: 4, kind: "Ветвь «да»", cond: "b > m истинно: " + b + " > " + a + ".", res: "m = b = " + b + ". Кандидат обновлён.", m: m, skipped: skipped.slice() });
+    } else {
+      skipped.push(4);
+    }
+
+    var secondYes = c > m;
+    out.push({
+      line: 6,
+      kind: "Второе условие",
+      cond: "c > m: " + c + " > " + m + " → " + (secondYes ? "да" : "нет") + ".",
+      res: secondYes ? "Условие истинно, переход к ветви m = c." : "Условие ложно, ветвь m = c пропущена. m остаётся равным " + m + ".",
+      m: m,
+      skipped: secondYes ? skipped.slice() : skipped.concat([7])
+    });
+    if (secondYes) {
+      var before = m;
+      m = c;
+      out.push({ line: 7, kind: "Ветвь «да»", cond: "c > m истинно: " + c + " > " + before + ".", res: "m = c = " + c + ". Кандидат обновлён.", m: m, skipped: skipped.slice() });
+    } else {
+      skipped.push(7);
+    }
+
+    out.push({ line: 9, kind: "Вывод", cond: "На этом шаге условие не проверяется.", res: "ВЫВОД m: " + m + ".", m: m, skipped: skipped.slice() });
+    return out;
+  }
+
+  function render(){
+    var input = INPUTS[currentInput];
+    va.textContent = input[0];
+    vb.textContent = input[1];
+    vc.textContent = input[2];
+    var st = steps[currentStep];
+    vm.textContent = st.m;
+
+    document.querySelectorAll(".line").forEach(function(el){
+      var n = Number(el.getAttribute("data-line"));
+      el.classList.toggle("active", n === st.line);
+      el.classList.toggle("skipped", st.skipped.indexOf(n) !== -1);
+    });
+
+    stepKind.textContent = st.kind;
+    condition.textContent = st.cond;
+    result.textContent = st.res;
+    counter.textContent = "Шаг " + (currentStep + 1) + " из " + steps.length;
+    prevBtn.disabled = currentStep === 0;
+    nextBtn.disabled = currentStep === steps.length - 1;
+  }
+
+  function loadInput(idx){
+    currentInput = idx;
+    steps = buildSteps(INPUTS[idx][0], INPUTS[idx][1], INPUTS[idx][2]);
+    currentStep = 0;
+    presetBtns.forEach(function(btn){
+      btn.setAttribute("aria-pressed", Number(btn.getAttribute("data-idx")) === idx ? "true" : "false");
+    });
+    render();
+  }
+
+  presetBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){ loadInput(Number(btn.getAttribute("data-idx"))); });
+  });
+  prevBtn.addEventListener("click", function(){
+    if (currentStep > 0) { currentStep -= 1; render(); }
+  });
+  nextBtn.addEventListener("click", function(){
+    if (currentStep < steps.length - 1) { currentStep += 1; render(); }
+  });
+
+  loadInput(0);
+})();
+</script>
+</body>
+</html>

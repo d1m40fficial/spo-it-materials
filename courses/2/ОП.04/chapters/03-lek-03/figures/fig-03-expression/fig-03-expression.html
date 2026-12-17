@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пошаговое вычисление выражения</title>
+<style>
+  :root { --paper:#f7f4ee; --ink:#2d3142; --muted:#4f5d75; --accent:#bf4520; --soft:#f8e4dc; --line:rgba(45,49,66,.14); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; color-scheme:light; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas,ui-monospace,monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .expr { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px 5px; padding:12px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; min-height:62px; }
+  .tok { font:600 17px/1.2 Consolas,ui-monospace,monospace; padding:3px 5px; border-radius:5px; }
+  .tok.hot { background:var(--soft); color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent); }
+  .controls { display:flex; align-items:center; gap:8px; margin:10px 0 0; flex-wrap:wrap; }
+  .btn { appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:8px; padding:7px 11px; font:600 11px/1.2 "Segoe UI",sans-serif; cursor:pointer; }
+  .btn:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+  .btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .btn.primary { border-color:var(--accent); color:#7a2c16; background:var(--soft); }
+  .stepno { margin-left:auto; font:600 10px/1.2 Consolas,ui-monospace,monospace; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:10px; }
+  .card { border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:9px; background:#fff; padding:10px 12px; }
+  .card h3 { margin:0 0 6px; font:600 9px/1.2 Consolas,ui-monospace,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .card p { margin:0; font:11.5px/1.5 "Segoe UI",sans-serif; color:var(--muted); }
+  .card .val { font:700 20px/1.2 Consolas,ui-monospace,monospace; color:var(--accent); margin-bottom:4px; }
+  ol.prio { margin:0; padding-left:18px; font:11px/1.55 Consolas,ui-monospace,monospace; color:var(--ink); }
+  ol.prio li.on { color:var(--accent); font-weight:700; }
+  .note { margin:8px 2px 0; font:9.5px/1.45 Consolas,ui-monospace,monospace; color:var(--muted); }
+  @media (max-width:520px) {
+    .frame { padding:12px 10px 10px; }
+    .tok { font-size:14px; }
+    .grid { grid-template-columns:1fr; }
+    .stepno { margin-left:0; width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Вычисление по шагам</p>
+  <div class="expr" id="expr" aria-live="polite" aria-label="Текущее выражение"></div>
+  <div class="controls">
+    <button type="button" class="btn" id="prev">Назад</button>
+    <button type="button" class="btn primary" id="next">Шаг вперёд</button>
+    <button type="button" class="btn" id="reset">Сброс</button>
+    <span class="stepno" id="stepno">Шаг 1 из 6</span>
+  </div>
+  <div class="grid">
+    <div class="card" aria-live="polite">
+      <h3>Промежуточный результат</h3>
+      <div class="val" id="val">?</div>
+      <p id="rule">Выражение ещё не вычислено. Нажмите «Шаг вперёд».</p>
+    </div>
+    <div class="card">
+      <h3>Приоритет операций</h3>
+      <ol class="prio" id="prio">
+        <li data-k="pow">скобки, затем ** справа налево</li>
+        <li data-k="unary">унарный минус и плюс</li>
+        <li data-k="mul">*  /  //  %</li>
+        <li data-k="add">+  -</li>
+        <li data-k="cmp">сравнения, in, is</li>
+        <li data-k="logic">not, and, or</li>
+      </ol>
+    </div>
+  </div>
+  <p class="note">Выражение: 2 + 3 * 4 ** 2 - 16 // 3. На каждом шаге вычисляется операция с наивысшим приоритетом.</p>
+</div>
+<script>
+(function(){
+  var states = [
+    { toks:[['2',''],['+',''],['3',''],['*',''],['4',''],['**',''],['2',''],['-',''],['16',''],['//',''],['3','']], hot:null, val:'?', rule:'Выражение ещё не вычислено. Нажмите «Шаг вперёд».', prio:null },
+    { toks:[['2',''],['+',''],['3',''],['*',''],['16','']], hot:null, val:'16', rule:'Сначала степень: 4 ** 2 = 16.', prio:'pow', before:[['4',''],['**',''],['2','']], full:true },
+    { toks:[['2',''],['+',''],['48',''],['-',''],['16',''],['//',''],['3','']], val:'48', rule:'Затем умножение: 3 * 16 = 48. Степень уже заменена на 16.', prio:'mul', before:[['3',''],['*',''],['16','']], full:true },
+    { toks:[['2',''],['+',''],['48',''],['-',''],['5','']], val:'5', rule:'Целочисленное деление: 16 // 3 = 5, остаток отброшен.', prio:'mul', before:[['16',''],['//',''],['3','']], full:true },
+    { toks:[['50',''],['-',''],['5','']], val:'50', rule:'Сложение: 2 + 48 = 50.', prio:'add', before:[['2',''],['+',''],['48','']], full:true },
+    { toks:[['45','']], val:'45', rule:'Вычитание: 50 - 5 = 45. Выражение вычислено.', prio:'add', before:[['50',''],['-',''],['5','']], full:true }
+  ];
+  var cur = 0;
+  var expr = document.getElementById('expr');
+  var val = document.getElementById('val');
+  var rule = document.getElementById('rule');
+  var stepno = document.getElementById('stepno');
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+  var reset = document.getElementById('reset');
+  function render(){
+    var s = states[cur];
+    expr.innerHTML = '';
+    if (s.full && s.before) {
+      s.before.forEach(function(pair){
+        var sp = document.createElement('span');
+        sp.className = 'tok hot';
+        sp.textContent = pair[0];
+        expr.appendChild(sp);
+      });
+      var arrow = document.createElement('span');
+      arrow.className = 'tok';
+      arrow.textContent = '→';
+      expr.appendChild(arrow);
+      s.toks.forEach(function(pair){
+        var sp = document.createElement('span');
+        sp.className = 'tok';
+        sp.textContent = pair[0];
+        expr.appendChild(sp);
+      });
+    } else {
+      s.toks.forEach(function(pair){
+        var sp = document.createElement('span');
+        sp.className = 'tok';
+        sp.textContent = pair[0];
+        expr.appendChild(sp);
+      });
+    }
+    val.textContent = s.val;
+    rule.textContent = s.rule;
+    stepno.textContent = 'Шаг ' + (cur + 1) + ' из ' + states.length;
+    prev.disabled = cur === 0;
+    next.disabled = cur === states.length - 1;
+    var items = document.querySelectorAll('#prio li');
+    items.forEach(function(li){
+      li.classList.toggle('on', s.prio !== null && li.dataset.k === s.prio);
+    });
+  }
+  next.addEventListener('click', function(){ if (cur < states.length - 1) { cur++; render(); } });
+  prev.addEventListener('click', function(){ if (cur > 0) { cur--; render(); } });
+  reset.addEventListener('click', function(){ cur = 0; render(); });
+  render();
+})();
+</script>
+</body>
+</html>

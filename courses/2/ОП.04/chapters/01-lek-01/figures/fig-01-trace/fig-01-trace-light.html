@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Трассировка: максимум из трёх чисел</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --line:rgba(45,49,66,.16);
+    --accent:#2F6F5E; --soft:#E3F1EC; --warn:#A33A2B; --card:#FFFFFF; --dim:#F1EDE7;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .top { display:flex; justify-content:space-between; gap:12px; align-items:baseline; margin-bottom:10px; }
+  .top h3 { margin:0; font:600 17px/1.25 "Segoe UI", sans-serif; }
+  .step-count { font:600 11px/1.4 Consolas, ui-monospace, monospace; color:var(--accent); white-space:nowrap; }
+  .grid { display:grid; grid-template-columns:1.05fr .95fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:12px 14px; }
+  .code { margin:0; padding:0; list-style:none; font:13px/1.5 Consolas, ui-monospace, monospace; }
+  .code li { padding:5px 8px; border-radius:6px; color:var(--muted); }
+  .code li.active { background:var(--soft); color:#1F4F43; font-weight:600; }
+  .action { margin:10px 0 0; padding-top:9px; border-top:1px solid var(--line); font:13px/1.45 "Segoe UI", sans-serif; min-height:56px; }
+  .vars { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:10px; }
+  .var { border:1px solid var(--line); border-radius:8px; background:var(--paper); padding:7px 6px; text-align:center; }
+  .var .name { display:block; font:600 10px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.08em; color:var(--muted); text-transform:uppercase; }
+  .var .val { display:block; margin-top:3px; font:700 17px/1.2 Consolas, ui-monospace, monospace; color:var(--ink); }
+  .var.changed { border-color:var(--accent); background:var(--soft); }
+  .var.changed .val { color:#1F4F43; }
+  .result { border:1px solid var(--line); border-radius:8px; background:var(--paper); padding:9px 11px; font:13px/1.4 "Segoe UI", sans-serif; }
+  .result b { font-family:Consolas, ui-monospace, monospace; }
+  .result.done { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  button { font:600 13px/1 "Segoe UI", sans-serif; padding:10px 14px; border-radius:9px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.primary:hover { background:#245A4C; color:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  .hint { margin:10px 0 0; font:11px/1.45 Consolas, ui-monospace, monospace; color:var(--muted); }
+  @media (max-width:560px) {
+    .grid { grid-template-columns:1fr; }
+    .frame { padding:12px; }
+    .vars { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Алгоритм · трассировка · шаг за шагом</p>
+  <div class="top">
+    <h3>Максимум из трёх чисел: a = 2, b = 9, c = 4</h3>
+    <span class="step-count" id="step-count">шаг 0 из 5</span>
+  </div>
+
+  <div class="grid">
+    <div class="panel">
+      <ol class="code" id="code">
+        <li data-line="0">m = a</li>
+        <li data-line="1">если b &gt; m, то m = b</li>
+        <li data-line="2">если c &gt; m, то m = c</li>
+        <li data-line="3">вывести m</li>
+      </ol>
+      <p class="action" id="action">Нажмите «Шаг», чтобы выполнить первую команду.</p>
+    </div>
+    <div class="panel">
+      <div class="vars" aria-label="Переменные">
+        <div class="var" id="v-a"><span class="name">a</span><span class="val">2</span></div>
+        <div class="var" id="v-b"><span class="name">b</span><span class="val">9</span></div>
+        <div class="var" id="v-c"><span class="name">c</span><span class="val">4</span></div>
+        <div class="var" id="v-m"><span class="name">m</span><span class="val">?</span></div>
+      </div>
+      <div class="result" id="result" aria-live="polite">Результат: <b>не вычислен</b></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="primary" id="step">Шаг</button>
+    <button id="reset">Сброс</button>
+  </div>
+  <p class="hint" id="hint">Следите за переменной m: при ложном условии она сохраняет значение, но строка трассировки всё равно учитывается.</p>
+</div>
+
+<script>
+  const steps = [
+    {
+      line:-1, changed:"", m:"?", result:"не вычислен",
+      action:"Исходные данные: a = 2, b = 9, c = 4. Переменная m ещё не задана. Нажмите «Шаг», чтобы присвоить ей первое число."
+    },
+    {
+      line:0, changed:"m", m:"2", result:"не вычислен",
+      action:"m = a: в переменную m записывается 2. Теперь m хранит первого кандидата на максимум."
+    },
+    {
+      line:1, changed:"m", m:"9", result:"не вычислен",
+      action:"Сравниваем b и m: 9 > 2, условие истинно. Поэтому m = b, и m становится равно 9."
+    },
+    {
+      line:2, changed:"", m:"9", result:"не вычислен",
+      action:"Сравниваем c и m: 4 > 9, условие ложно. Команда не выполняется, m остаётся равным 9."
+    },
+    {
+      line:3, changed:"m", m:"9", result:"9",
+      action:"Команда вывода печатает значение m. Результат алгоритма равен 9, это наибольшее из трёх чисел."
+    }
+  ];
+  const total = steps.length;
+  const last = total - 1;
+  let index = 0;
+  const codeLines = [...document.querySelectorAll("#code li")];
+  const vars = { m: document.getElementById("v-m") };
+  const action = document.getElementById("action");
+  const result = document.getElementById("result");
+  const stepCount = document.getElementById("step-count");
+  const stepBtn = document.getElementById("step");
+  const resetBtn = document.getElementById("reset");
+
+  function render() {
+    const s = steps[index];
+    stepCount.textContent = "шаг " + index + " из " + total;
+    action.textContent = s.action;
+    codeLines.forEach((li) => {
+      const line = Number(li.dataset.line);
+      li.classList.toggle("active", line === s.line);
+    });
+    vars.m.querySelector(".val").textContent = s.m;
+    Object.keys(vars).forEach((k) => vars[k].classList.toggle("changed", k === s.changed));
+    result.innerHTML = "Результат: <b>" + s.result + "</b>";
+    result.classList.toggle("done", s.result !== "не вычислен");
+    stepBtn.disabled = index >= last;
+    stepBtn.textContent = index >= last ? "Готово" : "Шаг";
+  }
+  stepBtn.addEventListener("click", () => {
+    if (index < last) { index += 1; render(); }
+  });
+  resetBtn.addEventListener("click", () => {
+    index = 0;
+    render();
+  });
+  render();
+</script>
+</body>
+</html>

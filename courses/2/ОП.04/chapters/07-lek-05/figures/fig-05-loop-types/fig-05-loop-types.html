@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Выбор цикла: for, while и постусловие</title>
+<style>
+  :root { --paper:#f7f4ee; --card:#fffdf8; --ink:#1a1916; --muted:#6b6459; --rule:#ded6c8; --accent:#2f6f5e; --accent-soft:#ddebe5; --warn:#9c3b2e; --warn-soft:#f6e3de; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:16px; max-width:680px; margin:0 auto; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:19px; line-height:1.2; }
+  .tabs, .starts { display:flex; gap:8px; flex-wrap:wrap; margin:12px 0 0; }
+  .tabs button, .starts button { font:600 12px/1 Consolas,monospace; padding:9px 12px; border-radius:9px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  .tabs button:hover, .starts button:hover { border-color:var(--accent); color:var(--accent); }
+  .tabs button.active, .starts button.active { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .starts { margin-top:8px; align-items:center; }
+  .starts span { font-size:11px; color:var(--muted); }
+  .starts button { font-size:11px; padding:7px 10px; }
+  pre { margin:10px 0 0; padding:11px 12px; background:var(--card); border:1px solid var(--rule); border-radius:9px; font:12px/1.45 Consolas,monospace; color:var(--ink); white-space:pre-wrap; overflow-wrap:anywhere; }
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:10px 11px; min-width:0; }
+  .card span { display:block; font:600 10px/1.2 Consolas,monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .card b { display:block; margin:4px 0 2px; font-size:16px; line-height:1.2; overflow-wrap:anywhere; }
+  .card small { display:block; font-size:11px; line-height:1.35; color:var(--muted); }
+  .card.risk { grid-column:1 / -1; background:var(--warn-soft); border-color:#e4bdb4; }
+  .card.risk b { font-size:13px; font-weight:600; line-height:1.35; color:var(--warn); }
+  .readout { margin-top:9px; font:11px/1.45 Consolas,monospace; color:var(--muted); overflow-wrap:anywhere; }
+  .readout b { color:var(--ink); }
+  @media (max-width:480px) { .demo { padding:12px; } .cards { grid-template-columns:1fr; } .card.risk { grid-column:auto; } }
+</style>
+</head>
+<body>
+<div class="demo">
+  <p class="eyebrow">Выбор конструкции · условия и риски</p>
+  <h3>Одна задача: вывести числа от 1 до 3</h3>
+  <div class="tabs" role="group" aria-label="Тип цикла">
+    <button type="button" data-mode="for" class="active" aria-pressed="true">for</button>
+    <button type="button" data-mode="while" aria-pressed="false">while</button>
+    <button type="button" data-mode="post" aria-pressed="false">постусловие</button>
+  </div>
+  <div class="starts" role="group" aria-label="Начальное значение счётчика">
+    <span>i на входе:</span>
+    <button type="button" data-start="1" class="active" aria-pressed="true">i = 1</button>
+    <button type="button" data-start="4" aria-pressed="false">i = 4</button>
+  </div>
+  <pre id="code"></pre>
+  <div class="cards">
+    <div class="card"><span>Условие</span><b id="cond"></b><small id="condNote"></small></div>
+    <div class="card"><span>Число итераций</span><b id="iters"></b><small id="iterNote"></small></div>
+    <div class="card risk"><span>Риск</span><b id="risk"></b></div>
+  </div>
+  <div class="readout">Вывод: <b id="output"></b></div>
+</div>
+<script>
+(function () {
+  var mode = 'for';
+  var start = 1;
+  var codeEl = document.getElementById('code');
+  var condEl = document.getElementById('cond');
+  var condNoteEl = document.getElementById('condNote');
+  var itersEl = document.getElementById('iters');
+  var iterNoteEl = document.getElementById('iterNote');
+  var riskEl = document.getElementById('risk');
+  var outputEl = document.getElementById('output');
+  var modeBtns = document.querySelectorAll('[data-mode]');
+  var startBtns = document.querySelectorAll('[data-start]');
+
+  function state() {
+    if (mode === 'for') {
+      return {
+        code: 'for i in range(1, 4):\n    print(i)',
+        cond: 'перебор range(1, 4)',
+        condNote: 'значения 1, 2, 3; начальное i на входе не влияет',
+        iters: '3',
+        iterNote: 'счётчик ведёт range',
+        risk: 'Ошибиться с верхней границей: range(1, 4) не включает число 4.',
+        output: '1 2 3'
+      };
+    }
+    if (mode === 'while') {
+      var condText = 'i <= 3';
+      if (start === 1) {
+        return {
+          code: 'i = 1\nwhile i <= 3:\n    print(i)\n    i += 1',
+          cond: condText,
+          condNote: 'проверяется до тела, истинно на входе',
+          iters: '3',
+          iterNote: 'пока условие истинно',
+          risk: 'Забыть i += 1: условие останется истинным и цикл не завершится.',
+          output: '1 2 3'
+        };
+      }
+      return {
+        code: 'i = 4\nwhile i <= 3:\n    print(i)\n    i += 1',
+        cond: condText,
+        condNote: 'ложно уже на входе, тело не выполняется',
+        iters: '0',
+        iterNote: 'условие проверяется до первого прохода',
+        risk: 'Забыть i += 1: условие останется истинным и цикл не завершится.',
+        output: '(пусто)'
+      };
+    }
+    if (start === 1) {
+      return {
+        code: 'i = 1\nwhile True:\n    print(i)\n    i += 1\n    if i > 3:\n        break',
+        cond: 'i > 3',
+        condNote: 'проверяется после тела, завершает цикл',
+        iters: '3',
+        iterNote: 'тело, затем проверка',
+        risk: 'Тело выполняется хотя бы раз: при ложном условии на входе всё равно будет один проход.',
+        output: '1 2 3'
+      };
+    }
+    return {
+      code: 'i = 4\nwhile True:\n    print(i)\n    i += 1\n    if i > 3:\n        break',
+      cond: 'i > 3',
+      condNote: 'проверяется после тела, сработает после первого прохода',
+      iters: '1',
+      iterNote: 'минимум одна итерация',
+      risk: 'Тело выполняется хотя бы раз: при ложном условии на входе всё равно будет один проход.',
+      output: '4'
+    };
+  }
+
+  function render() {
+    var s = state();
+    codeEl.textContent = s.code;
+    condEl.textContent = s.cond;
+    condNoteEl.textContent = s.condNote;
+    itersEl.textContent = s.iters;
+    iterNoteEl.textContent = s.iterNote;
+    riskEl.textContent = s.risk;
+    outputEl.textContent = s.output;
+    modeBtns.forEach(function (b) {
+      var on = b.getAttribute('data-mode') === mode;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    startBtns.forEach(function (b) {
+      var on = Number(b.getAttribute('data-start')) === start;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  modeBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      mode = b.getAttribute('data-mode');
+      render();
+    });
+  });
+  startBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      start = Number(b.getAttribute('data-start'));
+      render();
+    });
+  });
+  render();
+})();
+</script>
+</body>
+</html>

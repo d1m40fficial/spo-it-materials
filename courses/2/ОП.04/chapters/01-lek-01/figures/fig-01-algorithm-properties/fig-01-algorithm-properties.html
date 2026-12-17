@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пять свойств алгоритма</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --line:rgba(45,49,66,.16);
+    --accent:#2F6F5E; --soft:#E3F1EC; --warn:#A33A2B; --warn-soft:#FAEDEA; --card:#FFFFFF;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .prop {
+    appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:8px; padding:9px 6px 8px; text-align:left; cursor:pointer;
+    font:600 12px/1.2 "Segoe UI", sans-serif;
+  }
+  .prop small { display:block; margin-top:4px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .prop:hover { border-color:var(--accent); }
+  .prop:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .prop[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:13px 15px 12px; }
+  .card h3 { margin:0 0 4px; font:600 17px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .card .lead { margin:0 0 10px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .row { display:grid; grid-template-columns:112px 1fr; gap:8px 10px; padding:8px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; padding-top:2px; }
+  .label { font:600 10px/1.35 Consolas, ui-monospace, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding-top:2px; }
+  .text { font:13px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .row.bad .label { color:var(--warn); }
+  .row.bad .text { color:var(--warn); }
+  .row.check .label { color:var(--accent); }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:10px; font:11px/1.4 Consolas, ui-monospace, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .rail { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .frame { padding:12px; }
+    .row { grid-template-columns:1fr; gap:2px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Алгоритм · свойства · смысл, нарушение, проверка</p>
+  <div class="rail" role="group" aria-label="Свойства алгоритма">
+    <button class="prop" data-prop="0" aria-pressed="true">Дискретность<small>шаги</small></button>
+    <button class="prop" data-prop="1" aria-pressed="false">Детерминированность<small>один результат</small></button>
+    <button class="prop" data-prop="2" aria-pressed="false">Конечность<small>остановка</small></button>
+    <button class="prop" data-prop="3" aria-pressed="false">Результативность<small>есть ответ</small></button>
+    <button class="prop" data-prop="4" aria-pressed="false">Массовость<small>класс задач</small></button>
+  </div>
+
+  <div class="card">
+    <h3 id="c-title">Дискретность</h3>
+    <p class="lead" id="c-lead"></p>
+    <div class="row">
+      <div class="label">Смысл</div>
+      <div class="text" id="c-meaning"></div>
+    </div>
+    <div class="row bad">
+      <div class="label">Нарушение</div>
+      <div class="text" id="c-violation"></div>
+    </div>
+    <div class="row check">
+      <div class="label">Проверка</div>
+      <div class="text" id="c-check"></div>
+    </div>
+  </div>
+  <div class="readout"><span>свойство: <b id="r-name">дискретность</b></span><span id="r-count">1 из 5</span></div>
+</div>
+
+<script>
+  const props = [
+    {
+      name:"дискретность", title:"Дискретность",
+      lead:"Работа делится на отдельные законченные шаги.",
+      meaning:"Каждый шаг это понятная команда или проверка, после которой можно посмотреть состояние переменных. Команда «обработать весь список» не является шагом, пока не сказано, как перебирать элементы.",
+      violation:"Фраза «взять данные и обработать» не говорит, с чего начать и в каком порядке идти; исполнитель не может приступить к работе.",
+      check:"Назовите шаг вслух и покажите, что меняется после него. Если шаг нельзя проверить по состоянию переменных, разделите его на более простые."
+    },
+    {
+      name:"детерминированность", title:"Детерминированность",
+      lead:"При одном и том же входе получается один и тот же результат.",
+      meaning:"Одинаковые данные и одинаковое начальное состояние ведут к одной и той же последовательности действий. Случайность допустима только тогда, когда она явно задана правилом или зафиксирована зерном генератора.",
+      violation:"Шаг «если число большое» понимается по-разному, или результат зависит от текущего времени и порядка элементов в неупорядоченном множестве.",
+      check:"Запустите алгоритм дважды на одном входе и сравните не только ответ, но и промежуточные значения. Уберите из записи слова, которые можно понять двояко."
+    },
+    {
+      name:"конечность", title:"Конечность",
+      lead:"После конечного числа шагов работа обязательно заканчивается.",
+      meaning:"У алгоритма есть условие остановки, и исполнитель может показать, почему оно рано или поздно выполнится. Конечность не обещает быстродействия: перебор миллиарда вариантов тоже конечен.",
+      violation:"В цикле забыли увеличить счётчик, и условие выхода никогда не становится истинным; программа работает бесконечно.",
+      check:"Назовите условие завершения и величину, которая к нему приближается. Отдельно проверьте границы: пустой список, последний элемент, ноль итераций."
+    },
+    {
+      name:"результативность", title:"Результативность",
+      lead:"Алгоритм выдаёт определённый результат или явно сообщает об отказе.",
+      meaning:"Результат может быть числом, строкой, таблицей, индексом или сообщением «не найдено». Важно заранее описать формат ответа и поведение при недопустимых данных.",
+      violation:"Алгоритм находит максимум, но не выводит его; или в одном случае печатает ответ, а в другом молча останавливается.",
+      check:"Для каждого допустимого входа выпишите ожидаемый ответ. Проверьте случай отсутствия результата и убедитесь, что сообщение об отказе понятно исполнителю и пользователю."
+    },
+    {
+      name:"массовость", title:"Массовость",
+      lead:"Алгоритм решает класс похожих задач, а не один конкретный набор.",
+      meaning:"Формула площади прямоугольника работает для любых положительных сторон. Массовость не означает «для любых данных вообще»: границы допустимых входов задаются условием задачи.",
+      violation:"Решение с числами 7, 3 и 5 внутри кода работает только для этого примера и даёт неверный ответ на других данных.",
+      check:"Составьте наборы: обычный пример, минимальный вход, все отрицательные числа, пустой список, повторяющиеся значения и отсутствие искомого элемента."
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".prop")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const p = props[i];
+    document.getElementById("c-title").textContent = p.title;
+    document.getElementById("c-lead").textContent = p.lead;
+    document.getElementById("c-meaning").textContent = p.meaning;
+    document.getElementById("c-violation").textContent = p.violation;
+    document.getElementById("c-check").textContent = p.check;
+    document.getElementById("r-name").textContent = p.name;
+    document.getElementById("r-count").textContent = (i + 1) + " из 5";
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % props.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + props.length - 1) % props.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

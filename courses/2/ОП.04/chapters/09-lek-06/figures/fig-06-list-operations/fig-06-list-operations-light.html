@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Список: операции, сложность и риск</title>
+<style>
+  :root { --paper:#f7f4ee; --card:#fffdf8; --ink:#2d3142; --muted:#5a6478; --accent:#2f6f5e; --accent-soft:#ddebe5; --rule:rgba(45,49,66,.16); --warn:#9c3b2e; --warn-soft:#f8e9e4; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:16px 16px 12px; max-width:680px; margin:0 auto; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:19px; line-height:1.2; }
+  .base { font:11px/1.45 Consolas,monospace; color:var(--muted); text-align:right; white-space:nowrap; }
+  .rail { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:12px 0 10px; }
+  .op { appearance:none; border:1px solid var(--rule); background:var(--card); color:var(--ink); border-radius:8px; padding:8px 6px; text-align:left; cursor:pointer; font:600 11px/1.25 Consolas,monospace; overflow-wrap:anywhere; min-width:0; }
+  .op:hover { border-color:var(--accent); }
+  .op:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .op[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); color:#1f4f43; }
+  .card { border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:12px 13px 11px; }
+  .code { margin:0 0 9px; padding:7px 9px; border-radius:7px; background:rgba(45,49,66,.06); font:600 13px/1.35 Consolas,monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .result-line { display:grid; grid-template-columns:110px 1fr; gap:6px 10px; align-items:baseline; padding:6px 0; border-top:1px solid var(--rule); }
+  .result-line:first-of-type { border-top:0; padding-top:2px; }
+  .label { font:600 9px/1.35 Consolas,monospace; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); padding-top:2px; }
+  .value { font:600 14px/1.35 Consolas,monospace; color:var(--ink); overflow-wrap:anywhere; min-width:0; }
+  .value.accent { color:var(--accent); }
+  .after { display:flex; flex-wrap:wrap; gap:4px; margin-top:2px; }
+  .chip { display:inline-block; padding:3px 6px; border:1px solid var(--rule); border-radius:6px; background:var(--paper); font:600 12px/1.2 Consolas,monospace; color:var(--ink); }
+  .chip.removed { border-color:#d7a69a; background:var(--warn-soft); color:var(--warn); text-decoration:line-through; }
+  .chip.added { border-color:var(--accent); background:var(--accent-soft); color:#1f4f43; }
+  .row { display:grid; grid-template-columns:110px 1fr; gap:6px 10px; padding:7px 0; border-top:1px solid var(--rule); }
+  .row .text { font:13px/1.45 "Segoe UI",system-ui,sans-serif; color:var(--ink); }
+  .row.warn .label, .row.warn .text { color:var(--warn); }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:9px; font:11px/1.4 Consolas,monospace; color:var(--muted); flex-wrap:wrap; }
+  .readout b { color:var(--accent); font-weight:600; }
+  .note { margin:9px 0 0; padding-top:8px; border-top:1px solid var(--rule); font-size:12px; line-height:1.5; color:var(--muted); }
+  .note b { color:var(--ink); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .base { display:none; }
+    .rail { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .result-line, .row { grid-template-columns:1fr; gap:2px; }
+    .label { padding-top:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Список · операции, сложность, риск</p>
+      <h3>Что вернёт операция</h3>
+    </div>
+    <div class="base">temps = [21.4, 21.7, 22.1, 20.9, 23.0]</div>
+  </div>
+
+  <div class="rail" id="rail" role="group" aria-label="Операции со списком"></div>
+
+  <div class="card">
+    <p class="code" id="c-code">temps.append(25.5)</p>
+    <div class="result-line">
+      <div class="label">Результат</div>
+      <div class="value accent" id="c-result">None</div>
+    </div>
+    <div class="result-line">
+      <div class="label">Список после</div>
+      <div class="value" id="c-after"></div>
+    </div>
+    <div class="row">
+      <div class="label">Сложность</div>
+      <div class="text" id="c-complexity">O(1) в среднем</div>
+    </div>
+    <div class="row warn">
+      <div class="label">Риск</div>
+      <div class="text" id="c-risk"></div>
+    </div>
+  </div>
+
+  <div class="readout"><span>операция: <b id="r-name">append</b></span><span id="r-count">1 из 8</span></div>
+  <p class="note"><b>Как читать карточку.</b> Каждая кнопка показывает, что произошло бы с исходным списком после вызова. Сложность указана для типичной реализации списка, а риск напоминает, что вернёт вызов и какие данные он изменит.</p>
+</div>
+
+<script>
+(function () {
+  var source = [21.4, 21.7, 22.1, 20.9, 23.0];
+  var ops = [
+    {
+      name: 'append', code: 'temps.append(25.5)', result: 'None',
+      after: source.concat([25.5]), added: [25.5], removed: [],
+      complexity: 'O(1) в среднем',
+      risk: 'Возвращает None и меняет список. Запись temps = temps.append(25.5) потеряет список.'
+    },
+    {
+      name: 'insert', code: 'temps.insert(0, 20.0)', result: 'None',
+      after: [20.0].concat(source), added: [20.0], removed: [],
+      complexity: 'O(n)',
+      risk: 'Сдвигает все элементы вправо, их индексы меняются. Частые вставки в начало в цикле медленны.'
+    },
+    {
+      name: 'pop', code: 'temps.pop()', result: '23.0',
+      after: source.slice(0, source.length - 1), added: [], removed: [23.0],
+      complexity: 'O(1)',
+      risk: 'Возвращает удалённый элемент. На пустом списке возникает IndexError.'
+    },
+    {
+      name: 'pop(0)', code: 'temps.pop(0)', result: '21.4',
+      after: source.slice(1), added: [], removed: [21.4],
+      complexity: 'O(n)',
+      risk: 'Сдвигает все оставшиеся элементы влево. Удаление из начала в цикле обходится дорого.'
+    },
+    {
+      name: 'remove', code: 'temps.remove(21.7)', result: 'None',
+      after: [21.4, 22.1, 20.9, 23.0], added: [], removed: [21.7],
+      complexity: 'O(n)',
+      risk: 'Удаляет только первое вхождение. Если значения нет, возникает ValueError.'
+    },
+    {
+      name: 'sort', code: 'temps.sort()', result: 'None',
+      after: [20.9, 21.4, 21.7, 22.1, 23.0], added: [], removed: [],
+      complexity: 'O(n log n)',
+      risk: 'Меняет исходный порядок и возвращает None. Запись result = temps.sort() запишет None.'
+    },
+    {
+      name: 'sorted', code: 'sorted(temps, reverse=True)',
+      result: '[23.0, 22.1, 21.7, 21.4, 20.9]',
+      after: source, added: [], removed: [], unchanged: true,
+      complexity: 'O(n log n)',
+      risk: 'Создаёт новый список и не меняет temps. Нужна дополнительная память под копию.'
+    },
+    {
+      name: 'index', code: 'temps.index(22.1)', result: '2',
+      after: source, added: [], removed: [], unchanged: true,
+      complexity: 'O(n)',
+      risk: 'Возвращает первое вхождение. Если значения нет, возникает ValueError, а не -1.'
+    }
+  ];
+  var current = 0;
+  var rail = document.getElementById('rail');
+
+  ops.forEach(function (op, i) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'op';
+    btn.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+    btn.textContent = op.code.replace('temps.', '');
+    btn.addEventListener('click', function () { show(i); });
+    rail.appendChild(btn);
+  });
+
+  function renderAfter(op) {
+    var box = document.getElementById('c-after');
+    box.innerHTML = '';
+    op.after.forEach(function (value) {
+      var chip = document.createElement('span');
+      chip.className = 'chip' +
+        (op.added.indexOf(value) >= 0 ? ' added' : '') +
+        (op.removed.indexOf(value) >= 0 ? ' removed' : '');
+      chip.textContent = value;
+      box.appendChild(chip);
+    });
+    if (op.unchanged) {
+      var note = document.createElement('small');
+      note.style.font = '11px/1.4 Consolas,monospace';
+      note.style.color = '#5a6478';
+      note.textContent = 'без изменений';
+      box.appendChild(note);
+    }
+  }
+
+  function show(i) {
+    current = i;
+    var op = ops[i];
+    document.getElementById('c-code').textContent = op.code;
+    document.getElementById('c-result').textContent = op.result;
+    document.getElementById('c-complexity').textContent = op.complexity;
+    document.getElementById('c-risk').textContent = op.risk;
+    document.getElementById('r-name').textContent = op.name;
+    document.getElementById('r-count').textContent = (i + 1) + ' из ' + ops.length;
+    renderAfter(op);
+    var buttons = rail.querySelectorAll('.op');
+    for (var j = 0; j < buttons.length; j += 1) {
+      buttons[j].setAttribute('aria-pressed', j === i ? 'true' : 'false');
+    }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      show((current + 1) % ops.length);
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      show((current + ops.length - 1) % ops.length);
+    }
+  });
+
+  show(0);
+})();
+</script>
+</body>
+</html>

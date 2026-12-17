@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Условия и выбор: лестница if, elif, else</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --card:#FFFFFF; --ink:#2D3142; --muted:#5B5560;
+    --line:rgba(45,49,66,.14); --accent:#BF4520; --accent-ink:#8A2F14;
+    --soft:#FAECE7; --pass:#F1EFE8; --ok:#E1F5EE; --ok-ink:#085041;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0; font-size:19px; line-height:1.2; font-weight:600; }
+  .hint { margin:0; font:11px/1.4 Consolas, monospace; color:var(--muted); white-space:nowrap; }
+  .layout { display:grid; grid-template-columns:1.25fr .95fr; gap:14px; margin-top:12px; align-items:start; }
+  .diagram { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:6px 8px 4px; }
+  svg { display:block; width:100%; height:auto; }
+  .node .shape { fill:#FFFFFF; stroke:var(--ink); stroke-width:1.4; }
+  .node text { fill:var(--ink); }
+  .node.checked .shape { fill:var(--pass); stroke:var(--muted); }
+  .node.active .shape { fill:var(--soft); stroke:var(--accent); stroke-width:1.9; }
+  .node.active text { fill:var(--accent-ink); }
+  .node.dim { opacity:.3; }
+  .edge { stroke:var(--muted); stroke-width:1.4; fill:none; marker-end:url(#arw); }
+  .edge.hit { stroke:var(--accent); stroke-width:1.8; marker-end:url(#arw-hit); }
+  .edge.dim { opacity:.2; }
+  .edge-label { font:600 11px Consolas, monospace; fill:var(--muted); }
+  .edge-label.hit { fill:var(--accent); }
+  .edge-label.dim { opacity:.3; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .score-line { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:8px; }
+  .score-line span { font:11px/1.3 Consolas, monospace; color:var(--muted); }
+  .score-line b { font:600 20px/1.1 "Segoe UI", sans-serif; color:var(--accent-ink); }
+  .trace { list-style:none; margin:0 0 10px; padding:0; border-top:1px solid var(--line); }
+  .trace li { display:flex; justify-content:space-between; gap:8px; padding:6px 0; border-bottom:1px solid var(--line); font-size:12px; line-height:1.35; }
+  .trace code { font:11.5px Consolas, monospace; color:var(--ink); }
+  .badge { flex:none; font:600 10.5px/1.3 Consolas, monospace; padding:2px 6px; border-radius:999px; border:1px solid var(--line); color:var(--muted); }
+  .badge.true { background:var(--soft); border-color:var(--accent); color:var(--accent-ink); }
+  .badge.false { background:var(--pass); color:var(--muted); }
+  .badge.skip { opacity:.55; border-style:dashed; }
+  .status { margin:0; font-size:12.5px; line-height:1.45; color:var(--muted); min-height:54px; }
+  .status b { color:var(--ink); }
+  .controls { margin-top:12px; }
+  .slider-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .slider-row label { font:600 12px/1.3 "Segoe UI", sans-serif; }
+  input[type="range"] { flex:1 1 180px; min-width:140px; accent-color:var(--accent); }
+  output { display:inline-block; min-width:34px; text-align:center; font:600 12px/1.3 Consolas, monospace; color:var(--accent-ink); }
+  .presets { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .presets button { appearance:none; font:600 11.5px/1.2 "Segoe UI", sans-serif; padding:6px 10px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  .presets button:hover { border-color:var(--accent); color:var(--accent-ink); }
+  .presets button:focus-visible, input[type="range"]:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .presets button[aria-pressed="true"] { background:var(--soft); border-color:var(--accent); color:var(--accent-ink); }
+  @media (max-width:560px) {
+    .head { align-items:flex-start; flex-direction:column; gap:2px; }
+    .hint { white-space:normal; }
+    .layout { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Условия · лестница if / elif / else</p>
+      <h1>Балл и выбранная ветвь</h1>
+    </div>
+    <p class="hint">двигайте ползунок</p>
+  </div>
+
+  <div class="layout">
+    <div class="diagram">
+      <svg viewBox="0 0 680 486" role="img" aria-labelledby="cf-title cf-desc">
+        <title id="cf-title">Лестница условий оценки</title>
+        <desc id="cf-desc">Проверяется score не меньше 90, затем 75, затем 60. Первое истинное условие выбирает ветвь, иначе выполняется else.</desc>
+        <defs>
+          <marker id="arw" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#5B5560"/></marker>
+          <marker id="arw-hit" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#BF4520"/></marker>
+        </defs>
+
+        <path id="e0" class="edge hit" d="M270 51 L270 84"/>
+        <path id="e-no1" class="edge" d="M270 148 L270 188"/>
+        <path id="e-yes1" class="edge" d="M386 116 L454 116"/>
+        <path id="e-no2" class="edge" d="M270 266 L270 306"/>
+        <path id="e-yes2" class="edge" d="M386 232 L454 232"/>
+        <path id="e-no3" class="edge" d="M270 384 L270 416"/>
+        <path id="e-yes3" class="edge" d="M386 348 L454 348"/>
+
+        <text id="lbl-no1" class="edge-label" x="282" y="172">нет</text>
+        <text id="lbl-yes1" class="edge-label" x="420" y="108" text-anchor="middle">да</text>
+        <text id="lbl-no2" class="edge-label" x="282" y="290">нет</text>
+        <text id="lbl-yes2" class="edge-label" x="420" y="224" text-anchor="middle">да</text>
+        <text id="lbl-no3" class="edge-label" x="282" y="404">нет</text>
+        <text id="lbl-yes3" class="edge-label" x="420" y="340" text-anchor="middle">да</text>
+
+        <g id="start" class="node">
+          <rect class="shape" x="190" y="16" width="160" height="35" rx="17"/>
+          <text x="270" y="39" text-anchor="middle" font-size="14" font-weight="600">Начало: score</text>
+        </g>
+
+        <g id="d1" class="node">
+          <polygon class="shape" points="270,76 388,116 270,156 152,116"/>
+          <text x="270" y="121" text-anchor="middle" font-size="14" font-weight="600">score &gt;= 90?</text>
+        </g>
+        <g id="d2" class="node">
+          <polygon class="shape" points="270,194 388,234 270,274 152,234"/>
+          <text x="270" y="239" text-anchor="middle" font-size="14" font-weight="600">score &gt;= 75?</text>
+        </g>
+        <g id="d3" class="node">
+          <polygon class="shape" points="270,312 388,352 270,392 152,352"/>
+          <text x="270" y="357" text-anchor="middle" font-size="14" font-weight="600">score &gt;= 60?</text>
+        </g>
+
+        <g id="b1" class="node">
+          <rect class="shape" x="456" y="94" width="184" height="44" rx="8"/>
+          <text x="548" y="122" text-anchor="middle" font-size="15" font-weight="600">Отлично</text>
+        </g>
+        <g id="b2" class="node">
+          <rect class="shape" x="456" y="210" width="184" height="44" rx="8"/>
+          <text x="548" y="238" text-anchor="middle" font-size="15" font-weight="600">Хорошо</text>
+        </g>
+        <g id="b3" class="node">
+          <rect class="shape" x="456" y="326" width="184" height="44" rx="8"/>
+          <text x="548" y="354" text-anchor="middle" font-size="15" font-weight="600">Зачтено</text>
+        </g>
+        <g id="b4" class="node">
+          <rect class="shape" x="186" y="416" width="168" height="44" rx="8"/>
+          <text x="270" y="444" text-anchor="middle" font-size="15" font-weight="600">Не зачтено</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="card">
+      <div class="score-line">
+        <span>score = <b id="scoreBig">82</b></span>
+        <span>итог: <b id="markBig">Хорошо</b></span>
+      </div>
+      <ul class="trace" id="trace"></ul>
+      <p class="status" id="status"></p>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="slider-row">
+      <label for="score">Баллы: <output id="scoreOut" for="score">82</output></label>
+      <input id="score" type="range" min="0" max="100" step="1" value="82">
+    </div>
+    <div class="presets" role="group" aria-label="Готовые значения баллов">
+      <button type="button" data-score="95">95</button>
+      <button type="button" data-score="90">90</button>
+      <button type="button" data-score="82">82</button>
+      <button type="button" data-score="75">75</button>
+      <button type="button" data-score="60">60</button>
+      <button type="button" data-score="45">45</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var slider = document.getElementById('score');
+  var out = document.getElementById('scoreOut');
+  var scoreBig = document.getElementById('scoreBig');
+  var markBig = document.getElementById('markBig');
+  var trace = document.getElementById('trace');
+  var status = document.getElementById('status');
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.presets button'));
+
+  var rules = [
+    { node:'d1', label:'score >= 90', branch:'b1', mark:'Отлично', yes:'e-yes1', no:'e-no1', ly:'lbl-yes1', ln:'lbl-no1' },
+    { node:'d2', label:'score >= 75', branch:'b2', mark:'Хорошо', yes:'e-yes2', no:'e-no2', ly:'lbl-yes2', ln:'lbl-no2' },
+    { node:'d3', label:'score >= 60', branch:'b3', mark:'Зачтено', yes:'e-yes3', no:'e-no3', ly:'lbl-yes3', ln:'lbl-no3' }
+  ];
+  var allNodes = ['d1', 'd2', 'd3', 'b1', 'b2', 'b3', 'b4'];
+  var allEdges = ['e-no1', 'e-yes1', 'e-no2', 'e-yes2', 'e-no3', 'e-yes3'];
+  var allLabels = ['lbl-no1', 'lbl-yes1', 'lbl-no2', 'lbl-yes2', 'lbl-no3', 'lbl-yes3'];
+
+  function clear(el, cls) {
+    el.classList.remove('dim', 'hit', 'checked', 'active');
+    if (cls) el.classList.add(cls);
+  }
+
+  function render() {
+    var score = Number(slider.value);
+    out.textContent = score;
+    scoreBig.textContent = score;
+
+    allNodes.forEach(function (id) { var n = document.getElementById(id); clear(n, 'dim'); });
+    allEdges.forEach(function (id) { var e = document.getElementById(id); clear(e, 'dim'); });
+    allLabels.forEach(function (id) { var l = document.getElementById(id); clear(l, 'dim'); });
+    document.getElementById('e0').classList.remove('dim', 'hit');
+    document.getElementById('e0').classList.add('hit');
+
+    var traceRows = [];
+    var chosen = null;
+    var checks = 0;
+
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i];
+      var node = document.getElementById(r.node);
+      var value = score >= [90, 75, 60][i];
+      clear(node, value ? 'active' : 'checked');
+      document.getElementById(r.yes).classList.add('dim');
+      document.getElementById(r.no).classList.add('dim');
+      document.getElementById(r.ly).classList.add('dim');
+      document.getElementById(r.ln).classList.add('dim');
+      checks += 1;
+
+      traceRows.push(
+        '<li><span><code>' + r.label + '</code></span>' +
+        '<span class="badge ' + (value ? 'true' : 'false') + '">' + (value ? 'True' : 'False') + '</span></li>'
+      );
+
+      if (value) {
+        document.getElementById(r.yes).classList.remove('dim');
+        document.getElementById(r.yes).classList.add('hit');
+        document.getElementById(r.ly).classList.remove('dim');
+        document.getElementById(r.ly).classList.add('hit');
+        document.getElementById(r.branch).classList.remove('dim');
+        document.getElementById(r.branch).classList.add('active');
+        chosen = r;
+        break;
+      } else {
+        document.getElementById(r.no).classList.remove('dim');
+        document.getElementById(r.no).classList.add('hit');
+        document.getElementById(r.ln).classList.remove('dim');
+        document.getElementById(r.ln).classList.add('hit');
+      }
+    }
+
+    if (chosen) {
+      markBig.textContent = chosen.mark;
+      status.innerHTML = '<b>Первое истинное условие: <code>' + chosen.label + '</code>.</b> ' +
+        'Выбрана ветвь «' + chosen.mark + '». Проверки ниже не выполняются, потому что лестница уже выбрала ветвь.';
+      for (var j = i + 1; j < rules.length; j++) {
+        var later = rules[j];
+        traceRows.push(
+          '<li><span><code>' + later.label + '</code></span>' +
+          '<span class="badge skip">не проверялось</span></li>'
+        );
+      }
+    } else {
+      markBig.textContent = 'Не зачтено';
+      document.getElementById('b4').classList.remove('dim');
+      document.getElementById('b4').classList.add('active');
+      status.innerHTML = '<b>Все три условия ложны.</b> Сработала ветвь else: «Не зачтено». ' +
+        'Проверка прошла все три ромба сверху вниз.';
+    }
+
+    trace.innerHTML = traceRows.join('');
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', Number(b.dataset.score) === score ? 'true' : 'false');
+    });
+  }
+
+  slider.addEventListener('input', render);
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      slider.value = b.dataset.score;
+      render();
+    });
+  });
+  render();
+})();
+</script>
+</body>
+</html>

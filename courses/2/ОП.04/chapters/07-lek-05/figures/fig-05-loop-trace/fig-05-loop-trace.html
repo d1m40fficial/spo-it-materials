@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Цикл: трассировка суммы</title>
+<style>
+  :root { --paper:#f7f4ee; --card:#fffdf8; --ink:#1a1916; --muted:#6b6459; --rule:#ded6c8; --accent:#2f6f5e; --accent-soft:#ddebe5; --warn:#9c3b2e; --warn-soft:#f6e3de; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:16px; max-width:680px; margin:0 auto; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:19px; line-height:1.2; }
+  .code { font:11px/1.5 Consolas,monospace; color:var(--muted); white-space:nowrap; }
+  .code b { color:var(--ink); }
+  .cards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0; }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:9px 10px; min-width:0; }
+  .card span { display:block; font:600 10px/1.2 Consolas,monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .card b { display:block; margin:3px 0 1px; font-size:20px; line-height:1.15; overflow-wrap:anywhere; }
+  .card small { display:block; font-size:11px; line-height:1.3; color:var(--muted); }
+  .card.cond-true b { color:var(--accent); }
+  .card.cond-false b { color:var(--warn); }
+  .card.cond-false { background:var(--warn-soft); border-color:#e4bdb4; }
+  table { width:100%; border-collapse:collapse; table-layout:fixed; margin:4px 0; font-size:12px; }
+  th, td { border-bottom:1px solid var(--rule); padding:6px 5px; text-align:left; overflow-wrap:anywhere; }
+  th { font:600 9px/1.2 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  th:nth-child(1) { width:19%; }
+  th:nth-child(2) { width:14%; }
+  th:nth-child(3) { width:31%; }
+  th:nth-child(4) { width:36%; }
+  td.num { font-family:Consolas,monospace; }
+  tr.pending td { color:#b3aa9b; }
+  tr.current td { background:var(--accent-soft); }
+  tr.done td { color:var(--muted); }
+  .status { min-height:42px; margin:8px 0 0; color:var(--muted); font-size:13px; line-height:1.4; }
+  .status b { color:var(--ink); }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+  button { font:600 13px/1 "Segoe UI",system-ui,sans-serif; padding:10px 14px; border-radius:9px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.primary:hover { background:#245a4c; color:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  .meta { display:flex; justify-content:space-between; gap:10px; margin-top:9px; font:11px/1.4 Consolas,monospace; color:var(--muted); flex-wrap:wrap; }
+  @media (max-width:480px) { .demo { padding:12px; } .code { display:none; } .card b { font-size:17px; } .card small { font-size:10px; } th, td { padding:5px 4px; font-size:11px; } }
+</style>
+</head>
+<body>
+<div class="demo">
+  <div class="head">
+    <div><p class="eyebrow">Цикл · шаг за шагом</p><h3>Сумма чисел от 1 до 5</h3></div>
+    <div class="code">s = 0<br><b>for i in range(1, 6):</b><br>&nbsp;&nbsp;s = s + i<br>print(s)</div>
+  </div>
+  <div class="cards">
+    <div class="card"><span>Счётчик i</span><b id="ci">1</b><small id="ci-note">перед проверкой</small></div>
+    <div class="card cond-true" id="cond-card"><span>Условие i ≤ 5</span><b id="cond">истинно</b><small id="cond-note">1 ≤ 5</small></div>
+    <div class="card"><span>Сумма s</span><b id="cs">0</b><small id="s-note">накоплено</small></div>
+  </div>
+  <table>
+    <thead><tr><th>Итерация</th><th>i</th><th>s до тела</th><th>s после тела</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <div class="status" id="status" aria-live="polite">Начальные значения: i = 1, s = 0. Условие 1 ≤ 5 истинно, можно выполнять тело.</div>
+  <div class="controls">
+    <button class="primary" id="step">Шаг</button>
+    <button id="reset">Сброс</button>
+  </div>
+  <div class="meta"><span id="counter">Итераций: 0 из 5</span><span>После цикла: s = 15</span></div>
+</div>
+<script>
+(function () {
+  var n = 5;
+  var iteration = 0;
+  var s = 0;
+  var rows = document.getElementById('rows');
+  var status = document.getElementById('status');
+  var counter = document.getElementById('counter');
+  var stepBtn = document.getElementById('step');
+  var resetBtn = document.getElementById('reset');
+  var ci = document.getElementById('ci');
+  var ciNote = document.getElementById('ci-note');
+  var cond = document.getElementById('cond');
+  var condNote = document.getElementById('cond-note');
+  var condCard = document.getElementById('cond-card');
+  var cs = document.getElementById('cs');
+
+  function buildRows() {
+    rows.innerHTML = '';
+    for (var k = 0; k < n; k += 1) {
+      var tr = document.createElement('tr');
+      tr.className = 'pending';
+      tr.innerHTML = '<td class="num">' + (k + 1) + '</td><td class="num">·</td><td class="num">·</td><td class="num">·</td>';
+      rows.appendChild(tr);
+    }
+  }
+
+  function fillRow(k, i, before, after) {
+    var tr = rows.children[k];
+    tr.className = 'current';
+    tr.children[1].textContent = i;
+    tr.children[2].textContent = before;
+    tr.children[3].textContent = after;
+    for (var j = 0; j < rows.children.length; j += 1) {
+      if (j !== k && rows.children[j].className !== 'pending') rows.children[j].className = 'done';
+    }
+  }
+
+  function updateCards(nextI, isTrue) {
+    ci.textContent = nextI;
+    ciNote.textContent = isTrue ? 'следующее значение' : 'диапазон закончился';
+    cond.textContent = isTrue ? 'истинно' : 'ложно';
+    condNote.textContent = nextI + (isTrue ? ' ≤ ' : ' ≤ ') + n;
+    condCard.className = 'card ' + (isTrue ? 'cond-true' : 'cond-false');
+    cs.textContent = s;
+  }
+
+  function render() {
+    counter.textContent = 'Итераций: ' + iteration + ' из ' + n;
+    stepBtn.disabled = iteration >= n;
+  }
+
+  function step() {
+    if (iteration >= n) return;
+    var i = iteration + 1;
+    var before = s;
+    s += i;
+    fillRow(iteration, i, before, s);
+    iteration += 1;
+    var nextI = iteration + 1;
+    var isTrue = nextI <= n;
+    updateCards(nextI, isTrue);
+    if (isTrue) {
+      status.innerHTML = 'Итерация <b>' + i + '</b>: s = ' + before + ' + ' + i + ' = <b>' + s + '</b>. Следующее i = ' + nextI + ', условие истинно.';
+    } else {
+      status.innerHTML = 'Итерация <b>' + i + '</b>: s = ' + before + ' + ' + i + ' = <b>' + s + '</b>. Следующее i = ' + nextI + ', условие ' + nextI + ' ≤ ' + n + ' ложно. Цикл завершён, print(s) выводит <b>' + s + '</b>.';
+    }
+    render();
+  }
+
+  function reset() {
+    iteration = 0;
+    s = 0;
+    ci.textContent = '1';
+    ciNote.textContent = 'перед проверкой';
+    cond.textContent = 'истинно';
+    condNote.textContent = '1 ≤ ' + n;
+    condCard.className = 'card cond-true';
+    cs.textContent = '0';
+    status.textContent = 'Начальные значения: i = 1, s = 0. Условие 1 ≤ ' + n + ' истинно, можно выполнять тело.';
+    buildRows();
+    render();
+  }
+
+  stepBtn.addEventListener('click', step);
+  resetBtn.addEventListener('click', reset);
+  buildRows();
+  render();
+})();
+</script>
+</body>
+</html>
