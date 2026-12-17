@@ -165,10 +165,10 @@ EXAM_SCRIPT_TEMPLATE = r"""
     }
     return list;
   }
-  function fmt(ms){
-    var s = Math.max(0, Math.round(ms / 1000));
-    var m = Math.floor(s / 60); s = s % 60;
-    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  function fmtDate(d){
+    function two(n){ return (n < 10 ? '0' : '') + n; }
+    return two(d.getDate()) + '.' + two(d.getMonth() + 1) + '.' + d.getFullYear()
+      + ', ' + two(d.getHours()) + ':' + two(d.getMinutes()) + ':' + two(d.getSeconds());
   }
 
   var picked = shuffle(QUESTIONS.slice()).slice(0, PICK).map(function(q){
@@ -209,9 +209,8 @@ EXAM_SCRIPT_TEMPLATE = r"""
     host.appendChild(card);
   });
   var qs = Array.prototype.slice.call(host.querySelectorAll('.quiz-q'));
-  var right = 0, submitted = false, blocked = false, firstAt = null, lastAt = null, openedAt = performance.now();
+  var right = 0, submitted = false, blocked = false;
 
-  function mark(){ var now = performance.now(); if (firstAt === null) firstAt = now; lastAt = now; }
   function storeKey(name){ return 'mdk-exam:' + location.pathname + ':' + encodeURIComponent(name); }
   function readAttempts(name){
     try { var raw = localStorage.getItem(storeKey(name)); return raw ? JSON.parse(raw) : null; } catch(e){ return null; }
@@ -250,21 +249,21 @@ EXAM_SCRIPT_TEMPLATE = r"""
     var name = norm(nameInput.value);
     if (!name){
       blocked = false;
-      if (attemptsLabel){ attemptsLabel.textContent = 'две попытки на экзамен'; attemptsLabel.classList.remove('limit'); }
+      if (attemptsLabel){ attemptsLabel.textContent = 'одна попытка на экзамен'; attemptsLabel.classList.remove('limit'); }
       if (whoNote){ whoNote.hidden = true; whoNote.textContent = ''; }
-      qs.forEach(function(q){ var b = q.querySelector('[data-answer]'); if (b && !submitted) b.disabled = false; });
+      qs.forEach(function(q){ var b = q.querySelector('[data-answer]'); if (b && !submitted && !q.hidden) b.disabled = false; });
       return false;
     }
     var data = readAttempts(name) || {count: 0, best: 0};
     var count = data.count || 0;
-    blocked = count >= 2;
+    blocked = count >= 1;
     if (attemptsLabel){
-      attemptsLabel.textContent = 'Попыток: ' + count + ' из 2' + (data.best != null ? ' · лучший ' + data.best + ' из ' + PICK : '');
+      attemptsLabel.textContent = 'Попыток: ' + count + ' из 1' + (data.best != null ? ' · результат ' + data.best + ' из ' + PICK : '');
       attemptsLabel.classList.toggle('limit', blocked);
     }
     if (whoNote){
       whoNote.hidden = !blocked;
-      whoNote.textContent = blocked ? 'Для этого ФИО попытки закончились: 2 из 2.' : '';
+      whoNote.textContent = blocked ? 'Для этого ФИО попытка уже использована.' : '';
     }
     qs.forEach(function(q){ var b = q.querySelector('[data-answer]'); if (b && !submitted) b.disabled = blocked; });
     return blocked;
@@ -274,18 +273,13 @@ EXAM_SCRIPT_TEMPLATE = r"""
   nameInput.addEventListener('change', updateAttempts);
 
   qs.forEach(function(q, idx){
-    q.addEventListener('input', function(e){ if (e.target.matches('input')){ mark(); q.classList.remove('missing'); var n = q.querySelector('[data-note]'); if (n){ n.hidden = true; n.textContent = ''; } } });
-    q.addEventListener('change', function(e){ if (e.target.matches('input')){ mark(); q.classList.remove('missing'); } });
+    q.addEventListener('input', function(e){ if (e.target.matches('input')){ q.classList.remove('missing'); var n = q.querySelector('[data-note]'); if (n){ n.hidden = true; n.textContent = ''; } } });
+    q.addEventListener('change', function(e){ if (e.target.matches('input')){ q.classList.remove('missing'); } });
     var short = q.querySelector('.short-answer');
-    if (short) short.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); mark(); } });
+    if (short) short.addEventListener('keydown', function(e){ if (e.key === 'Enter'){ e.preventDefault(); } });
     var btn = q.querySelector('[data-answer]');
     if (btn) btn.addEventListener('click', function(){ answer(q, idx); });
   });
-
-  function showCard(idx){
-    qs[idx].hidden = false;
-    qs[idx].scrollIntoView({block:'center', behavior:'smooth'});
-  }
 
   function answer(q, idx){
     if (submitted) return;
@@ -296,7 +290,7 @@ EXAM_SCRIPT_TEMPLATE = r"""
     }
     if (whoNote) whoNote.hidden = true;
     if (updateAttempts()){
-      if (whoNote){ whoNote.hidden = false; whoNote.textContent = 'Для этого ФИО попытки закончились: 2 из 2.'; }
+      if (whoNote){ whoNote.hidden = false; whoNote.textContent = 'Для этого ФИО попытка уже использована.'; }
       return;
     }
     var note = q.querySelector('[data-note]');
@@ -305,12 +299,15 @@ EXAM_SCRIPT_TEMPLATE = r"""
       return;
     }
     if (note) note.hidden = true;
-    mark();
     var btn = q.querySelector('[data-answer]');
     if (btn){ btn.disabled = true; btn.hidden = true; }
     lockQuestion(q);
+    q.hidden = true;
     if (idx === last) finish();
-    else showCard(idx + 1);
+    else {
+      qs[idx + 1].hidden = false;
+      qs[idx + 1].scrollIntoView({block:'center', behavior:'smooth'});
+    }
   }
 
   function finish(){
@@ -319,18 +316,15 @@ EXAM_SCRIPT_TEMPLATE = r"""
     if (missing.length){
       qs.forEach(function(q){ q.classList.toggle('missing', !hasAnswer(q)); });
       if (submitNote){ submitNote.hidden = false; submitNote.textContent = 'Без ответа осталось вопросов: ' + missing.length + '. Ответьте на все и завершите экзамен снова.'; }
-      if (!missing[0].hidden) missing[0].scrollIntoView({block:'center', behavior:'smooth'});
       return;
     }
     submitted = true;
     if (submitNote) submitNote.hidden = true;
-    mark();
-    var wrong = [];
     qs.forEach(function(q, i){
       q.classList.remove('missing');
-      var ok = questionCorrect(q, i);
-      if (ok) right++; else wrong.push(i + 1);
+      if (questionCorrect(q, i)) right++;
       lockQuestion(q);
+      q.hidden = true;
       var btn = q.querySelector('[data-answer]'); if (btn) btn.hidden = true;
     });
     var name = nameInput.value.trim();
@@ -345,14 +339,9 @@ EXAM_SCRIPT_TEMPLATE = r"""
     if (!resultCard) return;
     var total = qs.length;
     var pct = total ? Math.round(right / total * 100) : 0;
-    var testMs = (firstAt !== null && lastAt !== null) ? Math.max(0, lastAt - firstAt) : 0;
+    resultCard.querySelector('[data-finished-at]').textContent = fmtDate(new Date());
     resultCard.querySelector('[data-student-name]').textContent = name || 'не указано';
     resultCard.querySelector('[data-modal-result]').textContent = 'Правильных ответов: ' + right + ' из ' + total + ' (' + pct + '%)';
-    resultCard.querySelector('[data-modal-wrong]').textContent = wrong.length
-      ? 'Вопросы с ошибками: ' + wrong.join(', ') + '. Повторите соответствующие темы дисциплины.'
-      : 'Ошибок нет.';
-    resultCard.querySelector('[data-test-time]').textContent = fmt(testMs);
-    resultCard.querySelector('[data-view-time]').textContent = fmt(performance.now() - openedAt);
     resultCard.hidden = false;
     resultCard.scrollIntoView({block:'center', behavior:'smooth'});
   }
@@ -410,28 +399,26 @@ def build_exam(source: Path, check_only: bool = False) -> int:
 <div class="glyph" aria-hidden="true">{esc(glyph)}</div>
 </header>
 <section class="exam-lead">
-<p><b>Как проходит экзамен.</b> Укажите ФИО, затем отвечайте на вопросы по одному. К каждому вопросу даётся один ответ, после нажатия кнопки откроется следующий вопрос. Правильность ответов во время экзамена не показывается.</p>
-<div class="exam-stats"><span class="exam-stat">Вопросов: 20</span><span class="exam-stat">Банк: 30</span><span class="exam-stat">Попыток на ФИО: 2</span></div>
+<p><b>Как проходит экзамен.</b> Укажите ФИО и отвечайте на вопросы по одному. После ответа вопрос скрывается, а на экране появляется следующий. К каждому вопросу даётся один ответ, правильность во время экзамена не показывается. Попытка одна.</p>
+<div class="exam-stats"><span class="exam-stat">Вопросов: 20</span><span class="exam-stat">Банк: 30</span><span class="exam-stat">Попыток на ФИО: 1</span></div>
 </section>
 <div class="quiz exam-shell" id="exam" data-quiz-guard>
   <div class="quiz-who">
     <label class="quiz-who-label"><span>ФИО</span>
       <input type="text" class="quiz-name" id="examName" maxlength="80" autocomplete="off" placeholder="Иванов Иван Иванович"></label>
-    <span class="quiz-attempts" id="examAttempts">две попытки на экзамен</span>
+    <span class="quiz-attempts" id="examAttempts">одна попытка на экзамен</span>
     <span class="quiz-note" id="examWhoNote" hidden></span>
   </div>
   <div id="examQuestions"></div>
   <p class="quiz-note quiz-submit-note" id="examNote" hidden></p>
   <div class="quiz-result" id="examResult" hidden aria-live="polite">
     <span class="label">Результат экзамена</span><h3>Экзамен завершён</h3>
-    <p class="modal-subject">{esc(course.get('code', ''))} {esc(course.get('title', ''))}</p>
+    <p class="modal-subject">{esc(course.get('code', ''))}</p>
+    <dl class="modal-times">
+      <div><dt>Дата и время</dt><dd data-finished-at></dd></div>
+    </dl>
     <p class="modal-name-line">ФИО: <b data-student-name></b></p>
     <p class="modal-result" data-modal-result></p>
-    <p class="modal-result" data-modal-wrong></p>
-    <dl class="modal-times">
-      <div><dt>Время выполнения</dt><dd data-test-time>00:00</dd></div>
-      <div><dt>Время на странице</dt><dd data-view-time>00:00</dd></div>
-    </dl>
   </div>
 </div>
 </main>"""
