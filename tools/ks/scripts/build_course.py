@@ -28,6 +28,9 @@ EXAM_PLAN_CSS = r"""
 .exam-start p{margin:0 0 14px;max-width:72ch;color:var(--ink-2);line-height:1.55}
 .exam-start .exam-open{display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:10px;background:var(--accent);color:#fff;text-decoration:none;font:700 14px var(--font-body)}
 .exam-start .exam-open:hover{filter:brightness(.95)}
+.pinned-note{margin:4px 0 18px;font-size:13px;line-height:1.5;color:var(--ink-2)}
+.pinned-note a{color:var(--accent);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.pinned-note a:hover{filter:brightness(.92)}
 """
 
 
@@ -300,7 +303,10 @@ def build_course(root: Path) -> Path:
         return dirname, link, locked, status
 
     for ch in chapters:
-        dirname, link, locked, status = build_page(ch)
+        if ch.get("pinned") and not (root / "chapters" / chapter_dir(ch) / "chapter.md").exists():
+            dirname, link, locked, status = chapter_dir(ch), None, False, ""
+        else:
+            dirname, link, locked, status = build_page(ch)
         if ch.get("pinned"):
             label = ch.get("label") or "закреплённый раздел"
             mins = esc(label) + status
@@ -424,12 +430,26 @@ def build_course(root: Path) -> Path:
     plan_side_title = "Разделы" if cards else "Занятия"
     pinned_html = ""
     if pinned_items:
+        pinned_dek = esc(c.get("pinned_dek") or (
+            "Стартовый материал для тех, кто раньше не программировал: "
+            "запуск Python, ввод и вывод, переменные, условия, циклы, списки и функции."
+        ))
+        pinned_note = ""
+        note = c.get("pinned_note")
+        if isinstance(note, dict) and note.get("href"):
+            href = str(note.get("href"))
+            if href.startswith(("http://", "https://")):
+                pinned_note = (
+                    f'<p class="pinned-note">{esc(note.get("text", ""))} '
+                    f'<a href="{esc(href)}" target="_blank" rel="noopener">'
+                    f'{esc(note.get("label") or href)}</a></p>'
+                )
         pinned_html = (
             '<section class="pinned-start">'
             '<div class="pinned-kicker">Закреплённый раздел</div>'
-            '<p class="pinned-dek">Стартовый материал для тех, кто раньше не программировал: '
-            'запуск Python, ввод и вывод, переменные, условия, циклы, списки и функции.</p>'
+            f'<p class="pinned-dek">{pinned_dek}</p>'
             f'<ol class="syllabus pinned-syllabus">{"".join(pinned_items)}</ol>'
+            f'{pinned_note}'
             '</section>'
         )
     exam_html = ""
