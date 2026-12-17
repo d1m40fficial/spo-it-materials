@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Уровни шин и интерфейсов</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#9A7300; --soft:#F3E9CF; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .map { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .part { appearance:none; display:flex; flex-direction:column; justify-content:space-between; min-height:58px; text-align:left; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 9px; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .part small { margin-top:4px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .part[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#5E4700; }
+  .part[aria-pressed="true"] small { color:#7A5F12; }
+  .part:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .legend { margin:0 0 10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:132px; }
+  .panel h3 { margin:0 0 6px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p:last-child { margin-bottom:0; }
+  .panel b { color:var(--ink); font-weight:600; }
+  .tag { display:inline-block; margin:0 0 8px; padding:2px 7px; border:1px solid var(--line); border-radius:999px; font:11px/1.4 Consolas, monospace; color:var(--muted); background:var(--paper); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:520px) {
+    .frame { padding:14px 14px 12px; }
+    .map { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Шины · полоса и назначение</p>
+  <div class="map" role="group" aria-label="Уровни шин и интерфейсов">
+    <button class="part" data-i="0" aria-pressed="true">Шина памяти<small>CPU и DDR</small></button>
+    <button class="part" data-i="1" aria-pressed="false">Линии PCIe CPU<small>GPU и NVMe</small></button>
+    <button class="part" data-i="2" aria-pressed="false">CPU и чипсет<small>DMI 3.0</small></button>
+    <button class="part" data-i="3" aria-pressed="false">Слоты чипсета<small>PCIe от PCH</small></button>
+    <button class="part" data-i="4" aria-pressed="false">SATA<small>накопители</small></button>
+    <button class="part" data-i="5" aria-pressed="false">USB<small>периферия</small></button>
+  </div>
+  <p class="legend">Нажмите уровень, чтобы увидеть его полосу и назначение.</p>
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">Шина памяти</h3>
+      <span class="tag" id="d-kind">CPU и DDR</span>
+      <p><b>Полоса:</b> <span id="d-speed"></span></p>
+      <p><b>Назначение:</b> <span id="d-role"></span></p>
+    </div>
+    <div class="panel">
+      <p><b>Что делит полосу:</b> <span id="d-share"></span></p>
+      <p><b>Что проверить:</b> <span id="d-check"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>уровень: <b id="d-name">шина памяти</b></span><span id="d-count">1 из 6</span></div>
+</div>
+
+<script>
+  const levels = [
+    { name:"шина памяти", title:"Шина памяти", kind:"CPU и DDR", speed:"DDR4-3200: 25,6 ГБ/с на 64-битный канал, два канала дают 51,2 ГБ/с.", role:"Обмен процессора с оперативной памятью DDR.", share:"Каналы памяти делят ядра процессора и встроенная графика.", check:"Поколение DDR, число занятых каналов и режим работы." },
+    { name:"линии PCIe процессора", title:"Линии PCIe процессора", kind:"прямые линии", speed:"PCIe 4.0 x16: 31,5 ГБ/с в одну сторону; PCIe 4.0 x4: 7,88 ГБ/с.", role:"Видеокарта и основной NVMe без посредника.", share:"Прямые линии не делят полосу с чипсетом, но могут делиться между устройствами при нехватке линий.", check:"Поколение PCIe и реально распаянное число линий." },
+    { name:"шина процессор-чипсет", title:"Шина процессор-чипсет", kind:"DMI 3.0", speed:"4 линии по 8 GT/s, кодирование 128b/130b: около 3,94 ГБ/с в каждую сторону.", role:"Связь процессора с чипсетом и его периферией.", share:"Всю полосу делят SATA, USB, сеть, звук и слоты PCIe чипсета.", check:"Что подключено к чипсету и сколько устройств работает одновременно." },
+    { name:"слоты PCIe чипсета", title:"Слоты PCIe чипсета", kind:"PCIe от PCH", speed:"PCIe 3.0 x1: 985 МБ/с; PCIe 3.0 x4: 3,94 ГБ/с в теории.", role:"Звук, сеть, дополнительные контроллеры и накопители.", share:"Делят полосу чипсета с SATA, USB и сетевым контроллером.", check:"Электрическую ширину слота и поколение линий." },
+    { name:"SATA", title:"SATA", kind:"накопители", speed:"SATA 3: 6 Гбит/с с кодированием 8b/10b, 600 МБ/с на порт.", role:"Жёсткие диски и SATA SSD.", share:"Порт SATA на чипсете делит полосу чипсета с остальной периферией.", check:"Свободный порт, кабель и тип накопителя M.2 или 2,5 дюйма." },
+    { name:"USB", title:"USB", kind:"периферия", speed:"USB 2.0: 60 МБ/с; USB 3.2 Gen 1: 500 МБ/с; USB 3.2 Gen 2: 1,2 ГБ/с в теории.", role:"Клавиатуры, камеры, флешки, внешние SSD и док-станции.", share:"Хаб и порт делят полосу между всеми подключёнными устройствами.", check:"Версию USB, возможности контроллера и кабеля." }
+  ];
+  const buttons = [...document.querySelectorAll(".part")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const p = levels[i];
+    document.getElementById("d-title").textContent = p.title;
+    document.getElementById("d-kind").textContent = p.kind;
+    document.getElementById("d-speed").textContent = p.speed;
+    document.getElementById("d-role").textContent = p.role;
+    document.getElementById("d-share").textContent = p.share;
+    document.getElementById("d-check").textContent = p.check;
+    document.getElementById("d-name").textContent = p.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из 6";
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % levels.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + levels.length - 1) % levels.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Путь загрузки: от питания до операционной системы</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#9A7300; --soft:#F3E9CF; --line:rgba(45,49,66,.16); --ok:#2F6B4F; --okbg:#EAF4EE; --warn:#8A4B2A; --warnbg:#FAEFE7; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+  .step { appearance:none; display:flex; align-items:center; gap:7px; border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 10px; cursor:pointer; color:var(--ink); font:600 12px/1.15 "Segoe UI", sans-serif; }
+  .step .no { font:600 10px/1 Consolas, monospace; color:var(--muted); }
+  .step[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#5E4700; }
+  .step[aria-pressed="true"] .no { color:#7A5F12; }
+  .step:focus-visible, .nav button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .brief { margin:0 0 10px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .brief b { color:var(--ink); font-weight:600; }
+  .card { border:1px solid var(--line); border-radius:10px; background:#fff; padding:13px 15px; }
+  .card-top { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:10px; }
+  .card h3 { margin:0; font:600 16px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .stage { font:600 10px/1 Consolas, monospace; color:var(--accent); white-space:nowrap; }
+  .rows { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .row { border:1px solid var(--line); border-radius:8px; padding:10px 11px; min-width:0; }
+  .row.check { background:var(--okbg); border-color:rgba(47,107,79,.28); }
+  .row.fail { grid-column:1 / -1; background:var(--warnbg); border-color:rgba(138,75,42,.25); }
+  .label { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .row.check .label { color:var(--ok); }
+  .row.fail .label { color:var(--warn); }
+  .row p { margin:0; font:13px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .nav { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:12px; padding-top:10px; border-top:1px solid var(--line); }
+  .nav button { appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:8px; padding:7px 12px; cursor:pointer; font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .nav button:disabled { opacity:.4; cursor:default; }
+  .readout { font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:520px) {
+    .frame { padding:14px 14px 12px; }
+    .rows { grid-template-columns:1fr; }
+    .row.fail { grid-column:auto; }
+    .step { flex:1 1 calc(50% - 6px); }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Путь загрузки · действие и проверка</p>
+  <div class="rail" role="group" aria-label="Этапы загрузки">
+    <button class="step" data-i="0" aria-pressed="true"><span class="no">01</span><span>Питание</span></button>
+    <button class="step" data-i="1" aria-pressed="false"><span class="no">02</span><span>Старт</span></button>
+    <button class="step" data-i="2" aria-pressed="false"><span class="no">03</span><span>POST</span></button>
+    <button class="step" data-i="3" aria-pressed="false"><span class="no">04</span><span>Видео</span></button>
+    <button class="step" data-i="4" aria-pressed="false"><span class="no">05</span><span>Загрузчик</span></button>
+    <button class="step" data-i="5" aria-pressed="false"><span class="no">06</span><span>ОС</span></button>
+  </div>
+  <p class="brief"><b>Карточка этапа:</b> что делает прошивка и чем она проверяет результат перед следующим шагом.</p>
+  <div class="card">
+    <div class="card-top">
+      <h3 id="c-title">Подача питания</h3>
+      <span class="stage" id="c-stage">этап 01 из 06</span>
+    </div>
+    <div class="rows">
+      <div class="row">
+        <p class="label">Действие</p>
+        <p id="c-action"></p>
+      </div>
+      <div class="row check">
+        <p class="label">Проверка</p>
+        <p id="c-check"></p>
+      </div>
+      <div class="row fail">
+        <p class="label">При сбое</p>
+        <p id="c-fail"></p>
+      </div>
+    </div>
+  </div>
+  <div class="nav">
+    <button id="prev" type="button">← Назад</button>
+    <span class="readout">шаг <b id="c-count">1</b> из 6</span>
+    <button id="next" type="button">Далее →</button>
+  </div>
+</div>
+
+<script>
+  const steps = [
+    {
+      title: "Подача питания",
+      action: "Блок питания стабилизирует напряжения и выдаёт сигнал Power Good. Процессор удерживается в сбросе, пока питание не в норме.",
+      check: "Напряжения в допуске, Power Good пришёл, дежурные цепи и часы работают.",
+      fail: "Индикатор не горит, вентиляторы стоят: проверяют кабель, кнопку и блок питания."
+    },
+    {
+      title: "Старт прошивки",
+      action: "Процессор читает код по адресу сброса из SPI-флеш. Прошивка проверяет собственную целостность и настраивает минимальные регистры.",
+      check: "Контрольная сумма прошивки верна, чипсет доступен, базовые регистры заданы.",
+      fail: "Нет сигналов и изображения, индикатор стоит на коде 00 или FF."
+    },
+    {
+      title: "POST и память",
+      action: "Прошивка инициализирует чипсет, тренирует DDR по данным SPD, перечисляет шины и устройства.",
+      check: "Память и устройства прошли проверку, коды POST продвигаются, сигналы соответствуют таблице платы.",
+      fail: "Повторяющиеся короткие сигналы или остановка кода на инициализации памяти указывают на планки и слоты."
+    },
+    {
+      title: "Видео и накопители",
+      action: "Инициализируется видеовыход, опрашиваются клавиатура и накопители, читаются переменные NVRAM.",
+      check: "Есть изображение, ввод работает, загрузочные записи и раздел EFI доступны.",
+      fail: "Один длинный и два коротких сигнала указывают на видео, отсутствие диска на поиск загрузчика."
+    },
+    {
+      title: "Выбор загрузчика",
+      action: "Прошивка перебирает BootOrder, читает FAT32-раздел EFI и файл .efi. При Secure Boot проверяет подпись по ключам db и dbx.",
+      check: "Запись доступна, подпись доверенная, файл загрузчика не повреждён.",
+      fail: "Нарушение Secure Boot или отсутствие загрузочного устройства: проверяют режим, подпись и порядок."
+    },
+    {
+      title: "Передача ОС",
+      action: "Загрузчик загружает ядро, прошивка закрывает службы времени выполнения. Ядро включает драйверы и службы системы.",
+      check: "Подпись ядра и модулей принята, параметры загрузки корректны, службы запускаются.",
+      fail: "Падение после логотипа: ищут драйвер, режим SATA или повреждение файлов системы."
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".step")];
+  let current = 0;
+  function render(i) {
+    current = (i + steps.length) % steps.length;
+    const s = steps[current];
+    document.getElementById("c-title").textContent = s.title;
+    document.getElementById("c-stage").textContent = "этап " + String(current + 1).padStart(2, "0") + " из 06";
+    document.getElementById("c-action").textContent = s.action;
+    document.getElementById("c-check").textContent = s.check;
+    document.getElementById("c-fail").textContent = s.fail;
+    document.getElementById("c-count").textContent = current + 1;
+    document.getElementById("prev").disabled = current === 0;
+    document.getElementById("next").disabled = current === steps.length - 1;
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === current ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.getElementById("prev").addEventListener("click", () => render(current - 1));
+  document.getElementById("next").addEventListener("click", () => render(current + 1));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") { e.preventDefault(); render(current + 1); }
+    if (e.key === "ArrowLeft") { e.preventDefault(); render(current - 1); }
+  });
+  render(0);
+</script>
+</body>
+</html>

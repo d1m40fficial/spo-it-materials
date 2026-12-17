@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тип гипервизора: схема, плюсы и ограничения</title>
+<style>
+  :root { --paper:#FAF6EE; --ink:#26241F; --muted:#5C574C; --accent:#9A7300; --soft:#F1E7CC; --line:rgba(38,36,31,.16); --good:#3B6D11; --goodbg:#EAF3DE; --warn:#A32D2D; --warnbg:#FCEBEB; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .tabs { display:flex; gap:6px; margin:0 0 10px; flex-wrap:wrap; }
+  .tab { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 12px; cursor:pointer; color:var(--ink); font:600 12.5px/1.2 "Segoe UI", sans-serif; }
+  .tab[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#5E4600; }
+  .tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .layout { display:grid; grid-template-columns:minmax(190px,.95fr) minmax(240px,1.15fr); gap:12px; align-items:start; }
+  .scheme { background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .scheme-label { margin:0 0 8px; font:10px/1.3 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  .stack { display:flex; flex-direction:column; gap:5px; align-items:stretch; }
+  .vms { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+  .box { border:1px solid var(--line); border-radius:7px; padding:6px 7px; text-align:center; font:600 11.5px/1.25 "Segoe UI", sans-serif; background:#F6F0DF; color:var(--ink); }
+  .box.vm { background:var(--soft); border-color:rgba(154,115,0,.35); }
+  .box.hyper { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .box.host { background:#EEF3F8; border-color:rgba(24,95,165,.25); }
+  .box.hw { background:#F1EFE8; }
+  .arrow { text-align:center; font:10px/1.1 Consolas, monospace; color:var(--muted); height:10px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:11px 12px; }
+  .card h3 { margin:0 0 3px; font:600 15px/1.25 "Segoe UI", sans-serif; }
+  .where { margin:0 0 7px; font:10.5px/1.3 Consolas, monospace; color:var(--accent); text-transform:uppercase; letter-spacing:.05em; }
+  .card p { margin:0 0 8px; font-size:12.5px; line-height:1.45; color:var(--muted); }
+  .lists { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 8px; }
+  .list { border-radius:8px; padding:7px 8px; }
+  .list.good { background:var(--goodbg); }
+  .list.bad { background:var(--warnbg); }
+  .list strong { display:block; margin-bottom:4px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.04em; text-transform:uppercase; }
+  .list.good strong { color:var(--good); }
+  .list.bad strong { color:var(--warn); }
+  .list ul { margin:0; padding-left:14px; }
+  .list li { margin:0 0 3px; font-size:11.5px; line-height:1.35; color:var(--ink); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .layout { grid-template-columns:1fr; }
+    .lists { grid-template-columns:1fr; }
+    .frame { padding:12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Гипервизор · нажимайте тип</p>
+  <div class="tabs" role="group" aria-label="Тип гипервизора">
+    <button type="button" class="tab" data-k="type1" aria-pressed="true">Первый тип</button>
+    <button type="button" class="tab" data-k="type2" aria-pressed="false">Второй тип</button>
+  </div>
+  <div class="layout">
+    <div class="scheme">
+      <p class="scheme-label" id="schemeLabel">Схема: гипервизор на оборудовании</p>
+      <div class="stack" id="scheme"></div>
+    </div>
+    <div class="card" aria-live="polite">
+      <h3 id="c-title">Первый тип</h3>
+      <p class="where" id="c-where">Прямо на оборудовании</p>
+      <p id="c-desc"></p>
+      <div class="lists">
+        <div class="list good"><strong>Плюсы</strong><ul id="c-pros"></ul></div>
+        <div class="list bad"><strong>Ограничения</strong><ul id="c-cons"></ul></div>
+      </div>
+      <p><b>Когда выбирать:</b> <span id="c-use"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>тип: <b id="c-name">Первый</b></span><span id="c-count">1 из 2</span></div>
+</div>
+
+<script>
+  const data = {
+    type1: {
+      name: "Первый тип",
+      where: "Прямо на оборудовании",
+      label: "Схема: гипервизор на оборудовании",
+      desc: "Гипервизор сам управляет железом и не делит ресурсы с хостовой операционной системой. Гостевые машины работают поверх него.",
+      layers: [
+        { type:"vms", items:["ВМ 1","ВМ 2"] },
+        { type:"hyper", text:"Гипервизор" },
+        { type:"hw", text:"Физическое оборудование" }
+      ],
+      pros: ["Меньше накладных расходов на посредника", "Централизованное управление машинами", "Предсказуемая производительность на сервере"],
+      cons: ["Нужна отдельная установка и консоль", "Не запускается рядом с обычными программами", "Требует совместимого серверного железа"],
+      use: "Серверы и облака, где десятки машин работают круглосуточно."
+    },
+    type2: {
+      name: "Второй тип",
+      where: "Внутри хостовой ОС",
+      label: "Схема: гипервизор внутри хостовой ОС",
+      desc: "Гипервизор запускается как программа в Windows или Linux и опирается на драйверы и службы хоста. Это удобно для учебного стенда.",
+      layers: [
+        { type:"vms", items:["ВМ 1","ВМ 2"] },
+        { type:"hyper", text:"Гипервизор" },
+        { type:"host", text:"Хостовая ОС и драйверы" },
+        { type:"hw", text:"Физическое оборудование" }
+      ],
+      pros: ["Быстро ставится на рабочий ПК", "Работает рядом с браузером и IDE", "Удобно для учебных стендов"],
+      cons: ["Часть ресурсов забирает хостовая ОС", "Выше задержки на переключениях", "Зависит от обновлений хоста"],
+      use: "Учебные машины, отладка и одна-две системы на рабочем месте."
+    }
+  };
+
+  const tabs = [...document.querySelectorAll(".tab")];
+  const box = (cls, text) => {
+    const d = document.createElement("div");
+    d.className = "box " + cls;
+    d.textContent = text;
+    return d;
+  };
+  function render(key) {
+    const d = data[key];
+    document.getElementById("c-title").textContent = d.name;
+    document.getElementById("c-where").textContent = d.where;
+    document.getElementById("c-desc").textContent = d.desc;
+    document.getElementById("c-name").textContent = d.name;
+    document.getElementById("schemeLabel").textContent = d.label;
+    document.getElementById("c-use").textContent = d.use;
+    const pros = document.getElementById("c-pros");
+    const cons = document.getElementById("c-cons");
+    pros.innerHTML = "";
+    cons.innerHTML = "";
+    d.pros.forEach(t => { const li = document.createElement("li"); li.textContent = t; pros.appendChild(li); });
+    d.cons.forEach(t => { const li = document.createElement("li"); li.textContent = t; cons.appendChild(li); });
+    const scheme = document.getElementById("scheme");
+    scheme.innerHTML = "";
+    d.layers.forEach((layer, i) => {
+      if (i > 0) {
+        const a = document.createElement("div");
+        a.className = "arrow";
+        a.textContent = "↓";
+        scheme.appendChild(a);
+      }
+      if (layer.type === "vms") {
+        const row = document.createElement("div");
+        row.className = "vms";
+        layer.items.forEach(t => row.appendChild(box("vm", t)));
+        scheme.appendChild(row);
+      } else {
+        scheme.appendChild(box(layer.type, layer.text));
+      }
+    });
+    tabs.forEach(b => b.setAttribute("aria-pressed", b.dataset.k === key ? "true" : "false"));
+    document.getElementById("c-count").textContent = (key === "type1" ? "1" : "2") + " из 2";
+  }
+  let current = "type1";
+  tabs.forEach(b => b.addEventListener("click", () => { current = b.dataset.k; render(current); }));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    current = current === "type1" ? "type2" : "type1";
+    render(current);
+  });
+  render(current);
+</script>
+</body>
+</html>

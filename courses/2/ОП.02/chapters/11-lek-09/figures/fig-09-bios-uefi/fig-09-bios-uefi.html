@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Legacy BIOS и UEFI: возможности, таблицы разделов и риски</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#9A7300; --soft:#F3E9CF; --line:rgba(45,49,66,.16); --blue:#2F5876; --bluebg:#EAF1F6; --warn:#8A4B2A; --warnbg:#FAEFE7; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 12px; }
+  .mode { appearance:none; text-align:left; border:1px solid var(--line); background:#fff; border-radius:9px; padding:9px 12px; cursor:pointer; color:var(--ink); font:600 13px/1.2 "Segoe UI", sans-serif; }
+  .mode small { display:block; margin-top:3px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .mode[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#5E4700; }
+  .mode[aria-pressed="true"] small { color:#7A5F12; }
+  .mode:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .grid { display:grid; grid-template-columns:1.05fr .95fr; gap:10px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-width:0; }
+  .panel h3 { margin:0 0 8px; font:600 13px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .cap { display:grid; gap:5px; margin:0; }
+  .cap-row { display:grid; grid-template-columns:minmax(96px, .8fr) minmax(0, 1.2fr); gap:8px; padding:5px 0; border-bottom:1px solid var(--line); }
+  .cap-row:last-child { border-bottom:0; }
+  .cap-row dt { margin:0; font:600 10px/1.35 Consolas, monospace; color:var(--muted); }
+  .cap-row dd { margin:0; font:12px/1.4 "Segoe UI", sans-serif; color:var(--ink); }
+  .table-box { border:1px solid var(--line); border-radius:8px; background:#fff; padding:10px 11px; margin-bottom:10px; }
+  .table-box .label { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--blue); }
+  .table-box p { margin:0; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .risks { background:var(--warnbg); border:1px solid rgba(138,75,42,.25); border-radius:8px; padding:10px 11px; }
+  .risks .label { margin:0 0 5px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--warn); }
+  .risks ul { margin:0; padding-left:16px; }
+  .risks li { margin:0 0 4px; font:12px/1.4 "Segoe UI", sans-serif; color:var(--ink); }
+  .risks li:last-child { margin-bottom:0; }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:14px 14px 12px; }
+    .grid { grid-template-columns:1fr; }
+    .mode { padding:8px 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Прошивка · сравнение режимов</p>
+  <div class="switch" role="group" aria-label="Режим прошивки">
+    <button class="mode" data-i="0" aria-pressed="true">Legacy BIOS<small>MBR · 16 бит</small></button>
+    <button class="mode" data-i="1" aria-pressed="false">UEFI<small>GPT · 64 бита</small></button>
+  </div>
+  <div class="grid">
+    <div class="panel">
+      <h3 id="m-title">Возможности Legacy BIOS</h3>
+      <dl class="cap">
+        <div class="cap-row"><dt>Таблица разделов</dt><dd id="m-table"></dd></div>
+        <div class="cap-row"><dt>Максимальный диск</dt><dd id="m-disk"></dd></div>
+        <div class="cap-row"><dt>Режим</dt><dd id="m-mode"></dd></div>
+        <div class="cap-row"><dt>Загрузчик</dt><dd id="m-loader"></dd></div>
+        <div class="cap-row"><dt>Подпись</dt><dd id="m-sign"></dd></div>
+        <div class="cap-row"><dt>Интерфейс</dt><dd id="m-ui"></dd></div>
+        <div class="cap-row"><dt>Драйверы до старта</dt><dd id="m-drv"></dd></div>
+      </dl>
+    </div>
+    <div>
+      <div class="table-box">
+        <p class="label">Таблица разделов</p>
+        <p id="m-part"></p>
+      </div>
+      <div class="risks">
+        <p class="label">Риски и ограничения</p>
+        <ul id="m-risks"></ul>
+      </div>
+    </div>
+  </div>
+  <div class="readout"><span>режим: <b id="m-name">Legacy BIOS</b></span><span id="m-count">1 из 2</span></div>
+</div>
+
+<script>
+  const modes = [
+    {
+      name: "Legacy BIOS",
+      title: "Возможности Legacy BIOS",
+      table: "MBR: 512 байт, код в первых 446 байтах, 4 первичные записи по 16 байт",
+      disk: "около 2 ТБ: 2 в степени 32 секторов по 512 байт",
+      mode: "16 бит, режим реального адреса",
+      loader: "код в первом секторе MBR, затем загрузочный сектор раздела",
+      sign: "нет проверки подписи",
+      ui: "текстовый",
+      drv: "ограниченные, через Option ROM",
+      part: "MBR занимает один сектор: 446 байт кода, четыре записи по 16 байт и сигнатура 55AA. Адресация LBA ограничена 32 битами, поэтому диск больше 2 ТБ не адресуется целиком.",
+      risks: [
+        "Диск больше 2 ТБ не адресуется без дополнительных ухищрений.",
+        "Нет проверки подписи: загрузчик можно подменить.",
+        "Цепочка MBR, загрузочного сектора и загрузчика ломается при перезаписи.",
+        "CSM нужен для старых установщиков, но мешает Secure Boot."
+      ]
+    },
+    {
+      name: "UEFI",
+      title: "Возможности UEFI",
+      table: "GPT: защитная MBR, основной и резервный заголовок, 128 записей по 128 байт",
+      disk: "до 9,4 ЗБ: 64-битные адреса LBA",
+      mode: "64 бита, собственные драйверы прошивки",
+      loader: "файл .efi на FAT32-разделе EFI System Partition",
+      sign: "Secure Boot: цепочка PK, KEK, db и dbx",
+      ui: "графический или текстовый",
+      drv: "накопители, сеть, USB и другие драйверы до старта",
+      part: "GPT хранит основной и резервный заголовки с контрольными суммами и 128 записей по 128 байт по умолчанию. Защитная MBR в начале диска не даёт старым утилитам принять его за пустой.",
+      risks: [
+        "Без раздела EFI или при повреждённом файле .efi система не стартует.",
+        "Secure Boot блокирует неподписанные сборки без shim или ключа MOK.",
+        "Сброс ключей или NVRAM ломает доверенную загрузку.",
+        "Смена режима без преобразования разметки делает диск невидимым."
+      ]
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".mode")];
+  let current = 0;
+  function render(i) {
+    current = (i + modes.length) % modes.length;
+    const m = modes[current];
+    document.getElementById("m-title").textContent = m.title;
+    document.getElementById("m-table").textContent = m.table;
+    document.getElementById("m-disk").textContent = m.disk;
+    document.getElementById("m-mode").textContent = m.mode;
+    document.getElementById("m-loader").textContent = m.loader;
+    document.getElementById("m-sign").textContent = m.sign;
+    document.getElementById("m-ui").textContent = m.ui;
+    document.getElementById("m-drv").textContent = m.drv;
+    document.getElementById("m-part").textContent = m.part;
+    document.getElementById("m-name").textContent = m.name;
+    document.getElementById("m-count").textContent = (current + 1) + " из 2";
+    const list = document.getElementById("m-risks");
+    list.innerHTML = "";
+    m.risks.forEach((r) => {
+      const li = document.createElement("li");
+      li.textContent = r;
+      list.appendChild(li);
+    });
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === current ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render(current + 1); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render(current - 1); }
+  });
+  render(0);
+</script>
+</body>
+</html>

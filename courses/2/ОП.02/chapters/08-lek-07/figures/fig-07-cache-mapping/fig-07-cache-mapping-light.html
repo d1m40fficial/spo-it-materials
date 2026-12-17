@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Способы отображения кэша: пример и конфликты</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#9A7300; --soft:#EDE5D2; --line:rgba(45,49,66,.16); --good:#2E7D4F; --bad:#B3412F; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .controls { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:10px; }
+  button { font:600 11.5px/1.15 "Segoe UI", system-ui, sans-serif; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .map { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin-bottom:10px; }
+  .map-head { display:flex; justify-content:space-between; gap:10px; align-items:baseline; flex-wrap:wrap; margin-bottom:8px; }
+  .map-head b { font-size:12px; }
+  .map-head span { font:10.5px/1.35 Consolas, monospace; color:var(--muted); }
+  .sets { display:grid; grid-template-columns:auto 1fr; gap:6px 9px; align-items:center; }
+  .set-label { font:10.5px/1.2 Consolas, monospace; color:var(--muted); white-space:nowrap; }
+  .slots { display:flex; gap:5px; flex-wrap:wrap; }
+  .slot { min-width:44px; flex:1 1 44px; max-width:120px; height:32px; border:1px dashed rgba(45,49,66,.24); border-radius:6px; display:flex; align-items:center; justify-content:center; font:600 11px/1 Consolas, monospace; color:var(--muted); background:var(--paper); }
+  .slot.A { border-style:solid; border-color:var(--accent); background:var(--soft); color:var(--ink); }
+  .slot.B { border-style:solid; border-color:#3E6A8A; background:#E8F0F6; color:var(--ink); }
+  .slot.bad { border-color:var(--bad); background:#FDEcea; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 12px; }
+  .card h3 { margin:0 0 8px; font:600 12px/1.3 "Segoe UI", sans-serif; color:var(--accent); text-transform:uppercase; letter-spacing:.06em; }
+  .row { display:flex; justify-content:space-between; gap:10px; align-items:baseline; font-size:12px; line-height:1.4; margin-bottom:5px; }
+  .row b { font:600 13px/1.2 Consolas, monospace; text-align:right; }
+  .row b.good { color:var(--good); }
+  .row b.bad { color:var(--bad); }
+  .note { margin:0 0 8px; font-size:11.5px; line-height:1.45; color:var(--muted); }
+  .note:last-child { margin-bottom:0; }
+  .note b { color:var(--ink); }
+  .hint { margin:8px 0 0; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .slot { min-width:34px; height:28px; font-size:10px; flex-basis:34px; }
+    .row { flex-direction:column; gap:1px; }
+    .row b { text-align:left; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Отображение кэша · выберите способ</p>
+
+  <div class="controls" role="group" aria-label="Способ отображения кэша">
+    <button type="button" class="on" data-k="direct">Прямое</button>
+    <button type="button" data-k="set">8-канальное</button>
+    <button type="button" data-k="full">Полностью ассоциативное</button>
+  </div>
+
+  <div class="map" aria-live="polite">
+    <div class="map-head">
+      <b id="mapTitle">Прямое отображение: 64 набора по одной строке</b>
+      <span id="mapSub">адреса 0x1000 и 0x2000, набор 0</span>
+    </div>
+    <div class="sets" id="sets"></div>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <h3>Пример и конфликты</h3>
+    <div class="row"><span>Строки A и B с шагом 4096 байт</span><b id="placement">набор 0, одна ячейка</b></div>
+    <div class="row"><span>Конфликт при чередовании</span><b id="conflict">до 100% промахов</b></div>
+    <p class="note" id="example"><b>Пример:</b> адреса 0x1000 и 0x2000 различаются на 4096 байт. Номер набора у обоих равен 0, а теги разные.</p>
+    <p class="note" id="explain"><b>Почему так:</b> в прямом кэше у набора 0 только одно место, поэтому строка B вытесняет строку A при каждом обращении.</p>
+  </div>
+  <p class="hint">Шаг 4096 байт равен произведению 64 наборов на 64 байта строки. Ассоциативность добавляет места в наборе, но требует параллельно сравнивать больше тегов.</p>
+</div>
+
+<script>
+  const data = {
+    direct: {
+      title: "Прямое отображение: 64 набора по одной строке",
+      sub: "адреса 0x1000 и 0x2000, набор 0",
+      slots: { count: 1, label: "одна ячейка набора" },
+      rows: [
+        { label: "Набор 0", cells: [ {t:"A/B", c:"bad"} ] },
+        { label: "Набор 1", cells: [ {t:"свободно", c:""} ] },
+        { label: "Набор 2", cells: [ {t:"свободно", c:""} ] }
+      ],
+      placement: "набор 0, одна ячейка",
+      conflict: "до 100% промахов",
+      conflictClass: "bad",
+      example: "<b>Пример:</b> адреса 0x1000 и 0x2000 различаются на 4096 байт. Номер набора у обоих равен 0, а теги разные.",
+      explain: "<b>Почему так:</b> в прямом кэше у набора 0 только одно место, поэтому строка B вытесняет строку A при каждом обращении. Строка A и строка B постоянно выбивают друг друга, хотя другие наборы пусты."
+    },
+    set: {
+      title: "Множественно-ассоциативное: 8 вариантов в каждом наборе",
+      sub: "адреса 0x1000 и 0x2000, набор 0",
+      slots: { count: 8, label: "восемь мест набора" },
+      rows: [
+        { label: "Набор 0", cells: [ {t:"A", c:"A"}, {t:"B", c:"B"}, {t:"свободно", c:""}, {t:"свободно", c:""}, {t:"свободно", c:""}, {t:"свободно", c:""}, {t:"свободно", c:""}, {t:"свободно", c:""} ] }
+      ],
+      placement: "набор 0, два места из восьми",
+      conflict: "нет, пока есть места",
+      conflictClass: "good",
+      example: "<b>Пример:</b> те же адреса 0x1000 и 0x2000 попадают в набор 0, но каждый занимает свой вариант из восьми. Теги разные, оба сравниваются параллельно.",
+      explain: "<b>Почему так:</b> строки A и B спокойно лежат рядом. Конфликт начнётся, только если в набор 0 придёт девятая строка с тем же индексом и вытеснит одну из восьми по политике замены."
+    },
+    full: {
+      title: "Полностью ассоциативное: строка может лежать где угодно",
+      sub: "512 строк кэша, индекс не задаёт место",
+      slots: { count: 8, label: "любая из 512 строк, показаны 8" },
+      rows: [
+        { label: "Все строки", cells: [ {t:"A", c:"A"}, {t:"B", c:"B"}, {t:"свободно", c:""}, {t:"свободно", c:""}, {t:"свободно", c:""}, {t:"свободно", c:""}, {t:"свободно", c:""}, {t:"свободно", c:""} ] }
+      ],
+      placement: "любые свободные строки",
+      conflict: "нет из-за индекса",
+      conflictClass: "good",
+      example: "<b>Пример:</b> адреса 0x1000 и 0x2000 могут занять любые свободные строки из 512. Номер набора не ограничивает место.",
+      explain: "<b>Цена:</b> чтобы найти строку, кэш сравнивает тег со всеми 512 строками параллельно. Это много сравнителей, площади и энергии, поэтому основной кэш обычно делают множественно-ассоциативным."
+    }
+  };
+
+  const setsEl = document.getElementById("sets");
+  const els = {
+    mapTitle: document.getElementById("mapTitle"),
+    mapSub: document.getElementById("mapSub"),
+    placement: document.getElementById("placement"),
+    conflict: document.getElementById("conflict"),
+    example: document.getElementById("example"),
+    explain: document.getElementById("explain")
+  };
+  const buttons = document.querySelectorAll("button[data-k]");
+
+  function render(key) {
+    const d = data[key];
+    els.mapTitle.textContent = d.title;
+    els.mapSub.textContent = d.sub;
+    els.placement.textContent = d.placement;
+    els.conflict.textContent = d.conflict;
+    els.conflict.className = d.conflictClass;
+    els.example.innerHTML = d.example;
+    els.explain.innerHTML = d.explain;
+
+    let html = "";
+    d.rows.forEach(row => {
+      html += '<div class="set-label">' + row.label + '</div><div class="slots">';
+      row.cells.forEach(cell => {
+        html += '<div class="slot ' + cell.c + '">' + cell.t + '</div>';
+      });
+      html += '</div>';
+    });
+    setsEl.innerHTML = html;
+    buttons.forEach(b => b.classList.toggle("on", b.dataset.k === key));
+  }
+
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.k)));
+  render("direct");
+</script>
+</body>
+</html>

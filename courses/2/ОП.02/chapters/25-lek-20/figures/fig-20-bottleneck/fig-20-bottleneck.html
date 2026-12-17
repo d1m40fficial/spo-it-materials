@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бюджет и баланс сборки</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#1A1916; --muted:#5B5560; --accent:#9A7300; --soft:#F4EFE3; --line:rgba(45,49,66,.16); --track:#E3DAC8; --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .budget { border:1px solid var(--line); border-radius:8px; background:#fff; padding:9px 11px; margin-bottom:9px; }
+  .budget .top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:4px; }
+  .budget label { font:600 12px/1.2 "Segoe UI", system-ui, sans-serif; }
+  .budget output { font:600 14px/1 Consolas, monospace; color:var(--accent); }
+  input[type="range"] { width:100%; accent-color:var(--accent); margin:0; }
+  .grid { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:11px; align-items:start; }
+  .controls { display:flex; flex-direction:column; gap:5px; }
+  .ctl { border:1px solid var(--line); border-radius:7px; background:#fff; padding:6px 8px; }
+  .ctl .line { display:flex; justify-content:space-between; align-items:baseline; gap:6px; margin-bottom:2px; }
+  .ctl .nm { font:600 11px/1.2 "Segoe UI", system-ui, sans-serif; }
+  .ctl .val { font:10px/1.2 Consolas, monospace; color:var(--muted); white-space:nowrap; }
+  .ctl .tier { display:flex; justify-content:space-between; gap:6px; margin-top:3px; font:10px/1.25 Consolas, monospace; color:var(--muted); }
+  .ctl.limit { border-color:var(--warn); background:#FBF1EE; }
+  .ctl.limit .tier { color:var(--warn); font-weight:600; }
+  .platform { border:1px dashed var(--line); border-radius:7px; padding:6px 8px; font:10px/1.35 Consolas, monospace; color:var(--muted); background:var(--paper); }
+  .card { border:1px solid var(--line); border-radius:8px; background:#fff; padding:10px 11px; min-width:0; }
+  .card h2 { margin:0 0 6px; font:600 13px/1.2 "Segoe UI", system-ui, sans-serif; }
+  .bars { display:flex; flex-direction:column; gap:5px; margin-bottom:9px; }
+  .bar { display:grid; grid-template-columns:74px minmax(0,1fr); gap:6px; align-items:center; }
+  .bar .nm { font:10px/1.2 "Segoe UI", system-ui, sans-serif; }
+  .meter { display:grid; grid-template-columns:repeat(4,1fr); gap:3px; }
+  .meter i { display:block; height:9px; border-radius:3px; background:var(--track); }
+  .meter i.on { background:var(--accent); }
+  .bar.limit .meter i.on { background:var(--warn); }
+  .bar.limit .nm { color:var(--warn); font-weight:600; }
+  .result { border-top:1px solid var(--line); padding-top:8px; display:flex; flex-direction:column; gap:6px; }
+  .res-row { font:11px/1.4 "Segoe UI", system-ui, sans-serif; color:var(--muted); }
+  .res-row b { color:var(--ink); }
+  .res-row.limit b { color:var(--warn); }
+  .advice { margin:0; font:10.5px/1.4 "Segoe UI", system-ui, sans-serif; color:var(--muted); }
+  .hint { margin:8px 0 0; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:560px) {
+    .grid { grid-template-columns:1fr; }
+    .bar { grid-template-columns:68px minmax(0,1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Лекция 20 · бюджет и баланс</p>
+
+  <div class="budget">
+    <div class="top">
+      <label for="budget">Бюджет на станцию</label>
+      <output id="budgetOut" for="budget">90 000 ₽</output>
+    </div>
+    <input id="budget" type="range" min="45000" max="140000" step="5000" value="90000" aria-label="Бюджет на станцию">
+  </div>
+
+  <div class="grid">
+    <div class="controls">
+      <div class="ctl" data-comp="cpu">
+        <div class="line"><span class="nm">Процессор</span><span class="val" id="cpuVal"></span></div>
+        <input type="range" id="cpu" min="0" max="60" step="1" value="27" aria-label="Доля процессора">
+        <div class="tier"><span id="cpuTier"></span><span id="cpuMoney"></span></div>
+      </div>
+      <div class="ctl" data-comp="ram">
+        <div class="line"><span class="nm">Память</span><span class="val" id="ramVal"></span></div>
+        <input type="range" id="ram" min="0" max="60" step="1" value="20" aria-label="Доля памяти">
+        <div class="tier"><span id="ramTier"></span><span id="ramMoney"></span></div>
+      </div>
+      <div class="ctl" data-comp="disk">
+        <div class="line"><span class="nm">Накопитель</span><span class="val" id="diskVal"></span></div>
+        <input type="range" id="disk" min="0" max="60" step="1" value="17" aria-label="Доля накопителя">
+        <div class="tier"><span id="diskTier"></span><span id="diskMoney"></span></div>
+      </div>
+      <div class="ctl" data-comp="gpu">
+        <div class="line"><span class="nm">Видеокарта</span><span class="val" id="gpuVal"></span></div>
+        <input type="range" id="gpu" min="0" max="60" step="1" value="11" aria-label="Доля видеокарты">
+        <div class="tier"><span id="gpuTier"></span><span id="gpuMoney"></span></div>
+      </div>
+      <div class="platform">Платформа: плата, блок питания, корпус, охлаждение. Доля 25 процентов, <span id="platformMoney"></span></div>
+    </div>
+
+    <div class="card">
+      <h2>Класс узлов</h2>
+      <div class="bars" id="bars"></div>
+      <div class="result">
+        <div class="res-row"><b>Баланс:</b> <span id="balance"></span></div>
+        <div class="res-row limit"><b>Предел:</b> <span id="limit"></span></div>
+        <p class="advice" id="advice"></p>
+      </div>
+    </div>
+  </div>
+  <p class="hint">Меняйте бюджет: карточка показывает баланс и предел конфигурации.</p>
+</div>
+
+<script>
+  const keys = ["cpu", "ram", "disk", "gpu"];
+  const names = { cpu:"Процессор", ram:"Память", disk:"Накопитель", gpu:"Видеокарта" };
+  const shortNames = { cpu:"Проц.", ram:"ОЗУ", disk:"Диск", gpu:"Видео" };
+  const tiers = {
+    cpu: [
+      { max:12000, name:"4 ядра / 4 потока" },
+      { max:20000, name:"6 ядер / 12 потоков" },
+      { max:32000, name:"8 ядер / 16 потоков" },
+      { max:Infinity, name:"12+ ядер" }
+    ],
+    ram: [
+      { max:9000, name:"16 ГБ, один канал" },
+      { max:16000, name:"16 ГБ, два канала" },
+      { max:28000, name:"32 ГБ, два канала" },
+      { max:Infinity, name:"64 ГБ, два канала" }
+    ],
+    disk: [
+      { max:7000, name:"SATA SSD 512 ГБ" },
+      { max:12000, name:"NVMe 512 ГБ" },
+      { max:20000, name:"NVMe 1 ТБ" },
+      { max:Infinity, name:"NVMe 2 ТБ" }
+    ],
+    gpu: [
+      { max:10000, name:"встроенная графика" },
+      { max:22000, name:"дискретная, 4 ГБ" },
+      { max:40000, name:"дискретная, 8 ГБ" },
+      { max:Infinity, name:"мощная, 16 ГБ" }
+    ]
+  };
+  const shares = { cpu:27, ram:20, disk:17, gpu:11 };
+  const budgetInput = document.getElementById("budget");
+  const budgetOut = document.getElementById("budgetOut");
+  const platformMoney = document.getElementById("platformMoney");
+  const balanceEl = document.getElementById("balance");
+  const limitEl = document.getElementById("limit");
+  const adviceEl = document.getElementById("advice");
+  const barsEl = document.getElementById("bars");
+  const sliders = {};
+  keys.forEach(function(k) { sliders[k] = document.getElementById(k); });
+
+  function rub(n) { return Math.round(n).toLocaleString("ru-RU").replace(/\u00A0/g, " ") + " ₽"; }
+  function plural(n, one, few, many) {
+    const m10 = n % 10, m100 = n % 100;
+    if (m10 === 1 && m100 !== 11) return one;
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+    return many;
+  }
+  function tierOf(key, money) {
+    const list = tiers[key];
+    for (let i = 0; i < list.length; i++) if (money < list[i].max) return i;
+    return list.length - 1;
+  }
+  function shareValue(key) { return shares[key]; }
+
+  function redistribute(changed, rawVal) {
+    const val = Math.max(0, Math.min(60, Math.round(rawVal)));
+    shares[changed] = val;
+    const others = keys.filter(function(k) { return k !== changed; });
+    const remaining = 75 - val;
+    const oldSum = others.reduce(function(s, k) { return s + oldShares[k]; }, 0);
+    const raw = {};
+    others.forEach(function(k) {
+      raw[k] = oldSum > 0 ? remaining * oldShares[k] / oldSum : remaining / others.length;
+    });
+    let overflow = 0;
+    let uncapped = [];
+    others.forEach(function(k) {
+      if (raw[k] > 60) { overflow += raw[k] - 60; raw[k] = 60; }
+      else uncapped.push(k);
+    });
+    while (overflow > 0.001 && uncapped.length) {
+      const sum = uncapped.reduce(function(s, k) { return s + raw[k]; }, 0);
+      if (sum <= 0.001) {
+        const add = overflow / uncapped.length;
+        uncapped.forEach(function(k) { raw[k] += add; });
+        overflow = 0;
+        break;
+      }
+      let nextOverflow = 0;
+      const nextUncapped = [];
+      uncapped.forEach(function(k) {
+        raw[k] += overflow * raw[k] / sum;
+        if (raw[k] > 60) { nextOverflow += raw[k] - 60; raw[k] = 60; }
+        else nextUncapped.push(k);
+      });
+      overflow = nextOverflow;
+      uncapped = nextUncapped;
+    }
+    const floors = {};
+    const fracs = [];
+    others.forEach(function(k) {
+      floors[k] = Math.floor(raw[k]);
+      fracs.push([k, raw[k] - floors[k]]);
+    });
+    let rest = remaining - others.reduce(function(s, k) { return s + floors[k]; }, 0);
+    fracs.sort(function(a, b) { return b[1] - a[1]; });
+    for (let i = 0; i < rest; i++) {
+      let k = fracs[i % fracs.length][0];
+      if (floors[k] >= 60) {
+        const alt = others.find(function(x) { return floors[x] < 60; });
+        if (alt) k = alt;
+      }
+      if (floors[k] < 60) floors[k] += 1;
+    }
+    others.forEach(function(k) { shares[k] = floors[k]; });
+  }
+
+  let oldShares = { cpu:27, ram:20, disk:17, gpu:11 };
+
+  function render() {
+    const budget = Number(budgetInput.value);
+    budgetOut.textContent = rub(budget);
+    const platform = budget * 25 / 100;
+    platformMoney.textContent = rub(platform);
+
+    const money = {};
+    const levels = {};
+    keys.forEach(function(k) {
+      money[k] = budget * shares[k] / 100;
+      levels[k] = tierOf(k, money[k]);
+      sliders[k].value = String(shares[k]);
+      document.getElementById(k + "Val").textContent = shares[k] + "% от бюджета";
+      document.getElementById(k + "Money").textContent = rub(money[k]);
+      document.getElementById(k + "Tier").textContent = tiers[k][levels[k]].name;
+      const box = document.querySelector('.ctl[data-comp="' + k + '"]');
+      box.classList.toggle("limit", false);
+    });
+
+    const minLevel = Math.min.apply(null, keys.map(function(k) { return levels[k]; }));
+    const maxLevel = Math.max.apply(null, keys.map(function(k) { return levels[k]; }));
+    const lowest = keys.filter(function(k) { return levels[k] === minLevel; });
+    const highest = keys.filter(function(k) { return levels[k] === maxLevel; });
+
+    keys.forEach(function(k) {
+      const box = document.querySelector('.ctl[data-comp="' + k + '"]');
+      box.classList.toggle("limit", levels[k] === minLevel);
+    });
+
+    barsEl.innerHTML = "";
+    keys.forEach(function(k) {
+      const bar = document.createElement("div");
+      bar.className = "bar" + (levels[k] === minLevel ? " limit" : "");
+      const nm = document.createElement("span");
+      nm.className = "nm";
+      nm.textContent = shortNames[k];
+      const meter = document.createElement("span");
+      meter.className = "meter";
+      for (let i = 0; i < 4; i++) {
+        const seg = document.createElement("i");
+        if (i <= levels[k]) seg.className = "on";
+        meter.appendChild(seg);
+      }
+      bar.appendChild(nm);
+      bar.appendChild(meter);
+      barsEl.appendChild(bar);
+    });
+
+    const spread = maxLevel - minLevel;
+    if (spread <= 1) {
+      balanceEl.textContent = "узлы близки по классу, сборка сбалансирована.";
+    } else {
+      const diff = spread + " " + plural(spread, "класс", "класса", "классов");
+      balanceEl.textContent = "перекос: класс «" + names[highest[0]] + "» выше класса «" + names[lowest[0]] + "» на " + diff + ".";
+    }
+
+    const parts = lowest.map(function(k) { return names[k] + " (" + tiers[k][levels[k]].name + ")"; });
+    limitEl.textContent = parts.join(", ") + ".";
+
+    if (lowest.length === 1 && lowest[0] === "gpu" && levels.gpu === 0) {
+      adviceEl.textContent = "Для задач без графики встроенной графики достаточно. Для монтажа или трёхмерной графики увеличьте долю видеокарты.";
+    } else if (budget <= 60000) {
+      adviceEl.textContent = "Бюджет ограничивает несколько узлов сразу: поднимите общий бюджет или откажитесь от второстепенных долей.";
+    } else {
+      adviceEl.textContent = "Чтобы поднять предел, увеличьте долю на " + names[lowest[0]].toLowerCase() + " или общий бюджет.";
+    }
+  }
+
+  budgetInput.addEventListener("input", render);
+  keys.forEach(function(k) {
+    sliders[k].addEventListener("input", function() {
+      oldShares = { cpu:shares.cpu, ram:shares.ram, disk:shares.disk, gpu:shares.gpu };
+      redistribute(k, Number(sliders[k].value));
+      render();
+    });
+  });
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Узлы сервера: отказ и восстановление</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#9A7300; --soft:#F3E9CF; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  h3 { margin:0; font-size:19px; line-height:1.2; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:10px; }
+  .counter { font:11px/1.4 Consolas, monospace; color:var(--muted); white-space:nowrap; }
+  svg { display:block; width:100%; height:auto; margin:2px 0 10px; }
+  .node { cursor:pointer; }
+  .node rect { fill:#fff; stroke:#8C8578; stroke-width:1.4; transition:fill .2s, stroke .2s; }
+  .node text { font-family:"Segoe UI", sans-serif; fill:#2D3142; text-anchor:middle; pointer-events:none; }
+  .node .t { font-size:14px; font-weight:600; }
+  .node .s { font-family:Consolas, monospace; font-size:10.5px; fill:#5B5560; }
+  .node.on rect { fill:var(--soft); stroke:var(--accent); stroke-width:2.2; }
+  .node.on .s { fill:#7A5F12; }
+  .node:focus-visible { outline:none; }
+  .node:focus-visible rect { stroke:var(--accent); stroke-width:2.8; }
+  .tabs { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin-bottom:10px; }
+  button { appearance:none; text-align:left; font:600 12px/1.2 "Segoe UI", system-ui, sans-serif; padding:8px 10px; border-radius:9px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  button small { display:block; margin-top:2px; font:500 9.5px/1.2 Consolas, monospace; color:var(--muted); }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button[aria-pressed="true"] small { color:#F7EED3; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 13px; min-height:132px; }
+  .panel h4 { margin:0 0 6px; font:600 15px/1.25 "Segoe UI", sans-serif; }
+  .panel p { margin:0 0 8px; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p:last-child { margin-bottom:0; }
+  .panel b { color:var(--ink); font-weight:600; }
+  .tag { display:inline-block; margin:0 0 8px; padding:2px 7px; border:1px solid var(--line); border-radius:999px; font:10.5px/1.4 Consolas, monospace; color:#5E4700; background:var(--soft); }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:540px) {
+    .frame { padding:14px 14px 12px; }
+    .head { align-items:flex-start; }
+    h3 { font-size:17px; }
+    .tabs { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div><p class="eyebrow">Сервер · отказ и восстановление</p><h3>Что резервируют внутри сервера</h3></div>
+    <div class="counter" id="count">1 из 6</div>
+  </div>
+
+  <svg viewBox="0 0 680 250" role="img" aria-label="Серверный корпус с шестью узлами: память ECC, вентиляторы, сеть, питание 1+1, диски RAID 5 и контроллер BMC">
+    <rect x="18" y="16" width="644" height="196" rx="14" fill="#F4EFE3" stroke="#9A7300" stroke-width="1.3"/>
+    <text x="34" y="38" font-family="Consolas, monospace" font-size="11" fill="#9A7300" font-weight="700">СЕРВЕРНЫЙ КОРПУС, ВИД СПЕРЕДИ</text>
+
+    <g class="node on" data-k="memory" tabindex="0" role="button" aria-label="Память ECC">
+      <rect x="36" y="50" width="190" height="64" rx="8"/>
+      <text x="131" y="76" class="t">Память ECC</text>
+      <text x="131" y="94" class="s">коррекция ошибок</text>
+    </g>
+    <g class="node" data-k="fans" tabindex="0" role="button" aria-label="Вентиляторы">
+      <rect x="245" y="50" width="190" height="64" rx="8"/>
+      <text x="340" y="76" class="t">Вентиляторы</text>
+      <text x="340" y="94" class="s">N+1</text>
+    </g>
+    <g class="node" data-k="network" tabindex="0" role="button" aria-label="Сетевые порты">
+      <rect x="454" y="50" width="190" height="64" rx="8"/>
+      <text x="549" y="76" class="t">Сеть</text>
+      <text x="549" y="94" class="s">агрегат портов</text>
+    </g>
+
+    <g class="node" data-k="power" tabindex="0" role="button" aria-label="Блоки питания 1+1">
+      <rect x="36" y="132" width="190" height="64" rx="8"/>
+      <text x="131" y="158" class="t">Питание 1+1</text>
+      <text x="131" y="176" class="s">два блока и PDU</text>
+    </g>
+    <g class="node" data-k="disks" tabindex="0" role="button" aria-label="Диски RAID 5">
+      <rect x="245" y="132" width="190" height="64" rx="8"/>
+      <text x="340" y="158" class="t">Диски RAID 5</text>
+      <text x="340" y="176" class="s">горячая замена</text>
+    </g>
+    <g class="node" data-k="bmc" tabindex="0" role="button" aria-label="Контроллер BMC">
+      <rect x="454" y="132" width="190" height="64" rx="8"/>
+      <text x="549" y="158" class="t">BMC</text>
+      <text x="549" y="176" class="s">консоль и датчики</text>
+    </g>
+    <text x="340" y="236" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#5B5560">НАЖМИТЕ УЗЕЛ: ЧТО ОТКАЖЕТ И КАК ВОССТАНОВИТЬ</text>
+  </svg>
+
+  <div class="tabs" role="group" aria-label="Узлы сервера">
+    <button data-k="memory" aria-pressed="true">Память ECC<small>коррекция ошибок</small></button>
+    <button data-k="fans" aria-pressed="false">Вентиляторы<small>N+1</small></button>
+    <button data-k="network" aria-pressed="false">Сеть<small>агрегат портов</small></button>
+    <button data-k="power" aria-pressed="false">Питание 1+1<small>два блока</small></button>
+    <button data-k="disks" aria-pressed="false">Диски RAID 5<small>горячая замена</small></button>
+    <button data-k="bmc" aria-pressed="false">BMC<small>консоль и датчики</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h4 id="d-title">Память ECC</h4>
+      <span class="tag" id="d-reserve"></span>
+      <p><b>Отказ:</b> <span id="d-fail"></span></p>
+      <p><b>Восстановление:</b> <span id="d-recover"></span></p>
+    </div>
+    <div class="panel">
+      <p><b>Как устроен резерв:</b> <span id="d-role"></span></p>
+      <p><b>На что смотреть:</b> <span id="d-check"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>узел: <b id="d-name">память ECC</b></span><span id="d-count">1 из 6</span></div>
+</div>
+
+<script>
+(function () {
+  var nodes = [
+    {
+      key:"memory", name:"память ECC", title:"Память ECC", reserve:"контрольные биты",
+      role:"К 64 битам данных добавляются 8 контрольных бит. Код исправляет одиночную ошибку и обнаруживает двойную, не ускоряя память.",
+      fail:"Одиночный сбой одного бита исправляется незаметно. Двойной сбой фиксируется в журнале и приводит к управляемому отказу, а не к тихому искажению записи.",
+      recover:"Система продолжает работу по журналу ошибок. Если число исправленных ошибок растёт на одном модуле, его меняют по плану.",
+      check:"Журнал ошибок ECC и сообщения операционной системы; не заменяет резервную копию."
+    },
+    {
+      key:"fans", name:"вентиляторы", title:"Вентиляторы", reserve:"схема N+1",
+      role:"Несколько вентиляторов продувают корпус спереди назад. Если один останавливается, остальные повышают обороты, чтобы сохранить поток.",
+      fail:"Один вентилятор выходит из строя или снижает обороты; контроллер фиксирует событие и может повысить скорость остальных.",
+      recover:"Поток сохраняется, горячий модуль меняют без выключения сервера. Температуру и обороты проверяют до и после замены.",
+      check:"Температура процессоров и платы, обороты вентиляторов, чистота фильтра и отсутствие препятствий перед решёткой."
+    },
+    {
+      key:"network", name:"сеть", title:"Сетевые порты", reserve:"агрегат портов",
+      role:"Два порта объединены в команду, кабели идут к разным коммутаторам. При отказе кабеля или порта трафик идёт через второй канал.",
+      fail:"Кабель, порт или коммутатор выходит из строя; один канал перестаёт передавать данные.",
+      recover:"Трафик продолжает идти через оставшийся порт. Кабель заменяют, проверяют счётчики ошибок и настройки агрегации LACP на коммутаторе.",
+      check:"Загрузка и ошибки портов, состояние линка, поддержка выбранного режима агрегации коммутатором."
+    },
+    {
+      key:"power", name:"питание 1+1", title:"Питание 1+1", reserve:"два блока и две линии",
+      role:"Два одинаковых блока делят нагрузку и каждый способен питать сервер целиком. Блоки подключены к разным линиям через PDU.",
+      fail:"Один блок или одна линия питания отказывает. При отказе блока второй берёт всю мощность; при отключении обеих линий помогает ИБП.",
+      recover:"Сервер продолжает работать, отказавший блок меняют без выключения. Батареи ИБП проверяют под нагрузкой, чтобы резерв не исчерпался незаметно.",
+      check:"Состояние обоих блоков, напряжение линий, заряд и ресурс батарей ИБП, отсутствие общей розетки или удлинителя."
+    },
+    {
+      key:"disks", name:"диски RAID 5", title:"Диски RAID 5", reserve:"чётность и горячая замена",
+      role:"Четыре диска по 2 ТБ дают 6 ТБ полезной ёмкости. Один диск отдан под чётность, массив переживает отказ одного носителя.",
+      fail:"Один диск пропадает из массива. Массив переходит в режим пониженной отказоустойчивости и работает медленнее.",
+      recover:"Новый диск вставляют в корзину без выключения и запускают перестройку. Второй отказ во время перестройки опасен, поэтому нужна резервная копия.",
+      check:"SMART, состояние массива и журнал контроллера; горячая замена работает только при поддержке контроллера и панели."
+    },
+    {
+      key:"bmc", name:"BMC", title:"Контроллер BMC", reserve:"отдельное питание и порт",
+      role:"Контроллер управления работает независимо от основной системы, имеет собственные часы, питание, прошивку и сетевой порт.",
+      fail:"Основная операционная система зависла или не загружается, а администратор находится в другом городе.",
+      recover:"Через консоль BMC администратор видит экран загрузки, перезагружает сервер, читает журнал и подключает виртуальный носитель с диагностикой.",
+      check:"Сеть BMC изолирована от общего доступа, пароль сменён, лишние учётные записи отключены, прошивка обновлена."
+    }
+  ];
+  var buttons = [].slice.call(document.querySelectorAll("button[data-k]"));
+  var shapes = [].slice.call(document.querySelectorAll(".node"));
+  var current = 0;
+
+  function render(i) {
+    current = i;
+    var n = nodes[i];
+    document.getElementById("d-title").textContent = n.title;
+    document.getElementById("d-reserve").textContent = n.reserve;
+    document.getElementById("d-fail").textContent = n.fail;
+    document.getElementById("d-recover").textContent = n.recover;
+    document.getElementById("d-role").textContent = n.role;
+    document.getElementById("d-check").textContent = n.check;
+    document.getElementById("d-name").textContent = n.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из " + nodes.length;
+    document.getElementById("count").textContent = (i + 1) + " из " + nodes.length;
+    buttons.forEach(function (b, j) { b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
+    shapes.forEach(function (s, j) { s.classList.toggle("on", j === i); });
+  }
+  buttons.forEach(function (b, i) { b.addEventListener("click", function () { render(i); }); });
+  shapes.forEach(function (s, i) {
+    s.addEventListener("click", function () { render(i); });
+    s.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); render(i); }
+    });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % nodes.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + nodes.length - 1) % nodes.length); }
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

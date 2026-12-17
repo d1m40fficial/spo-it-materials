@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Карта устройств ввода и вывода</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#9A7300; --soft:#F3E9CF; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .map { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin-bottom:12px; }
+  .group { border:1px solid var(--line); border-radius:10px; background:#fff; padding:8px; min-width:0; }
+  .group-label { margin:0 0 6px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .tiles { display:grid; grid-template-columns:1fr; gap:5px; }
+  .tile { appearance:none; width:100%; text-align:left; border:1px solid var(--line); background:var(--paper); border-radius:7px; padding:7px 8px; cursor:pointer; color:var(--ink); font:600 12.5px/1.25 "Segoe UI", sans-serif; min-height:40px; }
+  .tile small { display:block; margin-top:2px; font:500 9.5px/1.2 Consolas, monospace; color:var(--muted); }
+  .tile[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#5E4700; }
+  .tile[aria-pressed="true"] small { color:#7A5F12; }
+  .tile:focus-visible, .tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 12px; min-width:0; }
+  .panel h3 { margin:0 0 7px; font:600 13px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel .tag { display:inline-block; margin:0 0 7px; padding:2px 7px; border:1px solid var(--line); border-radius:999px; font:10px/1.4 Consolas, monospace; color:var(--muted); background:var(--paper); }
+  .panel p { margin:0 0 7px; font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p:last-child { margin-bottom:0; }
+  .panel b { color:var(--ink); font-weight:600; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:620px) {
+    .frame { padding:14px 14px 12px; }
+    .map { grid-template-columns:1fr; }
+    .tiles { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .readout { flex-direction:column; gap:2px; }
+  }
+  @media (max-width:360px) { .tiles { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Периферия · назначение, интерфейс и риск</p>
+  <div class="map" role="group" aria-label="Карта устройств ввода и вывода">
+    <div class="group">
+      <p class="group-label">Ввод</p>
+      <div class="tiles">
+        <button type="button" class="tile" data-i="0" aria-pressed="true">Клавиатура<small>USB HID · нажатие</small></button>
+        <button type="button" class="tile" data-i="1" aria-pressed="false">Мышь<small>USB HID · координаты</small></button>
+        <button type="button" class="tile" data-i="2" aria-pressed="false">Сканер<small>USB · свет в пиксели</small></button>
+        <button type="button" class="tile" data-i="3" aria-pressed="false">Микрофон<small>USB · звук в отсчёты</small></button>
+      </div>
+    </div>
+    <div class="group">
+      <p class="group-label">Вывод</p>
+      <div class="tiles">
+        <button type="button" class="tile" data-i="4" aria-pressed="false">Монитор<small>HDMI · пиксели</small></button>
+        <button type="button" class="tile" data-i="5" aria-pressed="false">Принтер<small>USB · бумага</small></button>
+        <button type="button" class="tile" data-i="6" aria-pressed="false">Проектор<small>HDMI · экран</small></button>
+        <button type="button" class="tile" data-i="7" aria-pressed="false">Динамик<small>3,5 мм · звук</small></button>
+      </div>
+    </div>
+    <div class="group">
+      <p class="group-label">Ввод и вывод</p>
+      <div class="tiles">
+        <button type="button" class="tile" data-i="8" aria-pressed="false">Сенсорный экран<small>касание и изображение</small></button>
+        <button type="button" class="tile" data-i="9" aria-pressed="false">МФУ<small>печать и сканирование</small></button>
+      </div>
+    </div>
+  </div>
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">Клавиатура</h3>
+      <span class="tag" id="d-kind">Устройство ввода</span>
+      <p><b>Назначение:</b> <span id="d-purpose"></span></p>
+    </div>
+    <div class="panel">
+      <p><b>Интерфейс:</b> <span id="d-interface"></span></p>
+    </div>
+    <div class="panel">
+      <p><b>Риск:</b> <span id="d-risk"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>устройство: <b id="d-name">Клавиатура</b></span><span id="d-count">1 из 10</span></div>
+</div>
+
+<script>
+  const items = [
+    { name:"Клавиатура", kind:"Устройство ввода", purpose:"Превращает нажатия в коды символов и команды.", iface:"USB HID, Bluetooth или старый PS/2; производитель может добавить свой драйвер макросов.", risk:"Дребезг и залипание контактов, неверная раскладка, эмуляция HID вредоносным устройством." },
+    { name:"Мышь", kind:"Устройство ввода", purpose:"Перемещает курсор и передаёт кнопки, колесо и жесты.", iface:"USB HID, Bluetooth или радиоканал 2,4 ГГц с приёмником.", risk:"Низкий заряд, помехи 2,4 ГГц, шум сенсора на стекле и глянцевом столе." },
+    { name:"Сканер", kind:"Устройство ввода", purpose:"Считывает свет, отражённый от листа, и отдаёт пиксели или текст OCR.", iface:"USB 2.0 или 3.x, Ethernet и Wi-Fi у сетевых МФУ; TWAIN, WIA, SANE.", risk:"Нет прав на сетевую папку, завышенный dpi, замятие в автоподаче, блики на глянце." },
+    { name:"Микрофон", kind:"Устройство ввода", purpose:"Превращает звуковую волну в электрический сигнал и поток отсчётов АЦП.", iface:"3,5 мм, USB, встроенный аудиокодек или Bluetooth.", risk:"Шум и наводки, перегрузка по уровню, потеря пакетов и задержка Bluetooth." },
+    { name:"Монитор", kind:"Устройство вывода", purpose:"Строит изображение из пикселей и выводит его на матрицу.", iface:"HDMI, DisplayPort, USB-C с Alternate Mode, DVI или VGA.", risk:"Неверный кабель и режим, мерцание подсветки на низкой яркости, усталость глаз." },
+    { name:"Принтер", kind:"Устройство вывода", purpose:"Переносит документ на бумагу точками, каплями чернил или тонером.", iface:"USB, Ethernet или Wi-Fi; драйвер и очередь печати.", risk:"Замятие листа, засохшие чернила, неверный драйвер, завышенная стоимость отпечатка." },
+    { name:"Проектор", kind:"Устройство вывода", purpose:"Проецирует изображение с матрицы через объектив на экран.", iface:"HDMI, DisplayPort, VGA; иногда USB для питания.", risk:"Мало яркости при включённом свете, перегрев, ресурс лампы, искажение от коррекции трапеции." },
+    { name:"Динамик", kind:"Устройство вывода", purpose:"Преобразует электрический сигнал в звуковую волну.", iface:"3,5 мм, USB, Bluetooth или встроенный аудиоинтерфейс.", risk:"Слабый усилитель, хрип на перегрузке, задержка Bluetooth." },
+    { name:"Сенсорный экран", kind:"Ввод и вывод", purpose:"Показывает изображение и принимает касания, жесты и стилус.", iface:"Встроенный USB или I2C-контроллер либо отдельный интерфейс.", risk:"Резистивный не любит мультитач, ёмкостный не видит перчатку, ложные касания ладонью." },
+    { name:"МФУ", kind:"Ввод и вывод", purpose:"Совмещает печать, сканирование и копирование в одном корпусе.", iface:"USB, Ethernet или Wi-Fi; отдельные драйверы печати и сканирования.", risk:"Поломка одной функции останавливает весь аппарат, права учётной записи, конфликт очередей." }
+  ];
+  const buttons = [...document.querySelectorAll(".tile")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const p = items[i];
+    document.getElementById("d-title").textContent = p.name;
+    document.getElementById("d-kind").textContent = p.kind;
+    document.getElementById("d-purpose").textContent = p.purpose;
+    document.getElementById("d-interface").textContent = p.iface;
+    document.getElementById("d-risk").textContent = p.risk;
+    document.getElementById("d-name").textContent = p.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из " + items.length;
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % items.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + items.length - 1) % items.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

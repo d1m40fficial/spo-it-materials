@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Параметры DDR: смысл, значение и влияние</title>
+<style>
+  :root { --paper:#FAF6EC; --card:#FFFDF8; --ink:#2D3142; --muted:#6B6459; --rule:rgba(45,49,66,.16); --accent:#9A7300; --soft:#EDE5D2; --track:#EFE8DA; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  h3 { margin:0 0 8px; font-size:19px; line-height:1.2; }
+  .row-label { margin:9px 0 4px; font:600 9px/1.3 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
+  .controls { display:flex; gap:6px; flex-wrap:wrap; }
+  button { font:600 11.5px/1 "Segoe UI", system-ui, sans-serif; padding:7px 10px; border-radius:8px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  svg { display:block; width:100%; height:auto; margin-top:8px; background:#fff; border:1px solid var(--rule); border-radius:8px; }
+  svg text { font-family:"Segoe UI", system-ui, sans-serif; fill:var(--ink); }
+  .cap { font-family:Consolas, monospace; font-size:10px; fill:var(--muted); }
+  .bar-track { fill:var(--track); }
+  .bar-lat { fill:#D6A520; }
+  .bar-bw { fill:#9A7300; }
+  .bar-val { font-size:11.5px; font-weight:600; }
+  .card { margin-top:10px; border:1px solid var(--rule); border-radius:8px; background:var(--card); padding:10px 12px; }
+  .card h4 { margin:0 0 8px; font:600 12px/1.3 "Segoe UI", sans-serif; color:var(--accent); text-transform:uppercase; letter-spacing:.06em; }
+  .card-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; align-items:start; }
+  .cell b { display:block; margin-bottom:3px; font:600 9px/1.3 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
+  .cell p { margin:0; font-size:12px; line-height:1.5; }
+  .cell.val p { font-size:15px; font-weight:600; color:var(--accent); }
+  .hint { margin:8px 0 0; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:560px){ .frame { padding:12px; } .card-grid { grid-template-columns:1fr; gap:8px; } h3 { font-size:17px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Оперативная память · поколения DDR</p>
+  <h3>Параметры DDR: что показывает число</h3>
+
+  <p class="row-label">Поколение и скорость</p>
+  <div class="controls" id="stds">
+    <button data-std="d2666" class="on">DDR4-2666</button>
+    <button data-std="d3200">DDR4-3200</button>
+    <button data-std="d54800">DDR5-4800</button>
+    <button data-std="d56400">DDR5-6400</button>
+  </div>
+
+  <svg viewBox="0 0 680 126" role="img" aria-label="Сравнение задержки CL и пропускной способности канала для выбранного поколения DDR">
+    <text x="14" y="22" class="cap">ЗАДЕРЖКА CL, НС</text>
+    <rect class="bar-track" x="180" y="10" width="400" height="20" rx="4"/>
+    <rect id="bar-lat" class="bar-lat" x="180" y="10" width="200" height="20" rx="4"/>
+    <text id="val-lat" x="592" y="25" class="bar-val">10,0 нс</text>
+    <text x="14" y="47" class="cap">меньше лучше</text>
+
+    <text x="14" y="84" class="cap">КАНАЛ 64 БИТ, ГБ/С</text>
+    <rect class="bar-track" x="180" y="72" width="400" height="20" rx="4"/>
+    <rect id="bar-bw" class="bar-bw" x="180" y="72" width="170" height="20" rx="4"/>
+    <text id="val-bw" x="592" y="87" class="bar-val">25,6 ГБ/с</text>
+    <text x="14" y="109" class="cap">больше лучше</text>
+  </svg>
+
+  <p class="row-label">Параметр карточки</p>
+  <div class="controls" id="params">
+    <button data-p="mt" class="on">Скорость, MT/s</button>
+    <button data-p="bus">Частота шины, МГц</button>
+    <button data-p="cl">CL, такты</button>
+    <button data-p="ns">Задержка CL, нс</button>
+    <button data-p="bw">Канал, ГБ/с</button>
+    <button data-p="volt">Напряжение, В</button>
+  </div>
+
+  <div class="card">
+    <h4 id="p-title">Скорость передачи</h4>
+    <div class="card-grid">
+      <div class="cell"><b>Смысл</b><p id="p-mean"></p></div>
+      <div class="cell val"><b>Значение</b><p id="p-val"></p></div>
+      <div class="cell"><b>Влияние</b><p id="p-eff"></p></div>
+    </div>
+  </div>
+  <p class="hint">Выберите стандарт DDR и параметр: карточка обновится под выбранное значение.</p>
+</div>
+<script>
+(function () {
+  var stds = {
+    d2666: { mt: '2666', bus: '1333', cl: '19', ns: '14,3', bw: '21,3', volt: '1,2', lat: 14.3, bwv: 21.3 },
+    d3200: { mt: '3200', bus: '1600', cl: '16', ns: '10,0', bw: '25,6', volt: '1,2', lat: 10.0, bwv: 25.6 },
+    d54800: { mt: '4800', bus: '2400', cl: '40', ns: '16,7', bw: '38,4', volt: '1,1', lat: 16.7, bwv: 38.4 },
+    d56400: { mt: '6400', bus: '3200', cl: '32', ns: '10,0', bw: '51,2', volt: '1,1', lat: 10.0, bwv: 51.2 }
+  };
+  var params = {
+    mt: {
+      title: 'Скорость передачи, MT/s',
+      mean: 'Сколько миллионов передач по шине данных происходит в секунду. Это эффективная скорость, которую пишут в названии модуля.',
+      val: function (s) { return s.mt + ' MT/s'; },
+      eff: 'Растёт вместе с частотой шины и прямо умножает пропускную способность канала: за одну передачу идёт 8 байт. Сама по себе ещё не говорит о задержке первого слова.'
+    },
+    bus: {
+      title: 'Частота шины, МГц',
+      mean: 'Частота тактового сигнала шины. Данные передаются по обоим фронтам такта, поэтому скорость в MT/s вдвое больше этой частоты.',
+      val: function (s) { return s.bus + ' МГц'; },
+      eff: 'Определяет, во сколько тактов уложатся тайминги. Чтобы перевести CL в наносекунды, число тактов делят на частоту шины.'
+    },
+    cl: {
+      title: 'CAS latency, такты',
+      mean: 'Сколько тактов проходит от команды чтения до первых данных. Это первое число в цепочке таймингов вида 16-18-18-38.',
+      val: function (s) { return s.cl + ' тактов'; },
+      eff: 'Чем меньше тактов, тем меньше задержка, но сравнивать планки по одному CL нельзя: нужно учитывать частоту шины и переводить значение в наносекунды.'
+    },
+    ns: {
+      title: 'Задержка CL, наносекунды',
+      mean: 'Реальная задержка первого слова: число тактов CL, делённое на частоту шины в мегагерцах.',
+      val: function (s) { return s.ns + ' нс'; },
+      eff: 'Важна для случайного доступа, работы с указателями и небольшими рабочими наборами. Потоковой обработке важнее пропускная способность канала.'
+    },
+    bw: {
+      title: 'Пропускная способность канала, ГБ/с',
+      mean: 'Сколько байт в секунду пропускает один 64-битный канал: скорость в MT/s умножают на 8 байт за передачу.',
+      val: function (s) { return s.bw + ' ГБ/с'; },
+      eff: 'Удваивается в двухканальном режиме и растёт в серверах с большим числом каналов. Выигрыш заметен на больших массивах, сжатии и копировании данных.'
+    },
+    volt: {
+      title: 'Напряжение питания, В',
+      mean: 'Напряжение, которое стандарт поколения задаёт для питания модуля и микросхем памяти.',
+      val: function (s) { return s.volt + ' В'; },
+      eff: 'Снижение напряжения уменьшает нагрев и потребление, но повышает требования к стабильности сигнала. У DDR5 питание формирует модуль PMIC прямо на планке.'
+    }
+  };
+
+  var curStd = 'd2666';
+  var curParam = 'mt';
+  var stdButtons = document.querySelectorAll('#stds button');
+  var paramButtons = document.querySelectorAll('#params button');
+  var title = document.getElementById('p-title');
+  var mean = document.getElementById('p-mean');
+  var val = document.getElementById('p-val');
+  var eff = document.getElementById('p-eff');
+  var barLat = document.getElementById('bar-lat');
+  var barBw = document.getElementById('bar-bw');
+  var valLat = document.getElementById('val-lat');
+  var valBw = document.getElementById('val-bw');
+
+  function render() {
+    var s = stds[curStd];
+    var p = params[curParam];
+    stdButtons.forEach(function (b) { b.classList.toggle('on', b.dataset.std === curStd); });
+    paramButtons.forEach(function (b) { b.classList.toggle('on', b.dataset.p === curParam); });
+    title.textContent = p.title;
+    mean.textContent = p.mean;
+    val.textContent = p.val(s);
+    eff.textContent = p.eff;
+    var latW = Math.round(s.lat / 20 * 400);
+    var bwW = Math.round(s.bwv / 60 * 400);
+    barLat.setAttribute('width', String(latW));
+    barBw.setAttribute('width', String(bwW));
+    valLat.textContent = s.ns + ' нс';
+    valBw.textContent = s.bw + ' ГБ/с';
+  }
+
+  stdButtons.forEach(function (b) {
+    b.addEventListener('click', function () { curStd = b.dataset.std; render(); });
+  });
+  paramButtons.forEach(function (b) {
+    b.addEventListener('click', function () { curParam = b.dataset.p; render(); });
+  });
+  render();
+})();
+</script>
+</body>
+</html>

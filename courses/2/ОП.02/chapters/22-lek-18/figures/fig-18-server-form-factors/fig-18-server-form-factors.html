@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Форм-факторы серверов: плотность, шум и обслуживание</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#9A7300; --soft:#F3E9CF; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  h3 { margin:0; font-size:19px; line-height:1.2; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:10px; }
+  .counter { font:11px/1.4 Consolas, monospace; color:var(--muted); white-space:nowrap; }
+  svg { display:block; width:100%; height:auto; margin:4px 0 10px; }
+  .shape { cursor:pointer; }
+  .shape rect, .shape circle { fill:#fff; stroke:#8C8578; stroke-width:1.4; transition:fill .2s, stroke .2s; }
+  .shape text { font-family:Consolas, monospace; font-size:12px; fill:#5B5560; text-anchor:middle; }
+  .shape.on rect, .shape.on circle { fill:var(--soft); stroke:var(--accent); stroke-width:2; }
+  .shape.on text { fill:#7A5F12; font-weight:700; }
+  .shape:focus-visible { outline:none; }
+  .shape:focus-visible rect, .shape:focus-visible circle { stroke:var(--accent); stroke-width:2.5; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  button { font:600 11.5px/1.2 "Segoe UI", system-ui, sans-serif; padding:8px 10px; border-radius:9px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  button small { display:block; margin-top:2px; font:500 9.5px/1.2 Consolas, monospace; color:var(--muted); }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.on small { color:#F7EED3; }
+  .cards { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin-bottom:8px; }
+  .card { border:1px solid var(--line); border-radius:10px; background:#fff; padding:10px 11px; }
+  .card span { display:block; margin-bottom:4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .card b { display:block; margin-bottom:4px; font:600 12px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .card p { margin:0; font:12px/1.42 "Segoe UI", sans-serif; color:var(--muted); }
+  .choose { border:1px solid var(--line); border-radius:10px; background:var(--soft); padding:9px 12px; font:12.5px/1.45 "Segoe UI", sans-serif; color:#3F3420; }
+  .choose b { color:var(--ink); }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:14px 14px 12px; }
+    .head { align-items:flex-start; }
+    h3 { font-size:17px; }
+    .cards { grid-template-columns:1fr; }
+    button { flex:1 1 calc(50% - 3px); }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div><p class="eyebrow">Серверная платформа · форм-фактор</p><h3>Как форма меняет плотность, шум и обслуживание</h3></div>
+    <div class="counter" id="count">1 из 4</div>
+  </div>
+
+  <svg viewBox="0 0 680 172" role="img" aria-label="Четыре формы сервера: башня, стойка 1U, стойка 2U и лезвийный сервер">
+    <g class="shape on" data-k="tower">
+      <rect x="34" y="44" width="70" height="104" rx="6"/>
+      <text x="69" y="92">башня</text>
+      <text x="69" y="110">отдельно</text>
+      <rect x="30" y="150" width="78" height="4" rx="2" fill="#D8CEBC" stroke="none"/>
+    </g>
+    <g class="shape" data-k="1u">
+      <rect x="194" y="24" width="132" height="124" rx="6" fill="#F4EFE3" stroke="#8C8578" stroke-width="1.2"/>
+      <rect x="204" y="58" width="112" height="16" rx="3"/>
+      <text x="260" y="44">стойка 19 дюймов</text>
+      <text x="260" y="91">1U = 44,45 мм</text>
+    </g>
+    <g class="shape" data-k="2u">
+      <rect x="356" y="24" width="132" height="124" rx="6" fill="#F4EFE3" stroke="#8C8578" stroke-width="1.2"/>
+      <rect x="366" y="52" width="112" height="30" rx="3"/>
+      <text x="422" y="44">стойка 19 дюймов</text>
+      <text x="422" y="106">2U = 88,9 мм</text>
+    </g>
+    <g class="shape" data-k="blade">
+      <rect x="518" y="34" width="130" height="110" rx="6" fill="#F4EFE3" stroke="#8C8578" stroke-width="1.2"/>
+      <rect x="528" y="48" width="110" height="16" rx="3"/>
+      <rect x="528" y="70" width="110" height="16" rx="3"/>
+      <rect x="528" y="92" width="110" height="16" rx="3"/>
+      <rect x="528" y="114" width="110" height="16" rx="3"/>
+      <text x="583" y="27">общее шасси</text>
+    </g>
+    <text x="340" y="168" text-anchor="middle" font-family="Consolas, monospace" font-size="11" fill="#5B5560">ВЫБЕРИТЕ ФОРМУ: ПЛОТНОСТЬ, ШУМ И ОБСЛУЖИВАНИЕ</text>
+  </svg>
+
+  <div class="tabs" role="group" aria-label="Форм-фактор сервера">
+    <button data-k="tower" class="on">Башня<small>отдельный корпус</small></button>
+    <button data-k="1u">Стойка 1U<small>44,45 мм</small></button>
+    <button data-k="2u">Стойка 2U<small>88,9 мм</small></button>
+    <button data-k="blade">Лезвие<small>общее шасси</small></button>
+  </div>
+
+  <div class="cards">
+    <div class="card"><span>Плотность</span><b id="d-density-title"></b><p id="d-density"></p></div>
+    <div class="card"><span>Шум</span><b id="d-noise-title"></b><p id="d-noise"></p></div>
+    <div class="card"><span>Обслуживание</span><b id="d-service-title"></b><p id="d-service"></p></div>
+  </div>
+  <div class="choose"><b>Когда выбирать:</b> <span id="d-choose"></span></div>
+  <div class="readout"><span>форма: <b id="d-name">башня</b></span><span id="d-shape">отдельный корпус</span></div>
+</div>
+
+<script>
+(function () {
+  var data = {
+    tower: {
+      name: "башня", shape: "отдельный корпус",
+      dTitle: "Низкая", d: "Один корпус занимает место на полу или на столе; масштабировать сложнее.",
+      nTitle: "Низкий", n: "Большие вентиляторы на низких оборотах, поэтому сервер можно поставить рядом с людьми.",
+      sTitle: "Удобное", s: "Корпус легко открыть и заменить компоненты, доступ со всех сторон.",
+      choose: "Небольшой офис или учебная лаборатория, где важны тишина и простое обслуживание."
+    },
+    "1u": {
+      name: "стойка 1U", shape: "482,6 мм в ширину, 44,45 мм в высоту",
+      dTitle: "Высокая", d: "Много узлов в одном шкафу, общее питание, охлаждение и сеть.",
+      nTitle: "Высокий", n: "Маленькие вентиляторы вращаются быстро, шум достигает 70-80 дБА.",
+      sTitle: "Ограниченное", s: "Мало места для дисков и карт расширения, доступ к модулям спереди.",
+      choose: "Веб-узлы, балансировщики и вычислительные задачи в отдельной серверной."
+    },
+    "2u": {
+      name: "стойка 2U", shape: "482,6 мм в ширину, 88,9 мм в высоту",
+      dTitle: "Средняя", d: "Вдвое меньше узлов, чем в 1U, зато больше дисковых корзин и слотов расширения.",
+      nTitle: "Повышенный", n: "Вентиляторы крупнее, но плотный воздушный поток в шкафу всё равно слышен.",
+      sTitle: "Удобное", s: "Корзины дисков и слоты расширения, привычное обслуживание с передней стороны стойки.",
+      choose: "Учебная лаборатория, файловый сервер или небольшая виртуализация в шкафу."
+    },
+    blade: {
+      name: "лезвийный сервер", shape: "общее шасси с вычислительными модулями",
+      dTitle: "Максимальная", d: "Несколько вычислительных модулей делят шасси, питание, охлаждение и коммутаторы.",
+      nTitle: "Высокий", n: "Общие вентиляторы шасси рассчитаны на плотную нагрузку и не рассчитаны на тихий кабинет.",
+      sTitle: "Сложное", s: "Модули меняются быстро, но отказ общего коммутатора или управления затрагивает все лезвия.",
+      choose: "Крупная серверная с десятками узлов и выделенной инфраструктурой питания и охлаждения."
+    }
+  };
+  var buttons = [].slice.call(document.querySelectorAll("button[data-k]"));
+  var shapes = [].slice.call(document.querySelectorAll(".shape"));
+  var current = "tower";
+
+  function show(key) {
+    current = key;
+    var d = data[key];
+    document.getElementById("d-density-title").textContent = d.dTitle;
+    document.getElementById("d-density").textContent = d.d;
+    document.getElementById("d-noise-title").textContent = d.nTitle;
+    document.getElementById("d-noise").textContent = d.n;
+    document.getElementById("d-service-title").textContent = d.sTitle;
+    document.getElementById("d-service").textContent = d.s;
+    document.getElementById("d-choose").textContent = d.choose;
+    document.getElementById("d-name").textContent = d.name;
+    document.getElementById("d-shape").textContent = d.shape;
+    document.getElementById("count").textContent = (Object.keys(data).indexOf(key) + 1) + " из 4";
+    buttons.forEach(function (b) { b.classList.toggle("on", b.dataset.k === key); });
+    shapes.forEach(function (s) { s.classList.toggle("on", s.dataset.k === key); });
+  }
+  buttons.forEach(function (b) { b.addEventListener("click", function () { show(b.dataset.k); }); });
+  shapes.forEach(function (s) { s.addEventListener("click", function () { show(s.dataset.k); }); });
+
+  document.addEventListener("keydown", function (e) {
+    var keys = Object.keys(data);
+    var i = keys.indexOf(current);
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); show(keys[(i + 1) % keys.length]); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); show(keys[(i + keys.length - 1) % keys.length]); }
+  });
+  show("tower");
+})();
+</script>
+</body>
+</html>

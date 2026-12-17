@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шаги графического конвейера</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#9A7300;
+    --soft:#F3E9CF; --line:rgba(45,49,66,.16);
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; overflow:hidden; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:8px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  h3 { margin:0; font:600 18px/1.2 "Segoe UI", sans-serif; color:var(--ink); }
+  .badge { font:11px/1.4 Consolas, monospace; color:var(--muted); white-space:nowrap; }
+  svg { display:block; width:100%; height:auto; margin:4px 0 8px; }
+  .stage rect { fill:#fff; stroke:var(--line); stroke-width:1.4; transition:fill .2s, stroke .2s; }
+  .stage.on rect { fill:var(--soft); stroke:var(--accent); stroke-width:2; }
+  .stage text { fill:var(--ink); text-anchor:middle; font-family:"Segoe UI", system-ui, sans-serif; }
+  .stage .num { text-anchor:start; fill:var(--accent); font:600 9.5px Consolas, monospace; }
+  .stage .t { font-size:14px; font-weight:600; }
+  .stage .s { font-size:11px; fill:var(--muted); }
+  .arrow { stroke:var(--line); stroke-width:2; fill:none; }
+  .tip { fill:var(--line); }
+  .tabs { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px; margin-bottom:10px; }
+  .tab { appearance:none; display:flex; flex-direction:column; justify-content:space-between; min-height:46px; text-align:left; border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 8px; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .tab small { margin-top:3px; font:500 9.5px/1.2 Consolas, monospace; color:var(--muted); }
+  .tab[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#5E4700; }
+  .tab[aria-pressed="true"] small { color:#7A5F12; }
+  .tab:focus-visible, .stage:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1fr 1.1fr; gap:10px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:160px; }
+  .panel h4 { margin:0 0 6px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p:last-child { margin-bottom:0; }
+  .panel b { color:var(--ink); font-weight:600; }
+  .tag { display:inline-block; margin:0 0 7px; padding:2px 7px; border:1px solid var(--line); border-radius:999px; font:11px/1.4 Consolas, monospace; color:var(--muted); background:var(--paper); }
+  .tag.warn { color:#7A4A00; border-color:#D8B56A; background:#FBF1D9; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:13px 13px 11px; }
+    h3 { font-size:16px; }
+    .tabs { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Графический конвейер · шаг за шагом</p>
+      <h3>Путь кадра через видеокарту</h3>
+    </div>
+    <span class="badge">5 шагов · выберите шаг</span>
+  </div>
+
+  <svg viewBox="0 0 680 196" role="img" aria-label="Пять шагов графического конвейера: команды, вершины, растеризация, фрагменты, смешивание и вывод">
+    <defs>
+      <marker id="arr14a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M1 1 L7 4 L1 7" fill="none" stroke="#B7B1A8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+    <g class="stage on" data-stage="0">
+      <rect x="6" y="14" width="208" height="62" rx="10"/>
+      <text x="20" y="35" class="num">01</text>
+      <text x="110" y="43" class="t">Команды</text>
+      <text x="110" y="61" class="s">приложение и драйвер</text>
+    </g>
+    <line class="arrow" x1="214" y1="45" x2="230" y2="45" marker-end="url(#arr14a)"/>
+    <g class="stage" data-stage="1">
+      <rect x="236" y="14" width="208" height="62" rx="10"/>
+      <text x="250" y="35" class="num">02</text>
+      <text x="340" y="43" class="t">Вершины</text>
+      <text x="340" y="61" class="s">вершинный шейдер</text>
+    </g>
+    <line class="arrow" x1="444" y1="45" x2="460" y2="45" marker-end="url(#arr14a)"/>
+    <g class="stage" data-stage="2">
+      <rect x="466" y="14" width="208" height="62" rx="10"/>
+      <text x="480" y="35" class="num">03</text>
+      <text x="570" y="43" class="t">Растеризация</text>
+      <text x="570" y="61" class="s">какие пиксели покрыты</text>
+    </g>
+    <path class="arrow" d="M570 76 V96 H340 V112" marker-end="url(#arr14a)"/>
+    <g class="stage" data-stage="3">
+      <rect x="236" y="118" width="208" height="62" rx="10"/>
+      <text x="250" y="139" class="num">04</text>
+      <text x="340" y="147" class="t">Фрагменты</text>
+      <text x="340" y="165" class="s">цвет, текстуры, свет</text>
+    </g>
+    <line class="arrow" x1="444" y1="149" x2="460" y2="149" marker-end="url(#arr14a)"/>
+    <g class="stage" data-stage="4">
+      <rect x="466" y="118" width="208" height="62" rx="10"/>
+      <text x="480" y="139" class="num">05</text>
+      <text x="570" y="147" class="t">Смешивание и вывод</text>
+      <text x="570" y="165" class="s">глубина, буфер, монитор</text>
+    </g>
+  </svg>
+
+  <div class="tabs" role="group" aria-label="Шаги графического конвейера">
+    <button type="button" class="tab" data-i="0" aria-pressed="true">Команды<small>подготовка</small></button>
+    <button type="button" class="tab" data-i="1" aria-pressed="false">Вершины<small>шейдеры</small></button>
+    <button type="button" class="tab" data-i="2" aria-pressed="false">Растеризация<small>пиксели</small></button>
+    <button type="button" class="tab" data-i="3" aria-pressed="false">Фрагменты<small>цвет</small></button>
+    <button type="button" class="tab" data-i="4" aria-pressed="false">Вывод<small>буфер</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <span class="tag" id="d-step">шаг 1 из 5</span>
+      <h4 id="d-title">Команды</h4>
+      <p><b>Действие:</b> <span id="d-action"></span></p>
+    </div>
+    <div class="panel">
+      <span class="tag warn">узкое место</span>
+      <p><b>Узкое место:</b> <span id="d-bottleneck"></span></p>
+      <p><b>Признак:</b> <span id="d-sign"></span></p>
+      <p><b>Что проверить:</b> <span id="d-check"></span></p>
+    </div>
+  </div>
+
+  <div class="readout"><span>шаг: <b id="d-name">Команды</b></span><span id="d-count">1 из 5</span></div>
+</div>
+
+<script>
+  const items = [
+    {
+      name: "Команды",
+      action: "Приложение собирает список объектов, материалов, света и состояний, а драйвер превращает его в очередь команд и загружает ресурсы в видеопамять.",
+      bottleneck: "Подготовка команд на процессоре и в драйвере, особенно при множестве мелких объектов.",
+      sign: "Видеокарта загружена не полностью, а частота кадров низкая и падает вместе с числом объектов.",
+      check: "Число вызовов отрисовки, детализация сцены, фоновые программы и версию драйвера."
+    },
+    {
+      name: "Вершины",
+      action: "Вершинный шейдер переводит координаты вершин из пространства сцены в экранные, учитывая камеру, проекцию и положение объекта.",
+      bottleneck: "Вершинная обработка и геометрия, когда в кадре миллионы вершин и треугольников.",
+      sign: "Нагрузка растёт с числом объектов, но почти не меняется при переходе на другое разрешение.",
+      check: "Число полигонов, плотность сетки, дальность прорисовки и уровень детализации."
+    },
+    {
+      name: "Растеризация",
+      action: "Растеризатор определяет, какие пиксели покрывает каждый треугольник, и интерполирует координаты, глубину и атрибуты для фрагментов.",
+      bottleneck: "Заливка при высоком разрешении и множество очень мелких треугольников.",
+      sign: "Частота кадров резко падает при переходе с 1080p на 4K, хотя сцена и освещение не изменились.",
+      check: "Разрешение, внутренний масштаб рендера, число треугольников и плотность геометрии."
+    },
+    {
+      name: "Фрагменты",
+      action: "Фрагментный шейдер вычисляет цвет каждого фрагмента, читает текстуры, считает освещение, отражения, тени и постобработку.",
+      bottleneck: "Пиксельная нагрузка, сложные эффекты и пропускная способность видеопамяти.",
+      sign: "Просадки при включении теней, сглаживания и высоких текстур, растёт загрузка памяти.",
+      check: "Разрешение, качество текстур, число источников света, эффекты и объём видеопамяти."
+    },
+    {
+      name: "Смешивание и вывод",
+      action: "Блоки вывода проверяют глубину и трафарет, смешивают прозрачные слои, записывают готовый кадр в буфер и передают его на монитор.",
+      bottleneck: "Переполнение пикселями, ширина шины памяти и полоса интерфейса вывода.",
+      sign: "Артефакты прозрачности, ограничение частоты кадров или разрешения монитором и кабелем.",
+      check: "Прозрачность, порядок вывода, разрешение, частота обновления и версия кабеля."
+    }
+  ];
+
+  const buttons = [...document.querySelectorAll(".tab")];
+  const stages = [...document.querySelectorAll(".stage")];
+  let current = 0;
+
+  function render(i) {
+    current = i;
+    const p = items[i];
+    document.getElementById("d-title").textContent = p.name;
+    document.getElementById("d-step").textContent = "шаг " + (i + 1) + " из 5";
+    document.getElementById("d-action").textContent = p.action;
+    document.getElementById("d-bottleneck").textContent = p.bottleneck;
+    document.getElementById("d-sign").textContent = p.sign;
+    document.getElementById("d-check").textContent = p.check;
+    document.getElementById("d-name").textContent = p.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из 5";
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+    stages.forEach((s, j) => s.classList.toggle("on", j === i));
+  }
+
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  stages.forEach((s, i) => s.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % items.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + items.length - 1) % items.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

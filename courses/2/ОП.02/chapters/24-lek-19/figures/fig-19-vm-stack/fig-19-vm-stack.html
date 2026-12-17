@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Стек виртуализации: роль уровня и накладные расходы</title>
+<style>
+  :root { --paper:#FAF6EE; --ink:#26241F; --muted:#5C574C; --accent:#9A7300; --soft:#F1E7CC; --line:rgba(38,36,31,.16); --warn:#A32D2D; --warnbg:#FCEBEB; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .layout { display:grid; grid-template-columns:minmax(200px,1fr) minmax(240px,1.2fr); gap:12px; align-items:start; }
+  .stack { display:flex; flex-direction:column; gap:5px; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px; }
+  .stack-label { margin:0 0 3px; font:10px/1.3 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  .layer { appearance:none; width:100%; border:1px solid var(--line); background:var(--paper); border-radius:7px; padding:7px 9px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .layer small { display:block; margin-top:2px; font:500 9.5px/1.2 Consolas, monospace; color:var(--muted); }
+  .layer[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#5E4600; }
+  .layer[aria-pressed="true"] small { color:#6E5600; }
+  .layer:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:11px 12px; }
+  .card h3 { margin:0 0 3px; font:600 15px/1.25 "Segoe UI", sans-serif; }
+  .role-tag { margin:0 0 8px; font:10.5px/1.3 Consolas, monospace; color:var(--accent); text-transform:uppercase; letter-spacing:.05em; }
+  .block { border-radius:8px; padding:8px 9px; margin:0 0 8px; background:#F6F0DF; }
+  .block.over { background:var(--warnbg); }
+  .block strong { display:block; margin-bottom:3px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); }
+  .block.over strong { color:var(--warn); }
+  .block p { margin:0; font-size:12.5px; line-height:1.45; color:var(--ink); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .layout { grid-template-columns:1fr; }
+    .frame { padding:12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Стек виртуализации · нажимайте уровень</p>
+  <div class="layout">
+    <div class="stack" role="group" aria-label="Уровни стека виртуализации">
+      <p class="stack-label">Сверху вниз: от приложения к железу</p>
+      <button type="button" class="layer" data-i="0" aria-pressed="false">Приложение гостя<small>полезная работа</small></button>
+      <button type="button" class="layer" data-i="1" aria-pressed="false">Гостевая ОС<small>своё ядро</small></button>
+      <button type="button" class="layer" data-i="2" aria-pressed="false">Виртуальные устройства<small>vCPU, vRAM, диск, сеть</small></button>
+      <button type="button" class="layer" data-i="3" aria-pressed="true">Гипервизор<small>планировщик и перехват</small></button>
+      <button type="button" class="layer" data-i="4" aria-pressed="false">Хостовая ОС<small>только для типа 2</small></button>
+      <button type="button" class="layer" data-i="5" aria-pressed="false">Физическое оборудование<small>ядра, память, диски, сеть</small></button>
+    </div>
+    <div class="card" aria-live="polite">
+      <h3 id="c-title">Гипервизор</h3>
+      <p class="role-tag" id="c-role">разделение ресурсов и изоляция</p>
+      <div class="block"><strong>Роль</strong><p id="c-role-text"></p></div>
+      <div class="block over"><strong>Накладные расходы</strong><p id="c-over"></p></div>
+    </div>
+  </div>
+  <div class="readout"><span>уровень: <b id="c-name">Гипервизор</b></span><span id="c-count">4 из 6</span></div>
+</div>
+
+<script>
+  const levels = [
+    { name:"Приложение гостя", role:"полезная работа", pressed:"false",
+      what:"Выполняет полезную работу и обращается к системе через обычные вызовы. Не знает, что работает внутри виртуальной машины.",
+      over:"Собственных накладных расходов виртуализации нет. Время ожидания появляется, когда приложение упирается в очередь за vCPU, памятью или диском." },
+    { name:"Гостевая ОС", role:"своё ядро внутри машины",
+      what:"Управляет процессами, памятью и драйверами внутри машины. Считает, что у неё своё ядро и собственные устройства.",
+      over:"Часть привилегированных команд перехватывает гипервизор. Обращения к виртуальным устройствам идут через его драйверы, а не напрямую к железу." },
+    { name:"Виртуальные устройства", role:"vCPU, vRAM, виртуальный диск и сеть",
+      what:"Дают гостю процессор, память, виртуальный диск, сетевой адаптер и контроллеры. Для гипервизора это файлы, буферы и структуры в памяти хоста.",
+      over:"Эмулированные устройства медленнее настоящих. Дополнения гостя и паравиртуальные драйверы сокращают обмен, а баллон и таблицы страниц добавляют работу." },
+    { name:"Гипервизор", role:"разделение ресурсов и изоляция",
+      what:"Делит физические ядра, память и ввод-вывод между машинами, перехватывает привилегированные операции и изолирует гостей друг от друга.",
+      over:"Около 5-15 % процессорного времени уходит на переключения и планирование. Каждой машине нужны ещё 0,5-1 ГБ служебной памяти сверх выданной." },
+    { name:"Хостовая ОС", role:"основа для гипервизора второго типа",
+      what:"Предоставляет драйверы, сеть, файловую систему и окно программы виртуализации. Нужна только второму типу гипервизора.",
+      over:"Забирает процессор и память у хоста и машин. В учебной станции на 16 ГБ под Windows, браузер и VirtualBox оставляют около 4 ГБ." },
+    { name:"Физическое оборудование", role:"реальные ядра, память, накопители и сеть",
+      what:"Реальные ядра, память, SSD или HDD и сетевые адаптеры. От их числа и скорости зависит, сколько машин выдержит хост.",
+      over:"Ресурс не создаётся: сумма выданных vCPU, vRAM и дисков ограничена железом. HDD выдерживает около сотни операций ввода-вывода в секунду, SATA SSD десятки тысяч, NVMe сотни тысяч." }
+  ];
+
+  const buttons = [...document.querySelectorAll(".layer")];
+  let current = 3;
+  function render(i) {
+    current = i;
+    const d = levels[i];
+    document.getElementById("c-title").textContent = d.name;
+    document.getElementById("c-role").textContent = d.role;
+    document.getElementById("c-role-text").textContent = d.what;
+    document.getElementById("c-over").textContent = d.over;
+    document.getElementById("c-name").textContent = d.name;
+    document.getElementById("c-count").textContent = (i + 1) + " из " + levels.length;
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", e => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    const step = e.key === "ArrowDown" ? 1 : -1;
+    render((current + step + levels.length) % levels.length);
+  });
+  render(current);
+</script>
+</body>
+</html>

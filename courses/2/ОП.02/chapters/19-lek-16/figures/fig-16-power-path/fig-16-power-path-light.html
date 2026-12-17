@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Путь питания: от розетки до потребителей</title>
+<style>
+  :root { --paper:#FAF6EC; --card:#FFFDF8; --ink:#2D3142; --muted:#6B6459; --rule:rgba(45,49,66,.16); --accent:#9A7300; --soft:#EDE5D2; --risk:#9B3B2E; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  h3 { margin:0 0 10px; font-size:19px; line-height:1.2; }
+  .path { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+  .node { appearance:none; display:flex; gap:8px; align-items:flex-start; text-align:left; border:1px solid var(--rule); background:var(--card); color:var(--ink); border-radius:9px; padding:9px 10px; cursor:pointer; font:600 12.5px/1.25 "Segoe UI", system-ui, sans-serif; min-height:54px; }
+  .node:hover { border-color:var(--accent); }
+  .node:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .node .num { flex:0 0 auto; display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:var(--soft); color:#5E4700; font:700 10px/1 Consolas, monospace; margin-top:1px; }
+  .node[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); }
+  .node[aria-pressed="true"] .num { background:var(--accent); color:#fff; }
+  .node small { display:block; margin-top:3px; font:500 10px/1.3 Consolas, monospace; color:var(--muted); }
+  .node[aria-pressed="true"] small { color:#6B5200; }
+  .card { margin-top:10px; border:1px solid var(--rule); border-radius:9px; background:var(--card); padding:11px 12px; }
+  .card-head { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; margin-bottom:8px; }
+  .step-no { font:600 10px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .card h4 { margin:0; font:600 15px/1.25 "Segoe UI", system-ui, sans-serif; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start; }
+  .cell b { display:block; margin-bottom:3px; font:600 9px/1.3 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
+  .cell p { margin:0; font-size:12.5px; line-height:1.5; }
+  .cell.risk b { color:var(--risk); }
+  .hint { margin:8px 0 0; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:520px) {
+    .frame { padding:12px; }
+    h3 { font-size:17px; }
+    .path { grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px; }
+    .node { padding:8px; font-size:11.5px; }
+    .grid { grid-template-columns:1fr; gap:8px; }
+    .cell p { font-size:12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Архитектура ПК · путь питания</p>
+  <h3>От розетки до потребителей: шаг и риск</h3>
+  <div class="path" id="path" role="group" aria-label="Шаги пути питания"></div>
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <span class="step-no" id="c-no">Шаг 1 из 6</span>
+      <h4 id="c-title">Сеть 230 В</h4>
+    </div>
+    <div class="grid">
+      <div class="cell">
+        <b>Что происходит</b>
+        <p id="c-what"></p>
+      </div>
+      <div class="cell risk">
+        <b>Риск</b>
+        <p id="c-risk"></p>
+      </div>
+    </div>
+  </div>
+  <p class="hint">Нажмите на шаг или используйте стрелки: карточка покажет, что происходит и где возникает риск.</p>
+</div>
+<script>
+(function () {
+  var steps = [
+    {
+      short: "Сеть 230 В",
+      sub: "розетка и кабель",
+      title: "Сеть 230 В и входной кабель",
+      what: "Переменное напряжение 230 В приходит из розетки по кабелю с разъёмом IEC 60320 C13, который вставляется в C14 блока питания. Кабель и розетка должны выдерживать ток всей сборки.",
+      risk: "Плохой контакт, тонкий удлинитель или перегрузка розетки нагреваются под током. Скачок и глубокая просадка напряжения доходят до блока питания."
+    },
+    {
+      short: "Фильтр и выпрямитель",
+      sub: "помехи и постоянный ток",
+      title: "Входной фильтр и выпрямитель",
+      what: "Фильтр подавляет высокочастотные помехи из сети и не даёт помехам электроники уходить обратно. Выпрямитель превращает переменный ток в пульсирующий постоянный, конденсаторы сглаживают пульсации.",
+      risk: "Дешёвый фильтр пропускает помехи и хуже защищает от коротких импульсов. Электролитические конденсаторы стареют от нагрева, особенно рядом с горячим радиатором."
+    },
+    {
+      short: "Высокочастотный преобразователь",
+      sub: "трансформатор и ключи",
+      title: "Высокочастотный преобразователь",
+      what: "Ключевые транзисторы преобразуют постоянное напряжение в высокочастотное. Трансформатор уменьшает напряжение и обеспечивает гальваническую развязку, а выходные выпрямители и фильтры дают стабильные линии питания.",
+      risk: "При перегрузке сильнее греются ключи, трансформатор и радиаторы. Низкий КПД означает, что большая часть энергии остаётся в блоке теплом и нагревает корпус."
+    },
+    {
+      short: "Линии +12, +5, +3,3 В",
+      sub: "распределение мощности",
+      title: "Линии +12 В, +5 В, +3,3 В и +5VSB",
+      what: "Основная мощность современной сборки идёт по линии +12 В: на процессор, видеокарту, моторы дисков и вентиляторы. Линии +5 В и +3,3 В питают электронику накопителей, USB и часть платы, а +5VSB остаётся под напряжением при выключенном ПК.",
+      risk: "Слабая линия +12 В при красивой общей цифре на наклейке не отдаст мощность видеокарте. Перекос нагрузки между линиями перегревает блок и вызывает просадки напряжения."
+    },
+    {
+      short: "Преобразователь платы",
+      sub: "VRM и напряжение ядра",
+      title: "Преобразователь материнской платы (VRM)",
+      what: "Плата получает 12 В и с помощью преобразователя, фаз и дросселей опускает напряжение до уровня ядра процессора. Управление быстро меняет ток под нагрузкой, поэтому напряжение ядра остаётся стабильным.",
+      risk: "Перегрев фаз питания и дросселей, плохой контакт радиатора VRM или нехватка тока дают просадку напряжения и снижение частоты под пиковой нагрузкой."
+    },
+    {
+      short: "Потребители",
+      sub: "процессор, карта, диски",
+      title: "Потребители и кабели",
+      what: "Процессор питается через разъём EPS, видеокарта получает часть мощности через слот PCIe и дополнительные кабели 6/8-pin или 12V-2x6. Диски питаются через SATA, вентиляторы через плату или напрямую.",
+      risk: "Разветвитель на мощную видеокарту, тонкий провод, неплотно вставленный разъём и переходник без расчёта тока перегревают контакты вплоть до плавления."
+    }
+  ];
+  var path = document.getElementById("path");
+  var title = document.getElementById("c-title");
+  var what = document.getElementById("c-what");
+  var risk = document.getElementById("c-risk");
+  var no = document.getElementById("c-no");
+  var current = 0;
+  var buttons = [];
+  steps.forEach(function (s, i) {
+    var b = document.createElement("button");
+    b.className = "node";
+    b.type = "button";
+    b.setAttribute("aria-pressed", "false");
+    b.innerHTML = '<span class="num">' + (i + 1) + '</span><span>' + s.short + '<small>' + s.sub + '</small></span>';
+    b.addEventListener("click", function () { render(i); });
+    path.appendChild(b);
+    buttons.push(b);
+  });
+  function render(i) {
+    current = i;
+    var s = steps[i];
+    buttons.forEach(function (b, j) {
+      b.setAttribute("aria-pressed", j === i ? "true" : "false");
+    });
+    no.textContent = "Шаг " + (i + 1) + " из " + steps.length;
+    title.textContent = s.title;
+    what.textContent = s.what;
+    risk.textContent = s.risk;
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % steps.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + steps.length - 1) % steps.length); }
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

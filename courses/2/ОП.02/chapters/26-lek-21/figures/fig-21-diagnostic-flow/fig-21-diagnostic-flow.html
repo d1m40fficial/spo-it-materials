@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Маршрут диагностики</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#1A1916; --muted:#5B5560; --accent:#9A7300; --soft:#F4EFE3; --line:rgba(45,49,66,.16); --track:#E3DAC8; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .layout { display:grid; grid-template-columns:172px minmax(0,1fr); gap:12px; align-items:start; }
+  .steps { display:flex; flex-direction:column; gap:6px; }
+  .step { appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:8px; padding:7px 9px; text-align:left; font:600 12px/1.25 "Segoe UI", system-ui, sans-serif; cursor:pointer; display:flex; gap:8px; align-items:center; }
+  .step:hover { border-color:var(--accent); }
+  .step[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#6B5000; box-shadow:inset 3px 0 0 var(--accent); }
+  .step .num { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; flex:0 0 18px; border-radius:50%; border:1px solid var(--accent); color:#6B5000; font:700 10px/1 Consolas, monospace; }
+  .card { border:1px solid var(--line); border-radius:8px; background:#fff; padding:10px 12px; min-width:0; }
+  .head { display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; justify-content:space-between; margin-bottom:7px; }
+  .head h2 { margin:0; font:600 14px/1.2 "Segoe UI", system-ui, sans-serif; }
+  .badge { display:inline-block; border:1px solid var(--accent); color:#6B5000; background:var(--soft); border-radius:999px; padding:3px 8px; font:600 10px/1.2 "Segoe UI", system-ui, sans-serif; }
+  .block { border-top:1px solid var(--line); padding-top:7px; margin-top:7px; }
+  .block:first-of-type { border-top:0; padding-top:0; margin-top:0; }
+  .block b { display:block; font:600 10px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:#6B5000; margin-bottom:3px; }
+  .block p { margin:0; font:11.5px/1.45 "Segoe UI", system-ui, sans-serif; color:var(--ink); }
+  .block.result p { color:#3E3A33; }
+  .hint { margin:8px 0 0; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:560px) {
+    .layout { grid-template-columns:1fr; }
+    .steps { flex-direction:row; flex-wrap:wrap; }
+    .step { flex:1 1 140px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Лекция 21 · маршрут диагностики</p>
+  <div class="layout">
+    <div class="steps" role="group" aria-label="Шаги диагностики">
+      <button type="button" class="step" data-step="symptom" aria-pressed="true"><span class="num">1</span>Симптом</button>
+      <button type="button" class="step" data-step="power" aria-pressed="false"><span class="num">2</span>Питание</button>
+      <button type="button" class="step" data-step="post" aria-pressed="false"><span class="num">3</span>POST</button>
+      <button type="button" class="step" data-step="log" aria-pressed="false"><span class="num">4</span>Журнал</button>
+      <button type="button" class="step" data-step="test" aria-pressed="false"><span class="num">5</span>Тесты</button>
+      <button type="button" class="step" data-step="verdict" aria-pressed="false"><span class="num">6</span>Вывод</button>
+    </div>
+    <div class="card">
+      <div class="head">
+        <h2 id="title">Симптом</h2>
+        <span class="badge" id="stepBadge">Шаг 1 из 6</span>
+      </div>
+      <div class="block">
+        <b>Вопрос</b>
+        <p id="question"></p>
+      </div>
+      <div class="block">
+        <b>Что делать</b>
+        <p id="action"></p>
+      </div>
+      <div class="block result">
+        <b>Результат</b>
+        <p id="result"></p>
+      </div>
+    </div>
+  </div>
+  <p class="hint">Пройдите диагностику: карточка показывает вопрос и результат каждого шага.</p>
+</div>
+
+<script>
+  const steps = {
+    symptom: {
+      title: "Симптом",
+      question: "Что именно происходит и при каких условиях?",
+      action: "Зафиксировать: не включается, нет изображения, выключается под нагрузкой, зависает или выдаёт ошибки файлов. Уточнить, когда началось и что менялось перед сбоем.",
+      result: "Область поиска сужена. Зависимость от нагрузки оставляет питание, охлаждение и память; ошибка на одном файле указывает на диск или программу."
+    },
+    power: {
+      title: "Питание",
+      question: "Доходит ли питание до платы?",
+      action: "Проверить кабель, розетку, переключатель и светодиод дежурного питания на блоке. Для проверки использовать другой кабель и заведомо исправный блок.",
+      result: "Нет дежурного питания: внешняя цепь или блок питания. Питание есть: переходят к самотестированию и индикаторам платы."
+    },
+    post: {
+      title: "POST",
+      question: "Проходит ли самотестирование?",
+      action: "Посмотреть индикаторы CPU, DRAM, VGA, BOOT или сигналы спикера. При появлении изображения открыть UEFI и проверить температуру и определённый объём памяти.",
+      result: "Нет POST: круг сужается до памяти, видеовыхода, платы и питания. POST пройден: причина вероятнее в загрузке, драйверах или системе."
+    },
+    log: {
+      title: "Журнал",
+      question: "Что записано во время сбоя?",
+      action: "Сопоставить время с записями журнала: Kernel-Power 41 и 6008, код остановки 1001, ошибки диска 55 и 153. В Linux посмотреть journalctl и dmesg.",
+      result: "Запись с временем и кодом связывает сбой с действием или нагрузкой. Одиночная ошибка без повтора ещё не доказывает причину."
+    },
+    test: {
+      title: "Тесты",
+      question: "Какой узел не проходит проверку?",
+      action: "Проверить память MemTest86 по одной планке, диск по SMART, температуру под нагрузкой, блок питания заменой. Менять одну переменную за шаг.",
+      result: "Найдена деталь, которая стабильно воспроизводит сбой. Если ошибка есть на обеих планках в одном слоте, подозревают слот или контроллер."
+    },
+    verdict: {
+      title: "Вывод",
+      question: "Причина подтверждена повтором?",
+      action: "Повторить тот же тест после замены, записать результат в протокол и решить, нужна ли модернизация. Перед работами сделать резервную копию и план отката.",
+      result: "Подтверждённая причина и проверенная совместимость дают основание менять деталь. Если ремонт дороже половины новой сборки, а платформа старше пяти лет, меняют её целиком."
+    }
+  };
+
+  const titleEl = document.getElementById("title");
+  const badgeEl = document.getElementById("stepBadge");
+  const questionEl = document.getElementById("question");
+  const actionEl = document.getElementById("action");
+  const resultEl = document.getElementById("result");
+  const buttons = [...document.querySelectorAll(".step")];
+  const order = ["symptom", "power", "post", "log", "test", "verdict"];
+
+  function render(key) {
+    const item = steps[key];
+    titleEl.textContent = item.title;
+    badgeEl.textContent = "Шаг " + (order.indexOf(key) + 1) + " из " + order.length;
+    questionEl.textContent = item.question;
+    actionEl.textContent = item.action;
+    resultEl.textContent = item.result;
+    buttons.forEach(function(btn) {
+      btn.setAttribute("aria-pressed", btn.dataset.step === key ? "true" : "false");
+    });
+  }
+
+  buttons.forEach(function(btn) {
+    btn.addEventListener("click", function() { render(btn.dataset.step); });
+  });
+  render("symptom");
+</script>
+</body>
+</html>

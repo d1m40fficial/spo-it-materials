@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Уровни RAID: ёмкость, скорость и допустимые отказы</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#9A7300; --soft:#F4EBCF; --line:rgba(45,49,66,.16); --data:#EDE5D2; --parity:#9A7300; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .levels { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .lvl { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 11px; cursor:pointer; color:var(--muted); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .lvl[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#5E4700; }
+  .lvl:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .layout { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:10px; }
+  .disk { border:1px solid var(--line); border-radius:9px; background:#fff; padding:7px 6px 6px; }
+  .dname { display:block; margin-bottom:6px; text-align:center; font:600 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .cells { display:grid; gap:4px; }
+  .cell { display:flex; align-items:center; justify-content:center; min-height:28px; border-radius:5px; font:600 10px/1.1 Consolas, monospace; color:var(--ink); border:1px solid var(--line); background:var(--data); padding:2px; }
+  .cell.parity { background:var(--parity); border-color:var(--parity); color:#fff; }
+  .cell.mirror { border-style:dashed; border-color:var(--accent); background:#F8F1DF; }
+  .legend { display:flex; flex-wrap:wrap; gap:10px 14px; margin:0 0 12px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .legend span { display:inline-flex; align-items:center; gap:5px; }
+  .chip { display:inline-block; width:12px; height:12px; border-radius:3px; border:1px solid var(--line); background:var(--data); }
+  .chip.p { background:var(--parity); border-color:var(--parity); }
+  .chip.m { border-style:dashed; border-color:var(--accent); background:#F8F1DF; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 13px; }
+  .panel h3 { margin:0 0 7px; font:600 16px/1.2 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 6px; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p:last-child { margin-bottom:0; }
+  .panel b { color:var(--ink); font-weight:600; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:520px) {
+    .frame { padding:14px 13px 12px; }
+    .detail { grid-template-columns:1fr; }
+    .layout { grid-template-columns:repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">RAID · ёмкость, скорость и отказы</p>
+  <div class="levels" id="levels" role="group" aria-label="Уровень RAID">
+    <button type="button" class="lvl" data-i="0" aria-pressed="true">RAID 0</button>
+    <button type="button" class="lvl" data-i="1" aria-pressed="false">RAID 1</button>
+    <button type="button" class="lvl" data-i="2" aria-pressed="false">RAID 5</button>
+    <button type="button" class="lvl" data-i="3" aria-pressed="false">RAID 6</button>
+    <button type="button" class="lvl" data-i="4" aria-pressed="false">RAID 10</button>
+  </div>
+  <div class="layout" aria-hidden="true">
+    <div class="disk"><span class="dname">диск 1</span><div class="cells" id="c0"></div></div>
+    <div class="disk"><span class="dname">диск 2</span><div class="cells" id="c1"></div></div>
+    <div class="disk"><span class="dname">диск 3</span><div class="cells" id="c2"></div></div>
+    <div class="disk"><span class="dname">диск 4</span><div class="cells" id="c3"></div></div>
+  </div>
+  <p class="legend">
+    <span><i class="chip"></i>данные</span>
+    <span><i class="chip p"></i>чётность</span>
+    <span><i class="chip m"></i>зеркальная копия</span>
+    <span>4 диска по 2 ТБ</span>
+  </p>
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">RAID 0</h3>
+      <p><b>Ёмкость:</b> <span id="d-cap"></span></p>
+      <p><b>Скорость:</b> <span id="d-speed"></span></p>
+    </div>
+    <div class="panel">
+      <p><b>Отказы:</b> <span id="d-fail"></span></p>
+      <p><b>Запись:</b> <span id="d-write"></span></p>
+      <p><b>Когда:</b> <span id="d-use"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>уровень: <b id="d-name">RAID 0</b></span><span id="d-count">1 из 5</span></div>
+</div>
+<script>
+  const levels = [
+    {
+      name:"RAID 0", cap:"8 ТБ, 100% из 8 ТБ", speed:"чтение и запись идут через все четыре диска",
+      fail:"не переживает ни одного отказа", write:"без чётности, каждый блок пишется один раз",
+      use:"временные файлы, кэш и черновой монтаж, данные можно пересоздать",
+      cells:[
+        [["A1","data"],["A2","data"],["A3","data"]],
+        [["B1","data"],["B2","data"],["B3","data"]],
+        [["C1","data"],["C2","data"],["C3","data"]],
+        [["D1","data"],["D2","data"],["D3","data"]]
+      ]
+    },
+    {
+      name:"RAID 1", cap:"4 ТБ, 50% из 8 ТБ", speed:"чтение идёт с двух копий зеркал, запись в два диска",
+      fail:"один диск в каждом зеркале", write:"каждый блок сохраняется дважды",
+      use:"рабочая станция и небольшой сервер, где важна простота",
+      cells:[
+        [["A1","mirror"],["A2","mirror"],["A3","mirror"]],
+        [["A1","mirror"],["A2","mirror"],["A3","mirror"]],
+        [["B1","mirror"],["B2","mirror"],["B3","mirror"]],
+        [["B1","mirror"],["B2","mirror"],["B3","mirror"]]
+      ]
+    },
+    {
+      name:"RAID 5", cap:"6 ТБ, 75% из 8 ТБ", speed:"чтение как у трёх дисков, запись медленнее",
+      fail:"один диск", write:"четыре обращения на мелкий блок: чтение данных и чётности, затем запись",
+      use:"файлы, архивы и небольшие диски при наличии резервной копии",
+      cells:[
+        [["A1","data"],["A2","data"],["A3","data"]],
+        [["B1","data"],["B2","data"],["P3","parity"]],
+        [["C1","data"],["P2","parity"],["B3","data"]],
+        [["P1","parity"],["C2","data"],["C3","data"]]
+      ]
+    },
+    {
+      name:"RAID 6", cap:"4 ТБ, 50% из 8 ТБ", speed:"чтение как у двух дисков, запись медленнее RAID 5",
+      fail:"два диска", write:"шесть обращений на мелкий блок, две независимые чётности",
+      use:"архивы и хранилища из больших дисков, где важен запас отказов",
+      cells:[
+        [["A1","data"],["A2","data"],["P3","parity"]],
+        [["B1","data"],["P2","parity"],["A3","data"]],
+        [["P1","parity"],["Q2","parity"],["B3","data"]],
+        [["Q1","parity"],["B2","data"],["Q3","parity"]]
+      ]
+    },
+    {
+      name:"RAID 10", cap:"4 ТБ, 50% из 8 ТБ", speed:"чтение с двух зеркал, запись как у зеркала",
+      fail:"один диск в каждом зеркале", write:"два обращения, чётность не нужна",
+      use:"базы данных и виртуальные машины с частой записью",
+      cells:[
+        [["A1","mirror"],["A2","mirror"],["A3","mirror"]],
+        [["A1","mirror"],["A2","mirror"],["A3","mirror"]],
+        [["B1","mirror"],["B2","mirror"],["B3","mirror"]],
+        [["B1","mirror"],["B2","mirror"],["B3","mirror"]]
+      ]
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".lvl")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const s = levels[i];
+    document.getElementById("d-title").textContent = s.name;
+    document.getElementById("d-cap").textContent = s.cap;
+    document.getElementById("d-speed").textContent = s.speed;
+    document.getElementById("d-fail").textContent = s.fail;
+    document.getElementById("d-write").textContent = s.write;
+    document.getElementById("d-use").textContent = s.use;
+    document.getElementById("d-name").textContent = s.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из 5";
+    s.cells.forEach((cells, d) => {
+      document.getElementById("c" + d).innerHTML = cells.map(([label, kind]) =>
+        '<div class="cell ' + kind + '">' + label + '</div>').join("");
+    });
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % levels.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + levels.length - 1) % levels.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>
