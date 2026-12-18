@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сравнение алгоритмов сортировки</title>
+<style>
+  :root {
+    --paper:#F7F4EE; --card:#FFFFFF; --ink:#2D3142; --muted:#5B5560;
+    --line:rgba(45,49,66,.16); --accent:#2F6F5E; --soft:#E3F1EC;
+    --warn:#A33A2B; --warn-soft:#FAEDEA;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .algo {
+    appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:8px; padding:9px 8px 8px; text-align:left; cursor:pointer;
+    font:600 12px/1.2 "Segoe UI", system-ui, sans-serif;
+  }
+  .algo small { display:block; margin-top:4px; font:500 11px/1.2 Consolas, ui-monospace, monospace; color:var(--muted); }
+  .algo:hover { border-color:var(--accent); }
+  .algo:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .algo[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  .algo[aria-pressed="true"] small { color:#1F4F43; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:13px 15px 12px; }
+  .card h3 { margin:0 0 4px; font:600 17px/1.25 "Segoe UI", system-ui, sans-serif; color:var(--ink); }
+  .lead { margin:0 0 10px; font:12.5px/1.45 "Segoe UI", system-ui, sans-serif; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin:0 0 10px; }
+  .metric { border:1px solid var(--line); border-radius:8px; padding:8px 9px; background:var(--paper); }
+  .metric .label { display:block; margin-bottom:3px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .metric .val { font:600 13px/1.25 "Segoe UI", system-ui, sans-serif; color:var(--ink); }
+  .metric.warn .val { color:var(--warn); }
+  .metric.ok .val { color:var(--accent); }
+  .rows { border-top:1px solid var(--line); }
+  .row { display:grid; grid-template-columns:112px 1fr; gap:8px 10px; padding:8px 0; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:0; padding-bottom:2px; }
+  .label2 { font:600 10px/1.35 Consolas, ui-monospace, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); padding-top:2px; }
+  .text { font:12.5px/1.45 "Segoe UI", system-ui, sans-serif; color:var(--ink); }
+  .trace { margin:0; padding:0; list-style:none; display:grid; gap:4px; }
+  .trace li { font:600 11.5px/1.4 Consolas, ui-monospace, monospace; color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:6px; padding:4px 7px; overflow-wrap:anywhere; }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:10px; font:11px/1.4 Consolas, ui-monospace, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .rail { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .grid { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .row { grid-template-columns:1fr; gap:2px; }
+    .label2 { padding-top:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Сортировка · сложность · устойчивость · трассировка</p>
+  <div class="rail" role="group" aria-label="Алгоритмы сортировки">
+    <button class="algo" data-algo="0" aria-pressed="true">Пузырёк<small>O(n²)</small></button>
+    <button class="algo" data-algo="1" aria-pressed="false">Вставками<small>O(n²)</small></button>
+    <button class="algo" data-algo="2" aria-pressed="false">Выбором<small>O(n²)</small></button>
+    <button class="algo" data-algo="3" aria-pressed="false">Слиянием<small>O(n log n)</small></button>
+    <button class="algo" data-algo="4" aria-pressed="false">Быстрая<small>O(n log n)</small></button>
+    <button class="algo" data-algo="5" aria-pressed="false">Python sort<small>Timsort</small></button>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <h3 id="c-title">Пузырёк</h3>
+    <p class="lead" id="c-lead"></p>
+    <div class="grid">
+      <div class="metric"><span class="label">Лучший</span><span class="val" id="m-best"></span></div>
+      <div class="metric"><span class="label">Средний</span><span class="val" id="m-avg"></span></div>
+      <div class="metric"><span class="label">Худший</span><span class="val" id="m-worst"></span></div>
+      <div class="metric"><span class="label">Память</span><span class="val" id="m-mem"></span></div>
+      <div class="metric" id="m-stab-box"><span class="label">Устойчивость</span><span class="val" id="m-stab"></span></div>
+      <div class="metric"><span class="label">Обмены</span><span class="val" id="m-swaps"></span></div>
+    </div>
+    <div class="rows">
+      <div class="row">
+        <div class="label2">Идея</div>
+        <div class="text" id="c-idea"></div>
+      </div>
+      <div class="row">
+        <div class="label2">Трассировка</div>
+        <ul class="trace" id="c-trace"></ul>
+      </div>
+    </div>
+  </div>
+  <div class="readout"><span>алгоритм: <b id="r-name">пузырёк</b></span><span id="r-count">1 из 6</span></div>
+</div>
+
+<script>
+  var algos = [
+    {
+      name:"пузырёк", title:"Пузырёк",
+      lead:"Сравнивает соседние элементы и меняет их местами, пока большие элементы не всплывут в конец.",
+      best:"O(n) с флагом", avg:"O(n²)", worst:"O(n²)", mem:"O(1)", stable:true, swaps:"до n² / 2",
+      idea:"После каждого прохода самый большой элемент занимает последнее место, а длина следующего прохода уменьшается на единицу. Флаг обмена позволяет остановиться досрочно.",
+      trace:["[5, 3, 8, 1]","проход 1: [3, 5, 1, 8]","проход 2: [3, 1, 5, 8]","проход 3: [1, 3, 5, 8]"]
+    },
+    {
+      name:"вставками", title:"Сортировка вставками",
+      lead:"Берёт очередной элемент и вставляет его в уже отсортированное начало, сдвигая большие элементы вправо.",
+      best:"O(n)", avg:"O(n²)", worst:"O(n²)", mem:"O(1)", stable:true, swaps:"сдвиги до n² / 2",
+      idea:"На почти отсортированных данных внутренний цикл почти не выполняется. Устойчивость сохраняется, если сдвигать только элементы строго больше текущего.",
+      trace:["[5, 3, 8, 1]","[5] и 3: [3, 5]","[3, 5] и 8: [3, 5, 8]","[3, 5, 8] и 1: [1, 3, 5, 8]"]
+    },
+    {
+      name:"выбором", title:"Сортировка выбором",
+      lead:"На каждом шаге находит минимум в неотсортированной части и меняет его с первым элементом этой части.",
+      best:"O(n²)", avg:"O(n²)", worst:"O(n²)", mem:"O(1)", stable:false, swaps:"не более n - 1",
+      idea:"Всегда делает полный проход по остатку, поэтому не ускоряется на отсортированном массиве. Зато число обменов минимально среди простых сортировок.",
+      trace:["[5, 3, 8, 1]","минимум 1: [1, 3, 8, 5]","минимум 3: без обмена","минимум 5: [1, 3, 5, 8]"]
+    },
+    {
+      name:"слиянием", title:"Сортировка слиянием",
+      lead:"Делит список пополам, сортирует половины рекурсивно и сливает два упорядоченных списка в один.",
+      best:"O(n log n)", avg:"O(n log n)", worst:"O(n log n)", mem:"O(n)", stable:true, swaps:"слияния n log n",
+      idea:"При слиянии равных ключей сначала берётся элемент из левой половины, поэтому порядок сохраняется. Дополнительная память нужна под результат слияния.",
+      trace:["[5, 3, 8, 1] → [5, 3] | [8, 1]","[5] + [3] → [3, 5]","[8] + [1] → [1, 8]","[3, 5] + [1, 8] → [1, 3, 5, 8]"]
+    },
+    {
+      name:"быстрая", title:"Быстрая сортировка",
+      lead:"Выбирает пивот, делит элементы на меньшие и большие и рекурсивно сортирует обе части.",
+      best:"O(n log n)", avg:"O(n log n)", worst:"O(n²)", mem:"O(log n) в среднем", stable:false, swaps:"зависит от разбиения",
+      idea:"В среднем очень быстра на практике, но неудачный выбор пивота на отсортированном массиве даёт квадратичную сложность. Классическая версия на месте неустойчива.",
+      trace:["пивот 8: [5, 3, 1] | 8 | []","пивот 3: [1] | 3 | [5]","результат: [1, 3, 5, 8]"]
+    },
+    {
+      name:"python sort (Timsort)", title:"Встроенная сортировка Python",
+      lead:"Timsort ищет уже упорядоченные участки, сортирует короткие части вставками и сливает их.",
+      best:"O(n)", avg:"O(n log n)", worst:"O(n log n)", mem:"O(n)", stable:true, swaps:"адаптивно",
+      idea:"Устойчивый адаптивный гибрид слияния и вставок. Именно его используют list.sort и sorted, поэтому в рабочем коде не нужен ручной пузырёк.",
+      trace:["[5, 3] → [3, 5]","[8, 1] → [1, 8]","слияние: [1, 3, 5, 8]"]
+    }
+  ];
+  var buttons = Array.prototype.slice.call(document.querySelectorAll(".algo"));
+  var current = 0;
+
+  function render(i) {
+    current = i;
+    var a = algos[i];
+    document.getElementById("c-title").textContent = a.title;
+    document.getElementById("c-lead").textContent = a.lead;
+    document.getElementById("m-best").textContent = a.best;
+    document.getElementById("m-avg").textContent = a.avg;
+    document.getElementById("m-worst").textContent = a.worst;
+    document.getElementById("m-mem").textContent = a.mem;
+    document.getElementById("m-stab").textContent = a.stable ? "да" : "нет";
+    document.getElementById("m-stab-box").className = "metric " + (a.stable ? "ok" : "warn");
+    document.getElementById("m-swaps").textContent = a.swaps;
+    document.getElementById("c-idea").textContent = a.idea;
+    var list = document.getElementById("c-trace");
+    list.innerHTML = "";
+    a.trace.forEach(function (line) {
+      var li = document.createElement("li");
+      li.textContent = line;
+      list.appendChild(li);
+    });
+    document.getElementById("r-name").textContent = a.name;
+    document.getElementById("r-count").textContent = (i + 1) + " из " + algos.length;
+    buttons.forEach(function (b, j) {
+      b.setAttribute("aria-pressed", j === i ? "true" : "false");
+    });
+  }
+
+  buttons.forEach(function (b, i) {
+    b.addEventListener("click", function () { render(i); });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      e.preventDefault();
+      render((current + 1) % algos.length);
+    }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      e.preventDefault();
+      render((current + algos.length - 1) % algos.length);
+    }
+  });
+  render(0);
+</script>
+</body>
+</html>

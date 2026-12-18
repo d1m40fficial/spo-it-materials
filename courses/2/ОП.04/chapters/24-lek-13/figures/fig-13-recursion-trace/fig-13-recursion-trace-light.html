@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Стек вызовов factorial(4)</title>
+<style>
+  :root { --paper:#f7f4ee; --ink:#2d3142; --muted:#4f5d75; --accent:#2f6f5e; --soft:#ddebe5; --line:rgba(45,49,66,.14); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; color-scheme:light; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 10px/1.2 Consolas,ui-monospace,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .controls { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+  .btn { appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:8px; padding:7px 11px; font:600 11px/1.2 "Segoe UI",sans-serif; cursor:pointer; }
+  .btn:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+  .btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .btn.primary { border-color:var(--accent); color:#174037; background:var(--soft); }
+  .stepno { margin-left:auto; font:600 10px/1.2 Consolas,ui-monospace,monospace; color:var(--muted); }
+  .layout { display:grid; grid-template-columns:1.15fr .85fr; gap:10px; align-items:start; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:10px 11px; }
+  .panel h3 { margin:0 0 7px; font:600 9px/1.2 Consolas,ui-monospace,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .stack { display:flex; flex-direction:column; gap:6px; min-height:168px; justify-content:flex-end; }
+  .frame-card { border:1px solid var(--line); border-left:3px solid #888780; border-radius:8px; padding:7px 9px; background:#fbfaf7; }
+  .frame-card.top { border-left-color:var(--accent); background:var(--soft); }
+  .frame-card.done { border-left-color:#639922; background:#eaf3de; }
+  .fn { font:700 12px/1.3 Consolas,ui-monospace,monospace; color:var(--ink); }
+  .wait { margin-top:3px; font:10px/1.35 Consolas,ui-monospace,monospace; color:var(--muted); }
+  .empty { font:11px/1.45 "Segoe UI",sans-serif; color:var(--muted); padding:8px 0; }
+  .result { margin-top:10px; border:1px solid var(--line); border-radius:10px; background:#fff; padding:10px 11px; }
+  .label { margin:0 0 3px; font:600 9px/1.2 Consolas,ui-monospace,monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .big { margin:0; font:700 22px/1.15 Consolas,ui-monospace,monospace; color:var(--accent); }
+  .sub { margin:5px 0 0; font:11.5px/1.45 "Segoe UI",sans-serif; color:var(--muted); }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:4px 10px; margin:0; font:11px/1.4 "Segoe UI",sans-serif; }
+  .kv dt { color:var(--muted); }
+  .kv dd { margin:0; color:var(--ink); }
+  .note { margin:9px 2px 0; font:10px/1.45 Consolas,ui-monospace,monospace; color:var(--muted); }
+  @media (max-width:540px) {
+    .frame { padding:12px 10px 10px; }
+    .layout { grid-template-columns:1fr; }
+    .stepno { margin-left:0; width:100%; }
+    .stack { min-height:130px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Стек вызовов: factorial(4)</p>
+  <div class="controls">
+    <button type="button" class="btn" id="prev">Назад</button>
+    <button type="button" class="btn primary" id="next">Шаг вперёд</button>
+    <button type="button" class="btn" id="reset">Сброс</button>
+    <span class="stepno" id="stepno">Шаг 1 из 8</span>
+  </div>
+  <div class="layout">
+    <div class="panel">
+      <h3>Стек вызовов, вершина сверху</h3>
+      <div class="stack" id="stack" aria-live="polite" aria-label="Текущий стек вызовов"></div>
+    </div>
+    <div>
+      <div class="panel" aria-live="polite">
+        <h3>Карточка кадра</h3>
+        <dl class="kv">
+          <dt>Кадр</dt><dd id="frameName">factorial(4)</dd>
+          <dt>Аргумент</dt><dd id="frameArg">n = 4</dd>
+          <dt>Действие</dt><dd id="frameAction">Вызов создан, ждёт результата вложенной функции.</dd>
+        </dl>
+      </div>
+      <div class="result" aria-live="polite">
+        <p class="label">Возвращаемое значение</p>
+        <p class="big" id="result">?</p>
+        <p class="sub" id="resultNote">База ещё не достигнута.</p>
+      </div>
+    </div>
+  </div>
+  <p class="note">Вызовы идут вниз до базы n &lt;= 1, затем значения возвращаются вверх и умножаются на своё n.</p>
+</div>
+<script>
+(function(){
+  var states = [
+    {
+      stack: [{n:4, wait:'ждёт вызова factorial(3)'}],
+      top: 0,
+      frameName:'factorial(4)',
+      arg:'n = 4',
+      action:'Вызов создан, ждёт результата вложенной функции.',
+      result:'?',
+      note:'База ещё не достигнута.'
+    },
+    {
+      stack: [{n:4, wait:'ждёт вызова factorial(3)'}, {n:3, wait:'ждёт вызова factorial(2)'}],
+      top: 1,
+      frameName:'factorial(3)',
+      arg:'n = 3',
+      action:'factorial(4) приостановлен и добавил кадр factorial(3).',
+      result:'?',
+      note:'На вершине стека самый новый вызов.'
+    },
+    {
+      stack: [{n:4, wait:'ждёт вызова factorial(3)'}, {n:3, wait:'ждёт вызова factorial(2)'}, {n:2, wait:'ждёт вызова factorial(1)'}],
+      top: 2,
+      frameName:'factorial(2)',
+      arg:'n = 2',
+      action:'factorial(3) приостановлен и добавил кадр factorial(2).',
+      result:'?',
+      note:'Глубина стека равна трём.'
+    },
+    {
+      stack: [{n:4, wait:'ждёт вызова factorial(3)'}, {n:3, wait:'ждёт вызова factorial(2)'}, {n:2, wait:'ждёт вызова factorial(1)'}, {n:1, wait:'база: n <= 1, возвращает 1', base:true}],
+      top: 3,
+      frameName:'factorial(1)',
+      arg:'n = 1',
+      action:'Сработала база: n <= 1, новый вызов не нужен.',
+      result:'1',
+      note:'factorial(1) возвращает 1. Глубина стека достигла четырёх.'
+    },
+    {
+      stack: [{n:4, wait:'ждёт вызова factorial(3)'}, {n:3, wait:'ждёт вызова factorial(2)'}, {n:2, wait:'получил 1, вернул 2'}],
+      top: 2,
+      frameName:'factorial(2)',
+      arg:'n = 2',
+      action:'Кадр factorial(1) удалён со стека, factorial(2) вычислил 2 * 1.',
+      result:'2',
+      note:'Значение 1 поднялось на уровень выше и умножилось на 2.'
+    },
+    {
+      stack: [{n:4, wait:'ждёт вызова factorial(3)'}, {n:3, wait:'получил 2, вернул 6'}],
+      top: 1,
+      frameName:'factorial(3)',
+      arg:'n = 3',
+      action:'Кадр factorial(2) удалён со стека, factorial(3) вычислил 3 * 2.',
+      result:'6',
+      note:'Возврат продолжается вверх по стеку.'
+    },
+    {
+      stack: [{n:4, wait:'получил 6, вернул 24'}],
+      top: 0,
+      frameName:'factorial(4)',
+      arg:'n = 4',
+      action:'Кадр factorial(3) удалён со стека, factorial(4) вычислил 4 * 6.',
+      result:'24',
+      note:'Остался один активный кадр.'
+    },
+    {
+      stack: [],
+      top: -1,
+      frameName:'готово',
+      arg:'стек пуст',
+      action:'Кадр factorial(4) удалён со стека, вызов полностью завершён.',
+      result:'24',
+      note:'Итог factorial(4) = 24.'
+    }
+  ];
+  var cur = 0;
+  var stackEl = document.getElementById('stack');
+  var frameName = document.getElementById('frameName');
+  var frameArg = document.getElementById('frameArg');
+  var frameAction = document.getElementById('frameAction');
+  var resultEl = document.getElementById('result');
+  var resultNote = document.getElementById('resultNote');
+  var stepno = document.getElementById('stepno');
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+  var reset = document.getElementById('reset');
+  function render(){
+    var s = states[cur];
+    stackEl.innerHTML = '';
+    if (!s.stack.length) {
+      var empty = document.createElement('p');
+      empty.className = 'empty';
+      empty.textContent = 'Стек пуст: все вызовы завершены.';
+      stackEl.appendChild(empty);
+    } else {
+      for (var i = s.stack.length - 1; i >= 0; i--) {
+        var item = s.stack[i];
+        var card = document.createElement('div');
+        card.className = 'frame-card' + (i === s.top ? ' top' : '') + (item.base ? ' done' : '');
+        var fn = document.createElement('div');
+        fn.className = 'fn';
+        fn.textContent = 'factorial(' + item.n + ')';
+        var wait = document.createElement('div');
+        wait.className = 'wait';
+        wait.textContent = item.wait;
+        card.appendChild(fn);
+        card.appendChild(wait);
+        stackEl.appendChild(card);
+      }
+    }
+    frameName.textContent = s.frameName;
+    frameArg.textContent = s.arg;
+    frameAction.textContent = s.action;
+    resultEl.textContent = s.result;
+    resultNote.textContent = s.note;
+    stepno.textContent = 'Шаг ' + (cur + 1) + ' из ' + states.length;
+    prev.disabled = cur === 0;
+    next.disabled = cur === states.length - 1;
+  }
+  function go(delta){
+    var n = cur + delta;
+    if (n >= 0 && n < states.length) { cur = n; render(); }
+  }
+  next.addEventListener('click', function(){ go(1); });
+  prev.addEventListener('click', function(){ go(-1); });
+  reset.addEventListener('click', function(){ cur = 0; render(); });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight') { go(1); }
+    if (e.key === 'ArrowLeft') { go(-1); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Чек-лист качества кода</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --line:rgba(45,49,66,.16);
+    --accent:#2F6F5E; --soft:#E3F1EC; --warn:#A33A2B; --warn-soft:#FAEDEA; --card:#FFFFFF;
+    --mid:#8A6A1F; --mid-soft:#FBF3DE;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .layout { display:grid; grid-template-columns:1.05fr .95fr; gap:12px; align-items:start; }
+  .list { display:grid; gap:6px; }
+  .check {
+    display:grid; grid-template-columns:20px 1fr; gap:8px; align-items:start;
+    border:1px solid var(--line); border-radius:8px; background:#fff; padding:8px 10px;
+    cursor:pointer; font:500 12px/1.35 "Segoe UI", sans-serif; color:var(--ink);
+  }
+  .check:hover { border-color:var(--accent); }
+  .check input { width:15px; height:15px; margin:1px 0 0; accent-color:var(--accent); cursor:pointer; }
+  .check input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .check small { display:block; margin-top:2px; font:500 10px/1.3 Consolas, ui-monospace, monospace; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:13px 15px 12px; }
+  .card h3 { margin:0 0 4px; font:600 17px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .card .lead { margin:0 0 10px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .row { padding:8px 0; border-top:1px solid var(--line); }
+  .label { margin-bottom:3px; font:600 10px/1.35 Consolas, ui-monospace, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .text { font:13px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .row.bad .label, .row.bad .text { color:var(--warn); }
+  .row.good .label, .row.good .text { color:var(--accent); }
+  .card.low { border-color:rgba(163,58,43,.45); }
+  .card.mid { border-color:rgba(138,106,31,.45); }
+  .card.high { border-color:rgba(47,111,94,.55); }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:10px; font:11px/1.4 Consolas, ui-monospace, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  .readout b.low { color:var(--warn); }
+  .readout b.mid { color:var(--mid); }
+  @media (max-width:600px) {
+    .layout { grid-template-columns:1fr; }
+    .frame { padding:12px; }
+    .check { font-size:11.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Чек-лист качества: отмечайте пункты</p>
+  <div class="layout">
+    <div class="list" role="group" aria-label="Пункты качества кода">
+      <label class="check"><input type="checkbox" data-item="0"><span>Имена говорят о смысле<small>total, discount, apply_discount</small></span></label>
+      <label class="check"><input type="checkbox" data-item="1"><span>Функция делает одну вещь<small>короткая и на одном уровне абстракции</small></span></label>
+      <label class="check"><input type="checkbox" data-item="2"><span>Нет дублирования формулы<small>общий расчёт вынесен в функцию</small></span></label>
+      <label class="check"><input type="checkbox" data-item="3"><span>Ошибки обрабатываются явно<small>нет пустых except и молчаливых отказов</small></span></label>
+      <label class="check"><input type="checkbox" data-item="4"><span>Документация объясняет причину<small>комментарий не пересказывает строку</small></span></label>
+      <label class="check"><input type="checkbox" data-item="5"><span>Границы проверены тестами<small>0, 100, больше 100, отрицательная сумма</small></span></label>
+      <label class="check"><input type="checkbox" data-item="6"><span>Стиль единый, анализатор чист<small>форматтер и линтер без предупреждений</small></span></label>
+    </div>
+
+    <div class="card low" id="card">
+      <h3 id="c-title">Качество кода: низкое</h3>
+      <p class="lead" id="c-score">Отмечено 0 из 7 пунктов.</p>
+      <div class="row bad" id="note-row">
+        <div class="label">Найденное замечание</div>
+        <div class="text" id="c-note"></div>
+      </div>
+      <div class="row" id="fix-row">
+        <div class="label">Что сделать</div>
+        <div class="text" id="c-fix"></div>
+      </div>
+    </div>
+  </div>
+  <div class="readout"><span>Отмечено: <b id="r-count">0 из 7</b></span><span>Оценка: <b class="low" id="r-level">низкое</b></span></div>
+</div>
+
+<script>
+  const items = [
+    {
+      name:"Имена",
+      note:"Имена a, b и tmp2 не объясняют смысл. Через неделю придётся читать всё тело функции, чтобы понять, что где лежит.",
+      fix:"Переименуйте переменные по назначению: total, discount, apply_discount. Имя должно отвечать на вопрос «что здесь лежит».",
+      done:"Имена говорят о смысле. Читатель понимает назначение переменных без комментариев.",
+      doneFix:"Сохраняйте правило при следующих изменениях и не возвращайте короткие загадочные имена."
+    },
+    {
+      name:"Размер функции",
+      note:"Функция читает файл, считает скидку и печатает отчёт сразу. Её трудно тестировать и менять: любое исправление задевает три задачи.",
+      fix:"Разделите её на короткие шаги: загрузка, расчёт, вывод. Каждый шаг проверяется отдельным тестом.",
+      done:"Функция делает одну вещь и помещается на экран. Её поведение можно описать одним предложением.",
+      doneFix:"Следите, чтобы новые ветви не превращали функцию в набор несвязанных задач."
+    },
+    {
+      name:"Дублирование",
+      note:"Одинаковая формула скидки повторяется в трёх местах. После первого исправления копии разъедутся и дадут разные суммы.",
+      fix:"Вынесите расчёт в одну функцию и вызывайте её из всех мест. Не объединяйте похожие места, если они меняются по разным причинам.",
+      done:"Общая формула хранится в одном месте. Исправление правится один раз и действует везде.",
+      doneFix:"Проверяйте, что новая копия не появилась в другом модуле."
+    },
+    {
+      name:"Обработка ошибок",
+      note:"Пустой блок except или возврат None при любой проблеме скрывает причину сбоя. Поиск дефекта превращается в расследование.",
+      fix:"Обработайте ошибку осознанно или передайте выше с сохранением контекста. Сообщение должно подсказывать, что произошло.",
+      done:"Ошибки обрабатываются явно, программа не прячет причину сбоя и не падает без понятного сообщения.",
+      doneFix:"Не добавляйте широкие перехваты исключений ради зелёного теста."
+    },
+    {
+      name:"Документация",
+      note:"Комментарий пересказывает строку кода и не объясняет единицы измерения. Устаревший комментарий хуже отсутствующего.",
+      fix:"Опишите назначение функции и единицы измерения. Внутри объясняйте причину неочевидного решения, а не действие строки.",
+      done:"Документация объясняет назначение и причину решения. Комментарии короткие и не дублируют код.",
+      doneFix:"Обновляйте строку документации вместе с изменением поведения."
+    },
+    {
+      name:"Границы",
+      note:"Проверены только обычные значения. Дефект на нуле, на 100 процентах или на значении больше 100 остаётся незамеченным.",
+      fix:"Добавьте по представителю каждого класса эквивалентности и обе стороны каждой границы: 0, 100, больше 100, отрицательная сумма.",
+      done:"Границы и недопустимые значения закреплены тестами. Ожидания взяты из требования, а не из текущего вывода.",
+      doneFix:"При изменении правила сначала обновите ожидание, затем код."
+    },
+    {
+      name:"Стиль и анализатор",
+      note:"Строки разной длины, неиспользуемые импорты и отключённые предупреждения линтера без пояснений затрудняют чтение и ревью.",
+      fix:"Приведите файл к общему стилю форматтером, уберите лишние импорты и разберите предупреждения анализатора.",
+      done:"Стиль единый, форматтер и линтер не дают замечаний, подавления правил объяснены.",
+      doneFix:"Запускайте проверки перед каждым изменением и не копируйте отключения правил без причины."
+    }
+  ];
+  const boxes = [...document.querySelectorAll("input[data-item]")];
+  const card = document.getElementById("card");
+  const title = document.getElementById("c-title");
+  const score = document.getElementById("c-score");
+  const noteRow = document.getElementById("note-row");
+  const fixRow = document.getElementById("fix-row");
+  const noteEl = document.getElementById("c-note");
+  const fixEl = document.getElementById("c-fix");
+  const rCount = document.getElementById("r-count");
+  const rLevel = document.getElementById("r-level");
+  let last = 0;
+
+  function levelOf(n) {
+    if (n <= 2) return { key:"low", label:"низкое" };
+    if (n <= 4) return { key:"mid", label:"среднее" };
+    return { key:"high", label:"высокое" };
+  }
+
+  function render() {
+    const n = boxes.filter(b => b.checked).length;
+    const lv = levelOf(n);
+    card.className = "card " + lv.key;
+    title.textContent = "Качество кода: " + lv.label;
+    score.textContent = "Отмечено " + n + " из 7 пунктов.";
+    rCount.textContent = n + " из 7";
+    rLevel.textContent = lv.label;
+    rLevel.className = lv.key;
+    const item = items[last];
+    const done = boxes[last].checked;
+    noteRow.className = "row " + (done ? "good" : "bad");
+    fixRow.className = "row " + (done ? "" : "");
+    noteEl.textContent = done ? "Пункт закрыт. " + item.done : "Пункт открыт. " + item.note;
+    fixEl.textContent = done ? item.doneFix : item.fix;
+  }
+
+  boxes.forEach((b, i) => b.addEventListener("change", () => { last = i; render(); }));
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Двоичный поиск по шагам</title>
+<style>
+  :root {
+    --paper:#F7F4EE; --card:#FFFFFF; --ink:#2D3142; --muted:#5B5560;
+    --line:rgba(45,49,66,.16); --accent:#2F6F5E; --soft:#E3F1EC;
+    --warn:#A33A2B; --warn-soft:#FAEDEA;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+  h3 { margin:0; font:600 19px/1.2 "Segoe UI", system-ui, sans-serif; }
+  .target-line { font:11px/1.4 Consolas, ui-monospace, monospace; color:var(--muted); white-space:nowrap; }
+  .target-line b { color:var(--accent); font-size:14px; }
+  .targets { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0 4px; }
+  .target-btn {
+    appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:7px; padding:7px 10px; cursor:pointer;
+    font:600 12px/1 Consolas, ui-monospace, monospace;
+  }
+  .target-btn:hover { border-color:var(--accent); }
+  .target-btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .target-btn[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  .row { display:flex; gap:7px; justify-content:center; margin:16px 0 10px; flex-wrap:wrap; }
+  .cell { width:60px; text-align:center; transition:opacity .15s; }
+  .value { display:grid; place-items:center; height:46px; border:1px solid var(--line); border-radius:8px; background:var(--card); font:600 15px/1 Consolas, ui-monospace, monospace; transition:background .15s, border-color .15s, color .15s; }
+  .index { margin-top:4px; font:11px/1.2 Consolas, ui-monospace, monospace; color:var(--muted); }
+  .cell.out { opacity:.32; }
+  .cell.mid .value { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  .cell.found .value { border-color:var(--accent); background:var(--accent); color:#fff; }
+  .bounds { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin:12px 0 8px; }
+  .box { border:1px solid var(--line); border-radius:8px; background:var(--card); padding:8px 9px; }
+  .box span { display:block; margin-bottom:2px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .box b { font:600 14px/1.2 Consolas, ui-monospace, monospace; color:var(--accent); }
+  .status { min-height:40px; margin:6px 0 0; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); font:12px/1.45 "Segoe UI", system-ui, sans-serif; color:var(--muted); }
+  .status b { color:var(--ink); }
+  .status.done { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  .status.miss { border-color:var(--warn); background:var(--warn-soft); color:var(--warn); }
+  .controls { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:12px; }
+  button.action { font:600 13px/1 "Segoe UI", system-ui, sans-serif; padding:10px 14px; border-radius:9px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  button.action:hover { border-color:var(--accent); color:var(--accent); }
+  button.action.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.action.primary:hover { background:#245A4C; color:#fff; }
+  button.action:disabled { opacity:.45; cursor:default; }
+  button.action:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .note { margin:10px 0 0; padding-top:9px; border-top:1px solid var(--line); font:11px/1.45 "Segoe UI", system-ui, sans-serif; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .cell { width:36px; }
+    .value { height:38px; font-size:12px; }
+    .index { font-size:10px; }
+    .bounds { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .head { align-items:flex-start; flex-direction:column; gap:4px; }
+    .target-line { white-space:normal; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Поиск · двоичный · границы и сравнения</p>
+  <div class="head">
+    <h3>Найти значение в списке</h3>
+    <div class="target-line">Цель: <b id="target-label">25</b></div>
+  </div>
+
+  <div class="targets" role="group" aria-label="Выбор цели">
+    <button class="target-btn" data-target="25" aria-pressed="true">25</button>
+    <button class="target-btn" data-target="19" aria-pressed="false">19</button>
+    <button class="target-btn" data-target="56" aria-pressed="false">56</button>
+    <button class="target-btn" data-target="8" aria-pressed="false">8 (нет)</button>
+  </div>
+
+  <div class="row" id="row" aria-label="Отсортированный массив"></div>
+
+  <div class="bounds">
+    <div class="box"><span>low</span><b id="b-low">0</b></div>
+    <div class="box"><span>high</span><b id="b-high">7</b></div>
+    <div class="box"><span>mid</span><b id="b-mid">нет</b></div>
+    <div class="box"><span>сравнений</span><b id="b-cmp">0</b></div>
+  </div>
+
+  <div class="status" id="status" aria-live="polite">Нажмите «Шаг», чтобы проверить середину диапазона.</div>
+
+  <div class="controls">
+    <button class="action primary" id="step">Шаг</button>
+    <button class="action" id="reset">Сброс</button>
+  </div>
+
+  <p class="note">Для 8 элементов худший случай равен 4 сравнениям: цель 56 требует четырёх шагов, а отсутствующая цель 8 сужает диапазон до пустого. Границы low и high включаются в диапазон.</p>
+</div>
+
+<script>
+  var data = [3, 7, 12, 19, 25, 31, 42, 56];
+  var target = 25;
+  var state = { low:0, high:data.length - 1, mid:-1, cmp:0, found:false, done:false, message:"" };
+
+  var row = document.getElementById("row");
+  var statusEl = document.getElementById("status");
+  var stepBtn = document.getElementById("step");
+  var targetLabel = document.getElementById("target-label");
+  var targetButtons = Array.prototype.slice.call(document.querySelectorAll(".target-btn"));
+
+  function render() {
+    row.innerHTML = "";
+    data.forEach(function (value, i) {
+      var cell = document.createElement("div");
+      cell.className = "cell";
+      var outside = (i < state.low || i > state.high);
+      if (state.done && state.found) {
+        outside = i !== state.mid;
+      }
+      if (outside) cell.classList.add("out");
+      if (i === state.mid) cell.classList.add(state.found ? "found" : "mid");
+      var v = document.createElement("div");
+      v.className = "value";
+      v.textContent = value;
+      var idx = document.createElement("div");
+      idx.className = "index";
+      idx.textContent = i;
+      cell.appendChild(v);
+      cell.appendChild(idx);
+      row.appendChild(cell);
+    });
+    document.getElementById("b-low").textContent = state.low;
+    document.getElementById("b-high").textContent = state.high;
+    document.getElementById("b-mid").textContent = state.mid < 0 ? "нет" : state.mid;
+    document.getElementById("b-cmp").textContent = state.cmp;
+    statusEl.className = "status";
+    if (state.done) statusEl.classList.add(state.found ? "done" : "miss");
+    statusEl.innerHTML = state.message;
+    stepBtn.disabled = state.done;
+    targetLabel.textContent = target;
+  }
+
+  function reset(nextTarget) {
+    if (nextTarget !== undefined) target = nextTarget;
+    state = {
+      low:0, high:data.length - 1, mid:-1, cmp:0,
+      found:false, done:false,
+      message:"Нажмите «Шаг», чтобы проверить середину диапазона."
+    };
+    targetButtons.forEach(function (b) {
+      b.setAttribute("aria-pressed", String(Number(b.dataset.target) === target));
+    });
+    render();
+  }
+
+  function step() {
+    if (state.done) return;
+    var mid = Math.floor((state.low + state.high) / 2);
+    state.mid = mid;
+    state.cmp += 1;
+    var value = data[mid];
+    if (value === target) {
+      state.found = true;
+      state.done = true;
+      state.message = "Середина <b>" + mid + "</b>, значение <b>" + value + "</b> равно цели. Элемент найден за <b>" + state.cmp + "</b> сравнения.";
+    } else if (value < target) {
+      state.low = mid + 1;
+      if (state.low > state.high) {
+        state.done = true;
+        state.message = "Середина <b>" + mid + "</b>, значение <b>" + value + "</b> меньше цели. Диапазон пуст, элемент не найден. Позиция вставки: <b>" + state.low + "</b>.";
+      } else {
+        state.message = "Середина <b>" + mid + "</b>, значение <b>" + value + "</b> меньше цели. Левая половина отброшена, новый low равен <b>" + state.low + "</b>.";
+      }
+    } else {
+      state.high = mid - 1;
+      if (state.low > state.high) {
+        state.done = true;
+        state.message = "Середина <b>" + mid + "</b>, значение <b>" + value + "</b> больше цели. Диапазон пуст, элемент не найден. Позиция вставки: <b>" + state.low + "</b>.";
+      } else {
+        state.message = "Середина <b>" + mid + "</b>, значение <b>" + value + "</b> больше цели. Правая половина отброшена, новый high равен <b>" + state.high + "</b>.";
+      }
+    }
+    render();
+  }
+
+  targetButtons.forEach(function (b) {
+    b.addEventListener("click", function () { reset(Number(b.dataset.target)); });
+  });
+  stepBtn.addEventListener("click", step);
+  document.getElementById("reset").addEventListener("click", function () { reset(); });
+  reset(25);
+</script>
+</body>
+</html>

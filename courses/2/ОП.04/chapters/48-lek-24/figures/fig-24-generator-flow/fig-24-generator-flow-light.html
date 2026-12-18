@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Генератор: состояние, переменные и выданное значение</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --line:rgba(45,49,66,.16);
+    --accent:#2F6F5E; --soft:#E3F1EC; --card:#FFFFFF; --warn:#B24A2F; --warn-soft:#F7E4DE;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:10px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  h3 { margin:0; font:600 18px/1.2 "Segoe UI", sans-serif; }
+  .counter { font:11px/1.4 Consolas, ui-monospace, monospace; color:var(--muted); white-space:nowrap; }
+  .layout { display:grid; grid-template-columns:1.05fr 1fr; gap:10px; align-items:start; }
+  .code { margin:0; padding:10px 12px; border:1px solid var(--line); border-radius:9px; background:var(--card); font:12px/1.65 Consolas, ui-monospace, monospace; color:var(--ink); overflow-x:auto; }
+  .ln { display:block; padding:0 5px; border-radius:4px; white-space:pre; }
+  .ln.active { background:var(--soft); color:#1F4F43; font-weight:600; }
+  .pile { display:grid; gap:8px; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:9px; padding:8px 10px; min-width:0; }
+  .box .k { font:600 8.5px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .box .v { margin-top:4px; font:600 14px/1.3 Consolas, ui-monospace, monospace; color:var(--ink); word-break:break-word; }
+  .box .sub { margin-top:3px; font:11px/1.35 "Segoe UI", sans-serif; color:var(--muted); }
+  .box.yield .v { color:var(--accent); }
+  .box.done { border-color:var(--warn); background:var(--warn-soft); }
+  .box.done .v { color:var(--warn); }
+  .history { display:flex; gap:6px; flex-wrap:wrap; margin-top:9px; min-height:28px; align-items:center; }
+  .history .label { font:10px/1.2 Consolas, ui-monospace, monospace; color:var(--muted); margin-right:2px; }
+  .chip { display:grid; place-items:center; min-width:28px; height:26px; padding:0 8px; border-radius:13px; background:var(--soft); color:var(--accent); font:600 12px/1 Consolas, ui-monospace, monospace; }
+  .status { min-height:42px; margin-top:9px; padding:9px 11px; border-radius:9px; background:var(--soft); font:12.5px/1.45 "Segoe UI", sans-serif; }
+  .status b { color:var(--accent); }
+  .status.bad { background:var(--warn-soft); }
+  .status.bad b { color:var(--warn); }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  button.ctl { font:600 12px/1 "Segoe UI", sans-serif; padding:9px 12px; border-radius:9px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  button.ctl:hover { border-color:var(--accent); color:var(--accent); }
+  button.ctl.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.ctl.primary:hover { background:#245A4C; color:#fff; }
+  button.ctl:disabled { opacity:.45; cursor:default; }
+  button.ctl:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  @media (max-width:620px) {
+    .frame { padding:12px; }
+    .layout { grid-template-columns:1fr; }
+    .code { font-size:11.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div><p class="eyebrow">Генератор · шаги next()</p><h3>countdown(3)</h3></div>
+    <div class="counter" id="counter">шаг 0 из 4</div>
+  </div>
+
+  <div class="layout">
+    <pre class="code" aria-label="Код генератора countdown"><span class="ln" data-line="0">def countdown(n):</span>
+<span class="ln" data-line="1">    while n &gt; 0:</span>
+<span class="ln" data-line="2">        yield n</span>
+<span class="ln" data-line="3">        n -= 1</span>
+
+<span class="ln" data-line="5">gen = countdown(3)</span></pre>
+
+    <div class="pile">
+      <div class="box" id="state-box">
+        <div class="k">Состояние</div>
+        <div class="v" id="state-value">создан</div>
+        <div class="sub" id="state-sub">тело ещё не выполнялось</div>
+      </div>
+      <div class="box">
+        <div class="k">Локальные переменные</div>
+        <div class="v" id="locals-value">n = 3</div>
+      </div>
+      <div class="box yield" id="yield-box">
+        <div class="k">Выдано значением</div>
+        <div class="v" id="yield-value">ещё нет</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="history" id="history"><span class="label">Выдача:</span></div>
+  <div class="status" id="status">Генератор создан, но не запущен. Нажмите «next()», чтобы начать выполнение.</div>
+  <div class="controls">
+    <button class="ctl primary" type="button" id="next">next()</button>
+    <button class="ctl" type="button" id="reset">Новый генератор</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var steps = [
+    {
+      state: "создан",
+      sub: "тело ещё не выполнялось",
+      locals: "n = 3",
+      yielded: "ещё нет",
+      history: [],
+      line: 5,
+      done: false,
+      status: "Вызов countdown(3) вернул объект-генератор. Код функции ещё не выполнен."
+    },
+    {
+      state: "приостановлен",
+      sub: "пауза на yield n",
+      locals: "n = 3",
+      yielded: "3",
+      history: ["3"],
+      line: 2,
+      done: false,
+      status: "Первый next() дошёл до <b>yield n</b> и вернул <b>3</b>. Генератор запомнил место и локальные переменные."
+    },
+    {
+      state: "приостановлен",
+      sub: "пауза на yield n",
+      locals: "n = 2",
+      yielded: "2",
+      history: ["3", "2"],
+      line: 2,
+      done: false,
+      status: "Продолжение с места паузы: n уменьшилось до 2, цикл снова дошёл до <b>yield n</b>."
+    },
+    {
+      state: "приостановлен",
+      sub: "пауза на yield n",
+      locals: "n = 1",
+      yielded: "1",
+      history: ["3", "2", "1"],
+      line: 2,
+      done: false,
+      status: "После n -= 1 значение стало равно 1. Третий next() выдал <b>1</b>, но генератор ещё не завершён."
+    },
+    {
+      state: "завершён",
+      sub: "функция вышла, кадр закрыт",
+      locals: "n = 0",
+      yielded: "StopIteration",
+      history: ["3", "2", "1"],
+      line: 1,
+      done: true,
+      status: "Четвёртый next() продолжил работу: n стало 0, условие цикла ложно. Генератор исчерпан и поднял <b>StopIteration</b>."
+    }
+  ];
+
+  var index = 0;
+  var counter = document.getElementById("counter");
+  var stateValue = document.getElementById("state-value");
+  var stateSub = document.getElementById("state-sub");
+  var localsValue = document.getElementById("locals-value");
+  var yieldValue = document.getElementById("yield-value");
+  var status = document.getElementById("status");
+  var history = document.getElementById("history");
+  var yieldBox = document.getElementById("yield-box");
+  var nextBtn = document.getElementById("next");
+  var lines = Array.prototype.slice.call(document.querySelectorAll(".ln"));
+
+  function render() {
+    var step = steps[index];
+    counter.textContent = "шаг " + index + " из 4";
+    stateValue.textContent = step.state;
+    stateSub.textContent = step.sub;
+    localsValue.textContent = step.locals;
+    yieldValue.textContent = step.yielded;
+    status.className = "status" + (step.done ? " bad" : "");
+    status.innerHTML = step.status;
+    yieldBox.className = "box yield" + (step.done ? " done" : "");
+    nextBtn.disabled = step.done;
+
+    lines.forEach(function (line) {
+      var active = step.line !== null && Number(line.dataset.line) === step.line;
+      line.className = active ? "ln active" : "ln";
+    });
+
+    history.innerHTML = "<span class='label'>Выдача:</span>";
+    if (!step.history.length) {
+      var none = document.createElement("span");
+      none.className = "chip";
+      none.textContent = "нет";
+      history.appendChild(none);
+    } else {
+      step.history.forEach(function (value) {
+        var chip = document.createElement("span");
+        chip.className = "chip";
+        chip.textContent = value;
+        history.appendChild(chip);
+      });
+    }
+  }
+
+  nextBtn.addEventListener("click", function () {
+    if (index < steps.length - 1) {
+      index += 1;
+      render();
+    }
+  });
+
+  document.getElementById("reset").addEventListener("click", function () {
+    index = 0;
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

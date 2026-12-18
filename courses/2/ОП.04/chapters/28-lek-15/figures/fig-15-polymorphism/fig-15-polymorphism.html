@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Полиморфный вызов describe</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --line:rgba(45,49,66,.16);
+    --accent:#2F6F5E; --accent-soft:#E3F1EC; --accent-ink:#1F4F43;
+    --warn:#A33A2B; --card:#FFFFFF; --chip:#F1EFE8; --code-bg:#F4F1ED;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 10px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .loop { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:10px 12px; margin-bottom:10px; font:12px/1.5 Consolas, ui-monospace, monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .loop b { color:var(--accent-ink); font-weight:600; }
+  .objects { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+  .obj {
+    appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:9px; padding:8px 10px; cursor:pointer; text-align:left; min-width:0;
+    font:600 13px/1.25 "Segoe UI", sans-serif; transition:border-color .15s, background .15s;
+  }
+  .obj small { display:block; margin-top:3px; font:500 11px/1.3 Consolas, ui-monospace, monospace; color:var(--muted); overflow-wrap:anywhere; }
+  .obj:hover { border-color:var(--accent); }
+  .obj:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .obj[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); color:var(--accent-ink); }
+  .obj[aria-pressed="true"] small { color:var(--accent-ink); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:13px 15px 12px; }
+  .card h3 { margin:0 0 8px; font:600 16px/1.3 "Segoe UI", sans-serif; }
+  .row { display:grid; grid-template-columns:142px 1fr; gap:8px 10px; padding:8px 0; border-top:1px solid var(--line); }
+  .label { font:600 10px/1.35 Consolas, ui-monospace, monospace; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); padding-top:2px; }
+  .text { font:13px/1.45 "Segoe UI", sans-serif; overflow-wrap:anywhere; }
+  .mono { font:12px/1.45 Consolas, ui-monospace, monospace; background:var(--chip); border-radius:5px; padding:2px 5px; display:inline-block; max-width:100%; overflow-wrap:anywhere; }
+  .result { margin-top:10px; border:1px solid rgba(47,111,94,.35); background:var(--accent-soft); border-radius:8px; padding:9px 11px; }
+  .result .label { color:var(--accent-ink); margin-bottom:4px; }
+  .result .value { font:12px/1.5 Consolas, ui-monospace, monospace; color:var(--accent-ink); overflow-wrap:anywhere; }
+  .why { margin:9px 0 0; font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:10px; font:11px/1.4 Consolas, ui-monospace, monospace; color:var(--muted); }
+  .readout b { color:var(--accent-ink); font-weight:600; }
+  @media (max-width:520px) {
+    .frame { padding:12px; }
+    .objects { grid-template-columns:1fr 1fr; gap:6px; }
+    .obj { padding:8px; font-size:12px; }
+    .row { grid-template-columns:1fr; gap:2px; }
+    .label { padding-top:0; }
+  }
+  @media (max-width:380px) {
+    .objects { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Один вызов, разные классы: выберите объект</p>
+  <div class="loop">for item in items: print(<b>item.describe()</b>)</div>
+
+  <div class="objects" role="group" aria-label="Объекты одного интерфейса">
+    <button type="button" class="obj" data-id="Book" aria-pressed="true">Book<small>Book("Алгоритмы", 1200, "Кормен")</small></button>
+    <button type="button" class="obj" data-id="Pen" aria-pressed="false">Pen<small>Pen("Ручка", 150, "синий")</small></button>
+    <button type="button" class="obj" data-id="DiscountedBook" aria-pressed="false">DiscountedBook<small>DiscountedBook("Python", 900, "Лутц", 15)</small></button>
+    <button type="button" class="obj" data-id="Pencil" aria-pressed="false">Pencil<small>Pencil("Карандаш", 80, "2B")</small></button>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <h3 id="p-title">Book("Алгоритмы", 1200, "Кормен")</h3>
+    <div class="row">
+      <div class="label">Класс объекта</div>
+      <div class="text" id="p-class"></div>
+    </div>
+    <div class="row">
+      <div class="label">Поиск метода</div>
+      <div class="text" id="p-lookup"></div>
+    </div>
+    <div class="row">
+      <div class="label">Сработает метод</div>
+      <div class="text"><span class="mono" id="p-method"></span></div>
+    </div>
+    <div class="row">
+      <div class="label">isinstance(item, Product)</div>
+      <div class="text" id="p-isinstance"></div>
+    </div>
+    <div class="result">
+      <div class="label">Результат строки</div>
+      <div class="value" id="p-result"></div>
+    </div>
+    <p class="why" id="p-why"></p>
+  </div>
+  <div class="readout"><span>Объект: <b id="r-name">Book</b></span><span id="r-count">1 из 4</span></div>
+</div>
+
+<script>
+(function(){
+  var objects = [
+    {
+      id:"Book",
+      title:'Book("Алгоритмы", 1200, "Кормен")',
+      cls:"Book, наследник Product",
+      lookup:"Book → Product → object. Метод найден в Book.",
+      method:"Book.describe()",
+      isinstance:"True: Book наследует Product.",
+      result:"Книга «Алгоритмы», автор Кормен, 1200.00",
+      why:"Book переопределяет describe, поэтому срабатывает версия для книги. Поля name и price заполнены через super().__init__."
+    },
+    {
+      id:"Pen",
+      title:'Pen("Ручка", 150, "синий")',
+      cls:"Pen, наследник Product",
+      lookup:"Pen → Product → object. Метод найден в Pen.",
+      method:"Pen.describe()",
+      isinstance:"True: Pen наследует Product.",
+      result:"Ручка «Ручка», цвет синий, 150.00",
+      why:"Pen тоже переопределяет describe. Тот же вызов item.describe() выбирает реализацию Pen по классу объекта."
+    },
+    {
+      id:"DiscountedBook",
+      title:'DiscountedBook("Python", 900, "Лутц", 15)',
+      cls:"DiscountedBook, наследник Book и Product",
+      lookup:"DiscountedBook → Book → Product → object. Метод найден в DiscountedBook.",
+      method:"DiscountedBook.describe()",
+      isinstance:"True: DiscountedBook наследует Book, а значит и Product.",
+      result:"Книга «Python», автор Лутц, 900.00 (скидка 15%)",
+      why:"Внутри DiscountedBook.describe() вызывается super().describe(). Поэтому сначала выполняется Book.describe, а затем добавляется пометка о скидке."
+    },
+    {
+      id:"Pencil",
+      title:'Pencil("Карандаш", 80, "2B")',
+      cls:"Pencil, не наследует Product",
+      lookup:"Pencil → object. Метод найден в Pencil.",
+      method:"Pencil.describe()",
+      isinstance:"False: формального наследования от Product нет.",
+      result:"Карандаш «Карандаш», твёрдость 2B",
+      why:"Утиная типизация: вызову достаточно, чтобы у объекта был метод describe. Поэтому Pencil тоже работает в общем цикле."
+    }
+  ];
+
+  var buttons = Array.prototype.slice.call(document.querySelectorAll(".obj"));
+  var current = 0;
+  function render(index){
+    current = (index + objects.length) % objects.length;
+    var o = objects[current];
+    buttons.forEach(function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-id") === o.id ? "true" : "false");
+    });
+    document.getElementById("p-title").textContent = o.title;
+    document.getElementById("p-class").textContent = o.cls;
+    document.getElementById("p-lookup").textContent = o.lookup;
+    document.getElementById("p-method").textContent = o.method;
+    document.getElementById("p-isinstance").textContent = o.isinstance;
+    document.getElementById("p-result").textContent = o.result;
+    document.getElementById("p-why").textContent = o.why;
+    document.getElementById("r-name").textContent = o.id;
+    document.getElementById("r-count").textContent = (current + 1) + " из " + objects.length;
+  }
+  buttons.forEach(function(b){
+    b.addEventListener("click", function(){
+      render(objects.findIndex(function(o){ return o.id === b.getAttribute("data-id"); }));
+    });
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight" || e.key === "ArrowDown"){ e.preventDefault(); render(current + 1); }
+    if(e.key === "ArrowLeft" || e.key === "ArrowUp"){ e.preventDefault(); render(current - 1); }
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Маска и действия с отдельным битом</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFFFF; --ink:#2D3142; --muted:#5B5560; --line:rgba(45,49,66,.16); --accent:#2F6F5E; --soft:#DDEBE5; --amber:#8A5A12; --amberbg:#FBF1DF; --blue:#2C5D8A; --bluebg:#E4EEF7; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 13px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font:700 17px/1.25 "Segoe UI", system-ui, sans-serif; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:10px; }
+  .head-note { font:11px/1.35 "Segoe UI", system-ui, sans-serif; color:var(--muted); text-align:right; }
+  .section-label { margin:0 0 5px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .bit-picker { display:grid; grid-template-columns:repeat(8, minmax(0,1fr)); gap:4px; margin-bottom:11px; }
+  .pick { border:1px solid var(--line); border-radius:7px; background:var(--card); padding:5px 2px 4px; text-align:center; cursor:pointer; color:var(--ink); }
+  .pick:hover { border-color:var(--accent); color:var(--accent); }
+  .pick:focus-visible, .cell-btn:focus-visible, .act:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .pick .n { display:block; font:700 12px/1.1 Consolas, monospace; }
+  .pick .w { display:block; margin-top:2px; font:9px/1.1 Consolas, monospace; color:var(--muted); }
+  .pick[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .pick[aria-pressed="true"] .w { color:#DCEFE8; }
+  .value-card, .mask-card { border:1px solid var(--line); border-radius:9px; background:var(--card); padding:9px 10px; margin-bottom:8px; }
+  .line-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:6px; }
+  .line-title { font:700 12px/1.25 "Segoe UI", system-ui, sans-serif; }
+  .line-value { font:600 11px/1.2 Consolas, monospace; color:var(--accent); }
+  .bits { display:grid; grid-template-columns:repeat(8, minmax(0,1fr)); gap:4px; }
+  .cell { height:28px; display:flex; align-items:center; justify-content:center; border:1px solid var(--line); border-radius:6px; background:var(--paper); font:700 13px/1 Consolas, monospace; color:#9B9488; }
+  .cell.on { background:var(--soft); border-color:var(--accent); color:#1D4A3E; }
+  .cell.mask-on { background:var(--amberbg); border-color:#D8B97A; color:var(--amber); }
+  .cell-btn { cursor:pointer; font:700 13px/1 Consolas, monospace; }
+  .weights { display:grid; grid-template-columns:repeat(8, minmax(0,1fr)); gap:4px; margin-top:3px; }
+  .weights span { text-align:center; font:8.5px/1 Consolas, monospace; color:var(--muted); }
+  .actions { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 9px; }
+  .act { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:7px 10px; font:600 12px/1 "Segoe UI", system-ui, sans-serif; cursor:pointer; }
+  .act:hover { border-color:var(--accent); color:var(--accent); }
+  .act.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .act.primary:hover { background:#245A4C; color:#fff; }
+  .result-card { border:1px solid var(--line); border-radius:9px; background:var(--card); padding:10px 11px; }
+  .result-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:5px; }
+  .result-title { margin:0; font:700 12.5px/1.25 "Segoe UI", system-ui, sans-serif; }
+  .result-expr { font:600 11px/1.3 Consolas, monospace; color:var(--muted); overflow-wrap:anywhere; }
+  .result-main { display:flex; align-items:baseline; gap:8px; margin-bottom:6px; }
+  .result-num { font:700 22px/1 Consolas, monospace; color:var(--accent); }
+  .result-bin { font:11px/1.3 Consolas, monospace; color:var(--muted); }
+  .status { padding:7px 9px; border-radius:7px; background:var(--soft); font:12px/1.45 "Segoe UI", system-ui, sans-serif; color:var(--ink); }
+  .status b { color:var(--accent); }
+  .status.no { background:var(--bluebg); }
+  .status.no b { color:var(--blue); }
+  @media (max-width:520px) {
+    .frame { padding:11px 10px 10px; }
+    h3 { font-size:15px; }
+    .head-note { display:none; }
+    .pick .w { display:none; }
+    .pick { padding:7px 2px; }
+    .cell, .cell-btn { height:25px; font-size:12px; }
+    .bits, .bit-picker, .weights { gap:3px; }
+    .act { padding:7px 8px; font-size:11px; }
+    .result-num { font-size:19px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Биты · маска</p>
+      <h3>Установка, сброс и проверка бита</h3>
+    </div>
+    <div class="head-note">Выберите номер бита,<br>затем выполните действие</div>
+  </div>
+
+  <p class="section-label">Номер бита и вес маски</p>
+  <div class="bit-picker" id="picker" role="group" aria-label="Выбор номера бита"></div>
+
+  <div class="value-card">
+    <div class="line-head">
+      <span class="line-title">Значение</span>
+      <span class="line-value" id="valueHead">45 · 00101101</span>
+    </div>
+    <div class="bits" id="valueBits"></div>
+    <div class="weights" id="valueWeights"></div>
+  </div>
+
+  <div class="mask-card">
+    <div class="line-head">
+      <span class="line-title">Маска</span>
+      <span class="line-value" id="maskHead">бит 2 · 4 · 00000100</span>
+    </div>
+    <div class="bits" id="maskBits"></div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="act primary" id="set">Установить |=</button>
+    <button type="button" class="act" id="clear">Сбросить &amp;= ~</button>
+    <button type="button" class="act" id="check">Проверить &amp;</button>
+  </div>
+
+  <div class="result-card" aria-live="polite">
+    <div class="result-head">
+      <h3 class="result-title" id="resultTitle">Проверка бита</h3>
+      <span class="result-expr" id="resultExpr">(45 &amp; 4) != 0</span>
+    </div>
+    <div class="result-main">
+      <span class="result-num" id="resultNum">True</span>
+      <span class="result-bin" id="resultBin">значение 45 · маска 4</span>
+    </div>
+    <div class="status" id="status"><b>Бит 2 установлен.</b> Маска 4 находит единицу в разряде с весом 4.</div>
+  </div>
+</div>
+
+<script>
+  const W = [128, 64, 32, 16, 8, 4, 2, 1];
+  const state = { value: 45, bit: 2, action: "check", shown: null };
+
+  const picker = document.getElementById("picker");
+  const valueBits = document.getElementById("valueBits");
+  const valueWeights = document.getElementById("valueWeights");
+  const maskBits = document.getElementById("maskBits");
+
+  function bitAt(n, i) { return (n >> (7 - i)) & 1; }
+  function bin8(n) { return (n & 0xFF).toString(2).padStart(8, "0"); }
+
+  for (let b = 0; b < 8; b++) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pick";
+    btn.dataset.bit = b;
+    btn.innerHTML = '<span class="n">бит ' + b + '</span><span class="w">' + (1 << b) + '</span>';
+    btn.setAttribute("aria-label", "Бит " + b + ", вес " + (1 << b));
+    btn.addEventListener("click", () => {
+      state.bit = b;
+      state.action = "check";
+      state.shown = null;
+      render();
+    });
+    picker.append(btn);
+  }
+
+  for (let i = 0; i < 8; i++) {
+    const w = document.createElement("span");
+    w.textContent = W[i];
+    valueWeights.append(w);
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "cell cell-btn";
+    btn.dataset.i = i;
+    btn.setAttribute("aria-label", "Переключить бит " + (7 - i));
+    btn.addEventListener("click", () => {
+      state.value ^= (1 << (7 - i));
+      state.action = "check";
+      state.shown = null;
+      render();
+    });
+    valueBits.append(btn);
+
+    const mc = document.createElement("div");
+    mc.className = "cell";
+    mc.dataset.i = i;
+    maskBits.append(mc);
+  }
+
+  function renderBits(container, n, onClass, clickable) {
+    [...container.children].forEach((el, i) => {
+      const bit = bitAt(n, i) === 1;
+      el.textContent = bit ? 1 : 0;
+      el.className = (clickable ? "cell cell-btn" : "cell") + (bit ? " " + onClass : "");
+      if (clickable) el.setAttribute("aria-pressed", bit ? "true" : "false");
+    });
+  }
+
+  function render() {
+    const v = state.value & 0xFF;
+    const mask = 1 << state.bit;
+    const isSet = (v & mask) !== 0;
+
+    [...picker.children].forEach((el, b) => {
+      el.setAttribute("aria-pressed", b === state.bit ? "true" : "false");
+    });
+
+    renderBits(valueBits, v, "on", true);
+    renderBits(maskBits, mask, "mask-on", false);
+
+    document.getElementById("valueHead").textContent = v + " · " + bin8(v);
+    document.getElementById("maskHead").textContent = "бит " + state.bit + " · " + mask + " · " + bin8(mask);
+
+    let title, expr, num, binNote, status, cls;
+    if (state.action === "set") {
+      const before = state.shown;
+      const after = before | mask;
+      title = "Установка бита";
+      expr = before + " | " + mask + " = " + after;
+      num = after;
+      binNote = bin8(before) + " → " + bin8(after);
+      if ((before & mask) !== 0) {
+        status = "<b>Бит " + state.bit + " уже был установлен.</b> Операция ИЛИ оставила значение без изменений.";
+      } else {
+        status = "<b>Бит " + state.bit + " установлен.</b> Маска " + mask + " включила разряд с весом " + mask + ".";
+      }
+      cls = "";
+    } else if (state.action === "clear") {
+      const before = state.shown;
+      const after = before & ~mask & 0xFF;
+      title = "Сброс бита";
+      expr = before + " & ~" + mask + " = " + after;
+      num = after;
+      binNote = bin8(before) + " → " + bin8(after);
+      if ((before & mask) === 0) {
+        status = "<b>Бит " + state.bit + " уже был сброшен.</b> Значение не изменилось.";
+      } else {
+        status = "<b>Бит " + state.bit + " сброшен.</b> Маска ~" + mask + " обнулила только разряд с весом " + mask + ".";
+      }
+      cls = "";
+    } else {
+      title = "Проверка бита";
+      expr = "(" + v + " & " + mask + ") != 0";
+      num = isSet ? "True" : "False";
+      binNote = "значение " + v + " · маска " + mask;
+      if (isSet) {
+        status = "<b>Бит " + state.bit + " установлен.</b> Маска " + mask + " находит единицу в разряде с весом " + mask + ".";
+        cls = "";
+      } else {
+        status = "<b>Бит " + state.bit + " сброшен.</b> В разряде с весом " + mask + " стоит ноль.";
+        cls = " no";
+      }
+    }
+
+    document.getElementById("resultTitle").textContent = title;
+    document.getElementById("resultExpr").textContent = expr;
+    document.getElementById("resultNum").textContent = num;
+    document.getElementById("resultBin").textContent = binNote;
+    const st = document.getElementById("status");
+    st.className = "status" + cls;
+    st.innerHTML = status;
+  }
+
+  document.getElementById("set").addEventListener("click", () => {
+    state.shown = state.value;
+    state.value = (state.value | (1 << state.bit)) & 0xFF;
+    state.action = "set";
+    render();
+  });
+  document.getElementById("clear").addEventListener("click", () => {
+    state.shown = state.value;
+    state.value = (state.value & ~(1 << state.bit)) & 0xFF;
+    state.action = "clear";
+    render();
+  });
+  document.getElementById("check").addEventListener("click", () => {
+    state.action = "check";
+    state.shown = null;
+    render();
+  });
+
+  render();
+</script>
+</body>
+</html>

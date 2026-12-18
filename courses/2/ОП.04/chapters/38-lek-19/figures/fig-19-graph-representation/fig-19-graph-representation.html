@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Представление графа</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --line:rgba(45,49,66,.16);
+    --accent:#2F6F5E; --soft:#E3F1EC; --card:#FFFFFF; --warn:#A33A2B; --warn-soft:#FAEDEA;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; }
+  .modes { display:flex; gap:6px; flex-wrap:wrap; margin:10px 0 12px; }
+  .mode {
+    appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:8px; padding:8px 10px; cursor:pointer;
+    font:600 11.5px/1.25 "Segoe UI", sans-serif;
+  }
+  .mode:hover { border-color:var(--accent); }
+  .mode:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .mode[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:13px 15px 12px; }
+  .card h3 { margin:0 0 4px; font:600 16px/1.25 "Segoe UI", sans-serif; }
+  .lead { margin:0 0 10px; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .rep { margin:0 0 10px; padding:10px 12px; border-radius:8px; border:1px solid var(--line); background:#FBFAF7; overflow-x:auto; }
+  .rep pre { margin:0; font:11.5px/1.55 Consolas, ui-monospace, monospace; color:var(--ink); white-space:pre; }
+  table.matrix { border-collapse:collapse; font:11px/1.2 Consolas, ui-monospace, monospace; margin:0 auto; }
+  table.matrix th, table.matrix td { width:26px; height:24px; text-align:center; border:1px solid var(--line); padding:0; }
+  table.matrix th { background:var(--soft); color:#1F4F43; font-weight:600; }
+  table.matrix td.one { background:#DDEBE5; color:var(--accent); font-weight:700; }
+  .row { display:grid; grid-template-columns:150px 1fr; gap:8px 10px; padding:7px 0; border-top:1px solid var(--line); }
+  .label { font:600 9.5px/1.35 Consolas, ui-monospace, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding-top:2px; }
+  .text { font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:10px; font:11px/1.4 Consolas, ui-monospace, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .row { grid-template-columns:1fr; gap:2px; }
+    .mode { font-size:11px; padding:7px 8px; }
+    table.matrix th, table.matrix td { width:23px; height:22px; font-size:10px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Граф из шести вершин и семи рёбер: выберите представление</p>
+  <svg viewBox="0 0 680 220" role="img" aria-label="Неориентированный граф из шести вершин A, B, C, D, E и F">
+    <g stroke="#4F5D75" stroke-width="1.6">
+      <line x1="80" y1="65" x2="200" y2="42"/>
+      <line x1="80" y1="65" x2="200" y2="140"/>
+      <line x1="200" y1="42" x2="330" y2="92"/>
+      <line x1="200" y1="140" x2="330" y2="92"/>
+      <line x1="200" y1="140" x2="330" y2="190"/>
+      <line x1="330" y1="92" x2="470" y2="135"/>
+      <line x1="330" y1="190" x2="470" y2="135"/>
+    </g>
+    <g font-family="Consolas, ui-monospace, monospace" font-size="14" font-weight="600" text-anchor="middle">
+      <circle cx="80" cy="65" r="22" fill="#E3F1EC" stroke="#2F6F5E" stroke-width="1.6"/><text x="80" y="70" fill="#1F4F43">A</text>
+      <circle cx="200" cy="42" r="22" fill="#FFFFFF" stroke="#2D3142" stroke-width="1.6"/><text x="200" y="47" fill="#2D3142">B</text>
+      <circle cx="200" cy="140" r="22" fill="#FFFFFF" stroke="#2D3142" stroke-width="1.6"/><text x="200" y="145" fill="#2D3142">C</text>
+      <circle cx="330" cy="92" r="22" fill="#FFFFFF" stroke="#2D3142" stroke-width="1.6"/><text x="330" y="97" fill="#2D3142">D</text>
+      <circle cx="330" cy="190" r="22" fill="#FFFFFF" stroke="#2D3142" stroke-width="1.6"/><text x="330" y="195" fill="#2D3142">E</text>
+      <circle cx="470" cy="135" r="22" fill="#FFFFFF" stroke="#2D3142" stroke-width="1.6"/><text x="470" y="140" fill="#2D3142">F</text>
+    </g>
+    <text x="560" y="72" text-anchor="middle" font-family="Consolas, ui-monospace, monospace" font-size="10" fill="#5B5560">V = 6</text>
+    <text x="560" y="92" text-anchor="middle" font-family="Consolas, ui-monospace, monospace" font-size="10" fill="#5B5560">E = 7</text>
+    <text x="560" y="112" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="10" fill="#5B5560">неориентированный</text>
+  </svg>
+
+  <div class="modes" role="group" aria-label="Способ представления графа">
+    <button class="mode" type="button" data-mode="list" aria-pressed="true">Список смежности</button>
+    <button class="mode" type="button" data-mode="matrix" aria-pressed="false">Матрица смежности</button>
+    <button class="mode" type="button" data-mode="edges" aria-pressed="false">Список рёбер</button>
+  </div>
+
+  <div class="card">
+    <h3 id="c-title">Список смежности</h3>
+    <p class="lead" id="c-lead"></p>
+    <div class="rep" id="c-rep"></div>
+    <div class="row"><div class="label">Память</div><div class="text" id="c-memory"></div></div>
+    <div class="row"><div class="label">Проверка ребра</div><div class="text" id="c-check"></div></div>
+    <div class="row"><div class="label">Перебор соседей</div><div class="text" id="c-iter"></div></div>
+    <div class="row"><div class="label">Когда выбирать</div><div class="text" id="c-when"></div></div>
+  </div>
+  <div class="readout"><span>Представление: <b id="r-name">Список смежности</b></span><span>6 вершин, 7 рёбер</span></div>
+</div>
+
+<script>
+  const names = ["A", "B", "C", "D", "E", "F"];
+  const adjacency = {
+    A: ["B", "C"],
+    B: ["A", "D"],
+    C: ["A", "D", "E"],
+    D: ["B", "C", "F"],
+    E: ["C", "F"],
+    F: ["D", "E"]
+  };
+  const edges = [["A", "B"], ["A", "C"], ["B", "D"], ["C", "D"], ["C", "E"], ["D", "F"], ["E", "F"]];
+
+  function matrixHtml() {
+    let html = '<table class="matrix"><tr><th></th>';
+    names.forEach(n => { html += '<th>' + n + '</th>'; });
+    html += '</tr>';
+    names.forEach(r => {
+      html += '<tr><th>' + r + '</th>';
+      names.forEach(c => {
+        const one = adjacency[r].includes(c);
+        html += '<td class="' + (one ? 'one' : '') + '">' + (one ? 1 : 0) + '</td>';
+      });
+      html += '</tr>';
+    });
+    return html + '</table>';
+  }
+
+  const modes = {
+    list: {
+      name: "Список смежности",
+      title: "Список смежности (словарь списков)",
+      lead: "Ключ словаря это вершина, значение список её соседей. В неориентированном графе каждое ребро записано дважды.",
+      rep: '<pre>"A": ["B", "C"]\n"B": ["A", "D"]\n"C": ["A", "D", "E"]\n"D": ["B", "C", "F"]\n"E": ["C", "F"]\n"F": ["D", "E"]</pre>',
+      memory: "O(V + E): 6 ключей и 14 записей соседей для 7 рёбер.",
+      check: "O(степень): просматриваем список соседей одной вершины.",
+      iter: "O(степень): сразу перебираем только реальных соседей.",
+      when: "Разреженные графы и обходы. Основной выбор для учебных и рабочих задач."
+    },
+    matrix: {
+      name: "Матрица смежности",
+      title: "Матрица смежности n x n",
+      lead: "Строки и столбцы это вершины. Единица означает ребро, ноль означает его отсутствие. В неориентированном графе матрица симметрична.",
+      rep: matrixHtml(),
+      memory: "O(V^2): 36 ячеек, из них 14 единиц. Для большого разреженного графа это расточительно.",
+      check: "O(1): одно обращение к ячейке по индексам вершин.",
+      iter: "O(V): приходится просматривать всю строку, даже если соседей мало.",
+      when: "Плотные графы, частые проверки конкретного ребра и небольшие учебные примеры."
+    },
+    edges: {
+      name: "Список рёбер",
+      title: "Список рёбер",
+      lead: "Каждое ребро хранится парой концов. Удобно читать из файла и перебирать все рёбра, но неудобно искать соседей вершины.",
+      rep: '<pre>[("A", "B"), ("A", "C"), ("B", "D"), ("C", "D"),\n ("C", "E"), ("D", "F"), ("E", "F")]</pre>',
+      memory: "O(E): 7 пар вершин, без матрицы из нулей.",
+      check: "O(E): нужно просмотреть список в поисках пары.",
+      iter: "O(E): приходится искать все рёбра с нужной вершиной.",
+      when: "Входные данные и алгоритмы, которые обрабатывают рёбра целиком. Перед обходом обычно преобразуют в список смежности."
+    }
+  };
+
+  const buttons = [...document.querySelectorAll(".mode")];
+  let current = "list";
+
+  function render(modeKey) {
+    current = modeKey;
+    const m = modes[modeKey];
+    document.getElementById("c-title").textContent = m.title;
+    document.getElementById("c-lead").textContent = m.lead;
+    document.getElementById("c-rep").innerHTML = m.rep;
+    document.getElementById("c-memory").textContent = m.memory;
+    document.getElementById("c-check").textContent = m.check;
+    document.getElementById("c-iter").textContent = m.iter;
+    document.getElementById("c-when").textContent = m.when;
+    document.getElementById("r-name").textContent = m.name;
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === modeKey ? "true" : "false"));
+  }
+
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.mode)));
+  document.addEventListener("keydown", (e) => {
+    const order = ["list", "matrix", "edges"];
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      e.preventDefault();
+      render(order[(order.indexOf(current) + 1) % order.length]);
+    }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      e.preventDefault();
+      render(order[(order.indexOf(current) + order.length - 1) % order.length]);
+    }
+  });
+  render("list");
+</script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Иерархия классов товаров</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --line:rgba(45,49,66,.16);
+    --accent:#2F6F5E; --accent-soft:#E3F1EC; --accent-ink:#1F4F43;
+    --warn:#A33A2B; --warn-soft:#FAEDEA; --card:#FFFFFF; --chip:#F1EFE8;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 10px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .tree { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:12px 10px; margin-bottom:12px; }
+  .center { display:flex; justify-content:center; }
+  .trunk { width:1px; height:14px; background:var(--line); margin:0 auto; }
+  .branches { display:grid; grid-template-columns:1fr 1fr; gap:10px; position:relative; }
+  .branches::before { content:""; position:absolute; top:0; left:25%; right:25%; height:1px; background:var(--line); }
+  .branch { display:flex; flex-direction:column; align-items:center; gap:0; min-width:0; }
+  .drop { width:1px; height:14px; background:var(--line); }
+  .node {
+    appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:9px; padding:8px 10px; cursor:pointer; text-align:left; min-width:132px; max-width:100%;
+    font:600 13px/1.25 "Segoe UI", sans-serif; transition:border-color .15s, background .15s;
+  }
+  .node small { display:block; margin-top:2px; font:500 11px/1.3 Consolas, ui-monospace, monospace; color:var(--muted); }
+  .node:hover { border-color:var(--accent); }
+  .node:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .node[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); color:var(--accent-ink); }
+  .node[aria-pressed="true"] small { color:var(--accent-ink); }
+  .node.root { border-color:rgba(47,111,94,.5); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:13px 15px 12px; }
+  .card-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px 12px; margin-bottom:4px; }
+  .card h3 { margin:0; font:600 17px/1.25 "Segoe UI", sans-serif; }
+  .path { font:600 11px/1.4 Consolas, ui-monospace, monospace; color:var(--accent-ink); background:var(--accent-soft); border-radius:6px; padding:3px 7px; }
+  .lead { margin:0 0 10px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .row { display:grid; grid-template-columns:118px 1fr; gap:8px 10px; padding:8px 0; border-top:1px solid var(--line); }
+  .label { font:600 10px/1.35 Consolas, ui-monospace, monospace; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); padding-top:2px; }
+  .text { font:13px/1.45 "Segoe UI", sans-serif; overflow-wrap:anywhere; }
+  .text code { font:12px/1.4 Consolas, ui-monospace, monospace; background:var(--chip); border-radius:4px; padding:1px 4px; }
+  .row.override .label { color:var(--warn); }
+  .row.inherit .label { color:var(--accent); }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:10px; font:11px/1.4 Consolas, ui-monospace, monospace; color:var(--muted); }
+  .readout b { color:var(--accent-ink); font-weight:600; }
+  @media (max-width:520px) {
+    .frame { padding:12px; }
+    .tree { padding:10px 6px; }
+    .branches { gap:6px; }
+    .node { min-width:0; width:100%; padding:8px; font-size:12px; }
+    .row { grid-template-columns:1fr; gap:2px; }
+    .label { padding-top:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Иерархия классов: нажмите класс</p>
+  <div class="tree" role="group" aria-label="Дерево классов товаров">
+    <div class="center">
+      <button type="button" class="node root" data-cls="Product" aria-pressed="true">Product<small>базовый класс</small></button>
+    </div>
+    <div class="trunk"></div>
+    <div class="branches">
+      <div class="branch">
+        <div class="drop"></div>
+        <button type="button" class="node" data-cls="Book" aria-pressed="false">Book<small>наследует Product</small></button>
+        <div class="drop"></div>
+        <button type="button" class="node" data-cls="DiscountedBook" aria-pressed="false">DiscountedBook<small>наследует Book</small></button>
+      </div>
+      <div class="branch">
+        <div class="drop"></div>
+        <button type="button" class="node" data-cls="Pen" aria-pressed="false">Pen<small>наследует Product</small></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <h3 id="c-title">Product</h3>
+      <span class="path" id="c-path">Product</span>
+    </div>
+    <p class="lead" id="c-lead"></p>
+    <div class="row inherit">
+      <div class="label">Наследует</div>
+      <div class="text" id="c-inherits"></div>
+    </div>
+    <div class="row override">
+      <div class="label">Переопределяет</div>
+      <div class="text" id="c-overrides"></div>
+    </div>
+    <div class="row">
+      <div class="label">Добавляет</div>
+      <div class="text" id="c-adds"></div>
+    </div>
+    <div class="row">
+      <div class="label">Вызов super</div>
+      <div class="text" id="c-super"></div>
+    </div>
+  </div>
+  <div class="readout"><span>Класс: <b id="r-name">Product</b></span><span id="r-count">1 из 4</span></div>
+</div>
+
+<script>
+(function(){
+  var classes = [
+    {
+      id:"Product",
+      title:"Product",
+      path:"Product",
+      lead:"Базовый класс описывает общее для всех товаров: имя, цену и расчёт скидки.",
+      inherits:"Наследует только object. Здесь объявлены поля name и price и методы __init__, describe, with_discount.",
+      overrides:"Нет. Это исходная реализация, которую наследники могут использовать или заменить.",
+      adds:"Поля name, price; методы __init__(self, name, price), describe(self), with_discount(self, percent).",
+      super:"Не используется: у Product нет собственного родителя среди классов каталога. Корень иерархии это object."
+    },
+    {
+      id:"Book",
+      title:"Book",
+      path:"Product → Book",
+      lead:"Книга является товаром, поэтому добавляет только автора и своё описание.",
+      inherits:"Поля name и price из Product; метод with_discount(percent) без изменений.",
+      overrides:"describe(): возвращает строку «Книга ...», добавляет автора к названию и цене.",
+      adds:"Поле author; конструктор __init__(self, name, price, author).",
+      super:"В __init__ вызывает super().__init__(name, price), чтобы заполнить общие поля родителя."
+    },
+    {
+      id:"Pen",
+      title:"Pen",
+      path:"Product → Pen",
+      lead:"Ручка тоже является товаром: общая часть остаётся в Product, различие только в цвете.",
+      inherits:"Поля name и price из Product; метод with_discount(percent) без изменений.",
+      overrides:"describe(): возвращает строку «Ручка ...», добавляет цвет к названию и цене.",
+      adds:"Поле color; конструктор __init__(self, name, price, color).",
+      super:"В __init__ вызывает super().__init__(name, price), затем сохраняет self.color."
+    },
+    {
+      id:"DiscountedBook",
+      title:"DiscountedBook",
+      path:"Product → Book → DiscountedBook",
+      lead:"Книга со скидкой наследует уже готовую книжную логику и расширяет её.",
+      inherits:"Поля name, price, author; метод with_discount(percent); поведение Book.describe как основа описания.",
+      overrides:"describe(): вызывает super().describe() и добавляет пометку о скидке.",
+      adds:"Поле discount; конструктор с параметром discount; метод final_price().",
+      super:"В __init__ идёт к Book.__init__, а в describe() вызывает super().describe(), то есть текст Book."
+    }
+  ];
+
+  var buttons = Array.prototype.slice.call(document.querySelectorAll(".node"));
+  var current = 0;
+  function render(index){
+    current = (index + classes.length) % classes.length;
+    var c = classes[current];
+    buttons.forEach(function(b){
+      b.setAttribute("aria-pressed", b.getAttribute("data-cls") === c.id ? "true" : "false");
+    });
+    document.getElementById("c-title").textContent = c.title;
+    document.getElementById("c-path").textContent = c.path;
+    document.getElementById("c-lead").textContent = c.lead;
+    document.getElementById("c-inherits").textContent = c.inherits;
+    document.getElementById("c-overrides").textContent = c.overrides;
+    document.getElementById("c-adds").textContent = c.adds;
+    document.getElementById("c-super").textContent = c.super;
+    document.getElementById("r-name").textContent = c.id;
+    document.getElementById("r-count").textContent = (current + 1) + " из " + classes.length;
+  }
+  buttons.forEach(function(b){
+    b.addEventListener("click", function(){
+      render(classes.findIndex(function(c){ return c.id === b.getAttribute("data-cls"); }));
+    });
+  });
+  document.addEventListener("keydown", function(e){
+    if(e.key === "ArrowRight" || e.key === "ArrowDown"){ e.preventDefault(); render(current + 1); }
+    if(e.key === "ArrowLeft" || e.key === "ArrowUp"){ e.preventDefault(); render(current - 1); }
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

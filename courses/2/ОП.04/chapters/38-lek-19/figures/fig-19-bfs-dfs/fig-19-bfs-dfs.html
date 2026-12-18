@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Обход графа по шагам</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --line:rgba(45,49,66,.16);
+    --accent:#2F6F5E; --soft:#E3F1EC; --card:#FFFFFF;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:8px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  h3 { margin:0; font:600 18px/1.2 "Segoe UI", sans-serif; }
+  .counter { font:11px/1.4 Consolas, ui-monospace, monospace; color:var(--muted); white-space:nowrap; }
+  .modes { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
+  .mode {
+    appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:8px; padding:7px 10px; cursor:pointer;
+    font:600 11.5px/1.25 "Segoe UI", sans-serif;
+  }
+  .mode:hover { border-color:var(--accent); }
+  .mode:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .mode[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  svg { display:block; width:100%; height:auto; }
+  .node circle { fill:#FFFFFF; stroke:#4F5D75; stroke-width:1.6; transition:fill .2s, stroke .2s; }
+  .node text { font-family:Consolas, ui-monospace, monospace; font-size:13px; font-weight:600; fill:#2D3142; text-anchor:middle; }
+  .node.done circle { fill:#E3F1EC; stroke:var(--accent); }
+  .node.done text { fill:#1F4F43; }
+  .node.cur circle { fill:var(--accent); stroke:var(--accent); }
+  .node.cur text { fill:#FFFFFF; }
+  .panel { display:grid; grid-template-columns:1.1fr 1fr 1.4fr; gap:8px; margin-top:8px; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:9px; padding:8px 10px; min-width:0; }
+  .box .k { font:600 8.5px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .box .v { margin-top:3px; font:12px/1.45 Consolas, ui-monospace, monospace; color:var(--ink); word-break:break-word; }
+  .status { min-height:44px; margin-top:9px; padding:9px 11px; border-radius:9px; background:var(--soft); font:12.5px/1.45 "Segoe UI", sans-serif; }
+  .status b { color:var(--accent); }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  button.ctl { font:600 12px/1 "Segoe UI", sans-serif; padding:9px 12px; border-radius:9px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  button.ctl:hover { border-color:var(--accent); color:var(--accent); }
+  button.ctl.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.ctl.primary:hover { background:#245A4C; color:#fff; }
+  button.ctl:disabled { opacity:.45; cursor:default; }
+  @media (max-width:620px) {
+    .frame { padding:12px; }
+    .panel { grid-template-columns:1fr 1fr; }
+    .panel .box:last-child { grid-column:1 / -1; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div><p class="eyebrow">Граф: обход по шагам</p><h3 id="mode-title">BFS: обход в ширину</h3></div>
+    <div class="counter" id="counter">шаг 0 из 6</div>
+  </div>
+
+  <div class="modes" role="group" aria-label="Выбор обхода">
+    <button class="mode" type="button" data-mode="bfs" aria-pressed="true">BFS: очередь</button>
+    <button class="mode" type="button" data-mode="dfs" aria-pressed="false">DFS: стек</button>
+  </div>
+
+  <svg viewBox="0 0 680 250" role="img" aria-label="Граф из шести вершин для обхода">
+    <g stroke="#4F5D75" stroke-width="1.6">
+      <line x1="80" y1="70" x2="200" y2="45"/>
+      <line x1="80" y1="70" x2="200" y2="145"/>
+      <line x1="200" y1="45" x2="330" y2="95"/>
+      <line x1="200" y1="145" x2="330" y2="95"/>
+      <line x1="200" y1="145" x2="330" y2="200"/>
+      <line x1="330" y1="95" x2="470" y2="140"/>
+      <line x1="330" y1="200" x2="470" y2="140"/>
+    </g>
+    <g id="nodes"></g>
+    <text x="340" y="238" text-anchor="middle" font-family="Consolas, ui-monospace, monospace" font-size="9" fill="#5B5560">соседи перебираются в порядке списка смежности</text>
+  </svg>
+
+  <div class="panel">
+    <div class="box"><div class="k" id="box-label">Очередь</div><div class="v" id="box-value">A</div></div>
+    <div class="box"><div class="k">Текущая вершина</div><div class="v" id="current-value">нет</div></div>
+    <div class="box"><div class="k">Порядок обхода</div><div class="v" id="order-value">пока пусто</div></div>
+  </div>
+
+  <div class="status" id="status">Нажмите «Шаг», чтобы начать обход.</div>
+  <div class="controls">
+    <button class="ctl primary" id="step">Шаг</button>
+    <button class="ctl" id="reset">Сброс</button>
+  </div>
+</div>
+
+<script>
+  const positions = {
+    A: [80, 70], B: [200, 45], C: [200, 145],
+    D: [330, 95], E: [330, 200], F: [470, 140]
+  };
+
+  const data = {
+    bfs: {
+      title: "BFS: обход в ширину",
+      boxLabel: "Очередь",
+      steps: [
+        { box: ["A"], current: null, order: [], visited: ["A"], text: "Старт: вершина <b>A</b> помещена в очередь и отмечена посещённой." },
+        { box: ["B", "C"], current: "A", order: ["A"], visited: ["A", "B", "C"], text: "Извлекаем <b>A</b>. В очередь попадают соседи B и C, оба сразу отмечаются посещёнными." },
+        { box: ["C", "D"], current: "B", order: ["A", "B"], visited: ["A", "B", "C", "D"], text: "Извлекаем <b>B</b>. Сосед A уже посещён, новый сосед D добавлен в конец очереди." },
+        { box: ["D", "E"], current: "C", order: ["A", "B", "C"], visited: ["A", "B", "C", "D", "E"], text: "Извлекаем <b>C</b>. A и D уже посещены, добавляется E." },
+        { box: ["E", "F"], current: "D", order: ["A", "B", "C", "D"], visited: ["A", "B", "C", "D", "E", "F"], text: "Извлекаем <b>D</b>. Новый сосед F, все шесть вершин теперь в очереди или обработаны." },
+        { box: ["F"], current: "E", order: ["A", "B", "C", "D", "E"], visited: ["A", "B", "C", "D", "E", "F"], text: "Извлекаем <b>E</b>. Соседи C и F уже посещены, новых вершин нет." },
+        { box: [], current: "F", order: ["A", "B", "C", "D", "E", "F"], visited: ["A", "B", "C", "D", "E", "F"], text: "Извлекаем <b>F</b>. Очередь пуста, обход завершён. Порядок A B C D E F идёт по уровням." }
+      ]
+    },
+    dfs: {
+      title: "DFS: обход в глубину",
+      boxLabel: "Стек вызовов",
+      steps: [
+        { box: ["A"], current: "A", order: ["A"], visited: ["A"], text: "Старт: вызываем dfs(A), вершина <b>A</b> в вершине стека вызовов." },
+        { box: ["A", "B"], current: "B", order: ["A", "B"], visited: ["A", "B"], text: "Из <b>A</b> идём в первого непосещённого соседа B." },
+        { box: ["A", "B", "D"], current: "D", order: ["A", "B", "D"], visited: ["A", "B", "D"], text: "Из <b>B</b> идём в D; сосед A уже посещён." },
+        { box: ["A", "B", "D", "C"], current: "C", order: ["A", "B", "D", "C"], visited: ["A", "B", "D", "C"], text: "Из <b>D</b> идём в C; сосед B уже посещён." },
+        { box: ["A", "B", "D", "C", "E"], current: "E", order: ["A", "B", "D", "C", "E"], visited: ["A", "B", "D", "C", "E"], text: "Из <b>C</b> идём в E: A и D уже посещены." },
+        { box: ["A", "B", "D", "C", "E", "F"], current: "F", order: ["A", "B", "D", "C", "E", "F"], visited: ["A", "B", "D", "C", "E", "F"], text: "Из <b>E</b> идём в F. Все шесть вершин посещены." },
+        { box: ["A", "B", "D", "C", "E"], current: "E", order: ["A", "B", "D", "C", "E", "F"], visited: ["A", "B", "D", "C", "E", "F"], text: "У <b>F</b> нет новых соседей: возврат к E, кадр F снят со стека." },
+        { box: ["A", "B", "D", "C"], current: "C", order: ["A", "B", "D", "C", "E", "F"], visited: ["A", "B", "D", "C", "E", "F"], text: "<b>E</b> завершена, возврат к C. Сосед F уже посещён через E." },
+        { box: ["A", "B", "D"], current: "D", order: ["A", "B", "D", "C", "E", "F"], visited: ["A", "B", "D", "C", "E", "F"], text: "<b>C</b> завершена, возврат к D. D видит, что F уже посещена." },
+        { box: [], current: null, order: ["A", "B", "D", "C", "E", "F"], visited: ["A", "B", "D", "C", "E", "F"], text: "Стек сворачивается: завершаются D, B и A. Обход окончен, порядок <b>A B D C E F</b>." }
+      ]
+    }
+  };
+
+  let mode = "bfs";
+  let index = 0;
+  const nodesG = document.getElementById("nodes");
+  const stepBtn = document.getElementById("step");
+
+  function render() {
+    const m = data[mode];
+    const s = m.steps[index];
+    document.getElementById("mode-title").textContent = m.title;
+    document.getElementById("counter").textContent = "шаг " + index + " из " + (m.steps.length - 1);
+    document.getElementById("box-label").textContent = m.boxLabel;
+    document.getElementById("box-value").textContent = s.box.length ? s.box.join(", ") : "пусто";
+    document.getElementById("current-value").textContent = s.current || "готово";
+    document.getElementById("order-value").textContent = s.order.length ? s.order.join(", ") : "пока пусто";
+    document.getElementById("status").innerHTML = s.text;
+
+    nodesG.innerHTML = "";
+    Object.keys(positions).forEach(name => {
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      let cls = "node";
+      if (s.visited.includes(name)) cls += " done";
+      if (name === s.current) cls += " cur";
+      g.setAttribute("class", cls);
+      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("cx", positions[name][0]);
+      c.setAttribute("cy", positions[name][1]);
+      c.setAttribute("r", 22);
+      const t = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      t.setAttribute("x", positions[name][0]);
+      t.setAttribute("y", positions[name][1] + 5);
+      t.textContent = name;
+      g.appendChild(c);
+      g.appendChild(t);
+      nodesG.appendChild(g);
+    });
+    stepBtn.disabled = index >= m.steps.length - 1;
+  }
+
+  function setMode(modeKey) {
+    mode = modeKey;
+    index = 0;
+    document.querySelectorAll(".mode").forEach(b => {
+      b.setAttribute("aria-pressed", b.dataset.mode === modeKey ? "true" : "false");
+    });
+    render();
+  }
+
+  stepBtn.addEventListener("click", () => {
+    if (index < data[mode].steps.length - 1) {
+      index += 1;
+      render();
+    }
+  });
+  document.getElementById("reset").addEventListener("click", () => {
+    index = 0;
+    render();
+  });
+  document.querySelectorAll(".mode").forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+
+  render();
+</script>
+</body>
+</html>

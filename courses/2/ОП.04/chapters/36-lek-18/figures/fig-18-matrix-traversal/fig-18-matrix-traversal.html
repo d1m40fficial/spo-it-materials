@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пошаговый поиск в матрице</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .layout { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr); gap:14px; align-items:start; }
+  .grid { display:grid; grid-template-columns:34px repeat(4, minmax(0,1fr)); gap:6px; }
+  .corner, .head { display:flex; align-items:center; justify-content:center; min-height:26px; font:600 11px/1 Consolas, monospace; color:var(--muted); }
+  .cell { display:flex; align-items:center; justify-content:center; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:8px; min-height:46px; font:600 15px/1 Consolas, monospace; transition:background .12s, border-color .12s, color .12s; }
+  .cell.done { background:#F1F5F2; color:var(--muted); border-style:dashed; }
+  .cell.current { background:var(--soft); border-color:var(--accent); color:#0B5C44; }
+  .cell.found { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:224px; }
+  .panel h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; }
+  .rowline { display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-top:1px solid rgba(45,49,66,.08); font:12px/1.35 Consolas, monospace; color:var(--muted); }
+  .rowline b { color:var(--ink); font-weight:600; text-align:right; }
+  .yes { color:var(--accent); }
+  .no { color:var(--warn); }
+  .actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .btn { appearance:none; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:8px; padding:8px 12px; font:600 12px/1 "Segoe UI", sans-serif; cursor:pointer; }
+  .btn.secondary { background:#fff; color:var(--accent); }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .layout { grid-template-columns:1fr; }
+    .frame { padding:14px 12px 12px; }
+    .cell { min-height:42px; font-size:14px; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Поиск · цель 7 · обход по строкам</p>
+  <div class="layout">
+    <div>
+      <div class="grid" id="grid" role="grid" aria-label="Матрица 3 на 4"></div>
+      <div class="actions">
+        <button type="button" class="btn" id="next">Следующий шаг</button>
+        <button type="button" class="btn secondary" id="reset">Сброс</button>
+      </div>
+    </div>
+    <div class="panel" aria-live="polite">
+      <h3 id="step-title">Шаг 0 из 7</h3>
+      <div class="rowline"><span>Ячейка</span><b id="cell">ещё не проверялась</b></div>
+      <div class="rowline"><span>Значение</span><b id="value">нет</b></div>
+      <div class="rowline"><span>Условие</span><b id="cond">matrix[r][c] == 7</b></div>
+      <div class="rowline"><span>Проверка</span><b id="check">ожидание</b></div>
+      <div class="rowline"><span>Накоплено</span><b id="result">found = None</b></div>
+    </div>
+  </div>
+  <div class="readout"><span>проверено ячеек: <b id="count">0 из 12</b></span><span>статус: <b id="status">поиск не начат</b></span></div>
+</div>
+
+<script>
+  const matrix = [
+    [1, 2, 3, 4],
+    [5, 6, 7, 8],
+    [9, 10, 11, 12]
+  ];
+  const target = 7;
+  const rows = matrix.length;
+  const cols = matrix[0].length;
+  const steps = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      steps.push({ r, c });
+      if (matrix[r][c] === target) break;
+    }
+    if (matrix[steps[steps.length - 1].r][steps[steps.length - 1].c] === target) break;
+  }
+
+  const grid = document.getElementById("grid");
+  const nextBtn = document.getElementById("next");
+  const resetBtn = document.getElementById("reset");
+  let step = 0;
+
+  const corner = document.createElement("span");
+  corner.className = "corner";
+  corner.textContent = "r/c";
+  grid.appendChild(corner);
+  for (let c = 0; c < cols; c++) {
+    const h = document.createElement("span");
+    h.className = "head";
+    h.textContent = c;
+    grid.appendChild(h);
+  }
+  for (let r = 0; r < rows; r++) {
+    const rh = document.createElement("span");
+    rh.className = "head";
+    rh.textContent = r;
+    grid.appendChild(rh);
+    for (let c = 0; c < cols; c++) {
+      const cell = document.createElement("span");
+      cell.className = "cell";
+      cell.dataset.r = r;
+      cell.dataset.c = c;
+      cell.textContent = matrix[r][c];
+      cell.setAttribute("role", "gridcell");
+      cell.setAttribute("aria-label", `matrix[${r}][${c}] = ${matrix[r][c]}`);
+      grid.appendChild(cell);
+    }
+  }
+
+  function applyState() {
+    const total = steps.length;
+    const current = step > 0 ? steps[step - 1] : null;
+    const found = current && matrix[current.r][current.c] === target;
+    grid.querySelectorAll(".cell").forEach(el => {
+      const r = Number(el.dataset.r), c = Number(el.dataset.c);
+      const index = steps.findIndex(s => s.r === r && s.c === c);
+      el.classList.remove("done", "current", "found");
+      if (step > 0 && index >= 0 && index < step - 1) el.classList.add("done");
+      if (current && r === current.r && c === current.c) {
+        el.classList.add(found ? "found" : "current");
+      }
+    });
+
+    document.getElementById("step-title").textContent = `Шаг ${step} из ${total}`;
+    document.getElementById("cell").textContent = current ? `matrix[${current.r}][${current.c}]` : "ещё не проверялась";
+    document.getElementById("value").textContent = current ? matrix[current.r][current.c] : "нет";
+    document.getElementById("cond").textContent = current
+      ? `${matrix[current.r][current.c]} == ${target}`
+      : "matrix[r][c] == 7";
+    const check = document.getElementById("check");
+    if (!current) {
+      check.textContent = "ожидание";
+      check.className = "";
+    } else if (found) {
+      check.textContent = "истина";
+      check.className = "yes";
+    } else {
+      check.textContent = "ложь";
+      check.className = "no";
+    }
+    document.getElementById("result").textContent = found
+      ? `found = (${current.r}, ${current.c})`
+      : "found = None";
+    document.getElementById("count").textContent = `${step} из ${total}`;
+    document.getElementById("status").textContent = !current
+      ? "поиск не начат"
+      : found ? "значение найдено, цикл остановлен" : "продолжаем обход";
+    nextBtn.disabled = step >= total;
+    nextBtn.textContent = step >= total ? "Поиск завершён" : "Следующий шаг";
+  }
+
+  nextBtn.addEventListener("click", () => {
+    if (step < steps.length) step += 1;
+    applyState();
+  });
+  resetBtn.addEventListener("click", () => {
+    step = 0;
+    applyState();
+  });
+  applyState();
+</script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Состояние объекта</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --line:rgba(45,49,66,.16);
+    --accent:#2F6F5E; --soft:#E3F1EC; --warn:#A33A2B; --warn-soft:#FAEDEA; --card:#FFFFFF;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .layout { display:grid; grid-template-columns:1.05fr .95fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:12px 14px; }
+  .panel h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; }
+  .ops { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+  .op {
+    appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:8px; padding:8px 9px; text-align:left; cursor:pointer;
+    font:600 12px/1.25 "Segoe UI", sans-serif;
+  }
+  .op small { display:block; margin-top:2px; font:500 10px/1.25 Consolas, ui-monospace, monospace; color:var(--muted); }
+  .op:hover { border-color:var(--accent); }
+  .op:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .op.last { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  .op:disabled { opacity:.45; cursor:default; }
+  .attrs { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:10px; }
+  .attr { border:1px solid var(--line); border-radius:8px; background:var(--paper); padding:7px 9px; }
+  .attr .name { display:block; font:600 10px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .attr .val { display:block; margin-top:3px; font:700 16px/1.2 Consolas, ui-monospace, monospace; color:var(--ink); }
+  .attr.changed { border-color:var(--accent); background:var(--soft); }
+  .attr.changed .val { color:#1F4F43; }
+  .result { border:1px solid var(--line); border-radius:8px; background:var(--paper); padding:9px 11px; font:13px/1.45 "Segoe UI", sans-serif; min-height:58px; }
+  .result b { font-family:Consolas, ui-monospace, monospace; }
+  .result.done { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  button.reset { font:600 12px/1 "Segoe UI", sans-serif; padding:8px 12px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  button.reset:hover { border-color:var(--accent); color:var(--accent); }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:10px; font:11px/1.4 Consolas, ui-monospace, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .layout { grid-template-columns:1fr; }
+    .frame { padding:12px; }
+    .ops { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Состояние объекта: выберите операцию</p>
+  <div class="layout">
+    <div class="panel">
+      <h3>Операции над cup</h3>
+      <div class="ops" role="group" aria-label="Операции над объектом">
+        <button class="op" data-op="add">cup.add(2)<small>команда</small></button>
+        <button class="op" data-op="sell">cup.sell(1)<small>команда</small></button>
+        <button class="op" data-op="price">cup.set_price(700)<small>команда</small></button>
+        <button class="op" data-op="discount">cup.discount(10)<small>запрос</small></button>
+        <button class="op" data-op="compare">cup == copy<small>сравнение</small></button>
+      </div>
+      <p class="result" id="result" aria-live="polite">Выберите операцию. Поля объекта показывают текущее состояние.</p>
+    </div>
+    <div class="panel">
+      <h3>Атрибуты объекта</h3>
+      <div class="attrs">
+        <div class="attr" id="a-name"><span class="name">name</span><span class="val">Кружка</span></div>
+        <div class="attr" id="a-price"><span class="name">price</span><span class="val">640</span></div>
+        <div class="attr" id="a-qty"><span class="name">quantity</span><span class="val">3</span></div>
+        <div class="attr" id="a-total"><span class="name">total()</span><span class="val">1920</span></div>
+      </div>
+      <button class="reset" id="reset">Создать заново</button>
+    </div>
+  </div>
+  <div class="readout"><span>Операция: <b id="r-op">нет</b></span><span>команда меняет поля, запрос только читает</span></div>
+</div>
+
+<script>
+  const initial = { name:"Кружка", price:640, quantity:3 };
+  let state = { ...initial };
+  let last = "";
+  let changed = [];
+  const ops = {
+    add: {
+      title:"cup.add(2)",
+      run() { state.quantity += 2; changed = ["qty"]; last = "add";
+        return "Метод-команда изменил self.quantity: 3 + 2 = 5. total() сразу пересчитал итог: 640 * 5 = 3200."; }
+    },
+    sell: {
+      title:"cup.sell(1)",
+      run() { if (state.quantity <= 0) { changed = []; last = "sell";
+          return "Продать нельзя: quantity равно 0. Команда должна проверить состояние и не уходить в минус."; }
+        state.quantity -= 1; changed = ["qty"]; last = "sell";
+        return "Метод-команда уменьшил self.quantity на 1. total() читает новые поля: " + state.price + " * " + state.quantity + " = " + (state.price * state.quantity) + "."; }
+    },
+    price: {
+      title:"cup.set_price(700)",
+      run() { state.price = 700; changed = ["price"]; last = "price";
+        return "Метод-команда записал новую цену в self.price. Итог пересчитан по количеству " + state.quantity + ": 700 * " + state.quantity + " = " + (700 * state.quantity) + "."; }
+    },
+    discount: {
+      title:"cup.discount(10)",
+      run() { changed = ["total"]; last = "discount";
+        const value = state.price * state.quantity * 0.9;
+        return "Метод-запрос ничего не записал в self. Он вернул цену со скидкой 10%: " + value + ". Поля объекта остались прежними."; }
+    },
+    compare: {
+      title:"cup == copy",
+      run() { changed = []; last = "compare";
+        return "copy создан с теми же полями name, price, quantity. При __eq__ сравнение возвращает True; без __eq__ Python сравнил бы ссылки и вернул False."; }
+    }
+  };
+  const attrIds = { name:"a-name", price:"a-price", qty:"a-qty", total:"a-total" };
+  const buttons = [...document.querySelectorAll(".op")];
+  function render() {
+    const total = state.price * state.quantity;
+    document.querySelector("#a-name .val").textContent = state.name;
+    document.querySelector("#a-price .val").textContent = state.price;
+    document.querySelector("#a-qty .val").textContent = state.quantity;
+    document.querySelector("#a-total .val").textContent = total;
+    Object.keys(attrIds).forEach((k) => document.getElementById(attrIds[k]).classList.toggle("changed", changed.includes(k)));
+    buttons.forEach((b) => b.classList.toggle("last", b.dataset.op === last));
+    document.getElementById("r-op").textContent = last ? ops[last].title : "нет";
+  }
+  buttons.forEach((b) => b.addEventListener("click", () => {
+    const op = b.dataset.op;
+    const msg = ops[op].run();
+    const result = document.getElementById("result");
+    result.textContent = msg;
+    result.classList.add("done");
+    render();
+  }));
+  document.getElementById("reset").addEventListener("click", () => {
+    state = { ...initial };
+    last = ""; changed = [];
+    const result = document.getElementById("result");
+    result.textContent = "Создан новый объект Product(\"Кружка\", 640, 3). Поля снова начальные.";
+    result.classList.remove("done");
+    render();
+  });
+  render();
+</script>
+</body>
+</html>

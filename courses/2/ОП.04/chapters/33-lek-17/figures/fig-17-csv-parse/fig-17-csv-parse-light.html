@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Пошаговый разбор строки CSV с кавычками и разделителями</title>
+<style>
+  :root { --paper:#f7f4ee; --card:#ffffff; --ink:#1a1916; --muted:#4f5d75; --rule:#ded6c8; --accent:#2f6f5e; --accent-soft:#ddebe5; --code:#f4efe5; --err:#a33a2b; --err-bg:#fbf0ee; --err-rule:#d9a79e; --mark:#f5d9a8; color-scheme:light; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,ui-monospace,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:20px; line-height:1.2; color:var(--ink); }
+  .hint { font:11px/1.4 Consolas,ui-monospace,monospace; color:var(--muted); text-align:right; }
+  .label { display:block; margin:12px 0 5px; font:600 9px/1.2 Consolas,ui-monospace,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .presets { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }
+  .presets button, .controls button { font:600 11.5px/1.2 "Segoe UI",sans-serif; padding:8px 11px; border-radius:8px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  .presets button:hover, .controls button:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+  .presets button:focus-visible, .controls button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .presets button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .line { margin-top:5px; padding:10px 12px; border:1px solid var(--rule); border-radius:9px; background:var(--card); font:14px/1.8 Consolas,ui-monospace,monospace; white-space:pre-wrap; word-break:break-all; min-height:44px; }
+  .ch { border-radius:2px; }
+  .ch.cur { background:var(--mark); }
+  .ch.err { background:#f3c8c0; color:#6e2a20; }
+  .controls { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px; }
+  .controls button:disabled { opacity:.45; cursor:default; }
+  .controls button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .controls button.primary:disabled { background:var(--accent); color:#fff; }
+  .board { display:grid; grid-template-columns:1.25fr .75fr; gap:10px; margin-top:12px; align-items:start; }
+  .card { border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:11px 12px; min-width:0; }
+  .card h4 { margin:0 0 6px; font:600 9px/1.2 Consolas,ui-monospace,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .meta { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin-bottom:8px; }
+  .stepno { font:600 11px/1.3 Consolas,ui-monospace,monospace; color:var(--muted); }
+  .state { display:inline-block; padding:2px 7px; border-radius:5px; background:var(--accent-soft); color:#174037; font:700 11px/1.3 Consolas,ui-monospace,monospace; }
+  .state.err { background:var(--err-bg); color:#6e2a20; }
+  .action { margin:0 0 9px; font:12.5px/1.5 "Segoe UI",sans-serif; color:var(--ink); }
+  .sub { margin:8px 0 4px; font:600 9px/1.2 Consolas,ui-monospace,monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  pre { margin:0; padding:8px 10px; border-radius:8px; background:var(--code); border:1px solid var(--rule); font:12px/1.5 Consolas,ui-monospace,monospace; color:var(--ink); white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere; }
+  .fields { display:flex; flex-wrap:wrap; gap:6px; min-height:28px; }
+  .chip { padding:4px 8px; border-radius:7px; background:var(--accent-soft); color:#174037; font:600 11.5px/1.35 Consolas,ui-monospace,monospace; word-break:break-word; }
+  .chip b { color:var(--accent); font-weight:700; }
+  .errorcard { border-color:var(--err-rule); background:var(--err-bg); }
+  .errorcard h4 { color:var(--err); }
+  .errorcard p { margin:0; font:12.5px/1.5 "Segoe UI",sans-serif; color:#6e2a20; }
+  .note { margin:10px 2px 0; font:10.5px/1.45 Consolas,ui-monospace,monospace; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .head { display:block; }
+    .hint { text-align:left; margin-top:4px; }
+    .board { grid-template-columns:1fr; }
+    .line { font-size:13px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div><p class="eyebrow">CSV · пошаговый разбор</p><h3>Строка с кавычками и разделителями</h3></div>
+    <div class="hint">разделитель ;</div>
+  </div>
+
+  <span class="label">Строка</span>
+  <div class="line" id="line" aria-live="polite"></div>
+
+  <div class="presets" role="group" aria-label="Пример строки">
+    <button type="button" data-preset="valid" aria-pressed="true">Корректная строка</button>
+    <button type="button" data-preset="unclosed" aria-pressed="false">Незакрытая кавычка</button>
+    <button type="button" data-preset="after" aria-pressed="false">Текст после кавычки</button>
+  </div>
+
+  <div class="controls" role="group" aria-label="Управление шагами">
+    <button type="button" id="back">Назад</button>
+    <button type="button" id="step" class="primary">Шаг вперёд</button>
+    <button type="button" id="reset">Сброс</button>
+  </div>
+
+  <div class="board">
+    <div class="card">
+      <div class="meta">
+        <span class="stepno" id="stepno"></span>
+        <span class="state" id="state"></span>
+      </div>
+      <p class="action" id="action"></p>
+      <div class="sub">Буфер поля</div>
+      <pre id="buffer"></pre>
+      <div class="sub">Собранные поля <span id="fieldcount"></span></div>
+      <div class="fields" id="fields"></div>
+    </div>
+    <div class="card errorcard" id="errorcard" hidden>
+      <h4>Ошибка разбора</h4>
+      <p id="error"></p>
+    </div>
+  </div>
+  <p class="note">Все поля после разбора остаются строками: число 640 нужно отдельно преобразовать в int.</p>
+</div>
+<script>
+(function(){
+  var delimiter = ';';
+  var PRESETS = {
+    valid: '7;"Анна; Тверь";"Кружка ""Лето""";640',
+    unclosed: '7;"Анна; Тверь";"Кружка ""Лето"";640',
+    after: '7;"Анна" Петрова;640'
+  };
+  var currentPreset = 'valid';
+  var text = PRESETS[currentPreset];
+  var steps = [];
+  var pos = 0;
+  var chars = [];
+
+  var line = document.getElementById('line');
+  var stepno = document.getElementById('stepno');
+  var state = document.getElementById('state');
+  var action = document.getElementById('action');
+  var buffer = document.getElementById('buffer');
+  var fields = document.getElementById('fields');
+  var fieldcount = document.getElementById('fieldcount');
+  var errorcard = document.getElementById('errorcard');
+  var error = document.getElementById('error');
+  var backBtn = document.getElementById('back');
+  var stepBtn = document.getElementById('step');
+  var resetBtn = document.getElementById('reset');
+
+  function parse(s, delimiter){
+    var out = [];
+    var collected = [];
+    var buf = '';
+    var i = 0;
+    var inQuotes = false;
+    var afterQuote = false;
+    var fieldStart = true;
+    var errorText = null;
+
+    out.push({ index: 0, action: 'Начало строки. Автомат ждёт первый символ.', state: 'начало поля', buffer: '', fields: [], error: null, done: false });
+
+    while (i < s.length) {
+      var ch = s[i];
+      if (afterQuote) {
+        if (ch === delimiter) {
+          collected.push(buf);
+          buf = '';
+          afterQuote = false;
+          fieldStart = true;
+          out.push({ index: i + 1, action: 'После закрывающей кавычки разделитель завершает поле.', state: 'после кавычки', buffer: '', fields: collected.slice(), error: null, done: false });
+          i += 1;
+          continue;
+        }
+        errorText = 'После закрывающей кавычки ожидался разделитель ' + delimiter + ', а встретился ' + (ch === ' ' ? 'пробел' : 'символ «' + ch + '»') + '.';
+        out.push({ index: i, action: errorText, state: 'ошибка', buffer: buf, fields: collected.slice(), error: errorText, done: true });
+        return out;
+      }
+      if (inQuotes) {
+        if (ch === '"') {
+          if (s[i + 1] === '"') {
+            buf += '"';
+            out.push({ index: i + 2, action: 'Две кавычки подряд внутри поля дают одну кавычку.', state: 'в кавычках', buffer: buf, fields: collected.slice(), error: null, done: false });
+            i += 2;
+            continue;
+          }
+          inQuotes = false;
+          afterQuote = true;
+          out.push({ index: i + 1, action: 'Одиночная кавычка закрывает цитированное поле.', state: 'после кавычки', buffer: buf, fields: collected.slice(), error: null, done: false });
+          i += 1;
+          continue;
+        }
+        buf += ch;
+        out.push({ index: i + 1, action: 'Символ внутри кавычек добавляется в поле, даже если это разделитель или пробел.', state: 'в кавычках', buffer: buf, fields: collected.slice(), error: null, done: false });
+        i += 1;
+        continue;
+      }
+      if (fieldStart && ch === '"') {
+        inQuotes = true;
+        fieldStart = false;
+        out.push({ index: i + 1, action: 'Кавычка открывает поле: разделители внутри станут обычным текстом.', state: 'в кавычках', buffer: buf, fields: collected.slice(), error: null, done: false });
+        i += 1;
+        continue;
+      }
+      if (ch === delimiter) {
+        collected.push(buf);
+        buf = '';
+        fieldStart = true;
+        out.push({ index: i + 1, action: 'Разделитель ' + delimiter + ' завершает поле.', state: 'начало поля', buffer: '', fields: collected.slice(), error: null, done: false });
+        i += 1;
+        continue;
+      }
+      buf += ch;
+      fieldStart = false;
+      out.push({ index: i + 1, action: 'Символ добавляется в поле без кавычек.', state: 'без кавычек', buffer: buf, fields: collected.slice(), error: null, done: false });
+      i += 1;
+    }
+
+    if (inQuotes) {
+      errorText = 'Кавычка не закрыта: поле продолжается до конца строки.';
+      out.push({ index: s.length, action: errorText, state: 'ошибка', buffer: buf, fields: collected.slice(), error: errorText, done: true });
+      return out;
+    }
+    if (afterQuote || buf !== '' || fieldStart) {
+      collected.push(buf);
+    }
+    out.push({ index: s.length, action: 'Конец строки завершает последнее поле. Получено полей: ' + collected.length + '.', state: 'готово', buffer: '', fields: collected.slice(), error: null, done: true });
+    return out;
+  }
+
+  function buildLine(s){
+    line.innerHTML = '';
+    chars = [];
+    for (var i = 0; i < s.length; i += 1) {
+      var span = document.createElement('span');
+      span.className = 'ch';
+      span.textContent = s[i] === ' ' ? '\u00a0' : s[i];
+      line.appendChild(span);
+      chars.push(span);
+    }
+  }
+
+  function showFields(list){
+    fields.innerHTML = '';
+    list.forEach(function(value, idx){
+      var chip = document.createElement('span');
+      chip.className = 'chip';
+      var num = document.createElement('b');
+      num.textContent = '[' + idx + '] ';
+      chip.appendChild(num);
+      chip.appendChild(document.createTextNode(value === '' ? '(пусто)' : value));
+      fields.appendChild(chip);
+    });
+    fieldcount.textContent = list.length ? '(' + list.length + ')' : '';
+  }
+
+  function render(){
+    var st = steps[pos];
+    chars.forEach(function(ch){ ch.classList.remove('cur', 'err'); });
+    if (st.index < chars.length) {
+      chars[st.index].classList.add('cur');
+      if (st.error) chars[st.index].classList.add('err');
+    }
+    stepno.textContent = 'Шаг ' + pos + ' из ' + (steps.length - 1);
+    state.textContent = st.state;
+    state.className = st.error ? 'state err' : 'state';
+    action.textContent = st.action;
+    buffer.textContent = st.buffer === '' ? '(пусто)' : st.buffer;
+    showFields(st.fields);
+    if (st.error) {
+      errorcard.hidden = false;
+      error.textContent = st.error;
+    } else {
+      errorcard.hidden = true;
+      error.textContent = '';
+    }
+    backBtn.disabled = pos === 0;
+    stepBtn.disabled = pos >= steps.length - 1;
+    stepBtn.textContent = pos >= steps.length - 1 ? 'Готово' : 'Шаг вперёд';
+  }
+
+  function loadPreset(id){
+    currentPreset = id;
+    text = PRESETS[id];
+    steps = parse(text, delimiter);
+    pos = 0;
+    buildLine(text);
+    Array.prototype.slice.call(document.querySelectorAll('.presets button')).forEach(function(b){
+      b.setAttribute('aria-pressed', b.dataset.preset === id ? 'true' : 'false');
+    });
+    render();
+  }
+
+  Array.prototype.slice.call(document.querySelectorAll('.presets button')).forEach(function(b){
+    b.addEventListener('click', function(){ loadPreset(b.dataset.preset); });
+  });
+  stepBtn.addEventListener('click', function(){
+    if (pos < steps.length - 1) { pos += 1; render(); }
+  });
+  backBtn.addEventListener('click', function(){
+    if (pos > 0) { pos -= 1; render(); }
+  });
+  resetBtn.addEventListener('click', function(){ loadPreset(currentPreset); });
+
+  loadPreset('valid');
+})();
+</script>
+</body>
+</html>

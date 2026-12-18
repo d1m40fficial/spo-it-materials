@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Режимы открытия файла</title>
+<style>
+  :root { --paper:#f7f4ee; --card:#fffdf8; --ink:#2d3142; --muted:#5a6478; --accent:#2f6f5e; --accent-soft:#ddebe5; --rule:rgba(45,49,66,.16); --warn:#9c3b2e; --warn-soft:#f8e9e4; --blue:#2f5580; --blue-soft:#e5edf7; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:16px 16px 12px; max-width:680px; margin:0 auto; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:19px; line-height:1.2; }
+  .base { font:11px/1.45 Consolas,monospace; color:var(--muted); text-align:right; overflow-wrap:anywhere; max-width:300px; }
+  .rail { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:12px 0 10px; }
+  .op { appearance:none; border:1px solid var(--rule); background:var(--card); color:var(--ink); border-radius:8px; padding:8px 7px; text-align:left; cursor:pointer; font:600 12px/1.25 Consolas,monospace; overflow-wrap:anywhere; min-width:0; }
+  .op:hover { border-color:var(--accent); }
+  .op:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .op[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); color:#1f4f43; }
+  .op small { display:block; margin-top:2px; font:400 10px/1.25 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  .card { border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:12px 13px 11px; }
+  .mode-line { display:flex; align-items:baseline; gap:8px; margin:0 0 8px; flex-wrap:wrap; }
+  .mode-badge { font:700 14px/1.2 Consolas,monospace; color:#1f4f43; background:var(--accent-soft); border-radius:6px; padding:4px 8px; }
+  .mode-title { font:600 13px/1.35 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  .row { display:grid; grid-template-columns:130px 1fr; gap:6px 10px; padding:7px 0; border-top:1px solid var(--rule); }
+  .row:first-of-type { border-top:0; }
+  .label { font:600 9px/1.35 Consolas,monospace; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); padding-top:3px; }
+  .text { font:13px/1.45 "Segoe UI",system-ui,sans-serif; color:var(--ink); min-width:0; overflow-wrap:anywhere; }
+  .row.warn .label, .row.warn .text { color:var(--warn); }
+  .row.warn .text { background:var(--warn-soft); border-radius:6px; padding:4px 8px; }
+  .code { margin:0; padding:7px 9px; border-radius:7px; background:rgba(45,49,66,.06); font:600 12px/1.4 Consolas,monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:9px; font:11px/1.4 Consolas,monospace; color:var(--muted); flex-wrap:wrap; }
+  .readout b { color:var(--accent); font-weight:600; }
+  .note { margin:9px 0 0; padding-top:8px; border-top:1px solid var(--rule); font-size:12px; line-height:1.5; color:var(--muted); }
+  .note b { color:var(--ink); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .head { align-items:flex-start; flex-direction:column; gap:4px; }
+    .base { text-align:left; max-width:none; }
+    .rail { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .row { grid-template-columns:1fr; gap:2px; }
+    .label { padding-top:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Файл · режим открытия</p>
+      <h3>Выбор режима</h3>
+    </div>
+    <div class="base">open(путь, режим, encoding)</div>
+  </div>
+
+  <div class="rail" id="rail" role="group" aria-label="Режимы открытия файла"></div>
+
+  <div class="card" aria-live="polite">
+    <p class="mode-line"><span class="mode-badge" id="c-mode">"r"</span><span class="mode-title" id="c-title">чтение</span></p>
+    <div class="row">
+      <div class="label">Действие</div>
+      <div class="text" id="c-action"></div>
+    </div>
+    <div class="row warn">
+      <div class="label">Риск</div>
+      <div class="text" id="c-risk"></div>
+    </div>
+    <div class="row">
+      <div class="label">Пример</div>
+      <div class="text"><code class="code" id="c-example"></code></div>
+    </div>
+  </div>
+
+  <div class="readout"><span>режим: <b id="r-name">r</b></span><span id="r-count">1 из 6</span></div>
+  <p class="note"><b>Как читать карточку.</b> Кнопки переключают режим. В карточке видны действие, главный риск и строка открытия. Режим <code>w</code> очищает файл в момент открытия, <code>x</code> защищает от перезаписи, <code>rb</code> возвращает байты вместо строки.</p>
+</div>
+
+<script>
+(function () {
+  var modes = [
+    {
+      mode: "\"r\"", name: "r", title: "чтение",
+      action: "Открывает существующий файл только для чтения. Содержимое не меняется.",
+      risk: "Если файла нет, возникает FileNotFoundError. Запись в этот режим запрещена.",
+      example: "open(\"log.txt\", \"r\", encoding=\"utf-8\")"
+    },
+    {
+      mode: "\"w\"", name: "w", title: "запись с очисткой",
+      action: "Создаёт новый файл или очищает существующий и пишет с начала.",
+      risk: "Прежнее содержимое исчезает сразу при открытии, ещё до первого write. Если файл не был нужной копии, данные потеряны.",
+      example: "open(\"report.txt\", \"w\", encoding=\"utf-8\")"
+    },
+    {
+      mode: "\"a\"", name: "a", title: "дозапись в конец",
+      action: "Открывает файл для записи в конец. Если файла нет, создаёт его.",
+      risk: "Старые строки сохраняются. Повторный запуск программы добавляет дубли, если не продумано имя или заголовок.",
+      example: "open(\"report.txt\", \"a\", encoding=\"utf-8\")"
+    },
+    {
+      mode: "\"x\"", name: "x", title: "новый файл",
+      action: "Создаёт файл для записи, но только если его ещё нет.",
+      risk: "Если файл уже существует, возникает FileExistsError. Это защита от случайной перезаписи.",
+      example: "open(\"report.txt\", \"x\", encoding=\"utf-8\")"
+    },
+    {
+      mode: "\"r+\"", name: "r+", title: "чтение и запись",
+      action: "Открывает существующий файл для чтения и записи с текущей позиции.",
+      risk: "Файл должен существовать. Запись с начала перезаписывает символы, а хвост старой строки может остаться.",
+      example: "open(\"log.txt\", \"r+\", encoding=\"utf-8\")"
+    },
+    {
+      mode: "\"rb\"", name: "rb", title: "двоичное чтение",
+      action: "Читает файл как последовательность байтов без декодирования в строку.",
+      risk: "Методы возвращают bytes, а не str. Аргумент encoding указывать нельзя, иначе TypeError.",
+      example: "open(\"photo.png\", \"rb\")"
+    }
+  ];
+  var current = 0;
+  var rail = document.getElementById("rail");
+
+  modes.forEach(function (m, i) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "op";
+    btn.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+    btn.textContent = m.mode;
+    var small = document.createElement("small");
+    small.textContent = m.title;
+    btn.appendChild(small);
+    btn.addEventListener("click", function () { show(i); });
+    rail.appendChild(btn);
+  });
+
+  function show(i) {
+    current = i;
+    var m = modes[i];
+    document.getElementById("c-mode").textContent = m.mode;
+    document.getElementById("c-title").textContent = m.title;
+    document.getElementById("c-action").textContent = m.action;
+    document.getElementById("c-risk").textContent = m.risk;
+    document.getElementById("c-example").textContent = m.example;
+    document.getElementById("r-name").textContent = m.name;
+    document.getElementById("r-count").textContent = (i + 1) + " из " + modes.length;
+    var buttons = rail.querySelectorAll(".op");
+    for (var j = 0; j < buttons.length; j += 1) {
+      buttons[j].setAttribute("aria-pressed", j === i ? "true" : "false");
+    }
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      e.preventDefault();
+      show((current + 1) % modes.length);
+    }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      e.preventDefault();
+      show((current + modes.length - 1) % modes.length);
+    }
+  });
+
+  show(0);
+})();
+</script>
+</body>
+</html>

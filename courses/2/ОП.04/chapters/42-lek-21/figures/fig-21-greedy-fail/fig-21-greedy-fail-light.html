@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Жадный ответ и оптимум на контрпримерах</title>
+<style>
+  :root {
+    --paper:#F7FAFC; --card:#FFFFFF; --ink:#1A1916; --muted:#4A4740;
+    --line:#C6D2DA; --accent:#2F6F5E; --soft:#E3F1EC;
+    --bad:#A33A2B; --bad-bg:#FBF0EE; --bad-line:#D9A79E; color-scheme:light;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:10px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  h3 { margin:0; font:600 18px/1.2 "Segoe UI", sans-serif; }
+  .hint { margin:0 0 10px; font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .cases { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .case-btn {
+    appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:8px; padding:7px 10px; cursor:pointer;
+    font:600 11.5px/1.25 "Segoe UI", sans-serif;
+  }
+  .case-btn:hover { border-color:var(--accent); }
+  .case-btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .case-btn[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  .condition { padding:9px 11px; border:1px solid var(--line); border-radius:9px; background:var(--card); font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .compare { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:9px; }
+  .answer { border:1px solid var(--line); border-radius:9px; padding:9px 11px; background:var(--card); min-width:0; }
+  .answer .k { font:600 8.5px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .answer .v { margin-top:4px; font:600 13px/1.4 Consolas, ui-monospace, monospace; color:var(--ink); word-break:break-word; }
+  .answer.greedy { border-color:var(--bad-line); background:var(--bad-bg); }
+  .answer.greedy .k, .answer.greedy .v { color:var(--bad); }
+  .answer.optimal { border-color:var(--accent); background:var(--soft); }
+  .answer.optimal .k, .answer.optimal .v { color:#1F4F43; }
+  .reason { margin-top:9px; padding:9px 11px; border-left:3px solid var(--accent); border-radius:0 9px 9px 0; background:var(--soft); }
+  .reason .k { font:600 8.5px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .reason p { margin:4px 0 0; font:12.5px/1.5 "Segoe UI", sans-serif; color:var(--ink); }
+  @media (max-width:620px) {
+    .frame { padding:12px; }
+    .compare { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div><p class="eyebrow">Жадный алгоритм · контрпримеры</p><h3>Жадный ответ и оптимум</h3></div>
+  </div>
+  <p class="hint">Выберите контрпример: карточка покажет жадный ответ, оптимум и причину ошибки.</p>
+
+  <div class="cases" role="group" aria-label="Контрпримеры">
+    <button type="button" class="case-btn" data-key="coins" aria-pressed="true">Монеты 4, 3, 1</button>
+    <button type="button" class="case-btn" data-key="knapsack" aria-pressed="false">Рюкзак 0/1</button>
+    <button type="button" class="case-btn" data-key="schedule" aria-pressed="false">Расписание</button>
+    <button type="button" class="case-btn" data-key="setcover" aria-pressed="false">Покрытие множества</button>
+  </div>
+
+  <div class="condition" id="condition" aria-live="polite"></div>
+
+  <div class="compare">
+    <div class="answer greedy">
+      <div class="k">Жадный ответ</div>
+      <div class="v" id="greedy"></div>
+    </div>
+    <div class="answer optimal">
+      <div class="k">Оптимум</div>
+      <div class="v" id="optimal"></div>
+    </div>
+  </div>
+
+  <div class="reason">
+    <div class="k">Причина ошибки</div>
+    <p id="reason" aria-live="polite"></p>
+  </div>
+</div>
+<script>
+(function () {
+  var DATA = {
+    coins: {
+      condition: 'Сумма 6, номиналы 4, 3, 1. Жадный алгоритм берёт самую крупную монету не больше остатка.',
+      greedy: '4 + 1 + 1 = 3 монеты',
+      optimal: '3 + 3 = 2 монеты',
+      reason: 'После монеты 4 остаётся 2, и оно набирается только двумя единицами. Отказ от 4 открывает две монеты 3.'
+    },
+    knapsack: {
+      condition: 'Вместимость рюкзака 10. Предметы: A (вес 7, цена 70), B (вес 5, цена 40), C (вес 5, цена 40). Предметы неделимы.',
+      greedy: 'A: цена 70, вес 7, остаток места 3',
+      optimal: 'B + C: цена 80, вес 10',
+      reason: 'Жадность по цене и по удельной цене выбирает A. Тяжёлый предмет занимает 7 из 10 и блокирует пару B и C, которая вместе даёт 80.'
+    },
+    schedule: {
+      condition: 'Задачи (0, 5), (1, 2), (2, 3), (4, 6). Жадный алгоритм сортирует их по времени начала.',
+      greedy: '(0, 5): 1 задача',
+      optimal: '(1, 2), (2, 3), (4, 6): 3 задачи',
+      reason: 'Сортировка по началу берёт длинную задачу (0, 5), которая перекрывает три короткие. Для этой задачи ключ сортировки: время окончания.'
+    },
+    setcover: {
+      condition: 'Элементы 1, 2, 3, 4, 5, 6. Множества A = {1, 2, 3, 4}, B = {1, 2, 5}, C = {3, 4, 6}. Жадный алгоритм выбирает множество с максимумом новых элементов.',
+      greedy: 'A, B, C: 3 множества',
+      optimal: 'B, C: 2 множества',
+      reason: 'Множество A закрывает сразу 4 элемента, но пересекается с обоими нужными множествами. B и C вместе покрывают все 6 элементов за 2 шага.'
+    }
+  };
+
+  var buttons = [].slice.call(document.querySelectorAll('.case-btn'));
+  var condition = document.getElementById('condition');
+  var greedy = document.getElementById('greedy');
+  var optimal = document.getElementById('optimal');
+  var reason = document.getElementById('reason');
+
+  function render(key) {
+    var d = DATA[key];
+    condition.textContent = d.condition;
+    greedy.textContent = d.greedy;
+    optimal.textContent = d.optimal;
+    reason.textContent = d.reason;
+    buttons.forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(btn.getAttribute('data-key') === key));
+    });
+  }
+
+  buttons.forEach(function (btn) {
+    btn.addEventListener('click', function () { render(btn.getAttribute('data-key')); });
+  });
+  render('coins');
+})();
+</script>
+</body>
+</html>

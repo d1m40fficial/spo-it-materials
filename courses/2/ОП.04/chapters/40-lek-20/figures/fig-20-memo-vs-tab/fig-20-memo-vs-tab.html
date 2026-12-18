@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мемоизация и табличный подход</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --card:#FFFFFF; --ink:#2D3142; --muted:#5B5560;
+    --line:rgba(45,49,66,.16); --accent:#2F6F5E; --soft:#E3F1EC;
+    --warn:#A33A2B; --warn-soft:#FAEDEA;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 9px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-bottom:11px; }
+  .mode { appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:9px; padding:10px 11px; text-align:left; cursor:pointer; font:600 13px/1.25 "Segoe UI", sans-serif; }
+  .mode small { display:block; margin-top:3px; font:500 10px/1.3 Consolas, ui-monospace, monospace; color:var(--muted); }
+  .mode:hover { border-color:var(--accent); }
+  .mode:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .mode[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  .mode[aria-pressed="true"] small { color:#1F4F43; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:13px 15px 12px; }
+  .card h3 { margin:0 0 4px; font:600 17px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .card .lead { margin:0 0 10px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .flow { display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin:0 0 10px; padding:8px 10px; border-radius:8px; background:var(--paper); border:1px solid var(--line); }
+  .flow span { font:600 11px/1.3 Consolas, ui-monospace, monospace; color:var(--accent); }
+  .flow i { font-style:normal; color:var(--muted); font:11px/1 Consolas, monospace; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .box { border-radius:9px; padding:10px 11px; border:1px solid var(--line); background:#fff; }
+  .box.plus { border-color:rgba(47,111,94,.35); background:#F5FBF8; }
+  .box.minus { border-color:rgba(163,58,43,.28); background:var(--warn-soft); }
+  .box h4 { margin:0 0 6px; font:600 10px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .box.minus h4 { color:var(--warn); }
+  .box ul { margin:0; padding-left:16px; }
+  .box li { margin:0 0 4px; font:12.5px/1.4 "Segoe UI", sans-serif; color:var(--ink); }
+  .box li:last-child { margin-bottom:0; }
+  .order { margin-top:10px; padding:9px 11px; border-radius:8px; background:var(--soft); font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .order b { color:var(--accent); }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:9px; font:11px/1.4 Consolas, ui-monospace, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .cols { grid-template-columns:1fr; }
+    .mode { padding:9px; font-size:12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Динамика · две формы записи</p>
+  <div class="switch" role="group" aria-label="Выбор подхода">
+    <button class="mode" id="btn-memo" type="button" aria-pressed="true">Мемоизация<small>рекурсия и кэш</small></button>
+    <button class="mode" id="btn-tab" type="button" aria-pressed="false">Табличный подход<small>циклы и массив</small></button>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <h3 id="title">Мемоизация: сверху вниз</h3>
+    <p class="lead" id="lead">Функция вызывается для большой задачи и сохраняет ответы подзадач в словаре или массиве.</p>
+    <div class="flow" id="flow"></div>
+    <div class="cols">
+      <div class="box plus">
+        <h4>Плюсы</h4>
+        <ul id="plus"></ul>
+      </div>
+      <div class="box minus">
+        <h4>Минусы</h4>
+        <ul id="minus"></ul>
+      </div>
+    </div>
+    <div class="order" id="order"></div>
+    <div class="readout"><span id="mode-label">режим: мемоизация</span><span>1 из 2</span></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var DATA = {
+    memo: {
+      title: 'Мемоизация: сверху вниз',
+      lead: 'Функция вызывается для большой задачи и сохраняет ответы подзадач в словаре или массиве.',
+      flow: ['большая задача', 'рекурсивный вызов', 'кэш подзадач'],
+      plus: [
+        'Пишется почти как математическое определение.',
+        'Считаются только реально нужные состояния.',
+        'Кэш подключается одной строкой или словарём.'
+      ],
+      minus: [
+        'Глубина рекурсии ограничена размером стека.',
+        'Словарь и проверка ключей дают накладные расходы.',
+        'Ключ должен содержать все параметры состояния.'
+      ],
+      order: '<b>Порядок вычислений:</b> от большой задачи к базе. Перед вызовом проверяется кэш, после вычисления ответ сохраняется и возвращается.',
+      label: 'режим: мемоизация'
+    },
+    tab: {
+      title: 'Табличный подход: снизу вверх',
+      lead: 'Массив заполняется циклами от базовых случаев к искомому состоянию. Порядок ячеек задан заранее.',
+      flow: ['база dp[0]', 'цикл по состояниям', 'ответ в таблице'],
+      plus: [
+        'Нет рекурсии и расхода стека вызовов.',
+        'Порядок вычислений виден в коде.',
+        'Память легко оценить и сжать до одного массива.'
+      ],
+      minus: [
+        'Нужно явно выбрать порядок заполнения.',
+        'Иногда считаются лишние состояния.',
+        'Ошибка в направлении цикла читает нули или мусор.'
+      ],
+      order: '<b>Порядок вычислений:</b> от базы к большим состояниям. Каждая ячейка опирается только на уже заполненные соседние ячейки.',
+      label: 'режим: табличный подход'
+    }
+  };
+
+  var current = 'memo';
+  var btnMemo = document.getElementById('btn-memo');
+  var btnTab = document.getElementById('btn-tab');
+
+  function setMode(mode) {
+    current = mode;
+    var d = DATA[mode];
+    btnMemo.setAttribute('aria-pressed', mode === 'memo' ? 'true' : 'false');
+    btnTab.setAttribute('aria-pressed', mode === 'tab' ? 'true' : 'false');
+    document.getElementById('title').textContent = d.title;
+    document.getElementById('lead').textContent = d.lead;
+    document.getElementById('flow').innerHTML = d.flow.map(function (s) { return '<span>' + s + '</span>'; }).join('<i>→</i>');
+    document.getElementById('plus').innerHTML = d.plus.map(function (s) { return '<li>' + s + '</li>'; }).join('');
+    document.getElementById('minus').innerHTML = d.minus.map(function (s) { return '<li>' + s + '</li>'; }).join('');
+    document.getElementById('order').innerHTML = d.order;
+    document.getElementById('mode-label').textContent = d.label;
+  }
+
+  btnMemo.addEventListener('click', function () { setMode('memo'); });
+  btnTab.addEventListener('click', function () { setMode('tab'); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    if (document.activeElement !== btnMemo && document.activeElement !== btnTab) return;
+    setMode(current === 'memo' ? 'tab' : 'memo');
+  });
+
+  setMode('memo');
+})();
+</script>
+</body>
+</html>

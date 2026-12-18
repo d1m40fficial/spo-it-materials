@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Поток управления try, except, else, finally</title>
+<style>
+  :root { --paper:#F7FAFC; --card:#FFFFFF; --ink:#1A1916; --muted:#4A4740; --line:#C6D2DA; --accent:#2F6F5E; --soft:#E3F1EC; --err:#A33A2B; --err-bg:#FBF0EE; --err-line:#D9A79E; color-scheme:light; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.3 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .hint { margin:0 0 10px; font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .code { margin:0 0 10px; padding:9px 11px; border:1px solid var(--line); border-radius:8px; background:var(--card); font:11px/1.5 Consolas, monospace; color:var(--muted); white-space:pre; overflow-x:auto; }
+  .code b { color:var(--ink); }
+  .inputs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:11px; }
+  .input-btn { appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:8px; padding:8px 11px; font:600 12px/1.2 Consolas, monospace; cursor:pointer; text-align:left; }
+  .input-btn small { display:block; margin-top:3px; font:500 10px/1.2 "Segoe UI", sans-serif; color:var(--muted); }
+  .input-btn:hover { border-color:var(--accent); }
+  .input-btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .input-btn[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  .flow { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; margin-bottom:11px; }
+  .node { border:1px solid var(--line); border-radius:8px; padding:7px 6px; text-align:center; background:#fff; color:var(--muted); }
+  .node b { display:block; font:700 12px/1.2 Consolas, monospace; }
+  .node span { display:block; margin-top:3px; font:500 10px/1.25 "Segoe UI", sans-serif; }
+  .node.active { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  .node.skip { border-style:dashed; opacity:.55; }
+  .node.error.active { border-color:var(--err); background:var(--err-bg); color:#6E2A20; }
+  .card { border:1px solid var(--line); border-radius:8px; background:var(--card); padding:11px 12px; }
+  .kicker { margin:0 0 2px; font:600 9px/1.3 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .card h2 { margin:0 0 9px; font:600 15px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .row { margin:0 0 8px; }
+  .row:last-child { margin-bottom:0; }
+  .row p { margin:2px 0 0; font:13px/1.5 "Segoe UI", sans-serif; color:var(--ink); }
+  .label { display:block; font:700 9px/1.3 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .seq { display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; }
+  .seq span { font:600 11px/1.3 Consolas, monospace; padding:3px 7px; border-radius:5px; background:var(--soft); color:#1F4F43; }
+  .seq span.err { background:var(--err-bg); color:#6E2A20; }
+  .out { margin:4px 0 0; padding:8px 10px; border-left:3px solid var(--accent); background:var(--soft); font:12px/1.5 Consolas, monospace; color:#1F4F43; white-space:pre-wrap; }
+  @media (max-width:480px) {
+    .frame { padding:12px 11px; }
+    .flow { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .code { font-size:10px; }
+    .row p { font-size:12.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Исключения · try, except, else, finally</p>
+  <p class="hint">Выберите исход ввода: карточка покажет поток управления и результат.</p>
+
+  <div class="code" aria-hidden="true"><b>try:</b>
+    x = int(raw)
+    print(100 / x)
+<b>except ValueError:</b>  print("Нужно целое число.")
+<b>except ZeroDivisionError:</b>  print("На ноль делить нельзя.")
+<b>else:</b>  print("Операция выполнена.")
+<b>finally:</b>  print("Освобождение ресурса.")</div>
+
+  <div class="inputs" role="group" aria-label="Исходный ввод">
+    <button type="button" class="input-btn" data-key="ok" aria-pressed="true">raw = "4"<small>обычное число</small></button>
+    <button type="button" class="input-btn" data-key="zero" aria-pressed="false">raw = "0"<small>деление на ноль</small></button>
+    <button type="button" class="input-btn" data-key="text" aria-pressed="false">raw = "abc"<small>не число</small></button>
+  </div>
+
+  <div class="flow" role="group" aria-label="Блоки обработки">
+    <div class="node" id="n-try"><b>try</b><span id="s-try">выполняется</span></div>
+    <div class="node" id="n-except"><b>except</b><span id="s-except">пропущен</span></div>
+    <div class="node" id="n-else"><b>else</b><span id="s-else">пропущен</span></div>
+    <div class="node" id="n-finally"><b>finally</b><span id="s-finally">всегда</span></div>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <p class="kicker" id="kicker">Исход · raw = "4"</p>
+    <h2 id="title">Нет ошибки</h2>
+    <div class="row">
+      <span class="label">Порядок блоков</span>
+      <div class="seq" id="seq"></div>
+    </div>
+    <div class="row">
+      <span class="label">Вывод программы</span>
+      <p class="out" id="out"></p>
+    </div>
+    <div class="row">
+      <span class="label">Почему</span>
+      <p id="why"></p>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var DATA = {
+    ok: {
+      kicker: 'Исход · raw = "4"',
+      title: 'Нет ошибки',
+      seq: [['try', false], ['else', false], ['finally', false]],
+      out: '25.0\nОперация выполнена.\nОсвобождение ресурса.',
+      why: 'Преобразование int("4") прошло, деление 100 / 4 выполнено. Значит, except пропущен, выполняется успешная ветвь else, затем finally.',
+      states: { try: ['active', 'выполняется'], except: ['skip', 'пропущен'], else: ['active', 'успешная ветвь'], finally: ['active', 'выполняется'] }
+    },
+    zero: {
+      kicker: 'Исход · raw = "0"',
+      title: 'ZeroDivisionError',
+      seq: [['try', false], ['except ZeroDivisionError', true], ['finally', false]],
+      out: 'На ноль делить нельзя.\nОсвобождение ресурса.',
+      why: 'int("0") проходит, но операция 100 / 0 невозможна. Блок try прерывается на делении, управление уходит в подходящий except ZeroDivisionError, а else не выполняется. finally срабатывает в любом случае.',
+      states: { try: ['active', 'прерван ошибкой'], except: ['error active', 'перехватывает'], else: ['skip', 'пропущен'], finally: ['active', 'выполняется'] }
+    },
+    text: {
+      kicker: 'Исход · raw = "abc"',
+      title: 'ValueError',
+      seq: [['try', false], ['except ValueError', true], ['finally', false]],
+      out: 'Нужно целое число.\nОсвобождение ресурса.',
+      why: 'int("abc") сразу поднимает ValueError: тип строка подходит для int, но значение не является целым числом. Срабатывает первая ветвь except ValueError, остальные except пропускаются, else не выполняется, finally выполняется.',
+      states: { try: ['active', 'прерван ошибкой'], except: ['error active', 'перехватывает'], else: ['skip', 'пропущен'], finally: ['active', 'выполняется'] }
+    }
+  };
+
+  var buttons = [].slice.call(document.querySelectorAll('.input-btn'));
+  var nodes = ['try', 'except', 'else', 'finally'].map(function(k){
+    return {
+      key: k,
+      box: document.getElementById('n-' + k),
+      note: document.getElementById('s-' + k)
+    };
+  });
+
+  function render(key){
+    var d = DATA[key];
+    document.getElementById('kicker').textContent = d.kicker;
+    document.getElementById('title').textContent = d.title;
+    document.getElementById('out').textContent = d.out;
+    document.getElementById('why').textContent = d.why;
+    var seq = document.getElementById('seq');
+    seq.innerHTML = '';
+    d.seq.forEach(function(item){
+      var s = document.createElement('span');
+      s.textContent = item[0];
+      if (item[1]) s.className = 'err';
+      seq.appendChild(s);
+    });
+    nodes.forEach(function(n){
+      var st = d.states[n.key];
+      n.box.className = 'node ' + st[0];
+      n.note.textContent = st[1];
+    });
+    buttons.forEach(function(btn){
+      btn.setAttribute('aria-pressed', btn.getAttribute('data-key') === key ? 'true' : 'false');
+    });
+  }
+
+  buttons.forEach(function(btn){
+    btn.addEventListener('click', function(){ render(btn.getAttribute('data-key')); });
+  });
+  render('ok');
+})();
+</script>
+</body>
+</html>

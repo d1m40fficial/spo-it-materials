@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Этапы отладки: вопрос и инструмент</title>
+<style>
+  :root { --paper:#F7FAFC; --card:#FFFFFF; --ink:#1A1916; --muted:#4A4740; --line:#C6D2DA; --accent:#2F6F5E; --soft:#E3F1EC; --warn:#8A5A12; --warn-bg:#FBF3E2; --warn-line:#D9BC82; color-scheme:light; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.3 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .hint { margin:0 0 10px; font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .steps { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:5px; margin-bottom:11px; }
+  .step { appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:8px; padding:8px 5px 7px; font:600 11px/1.25 "Segoe UI", sans-serif; cursor:pointer; text-align:center; }
+  .step b { display:block; margin:0 auto 3px; width:20px; height:20px; line-height:20px; border-radius:50%; background:#EEF3F6; color:var(--muted); font:700 11px/20px Consolas, monospace; }
+  .step:hover { border-color:var(--accent); }
+  .step:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .step[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  .step[aria-pressed="true"] b { background:var(--accent); color:#fff; }
+  .step.done b { background:#CFE3DA; color:#1F4F43; }
+  .card { border:1px solid var(--line); border-radius:8px; background:var(--card); padding:11px 12px; }
+  .kicker { margin:0 0 2px; font:600 9px/1.3 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .card h2 { margin:0 0 9px; font:600 16px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .row { margin:0 0 8px; }
+  .row:last-child { margin-bottom:0; }
+  .row p { margin:2px 0 0; font:13px/1.5 "Segoe UI", sans-serif; color:var(--ink); }
+  .label { display:block; font:700 9px/1.3 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .row.tool { padding:8px 10px; border:1px solid var(--warn-line); border-radius:6px; background:var(--warn-bg); }
+  .row.tool .label { color:var(--warn); }
+  .row.tool p { color:#5E3F0C; }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  button.nav { appearance:none; font:600 12.5px/1 "Segoe UI", system-ui, sans-serif; padding:9px 13px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  button.nav:hover { border-color:var(--accent); color:var(--accent); }
+  button.nav.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.nav.primary:hover { background:#245A4C; color:#fff; }
+  button.nav:disabled { opacity:.45; cursor:default; }
+  .meta { display:flex; justify-content:space-between; gap:10px; margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); flex-wrap:wrap; }
+  @media (max-width:520px) {
+    .frame { padding:12px 11px; }
+    .steps { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    .step { font-size:10.5px; padding:7px 4px 6px; }
+    .row p { font-size:12.5px; }
+  }
+  @media (max-width:380px) {
+    .steps { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Отладка · от симптома к исправлению</p>
+  <p class="hint">Пройдите этапы: на каждом шаге карточка показывает вопрос и инструмент.</p>
+
+  <div class="steps" role="group" aria-label="Этапы отладки">
+    <button type="button" class="step" data-step="0" aria-pressed="true"><b>1</b>Воспроизвести</button>
+    <button type="button" class="step" data-step="1" aria-pressed="false"><b>2</b>Прочитать след</button>
+    <button type="button" class="step" data-step="2" aria-pressed="false"><b>3</b>Гипотеза</button>
+    <button type="button" class="step" data-step="3" aria-pressed="false"><b>4</b>Наблюдение</button>
+    <button type="button" class="step" data-step="4" aria-pressed="false"><b>5</b>Исправить</button>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <p class="kicker" id="kicker">Шаг 1 из 5 · симптом</p>
+    <h2 id="title">Воспроизвести проблему</h2>
+    <div class="row">
+      <span class="label">Вопрос шага</span>
+      <p id="question"></p>
+    </div>
+    <div class="row tool">
+      <span class="label">Инструмент</span>
+      <p id="tool"></p>
+    </div>
+    <div class="row">
+      <span class="label">Результат шага</span>
+      <p id="result"></p>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="nav" id="prev">Назад</button>
+    <button type="button" class="nav primary" id="next">Следующий шаг</button>
+  </div>
+  <div class="meta"><span id="progress">Шаг 1 из 5</span><span>Отладка это проверка гипотез</span></div>
+</div>
+<script>
+(function(){
+  var STEPS = [
+    {
+      kicker: 'Шаг 1 из 5 · симптом',
+      title: 'Воспроизвести проблему',
+      question: 'При каких входных данных и действиях ошибка появляется снова?',
+      tool: 'Запуск программы кнопкой запуска IDE или клавишей F5, точный ввод, запись последовательности действий.',
+      result: 'Есть короткий воспроизводимый сценарий с конкретными данными, на котором сбой повторяется.'
+    },
+    {
+      kicker: 'Шаг 2 из 5 · след',
+      title: 'Прочитать трассировку и локализовать место',
+      question: 'Какая строка и какая функция первыми показывают сбой?',
+      tool: 'Последняя строка traceback с типом и сообщением, нижний кадр стека, поиск номера строки в редакторе.',
+      result: 'Известны тип исключения, строка возникновения и путь вызова от точки входа.'
+    },
+    {
+      kicker: 'Шаг 3 из 5 · гипотеза',
+      title: 'Сформулировать проверяемое предположение',
+      question: 'Что должно лежать в переменной на этом месте и какого оно типа?',
+      tool: 'Сверка с постановкой задачи, ожидаемые значения, минимальный пример из трёх строк.',
+      result: 'Есть гипотеза, которую можно подтвердить или опровергнуть одним наблюдением.'
+    },
+    {
+      kicker: 'Шаг 4 из 5 · наблюдение',
+      title: 'Получить факт в отладчике',
+      question: 'Что фактически лежит в переменной перед подозрительной строкой?',
+      tool: 'Точка останова, шаг с заходом и шаг без захода в VS Code, наблюдение за выражением, print(repr(...)) и type(...), журнал.',
+      result: 'Факт подтверждает или опровергает гипотезу, причина видна до исправления.'
+    },
+    {
+      kicker: 'Шаг 5 из 5 · исправление',
+      title: 'Исправить и проверить',
+      question: 'Какое одно изменение устраняет причину и не ломает другие случаи?',
+      tool: 'Точечная правка, повторный запуск, тест на найденный случай и проверка границ: пустой ввод, ноль, строка.',
+      result: 'Ошибка больше не воспроизводится, тест на этот случай зелёный, соседние сценарии работают.'
+    }
+  ];
+
+  var buttons = [].slice.call(document.querySelectorAll('.step'));
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+  var current = 0;
+
+  function render(i){
+    current = i;
+    var s = STEPS[i];
+    document.getElementById('kicker').textContent = s.kicker;
+    document.getElementById('title').textContent = s.title;
+    document.getElementById('question').textContent = s.question;
+    document.getElementById('tool').textContent = s.tool;
+    document.getElementById('result').textContent = s.result;
+    document.getElementById('progress').textContent = 'Шаг ' + (i + 1) + ' из ' + STEPS.length;
+    buttons.forEach(function(btn, idx){
+      var n = Number(btn.getAttribute('data-step'));
+      btn.setAttribute('aria-pressed', n === i ? 'true' : 'false');
+      btn.classList.toggle('done', n < i);
+    });
+    prev.disabled = i === 0;
+    next.disabled = i === STEPS.length - 1;
+    next.textContent = i === STEPS.length - 1 ? 'Шаг завершён' : 'Следующий шаг';
+  }
+
+  buttons.forEach(function(btn){
+    btn.addEventListener('click', function(){ render(Number(btn.getAttribute('data-step'))); });
+  });
+  prev.addEventListener('click', function(){ if (current > 0) render(current - 1); });
+  next.addEventListener('click', function(){ if (current < STEPS.length - 1) render(current + 1); });
+  render(0);
+})();
+</script>
+</body>
+</html>

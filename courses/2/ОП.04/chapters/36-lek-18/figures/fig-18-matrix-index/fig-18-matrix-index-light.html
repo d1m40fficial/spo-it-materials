@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Индексы матрицы</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .layout { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr); gap:14px; align-items:start; }
+  .grid { display:grid; grid-template-columns:34px repeat(4, minmax(0,1fr)); gap:6px; }
+  .corner, .head { display:flex; align-items:center; justify-content:center; min-height:26px; font:600 11px/1 Consolas, monospace; color:var(--muted); }
+  .head.col { border-radius:6px; padding:4px 0; }
+  .head.row { border-radius:6px; }
+  .head.col.active, .head.row.active { background:var(--soft); color:#0B5C44; }
+  .cell { appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:8px; min-height:46px; padding:6px 2px; font:600 15px/1 Consolas, monospace; cursor:pointer; transition:background .12s, border-color .12s, color .12s; }
+  .cell:hover { border-color:var(--accent); }
+  .cell:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .cell.same-row, .cell.same-col { background:#F3FAF7; }
+  .cell[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:214px; }
+  .panel .expr { margin:0 0 10px; font:600 15px/1.25 Consolas, monospace; color:#0B5C44; word-break:break-word; }
+  .rowline { display:flex; justify-content:space-between; gap:10px; padding:5px 0; border-top:1px solid rgba(45,49,66,.08); font:12px/1.35 Consolas, monospace; color:var(--muted); }
+  .rowline b { color:var(--ink); font-weight:600; text-align:right; }
+  .value { font-size:18px; color:var(--accent); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .layout { grid-template-columns:1fr; }
+    .frame { padding:14px 12px 12px; }
+    .cell { min-height:42px; font-size:14px; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Индексы · строка, затем столбец</p>
+  <div class="layout">
+    <div class="grid" id="grid" role="group" aria-label="Матрица 3 на 4"></div>
+    <div class="panel" aria-live="polite">
+      <p class="expr" id="expr">matrix[1][2]</p>
+      <div class="rowline"><span>Значение</span><b class="value" id="val">7</b></div>
+      <div class="rowline"><span>Строка r</span><b id="r">1</b></div>
+      <div class="rowline"><span>Столбец c</span><b id="c">2</b></div>
+      <div class="rowline"><span>Строка целиком</span><b id="rowval">[5, 6, 7, 8]</b></div>
+    </div>
+  </div>
+  <div class="readout"><span>len(matrix) = <b id="rows">3</b></span><span>len(matrix[0]) = <b id="cols">4</b></span><span>выбор: <b id="picked">matrix[1][2]</b></span></div>
+</div>
+
+<script>
+  const matrix = [
+    [1, 2, 3, 4],
+    [5, 6, 7, 8],
+    [9, 10, 11, 12]
+  ];
+  const grid = document.getElementById("grid");
+  const rows = matrix.length;
+  const cols = matrix[0].length;
+  let selected = { r: 1, c: 2 };
+
+  const corner = document.createElement("span");
+  corner.className = "corner";
+  corner.textContent = "r/c";
+  grid.appendChild(corner);
+  for (let c = 0; c < cols; c++) {
+    const h = document.createElement("span");
+    h.className = "head col";
+    h.dataset.c = c;
+    h.textContent = c;
+    grid.appendChild(h);
+  }
+  for (let r = 0; r < rows; r++) {
+    const rh = document.createElement("span");
+    rh.className = "head row";
+    rh.dataset.r = r;
+    rh.textContent = r;
+    grid.appendChild(rh);
+    for (let c = 0; c < cols; c++) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "cell";
+      b.dataset.r = r;
+      b.dataset.c = c;
+      b.textContent = matrix[r][c];
+      b.setAttribute("aria-label", `matrix[${r}][${c}] = ${matrix[r][c]}`);
+      b.addEventListener("click", () => render(r, c));
+      grid.appendChild(b);
+    }
+  }
+
+  function render(r, c) {
+    selected = { r, c };
+    const v = matrix[r][c];
+    document.getElementById("expr").textContent = `matrix[${r}][${c}]`;
+    document.getElementById("val").textContent = v;
+    document.getElementById("r").textContent = r;
+    document.getElementById("c").textContent = c;
+    document.getElementById("rowval").textContent = `[${matrix[r].join(", ")}]`;
+    document.getElementById("picked").textContent = `matrix[${r}][${c}]`;
+    document.getElementById("rows").textContent = rows;
+    document.getElementById("cols").textContent = cols;
+    grid.querySelectorAll(".cell").forEach(el => {
+      const er = Number(el.dataset.r), ec = Number(el.dataset.c);
+      const on = er === r && ec === c;
+      el.setAttribute("aria-pressed", on ? "true" : "false");
+      el.classList.toggle("same-row", !on && er === r);
+      el.classList.toggle("same-col", !on && ec === c);
+    });
+    grid.querySelectorAll(".head").forEach(el => {
+      const isRow = el.classList.contains("row");
+      const active = isRow ? Number(el.dataset.r) === r : Number(el.dataset.c) === c;
+      el.classList.toggle("active", active);
+    });
+  }
+  render(selected.r, selected.c);
+</script>
+</body>
+</html>

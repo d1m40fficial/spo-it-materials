@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Таблица рюкзака по шагам</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --card:#FFFFFF; --ink:#2D3142; --muted:#5B5560;
+    --line:rgba(45,49,66,.16); --accent:#2F6F5E; --soft:#E3F1EC;
+    --dep:#F4E7C7; --dep-line:#B08A2E;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 13px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:10px; flex-wrap:wrap; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); }
+  h3 { margin:0; font-size:18px; line-height:1.2; color:var(--ink); }
+  .counter { font:11px/1.4 Consolas, ui-monospace, monospace; color:var(--muted); white-space:nowrap; }
+  table { width:100%; border-collapse:separate; border-spacing:5px; margin-top:11px; table-layout:fixed; }
+  th, td { padding:0; }
+  th.col { font:600 10px/1.2 Consolas, ui-monospace, monospace; color:var(--muted); text-align:center; font-weight:600; }
+  th.row { width:86px; text-align:left; font:600 9.5px/1.25 "Segoe UI", sans-serif; color:var(--muted); vertical-align:middle; }
+  th.row span { display:block; font:500 9px/1.25 Consolas, ui-monospace, monospace; color:var(--accent); margin-top:2px; }
+  .cell { display:grid; place-items:center; height:38px; border:1px solid var(--line); border-radius:8px; background:var(--card); font:600 14px/1 Consolas, ui-monospace, monospace; color:var(--ink); cursor:default; }
+  .cell.filled { border-color:#2D3142; cursor:pointer; }
+  .cell.filled:hover { border-color:var(--accent); color:var(--accent); }
+  .cell.empty { background:transparent; color:#B8B0A6; border-style:dashed; }
+  .cell.dep { background:var(--dep); border-color:var(--dep-line); }
+  .cell.current { background:var(--soft); border-color:var(--accent); color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
+  .card { margin-top:10px; border:1px solid var(--line); border-radius:10px; background:var(--card); padding:10px 12px; }
+  .card .eyebrow { margin-bottom:6px; }
+  .card-grid { display:grid; grid-template-columns:86px 1fr; gap:5px 10px; align-items:baseline; }
+  .lbl { font:600 9.5px/1.3 Consolas, ui-monospace, monospace; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); }
+  .val { font:500 13px/1.4 "Segoe UI", sans-serif; color:var(--ink); overflow-wrap:anywhere; }
+  .val code { font:600 12.5px/1.4 Consolas, ui-monospace, monospace; color:var(--accent); }
+  .val .num { font:700 15px/1.3 Consolas, ui-monospace, monospace; color:var(--accent); }
+  .controls { display:flex; gap:7px; flex-wrap:wrap; margin-top:10px; }
+  button { font:600 12px/1 "Segoe UI", system-ui, sans-serif; padding:8px 11px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.primary:hover { background:#24594C; color:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  .status { margin-top:8px; font:11px/1.45 "Segoe UI", sans-serif; color:var(--muted); min-height:16px; }
+  .status b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:11px; }
+    table { border-spacing:3px; margin-top:8px; }
+    th.row { width:68px; font-size:8.5px; }
+    th.row span { font-size:8px; }
+    .cell { height:34px; font-size:12px; border-radius:6px; }
+    .card-grid { grid-template-columns:1fr; gap:1px; }
+    .lbl { margin-top:5px; }
+    h3 { font-size:16px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Динамика · рюкзак · dp[i][c]</p>
+      <h3>Заполнение таблицы по шагам</h3>
+    </div>
+    <div class="counter" id="counter">заполнено 9 из 24</div>
+  </div>
+
+  <table aria-label="Таблица рюкзака: предметы и вместимость">
+    <thead>
+      <tr>
+        <th class="row" scope="col">i / c</th>
+        <th class="col">0</th><th class="col">1</th><th class="col">2</th>
+        <th class="col">3</th><th class="col">4</th><th class="col">5</th>
+      </tr>
+    </thead>
+    <tbody id="tbody"></tbody>
+  </table>
+
+  <div class="card" aria-live="polite">
+    <p class="eyebrow">Карточка ячейки</p>
+    <div class="card-grid">
+      <div class="lbl">Ячейка</div>
+      <div class="val"><code id="cell-name">dp[0][0]</code></div>
+      <div class="lbl">Формула</div>
+      <div class="val" id="formula">База: без предметов ценность равна 0.</div>
+      <div class="lbl">Подстановка</div>
+      <div class="val" id="substitution">dp[0][c] = 0</div>
+      <div class="lbl">Значение</div>
+      <div class="val"><span class="num" id="value">0</span></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="primary" id="step" type="button">Шаг</button>
+    <button id="reset" type="button">Сброс</button>
+  </div>
+  <div class="status" id="status">База заполнена: строка 0 и столбец c = 0 дают ноль. Нажмите «Шаг» или выберите заполненную ячейку.</div>
+</div>
+
+<script>
+(function () {
+  var ITEMS = [
+    { w: 2, v: 3 },
+    { w: 3, v: 4 },
+    { w: 4, v: 5 }
+  ];
+  var C = 5;
+  var N = ITEMS.length;
+  var dp, done, order, pos, selected;
+
+  var tbody = document.getElementById('tbody');
+  var counter = document.getElementById('counter');
+  var statusEl = document.getElementById('status');
+  var stepBtn = document.getElementById('step');
+  var nameEl = document.getElementById('cell-name');
+  var formulaEl = document.getElementById('formula');
+  var subEl = document.getElementById('substitution');
+  var valueEl = document.getElementById('value');
+
+  function key(i, c) { return i + ',' + c; }
+
+  function resetState() {
+    dp = [];
+    done = {};
+    for (var i = 0; i <= N; i += 1) {
+      dp[i] = [];
+      for (var c = 0; c <= C; c += 1) {
+        if (i === 0 || c === 0) {
+          dp[i][c] = 0;
+          done[key(i, c)] = true;
+        } else {
+          dp[i][c] = null;
+        }
+      }
+    }
+    order = [];
+    for (var r = 1; r <= N; r += 1) {
+      for (var cc = 1; cc <= C; cc += 1) order.push([r, cc]);
+    }
+    pos = 0;
+    selected = [0, 0];
+    statusEl.innerHTML = 'База заполнена: строка 0 и столбец c = 0 дают ноль. Нажмите «Шаг» или выберите заполненную ячейку.';
+  }
+
+  function filledCount() {
+    return Object.keys(done).length;
+  }
+
+  function render() {
+    var funcs = '';
+    for (var i = 0; i <= N; i += 1) {
+      funcs += '<tr>';
+      if (i === 0) {
+        funcs += '<th class="row" scope="row">без предметов</th>';
+      } else {
+        funcs += '<th class="row" scope="row">предмет ' + i + '<span>w=' + ITEMS[i - 1].w + ', v=' + ITEMS[i - 1].v + '</span></th>';
+      }
+      for (var c = 0; c <= C; c += 1) {
+        var k = key(i, c);
+        var isDone = !!done[k];
+        var cls = 'cell ' + (isDone ? 'filled' : 'empty');
+        if (selected && selected[0] === i && selected[1] === c) cls += ' current';
+        else if (selected && isDependency(i, c, selected[0], selected[1])) cls += ' dep';
+        var text = isDone ? String(dp[i][c]) : '·';
+        var attrs = isDone ? ' data-i="' + i + '" data-c="' + c + '" tabindex="0" role="button" aria-label="dp[' + i + '][' + c + '] = ' + dp[i][c] + '"' : '';
+        funcs += '<td><div class="' + cls + '"' + attrs + '>' + text + '</div></td>';
+      }
+      funcs += '</tr>';
+    }
+    tbody.innerHTML = funcs;
+    counter.textContent = 'заполнено ' + filledCount() + ' из ' + (N + 1) * (C + 1);
+    stepBtn.disabled = pos >= order.length;
+    renderCard();
+  }
+
+  function isDependency(i, c, si, sc) {
+    if (si === 0 || i !== si - 1) return false;
+    if (c === sc) return true;
+    if (sc >= ITEMS[si - 1].w && c === sc - ITEMS[si - 1].w) return true;
+    return false;
+  }
+
+  function renderCard() {
+    var i = selected[0];
+    var c = selected[1];
+    nameEl.textContent = 'dp[' + i + '][' + c + ']';
+    if (!done[key(i, c)]) {
+      formulaEl.textContent = 'Ячейка ещё не посчитана.';
+      subEl.textContent = 'Нажмите «Шаг», чтобы заполнить её.';
+      valueEl.textContent = '?';
+      return;
+    }
+    if (i === 0) {
+      formulaEl.textContent = 'База: без предметов ценность равна 0.';
+      subEl.textContent = 'dp[0][' + c + '] = 0';
+      valueEl.textContent = '0';
+      return;
+    }
+    if (c === 0) {
+      formulaEl.textContent = 'База: при нулевой вместимости ценность равна 0.';
+      subEl.textContent = 'dp[' + i + '][0] = 0';
+      valueEl.textContent = '0';
+      return;
+    }
+    var item = ITEMS[i - 1];
+    if (c < item.w) {
+      formulaEl.textContent = 'c < w, предмет не помещается: dp[i][c] = dp[i-1][c].';
+      subEl.textContent = 'dp[' + i + '][' + c + '] = dp[' + (i - 1) + '][' + c + '] = ' + dp[i - 1][c];
+    } else if (i === 1) {
+      formulaEl.textContent = 'dp[i][c] = max(dp[i-1][c], dp[i-1][c-w] + v).';
+      subEl.textContent = 'max(dp[0][' + c + '], dp[0][' + (c - item.w) + '] + ' + item.v + ') = max(' + dp[0][c] + ', ' + dp[0][c - item.w] + ' + ' + item.v + ') = ' + dp[i][c];
+    } else {
+      formulaEl.textContent = 'dp[i][c] = max(dp[i-1][c], dp[i-1][c-w] + v).';
+      subEl.textContent = 'max(dp[' + (i - 1) + '][' + c + '], dp[' + (i - 1) + '][' + (c - item.w) + '] + ' + item.v + ') = max(' + dp[i - 1][c] + ', ' + dp[i - 1][c - item.w] + ' + ' + item.v + ') = ' + dp[i][c];
+    }
+    valueEl.textContent = String(dp[i][c]);
+  }
+
+  function step() {
+    if (pos >= order.length) return;
+    var pair = order[pos];
+    var i = pair[0];
+    var c = pair[1];
+    var item = ITEMS[i - 1];
+    if (c < item.w) {
+      dp[i][c] = dp[i - 1][c];
+    } else {
+      dp[i][c] = Math.max(dp[i - 1][c], dp[i - 1][c - item.w] + item.v);
+    }
+    done[key(i, c)] = true;
+    pos += 1;
+    selected = [i, c];
+    if (pos >= order.length) {
+      statusEl.innerHTML = 'Таблица заполнена. Ответ для вместимости 5 равен <b>' + dp[N][C] + '</b>. Можно нажимать на ячейки и разбирать их формулы.';
+    } else {
+      statusEl.innerHTML = 'Посчитана ячейка <b>dp[' + i + '][' + c + '] = ' + dp[i][c] + '</b>. Жёлтым отмечены ячейки-зависимости.';
+    }
+    render();
+  }
+
+  tbody.addEventListener('click', function (e) {
+    var cell = e.target.closest('.cell.filled');
+    if (!cell) return;
+    selected = [Number(cell.dataset.i), Number(cell.dataset.c)];
+    render();
+  });
+
+  tbody.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var cell = e.target.closest('.cell.filled');
+    if (!cell) return;
+    e.preventDefault();
+    selected = [Number(cell.dataset.i), Number(cell.dataset.c)];
+    render();
+  });
+
+  stepBtn.addEventListener('click', step);
+  document.getElementById('reset').addEventListener('click', function () {
+    resetState();
+    render();
+  });
+
+  resetState();
+  render();
+})();
+</script>
+</body>
+</html>

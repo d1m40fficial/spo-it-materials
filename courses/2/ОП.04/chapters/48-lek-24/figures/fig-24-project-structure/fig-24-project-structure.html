@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Структура учебного проекта и зависимости модулей</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --line:rgba(45,49,66,.16);
+    --accent:#2F6F5E; --soft:#E3F1EC; --card:#FFFFFF; --warm:#F7EFE3; --warm-ink:#7A5320;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:10px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  h3 { margin:0; font:600 18px/1.2 "Segoe UI", sans-serif; }
+  .hint { font:11px/1.4 Consolas, ui-monospace, monospace; color:var(--muted); text-align:right; }
+  .layout { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:start; }
+  .map { background:var(--card); border:1px solid var(--line); border-radius:9px; padding:10px 8px; font:12px/1.5 Consolas, ui-monospace, monospace; overflow:hidden; }
+  .row { display:flex; align-items:center; gap:4px; min-height:29px; flex-wrap:wrap; }
+  .branch { color:#9A9287; white-space:pre; flex:none; }
+  .folder { color:var(--muted); font-weight:600; }
+  .node {
+    appearance:none; border:1px solid transparent; background:transparent; color:var(--ink);
+    font:600 12px/1.35 Consolas, ui-monospace, monospace; padding:3px 7px; border-radius:6px;
+    cursor:pointer; text-align:left; max-width:100%;
+  }
+  .node:hover { background:var(--soft); color:#1F4F43; }
+  .node:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+  .node[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .tag { font:10px/1.2 Consolas, ui-monospace, monospace; color:var(--muted); white-space:nowrap; }
+  .node[aria-pressed="true"] + .tag { color:#1F4F43; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:9px; padding:11px 12px; min-width:0; }
+  .card .path { font:600 15px/1.3 Consolas, ui-monospace, monospace; color:var(--accent); word-break:break-word; margin:0; }
+  .layer { display:inline-block; margin-top:6px; padding:3px 8px; border-radius:11px; background:var(--soft); color:#1F4F43; font:600 10px/1.2 Consolas, ui-monospace, monospace; }
+  .field { margin-top:10px; }
+  .field .k { font:600 8.5px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .field .v { margin-top:3px; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; margin-top:4px; }
+  .chip { display:inline-block; padding:3px 7px; border-radius:6px; background:#F2EDE7; color:var(--ink); font:600 10.5px/1.25 Consolas, ui-monospace, monospace; }
+  .note { margin-top:10px; padding:8px 9px; border-radius:8px; background:var(--warm); color:var(--warm-ink); font:12px/1.45 "Segoe UI", sans-serif; }
+  .legend { margin:10px 2px 0; font:11px/1.45 Consolas, ui-monospace, monospace; color:var(--muted); }
+  @media (max-width:620px) {
+    .frame { padding:12px; }
+    .layout { grid-template-columns:1fr; }
+    .hint { display:none; }
+    .map { padding:9px 6px; }
+    .node { font-size:11.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div><p class="eyebrow">Проект · файлы, слои и импорты</p><h3>Структура проекта</h3></div>
+    <div class="hint">кликните модуль</div>
+  </div>
+
+  <div class="layout">
+    <div class="map" role="group" aria-label="Карта файлов учебного проекта">
+      <div class="row"><span class="folder">project/</span></div>
+      <div class="row"><span class="branch">├─ </span><button class="node" type="button" data-id="main" aria-pressed="true">main.py</button><span class="tag">точка входа</span></div>
+      <div class="row"><span class="branch">├─ </span><button class="node" type="button" data-id="config" aria-pressed="false">config.py</button><span class="tag">настройки</span></div>
+      <div class="row"><span class="branch">├─ </span><span class="folder">app/</span></div>
+      <div class="row"><span class="branch">│  ├─ </span><button class="node" type="button" data-id="init" aria-pressed="false">__init__.py</button><span class="tag">пакет</span></div>
+      <div class="row"><span class="branch">│  ├─ </span><button class="node" type="button" data-id="readers" aria-pressed="false">readers.py</button><span class="tag">чтение</span></div>
+      <div class="row"><span class="branch">│  ├─ </span><button class="node" type="button" data-id="metrics" aria-pressed="false">metrics.py</button><span class="tag">расчёт</span></div>
+      <div class="row"><span class="branch">│  └─ </span><button class="node" type="button" data-id="report" aria-pressed="false">report.py</button><span class="tag">вывод</span></div>
+      <div class="row"><span class="branch">├─ </span><span class="folder">data/</span></div>
+      <div class="row"><span class="branch">│  └─ </span><button class="node" type="button" data-id="data" aria-pressed="false">catalog.json</button><span class="tag">данные</span></div>
+      <div class="row"><span class="branch">└─ </span><span class="folder">tests/</span></div>
+      <div class="row"><span class="branch">   └─ </span><button class="node" type="button" data-id="tests" aria-pressed="false">test_metrics.py</button><span class="tag">тест</span></div>
+    </div>
+
+    <div class="card" id="card" aria-live="polite">
+      <p class="path" id="card-path">main.py</p>
+      <span class="layer" id="card-layer">точка входа</span>
+      <div class="field">
+        <div class="k">Назначение</div>
+        <div class="v" id="card-purpose"></div>
+      </div>
+      <div class="field">
+        <div class="k">Зависимости</div>
+        <div class="chips" id="card-uses"></div>
+      </div>
+      <div class="field">
+        <div class="k">Кто использует</div>
+        <div class="chips" id="card-used-by"></div>
+      </div>
+      <div class="note" id="card-note"></div>
+    </div>
+  </div>
+
+  <p class="legend">Зависимости идут сверху вниз: main.py собирает модули, логика не читает файлы и не печатает отчёт.</p>
+</div>
+
+<script>
+(function () {
+  var modules = {
+    main: {
+      path: "main.py",
+      layer: "точка входа",
+      purpose: "Создаёт настройки, вызывает чтение каталога, расчёт стоимости и вывод отчёта.",
+      uses: ["config.py", "app.readers", "app.metrics", "app.report"],
+      usedBy: ["запуск программы"],
+      note: "Не содержит расчётов и не открывает файл напрямую. Запуск защищён условием __name__ == \"__main__\"."
+    },
+    config: {
+      path: "config.py",
+      layer: "настройки",
+      purpose: "Хранит параметры запуска: путь к каталогу, валюту и лимит. Проверяет значения при создании.",
+      uses: ["os", "dataclasses"],
+      usedBy: ["main.py"],
+      note: "Не импортирует модули app и не хранит пароли и токены. Настройки передаются явно."
+    },
+    init: {
+      path: "app/__init__.py",
+      layer: "граница пакета",
+      purpose: "Отмечает папку app как пакет и может экспортировать публичные имена.",
+      uses: [],
+      usedBy: ["импорт app.*"],
+      note: "Лучше оставлять лёгким: тяжёлые импорты в нём увеличивают запуск и провоцируют циклы."
+    },
+    readers: {
+      path: "app/readers.py",
+      layer: "чтение данных",
+      purpose: "Открывает JSON, проверяет, что получен список, и возвращает записи каталога.",
+      uses: ["json", "data/catalog.json"],
+      usedBy: ["main.py"],
+      note: "Не считает стоимость и не форматирует отчёт. Замена JSON на базу данных меняет только этот модуль."
+    },
+    metrics: {
+      path: "app/metrics.py",
+      layer: "чистая логика",
+      purpose: "Вычисляет стоимость позиции и итог по каталогу через item_value и total_value.",
+      uses: [],
+      usedBy: ["main.py", "tests/test_metrics.py"],
+      note: "Не читает файлы и ничего не печатает, поэтому проверяется тестом без данных на диске."
+    },
+    report: {
+      path: "app/report.py",
+      layer: "вывод",
+      purpose: "Преобразует число и настройки в готовую строку отчёта.",
+      uses: [],
+      usedBy: ["main.py"],
+      note: "Не знает, откуда взялись данные. Изменение формата отчёта не затрагивает расчёты."
+    },
+    data: {
+      path: "data/catalog.json",
+      layer: "данные",
+      purpose: "Сырой список товаров с ценой и количеством для учебного примера.",
+      uses: [],
+      usedBy: ["app/readers.py"],
+      note: "Формат проверяется при чтении. Отрицательная цена или пропущенный ключ должны давать понятную ошибку."
+    },
+    tests: {
+      path: "tests/test_metrics.py",
+      layer: "проверка",
+      purpose: "Проверяет total_value на подготовленном списке записей.",
+      uses: ["unittest", "app.metrics"],
+      usedBy: ["запуск тестов"],
+      note: "Тест не читает data/catalog.json: он передаёт данные аргументом и проверяет только результат."
+    }
+  };
+
+  var cardPath = document.getElementById("card-path");
+  var cardLayer = document.getElementById("card-layer");
+  var cardPurpose = document.getElementById("card-purpose");
+  var cardUses = document.getElementById("card-uses");
+  var cardUsedBy = document.getElementById("card-used-by");
+  var cardNote = document.getElementById("card-note");
+  var buttons = Array.prototype.slice.call(document.querySelectorAll(".node"));
+
+  function fillChips(container, items) {
+    container.innerHTML = "";
+    if (!items.length) {
+      var empty = document.createElement("span");
+      empty.className = "chip";
+      empty.textContent = "нет внутренних зависимостей";
+      container.appendChild(empty);
+      return;
+    }
+    items.forEach(function (item) {
+      var chip = document.createElement("span");
+      chip.className = "chip";
+      chip.textContent = item;
+      container.appendChild(chip);
+    });
+  }
+
+  function select(id) {
+    var info = modules[id];
+    buttons.forEach(function (button) {
+      button.setAttribute("aria-pressed", button.dataset.id === id ? "true" : "false");
+    });
+    cardPath.textContent = info.path;
+    cardLayer.textContent = info.layer;
+    cardPurpose.textContent = info.purpose;
+    fillChips(cardUses, info.uses);
+    fillChips(cardUsedBy, info.usedBy);
+    cardNote.textContent = info.note;
+  }
+
+  buttons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      select(button.dataset.id);
+    });
+  });
+
+  select("main");
+})();
+</script>
+</body>
+</html>

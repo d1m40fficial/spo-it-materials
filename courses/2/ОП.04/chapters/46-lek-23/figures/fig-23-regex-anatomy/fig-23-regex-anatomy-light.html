@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Анатомия регулярного выражения</title>
+<style>
+  :root {
+    --paper:#f7f4ee; --card:#fffdf8; --ink:#20242f; --muted:#566174;
+    --accent:#2f6f5e; --accent-soft:#ddebe5; --bad:#b23a2b; --bad-soft:#fbeeea;
+    --line:rgba(32,36,47,.14);
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:14px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9.5px/1.2 Consolas, monospace; letter-spacing:.15em; text-transform:uppercase; color:var(--muted); }
+  .pattern { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:12px; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+  .part { appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:8px; padding:8px 10px; font:600 15px/1 Consolas, monospace; cursor:pointer; transition:background .12s, border-color .12s, color .12s; }
+  .part:hover { border-color:var(--accent); }
+  .part:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .part[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .part.literal { background:#fff; }
+  .detail { display:grid; grid-template-columns:1.05fr .95fr; gap:12px; margin-top:12px; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .panel h3 { margin:0 0 8px; font:600 16px/1.25 "Segoe UI", system-ui, sans-serif; }
+  .code { display:inline-block; margin:0 0 8px; padding:3px 8px; border-radius:6px; background:var(--accent-soft); color:#0b5542; font:600 14px/1.3 Consolas, monospace; }
+  .panel p { margin:0 0 8px; font:13px/1.5 "Segoe UI", system-ui, sans-serif; color:var(--muted); }
+  .panel p:last-child { margin-bottom:0; }
+  .panel b { color:var(--ink); font-weight:600; }
+  .example { padding:10px 12px; border-radius:8px; background:#fff; border:1px solid var(--line); font:13px/1.5 Consolas, monospace; color:var(--ink); }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  .note { margin:10px 0 0; padding-top:9px; border-top:1px solid var(--line); font:11.5px/1.5 Consolas, monospace; color:var(--muted); }
+  .yes { color:var(--accent); font-weight:600; }
+  .no { color:var(--bad); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .detail { grid-template-columns:1fr; }
+    .part { padding:7px 8px; font-size:13px; }
+    .readout { flex-wrap:wrap; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Регулярные выражения · анатомия шаблона</p>
+  <div class="pattern" id="pattern" role="group" aria-label="Части шаблона телефона">
+    <button class="part" data-part="start" aria-pressed="true">^</button>
+    <button class="part literal" data-part="country" aria-pressed="false">\+7</button>
+    <button class="part literal" data-part="dash" aria-pressed="false">-</button>
+    <button class="part" data-part="g1" aria-pressed="false">(\d{3})</button>
+    <button class="part literal" data-part="dash" aria-pressed="false">-</button>
+    <button class="part" data-part="g2" aria-pressed="false">(\d{3})</button>
+    <button class="part literal" data-part="dash" aria-pressed="false">-</button>
+    <button class="part" data-part="g3" aria-pressed="false">(\d{2})</button>
+    <button class="part literal" data-part="dash" aria-pressed="false">-</button>
+    <button class="part" data-part="g4" aria-pressed="false">(\d{2})</button>
+    <button class="part" data-part="end" aria-pressed="false">$</button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">Якорь начала</h3>
+      <span class="code" id="d-code">^</span>
+      <p id="d-meaning"></p>
+      <p><b>Что показывает пример:</b></p>
+      <div class="example" id="d-example"></div>
+    </div>
+    <div class="panel">
+      <h3>Как читается шаблон</h3>
+      <p id="d-role"></p>
+      <p><b>Фрагмент строки:</b> <span id="d-fragment"></span></p>
+      <p><b>Типичная ошибка:</b> <span id="d-mistake"></span></p>
+      <p class="note">Шаблон проверяет форму номера, но не существование абонента.</p>
+    </div>
+  </div>
+  <div class="readout"><span>часть: <b id="d-name">якорь начала</b></span><span id="d-count">1 из 11</span></div>
+  <p class="note"><span class="yes">Подходит:</span> +7-912-345-67-89 &nbsp;·&nbsp; <span class="no">Не подходит:</span> +7-912-345-67-8X</p>
+</div>
+
+<script>
+(function () {
+  const data = {
+    start: {
+      name: "якорь начала", title: "Якорь начала", code: "^", role: "Требует, чтобы совпадение началось с первого символа строки.",
+      meaning: "Без якоря поиск может начаться с середины строки. Вместе с fullmatch якорь явно фиксирует левую границу.",
+      example: "Строка +7-912-345-67-89 начинается с плюса, поэтому шаблон может продолжить проверку.",
+      fragment: "^ находится перед +7, а не внутри номера", mistake: "Забыть про fullmatch и проверять только search."
+    },
+    country: {
+      name: "литерал +7", title: "Литералы +7", code: "\\+7", role: "Плюс экранирован, семёрка обычная. Оба символа обязательны.",
+      meaning: "Плюс служебный символ квантификатора, поэтому перед ним стоит обратная косая черта. Семёрка литеральна сама по себе.",
+      example: "В строке +7-912-345-67-89 фрагмент +7 совпадает в самом начале.",
+      fragment: "символы \+7", mistake: "Написать +7 без экранирования и получить синтаксическую ошибку."
+    },
+    dash: {
+      name: "дефис", title: "Литерал дефиса", code: "-", role: "Дефис вне квадратных скобок означает сам символ дефиса.",
+      meaning: "Каждый дефис в шаблоне обязателен на своей позиции. Если ввести номер через пробел, шаблон не совпадёт.",
+      example: "Между +7 и 912 стоит дефис, и шаблон ждёт ровно один такой символ.",
+      fragment: "один символ -", mistake: "Считать дефис необязательным и пропускать его в шаблоне."
+    },
+    g1: {
+      name: "группа 1", title: "Группа 1: код оператора", code: "(\\d{3})", role: "Круглые скобки запоминают фрагмент, \\d{3} требует три цифры.",
+      meaning: "Скобки создают первую группу. После успешной проверки match.group(1) вернёт три цифры кода оператора.",
+      example: "Для номера +7-912-345-67-89 группа 1 равна 912.",
+      fragment: "912", mistake: "Забыть, что скобки меняют результат findall."
+    },
+    g2: {
+      name: "группа 2", title: "Группа 2: первые три цифры", code: "(\\d{3})", role: "Вторая группа из трёх цифр. Нумерация идёт по открывающим скобкам.",
+      meaning: "Квантификатор {3} относится только к \\d, а скобки захватывают всю тройку целиком.",
+      example: "Для номера +7-912-345-67-89 группа 2 равна 345.",
+      fragment: "345", mistake: "Поменять нумерацию групп после вставки новых скобок."
+    },
+    g3: {
+      name: "группа 3", title: "Группа 3: две цифры", code: "(\\d{2})", role: "Третья группа требует ровно две цифры.",
+      meaning: "Короткая группа удобна для извлечения части номера. Она не проверяет смысл этих цифр.",
+      example: "Для номера +7-912-345-67-89 группа 3 равна 67.",
+      fragment: "67", mistake: "Ждать от шаблона проверки существования номера."
+    },
+    g4: {
+      name: "группа 4", title: "Группа 4: последние две цифры", code: "(\\d{2})", role: "Четвёртая группа завершает цифровую часть перед якорем конца.",
+      meaning: "После неё сразу идёт якорь конца, поэтому лишние символы не пройдут.",
+      example: "Для номера +7-912-345-67-89 группа 4 равна 89.",
+      fragment: "89", mistake: "Разрешить лишний символ после последней пары цифр."
+    },
+    end: {
+      name: "якорь конца", title: "Якорь конца", code: "$", role: "Требует, чтобы совпадение закончилось на конце строки.",
+      meaning: "Якорь не даёт шаблону принять +7-912-345-67-89 лишнее, если после номера есть текст.",
+      example: "Строка +7-912-345-67-8X не доходит до конца по цифрам и не совпадает.",
+      fragment: "$ стоит после последних двух цифр", mistake: "Проверять префикс через re.match вместо всей строки."
+    }
+  };
+  const buttons = Array.from(document.querySelectorAll(".part"));
+  const order = ["start", "country", "dash", "g1", "dash", "g2", "dash", "g3", "dash", "g4", "end"];
+  let activeIndex = 0;
+
+  function render(key, index) {
+    const d = data[key];
+    document.getElementById("d-title").textContent = d.title;
+    document.getElementById("d-code").textContent = d.code;
+    document.getElementById("d-meaning").textContent = d.meaning;
+    document.getElementById("d-example").textContent = d.example;
+    document.getElementById("d-role").textContent = d.role;
+    document.getElementById("d-fragment").textContent = d.fragment;
+    document.getElementById("d-mistake").textContent = d.mistake;
+    document.getElementById("d-name").textContent = d.name;
+    document.getElementById("d-count").textContent = (index + 1) + " из 11";
+    buttons.forEach(function (b, i) {
+      b.setAttribute("aria-pressed", i === activeIndex ? "true" : "false");
+    });
+  }
+
+  buttons.forEach(function (b, i) {
+    b.addEventListener("click", function () {
+      activeIndex = i;
+      render(order[i], i);
+    });
+  });
+  render(order[0], 0);
+})();
+</script>
+</body>
+</html>

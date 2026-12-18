@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Побитовые операции над восемью разрядами</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFFFF; --ink:#2D3142; --muted:#5B5560; --line:rgba(45,49,66,.16); --accent:#2F6F5E; --soft:#DDEBE5; --amber:#8A5A12; --amberbg:#FBF1DF; --blue:#2C5D8A; --bluebg:#E4EEF7; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 13px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font:700 17px/1.25 "Segoe UI", system-ui, sans-serif; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:10px; }
+  .head-note { font:11px/1.35 "Segoe UI", system-ui, sans-serif; color:var(--muted); text-align:right; }
+  .ops { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 12px; }
+  .op { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:6px 10px; font:600 12px/1 "Segoe UI", system-ui, sans-serif; cursor:pointer; }
+  .op:hover { border-color:var(--accent); color:var(--accent); }
+  .op:focus-visible, .bit:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .op[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .operands { display:grid; gap:6px; margin-bottom:10px; }
+  .op-row { display:grid; grid-template-columns:72px 1fr; gap:8px; align-items:end; }
+  .op-row.inactive { opacity:.35; }
+  .row-name { font:700 11px/1.3 Consolas, monospace; color:var(--muted); padding-bottom:8px; }
+  .row-name b { display:block; color:var(--ink); font-size:13px; }
+  .bits { display:grid; grid-template-columns:repeat(8, minmax(0,1fr)); gap:4px; }
+  .bit-wrap { text-align:center; }
+  .weight { font:9px/1.2 Consolas, monospace; color:var(--muted); margin-bottom:3px; }
+  .bit { width:100%; height:32px; border:1px solid var(--line); border-radius:7px; background:var(--card); color:#B4ADA2; font:700 14px/1 Consolas, monospace; cursor:pointer; }
+  .bit.on { background:var(--soft); border-color:var(--accent); color:#1D4A3E; }
+  .bit:disabled { cursor:default; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:11px 12px 10px; }
+  .card-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:8px; }
+  .card-title { margin:0; font:700 13px/1.25 "Segoe UI", system-ui, sans-serif; }
+  .expr { font:600 12px/1.3 Consolas, monospace; color:var(--accent); white-space:nowrap; }
+  .result-rows { display:grid; gap:5px; }
+  .res-row { display:grid; grid-template-columns:72px 1fr; gap:8px; align-items:center; }
+  .res-label { font:600 11px/1.2 Consolas, monospace; color:var(--muted); }
+  .res-bits { display:grid; grid-template-columns:repeat(8, minmax(0,1fr)); gap:4px; }
+  .cell { height:28px; display:flex; align-items:center; justify-content:center; border:1px solid var(--line); border-radius:6px; background:var(--paper); font:700 13px/1 Consolas, monospace; color:#9B9488; }
+  .cell.on { background:var(--amberbg); border-color:#D8B97A; color:var(--amber); }
+  .cell.one { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .status { margin-top:9px; padding:8px 10px; border-radius:8px; background:var(--soft); font:12px/1.45 "Segoe UI", system-ui, sans-serif; color:var(--ink); }
+  .status b { color:var(--accent); }
+  .status .val { font-family:Consolas, monospace; font-weight:700; }
+  @media (max-width:520px) {
+    .frame { padding:11px 10px 10px; }
+    h3 { font-size:15px; }
+    .head-note { display:none; }
+    .ops { gap:5px; }
+    .op { padding:6px 8px; font-size:11px; }
+    .op-row, .res-row { grid-template-columns:52px 1fr; gap:5px; }
+    .row-name { font-size:9px; }
+    .row-name b { font-size:11px; }
+    .weight { font-size:8px; }
+    .bit { height:28px; font-size:12px; }
+    .cell { height:25px; font-size:12px; }
+    .res-label { font-size:9.5px; }
+    .bits, .res-bits { gap:3px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Биты · операции</p>
+      <h3>Восемь разрядов и результат</h3>
+    </div>
+    <div class="head-note">Нажимайте на биты A и B,<br>переключайте операцию</div>
+  </div>
+
+  <div class="ops" role="group" aria-label="Выбор побитовой операции">
+    <button type="button" class="op" data-op="and" aria-pressed="true">И &amp;</button>
+    <button type="button" class="op" data-op="or" aria-pressed="false">ИЛИ |</button>
+    <button type="button" class="op" data-op="xor" aria-pressed="false">XOR ^</button>
+    <button type="button" class="op" data-op="not" aria-pressed="false">НЕ ~</button>
+    <button type="button" class="op" data-op="shl" aria-pressed="false">Сдвиг &lt;&lt;1</button>
+    <button type="button" class="op" data-op="shr" aria-pressed="false">Сдвиг &gt;&gt;1</button>
+  </div>
+
+  <div class="operands">
+    <div class="op-row" id="rowA">
+      <div class="row-name">A<b id="valA">45</b></div>
+      <div class="bits" id="bitsA"></div>
+    </div>
+    <div class="op-row" id="rowB">
+      <div class="row-name">B<b id="valB">15</b></div>
+      <div class="bits" id="bitsB"></div>
+    </div>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <h3 class="card-title" id="cardTitle">Побитовое И</h3>
+      <span class="expr" id="expr">45 &amp; 15 = 13</span>
+    </div>
+    <div class="result-rows">
+      <div class="res-row">
+        <div class="res-label">A</div>
+        <div class="res-bits" id="resA"></div>
+      </div>
+      <div class="res-row">
+        <div class="res-label">B</div>
+        <div class="res-bits" id="resB"></div>
+      </div>
+      <div class="res-row">
+        <div class="res-label">Результат</div>
+        <div class="res-bits" id="resR"></div>
+      </div>
+    </div>
+    <div class="status" id="status"><b>Побитовое И:</b> единица остаётся только там, где она есть в обоих числах. Результат <span class="val">13</span>.</div>
+  </div>
+</div>
+
+<script>
+  const W = [128, 64, 32, 16, 8, 4, 2, 1];
+  const state = { a: 45, b: 15, op: "and" };
+
+  const bitsA = document.getElementById("bitsA");
+  const bitsB = document.getElementById("bitsB");
+  const resA = document.getElementById("resA");
+  const resB = document.getElementById("resB");
+  const resR = document.getElementById("resR");
+
+  function bitAt(n, i) { return (n >> (7 - i)) & 1; }
+  function buildBits(container, which) {
+    for (let i = 0; i < 8; i++) {
+      const wrap = document.createElement("div");
+      wrap.className = "bit-wrap";
+      const w = document.createElement("div");
+      w.className = "weight";
+      w.textContent = W[i];
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "bit";
+      btn.dataset.i = i;
+      btn.setAttribute("aria-label", "Бит " + (7 - i) + " веса " + W[i]);
+      btn.addEventListener("click", () => {
+        const mask = 1 << (7 - i);
+        state[which] ^= mask;
+        render();
+      });
+      wrap.append(w, btn);
+      container.append(wrap);
+    }
+  }
+
+  function compute() {
+    const a = state.a, b = state.b;
+    switch (state.op) {
+      case "and": return { r: (a & b) & 0xFF, name: "Побитовое И", sym: "&", useB: true };
+      case "or": return { r: (a | b) & 0xFF, name: "Побитовое ИЛИ", sym: "|", useB: true };
+      case "xor": return { r: (a ^ b) & 0xFF, name: "Исключающее ИЛИ", sym: "^", useB: true };
+      case "not": return { r: (~a) & 0xFF, name: "Побитовое НЕ", sym: "~", useB: false };
+      case "shl": return { r: (a << 1) & 0xFF, name: "Сдвиг влево", sym: "<< 1", useB: false };
+      default: return { r: (a >> 1) & 0xFF, name: "Сдвиг вправо", sym: ">> 1", useB: false };
+    }
+  }
+
+  function fillBits(container, n, cls) {
+    container.innerHTML = "";
+    for (let i = 0; i < 8; i++) {
+      const d = document.createElement("div");
+      d.className = "cell" + (bitAt(n, i) ? " " + cls : "");
+      d.textContent = bitAt(n, i);
+      container.append(d);
+    }
+  }
+
+  function render() {
+    const c = compute();
+    const a = state.a, b = state.b, r = c.r;
+    document.getElementById("valA").textContent = a;
+    document.getElementById("valB").textContent = b;
+    document.getElementById("rowB").classList.toggle("inactive", !c.useB);
+
+    [bitsA, bitsB].forEach((container, k) => {
+      const value = k === 0 ? a : b;
+      [...container.querySelectorAll(".bit")].forEach((btn, i) => {
+        const on = bitAt(value, i) === 1;
+        btn.classList.toggle("on", on);
+        btn.textContent = bitAt(value, i);
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+        btn.disabled = k === 1 && !c.useB;
+      });
+    });
+
+    fillBits(resA, a, "on");
+    fillBits(resB, c.useB ? b : 0, "on");
+    fillBits(resR, r, "one");
+
+    let expr, explain;
+    if (state.op === "and") {
+      expr = a + " & " + b + " = " + r;
+      explain = "единица остаётся только там, где она есть в обоих числах";
+    } else if (state.op === "or") {
+      expr = a + " | " + b + " = " + r;
+      explain = "единица ставится там, где она есть хотя бы в одном числе";
+    } else if (state.op === "xor") {
+      expr = a + " ^ " + b + " = " + r;
+      explain = "единица появляется там, где биты различаются";
+    } else if (state.op === "not") {
+      expr = "~" + a + " & 0xFF = " + r;
+      explain = "все биты внутри восьми разрядов инвертированы";
+    } else if (state.op === "shl") {
+      expr = "(" + a + " << 1) & 0xFF = " + r;
+      explain = "разряды сдвинуты влево, старший бит потерян за границей байта";
+    } else {
+      expr = a + " >> 1 = " + r;
+      explain = "младший бит отброшен, слева добавлен ноль";
+    }
+
+    document.getElementById("expr").textContent = expr;
+    document.getElementById("cardTitle").textContent = c.name;
+    const status = document.getElementById("status");
+    status.innerHTML = "<b>" + c.name + ":</b> " + explain + ". Результат <span class=\"val\">" + r + "</span>.";
+  }
+
+  buildBits(bitsA, "a");
+  buildBits(bitsB, "b");
+
+  document.querySelectorAll(".op").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.op = btn.dataset.op;
+      document.querySelectorAll(".op").forEach(x => x.setAttribute("aria-pressed", x === btn ? "true" : "false"));
+      render();
+    });
+  });
+
+  render();
+</script>
+</body>
+</html>

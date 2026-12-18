@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Жадный размен по шагам</title>
+<style>
+  :root {
+    --paper:#F7FAFC; --card:#FFFFFF; --ink:#1A1916; --muted:#4A4740;
+    --line:#C6D2DA; --accent:#2F6F5E; --soft:#E3F1EC; color-scheme:light;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; margin-bottom:10px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  h3 { margin:0; font:600 18px/1.2 "Segoe UI", sans-serif; }
+  .counter { font:11px/1.4 Consolas, ui-monospace, monospace; color:var(--muted); white-space:nowrap; }
+  .presets { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:9px; }
+  .preset, .ctl {
+    appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:8px; padding:7px 11px; cursor:pointer;
+    font:600 11.5px/1.25 "Segoe UI", sans-serif;
+  }
+  .preset:hover, .ctl:hover { border-color:var(--accent); }
+  .preset:focus-visible, .ctl:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .preset[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  .amount { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; background:var(--card); }
+  .amount .k { font:600 8.5px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .amount .v { font:700 20px/1 Consolas, ui-monospace, monospace; color:var(--accent); }
+  .card { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:9px; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:9px; padding:9px 10px; min-width:0; }
+  .box .k { font:600 8.5px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .box .v { margin-top:4px; font:700 15px/1.3 Consolas, ui-monospace, monospace; color:var(--ink); word-break:break-word; }
+  .box .s { margin-top:3px; font:11px/1.35 "Segoe UI", sans-serif; color:var(--muted); }
+  .box.variant { border-color:var(--accent); background:var(--soft); }
+  .box.variant .v { color:#1F4F43; }
+  .chips { display:flex; gap:5px; flex-wrap:wrap; margin-top:8px; min-height:26px; }
+  .chip { font:600 11px/1.3 Consolas, ui-monospace, monospace; padding:4px 8px; border-radius:6px; background:var(--accent); color:#fff; }
+  .chip.empty { background:var(--card); border:1px solid var(--line); color:var(--muted); }
+  .status { min-height:40px; margin-top:9px; padding:9px 11px; border-radius:9px; background:var(--soft); font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .status b { color:var(--accent); }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .ctl.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .ctl.primary:hover { background:#245A4C; color:#fff; }
+  .ctl:disabled { opacity:.45; cursor:default; }
+  @media (max-width:620px) {
+    .frame { padding:12px; }
+    .card { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div><p class="eyebrow">Жадный алгоритм · пошаговый выбор</p><h3>Размен монет</h3></div>
+    <div class="counter" id="counter">выбрано монет: 0</div>
+  </div>
+
+  <div class="presets" role="group" aria-label="Сумма для размена">
+    <button type="button" class="preset" data-amount="67" aria-pressed="true">Сумма 67</button>
+    <button type="button" class="preset" data-amount="63" aria-pressed="false">Сумма 63</button>
+    <button type="button" class="preset" data-amount="41" aria-pressed="false">Сумма 41</button>
+  </div>
+
+  <div class="amount">
+    <span class="k">Остаток к выдаче</span>
+    <span class="v" id="rem">67</span>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <div class="box variant">
+      <div class="k">Текущий вариант</div>
+      <div class="v" id="pick">ожидает шага</div>
+      <div class="s" id="pick-note">самая крупная монета не больше остатка</div>
+    </div>
+    <div class="box">
+      <div class="k">Остаток после шага</div>
+      <div class="v" id="after">67</div>
+      <div class="s" id="after-note">пока ничего не вычтено</div>
+    </div>
+    <div class="box">
+      <div class="k">Результат</div>
+      <div class="v" id="result">пока пусто</div>
+      <div class="s" id="result-note">монет: 0</div>
+    </div>
+  </div>
+
+  <div class="chips" id="chips" aria-label="Выбранные монеты"></div>
+  <div class="status" id="status">Нажмите «Шаг»: алгоритм возьмёт самую крупную монету, которая не больше остатка.</div>
+
+  <div class="controls">
+    <button type="button" class="ctl primary" id="step">Шаг</button>
+    <button type="button" class="ctl" id="reset">Сброс</button>
+  </div>
+</div>
+<script>
+(function () {
+  var COINS = [50, 20, 10, 5, 2, 1];
+  var amount = 67;
+  var remaining = 67;
+  var chosen = [];
+  var note = 'самая крупная монета не больше остатка';
+  var statusText = 'Нажмите «Шаг»: алгоритм возьмёт самую крупную монету, которая не больше остатка.';
+
+  var rem = document.getElementById('rem');
+  var pick = document.getElementById('pick');
+  var pickNote = document.getElementById('pick-note');
+  var after = document.getElementById('after');
+  var afterNote = document.getElementById('after-note');
+  var result = document.getElementById('result');
+  var resultNote = document.getElementById('result-note');
+  var chips = document.getElementById('chips');
+  var status = document.getElementById('status');
+  var counter = document.getElementById('counter');
+  var stepBtn = document.getElementById('step');
+  var presets = [].slice.call(document.querySelectorAll('.preset'));
+
+  function render(extra) {
+    rem.textContent = remaining;
+    pick.textContent = chosen.length && extra ? extra.coin : 'ожидает шага';
+    pickNote.textContent = chosen.length && extra ? extra.note : note;
+    after.textContent = remaining;
+    afterNote.textContent = chosen.length && extra ? extra.after : 'пока ничего не вычтено';
+    result.textContent = chosen.length ? chosen.join(' + ') : 'пока пусто';
+    resultNote.textContent = 'монет: ' + chosen.length;
+    counter.textContent = 'выбрано монет: ' + chosen.length;
+    chips.innerHTML = '';
+    if (chosen.length === 0) {
+      var e = document.createElement('span');
+      e.className = 'chip empty';
+      e.textContent = 'монет пока нет';
+      chips.appendChild(e);
+    } else {
+      chosen.forEach(function (coin) {
+        var s = document.createElement('span');
+        s.className = 'chip';
+        s.textContent = coin;
+        chips.appendChild(s);
+      });
+    }
+    status.textContent = statusText;
+    stepBtn.disabled = remaining === 0;
+    presets.forEach(function (btn) {
+      btn.setAttribute('aria-pressed', String(Number(btn.getAttribute('data-amount')) === amount));
+    });
+  }
+
+  function step() {
+    if (remaining === 0) return;
+    var coin = 0;
+    for (var i = 0; i < COINS.length; i += 1) {
+      if (COINS[i] <= remaining) { coin = COINS[i]; break; }
+    }
+    if (!coin) {
+      statusText = 'Остаток ' + remaining + ' нельзя разменять этими монетами.';
+      render(null);
+      return;
+    }
+    var before = remaining;
+    remaining -= coin;
+    chosen.push(coin);
+    statusText = 'Берём ' + coin + ': ' + before + ' − ' + coin + ' = ' + remaining + '.';
+    var extra = {
+      coin: String(coin),
+      note: 'подходит: ' + coin + ' ≤ ' + before + ', другие крупнее не помещаются',
+      after: 'было ' + before + ', вычли ' + coin
+    };
+    if (remaining === 0) {
+      statusText = 'Размен завершён: ' + chosen.join(' + ') + ' = ' + amount + '. Монет: ' + chosen.length + '.';
+    }
+    render(extra);
+  }
+
+  function reset() {
+    remaining = amount;
+    chosen = [];
+    statusText = 'Нажмите «Шаг»: алгоритм возьмёт самую крупную монету, которая не больше остатка.';
+    render(null);
+  }
+
+  stepBtn.addEventListener('click', step);
+  document.getElementById('reset').addEventListener('click', reset);
+  presets.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      amount = Number(btn.getAttribute('data-amount'));
+      reset();
+    });
+  });
+  render(null);
+})();
+</script>
+</body>
+</html>

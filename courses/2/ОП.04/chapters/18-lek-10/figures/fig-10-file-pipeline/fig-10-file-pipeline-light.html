@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Путь файла: шаги и ошибки</title>
+<style>
+  :root { --paper:#f7f4ee; --card:#fffdf8; --ink:#2d3142; --muted:#5a6478; --accent:#2f6f5e; --accent-soft:#ddebe5; --rule:rgba(45,49,66,.16); --warn:#9c3b2e; --warn-soft:#f8e9e4; --blue:#2f5580; --blue-soft:#e5edf7; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:16px 16px 12px; max-width:680px; margin:0 auto; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:19px; line-height:1.2; }
+  .base { font:11px/1.45 Consolas,monospace; color:var(--muted); text-align:right; overflow-wrap:anywhere; max-width:300px; }
+  .rail { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:12px 0 10px; }
+  .op { appearance:none; border:1px solid var(--rule); background:var(--card); color:var(--ink); border-radius:8px; padding:7px 6px; text-align:left; cursor:pointer; font:600 11px/1.25 "Segoe UI",system-ui,sans-serif; overflow-wrap:anywhere; min-width:0; }
+  .op:hover { border-color:var(--accent); }
+  .op:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .op[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); color:#1f4f43; }
+  .op b { display:block; font:700 10px/1.2 Consolas,monospace; color:var(--accent); margin-bottom:2px; }
+  .card { border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:12px 13px 11px; }
+  .step-line { display:flex; align-items:baseline; gap:8px; margin:0 0 8px; flex-wrap:wrap; }
+  .step-badge { font:700 12px/1.2 Consolas,monospace; color:#1f4f43; background:var(--accent-soft); border-radius:6px; padding:4px 8px; }
+  .step-title { margin:0; font:600 15px/1.3 "Segoe UI",system-ui,sans-serif; color:var(--ink); }
+  .row { display:grid; grid-template-columns:140px 1fr; gap:6px 10px; padding:7px 0; border-top:1px solid var(--rule); }
+  .row:first-of-type { border-top:0; }
+  .label { font:600 9px/1.35 Consolas,monospace; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); padding-top:3px; }
+  .text { font:13px/1.45 "Segoe UI",system-ui,sans-serif; color:var(--ink); min-width:0; overflow-wrap:anywhere; }
+  .row.warn .label, .row.warn .text { color:var(--warn); }
+  .row.warn .text { background:var(--warn-soft); border-radius:6px; padding:4px 8px; }
+  .code { margin:0 0 8px; padding:7px 9px; border-radius:7px; background:rgba(45,49,66,.06); font:600 12px/1.4 Consolas,monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:9px; font:11px/1.4 Consolas,monospace; color:var(--muted); flex-wrap:wrap; }
+  .readout b { color:var(--accent); font-weight:600; }
+  .note { margin:9px 0 0; padding-top:8px; border-top:1px solid var(--rule); font-size:12px; line-height:1.5; color:var(--muted); }
+  .note b { color:var(--ink); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .head { align-items:flex-start; flex-direction:column; gap:4px; }
+    .base { text-align:left; max-width:none; }
+    .rail { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .row { grid-template-columns:1fr; gap:2px; }
+    .label { padding-top:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Файл · чтение и разбор</p>
+      <h3>Путь файла по шагам</h3>
+    </div>
+    <div class="base">log.txt → строки → поля → сводка</div>
+  </div>
+
+  <div class="rail" id="rail" role="group" aria-label="Шаги обработки файла"></div>
+
+  <div class="card" aria-live="polite">
+    <div class="step-line"><span class="step-badge" id="c-no">Шаг 1</span><h4 class="step-title" id="c-title">Открыть файл</h4></div>
+    <p class="code" id="c-code"></p>
+    <div class="row">
+      <div class="label">Действие</div>
+      <div class="text" id="c-action"></div>
+    </div>
+    <div class="row warn">
+      <div class="label">Возможная ошибка</div>
+      <div class="text" id="c-error"></div>
+    </div>
+    <div class="row">
+      <div class="label">Как избежать</div>
+      <div class="text" id="c-guard"></div>
+    </div>
+  </div>
+
+  <div class="readout"><span>шаг: <b id="r-name">open</b></span><span id="r-count">1 из 7</span></div>
+  <p class="note"><b>Как читать карточку.</b> Кнопки проходят конвейер от открытия файла до записи отчёта. На каждом шаге показаны действие, пример кода, возможная ошибка и приём защиты. Шаги можно листать стрелками клавиатуры.</p>
+</div>
+
+<script>
+(function () {
+  var steps = [
+    {
+      name: "open", title: "Открыть файл",
+      code: "with open(\"log.txt\", encoding=\"utf-8\") as f:",
+      action: "Файл открывают на время в блоке with и указывают кодировку явно.",
+      error: "FileNotFoundError, если путь неверен или файл лежит в другой папке. PermissionError, если нет прав на чтение.",
+      guard: "Проверить путь от текущей рабочей папки и не использовать абсолютные пути с буквой диска."
+    },
+    {
+      name: "read", title: "Прочитать строку",
+      code: "for line in f:",
+      action: "Цикл читает файл по одной строке и не загружает весь журнал в память.",
+      error: "UnicodeDecodeError, если кодировка файла не совпадает с указанной в open.",
+      guard: "Указать ту кодировку, в которой файл реально сохранён; для файлов с BOM использовать utf-8-sig."
+    },
+    {
+      name: "strip", title: "Очистить края",
+      code: "line = raw.strip()",
+      action: "strip() убирает перевод строки в конце и пробелы по краям.",
+      error: "Забытый strip оставляет символ перевода строки, и сравнение уровня с ожидаемым значением не срабатывает.",
+      guard: "Очищать строку сразу после чтения; если пробелы значимы, брать rstrip(\"\\n\")."
+    },
+    {
+      name: "skip", title: "Пропустить пустые",
+      code: "if not line or line.startswith(\"#\"):\n    continue",
+      action: "Пустые строки и комментарии пропускают до разбора полей.",
+      error: "Без пропуска пустая строка даёт список из одного элемента, и обращение к parts[1] вызывает IndexError.",
+      guard: "Проверять пустоту строки до вызова split и до обращения к полям."
+    },
+    {
+      name: "split", title: "Разделить поля",
+      code: "parts = line.split(\";\", 2)",
+      action: "Ограничение maxsplit не даёт точкам с запятой внутри сообщения разорвать последнее поле.",
+      error: "Без ограничения сообщение с символом ; обрежется. Без проверки длины возможен IndexError.",
+      guard: "Ограничить число делений и проверить len(parts) == 3 перед разбором."
+    },
+    {
+      name: "convert", title: "Проверить и преобразовать",
+      code: "level = parts[1].strip().upper()\ncounts[level] = counts.get(level, 0) + 1",
+      action: "Поля нормализуют и преобразуют к нужному типу, ошибки ввода учитывают отдельно.",
+      error: "ValueError при преобразовании числа; молчаливый пропуск строк скрывает повреждение файла.",
+      guard: "Обрабатывать ValueError и сохранять номер строки с причиной ошибки."
+    },
+    {
+      name: "write", title: "Накопить и записать",
+      code: "with open(\"report.txt\", \"w\", encoding=\"utf-8\") as out:",
+      action: "Сводка пишется в новый файл через with, перевод строки в write добавляют явно.",
+      error: "Режим w очищает старый отчёт при открытии; забытый with оставляет файл незакрытым.",
+      guard: "Выбрать w для замены отчёта или a для истории и писать через контекстный менеджер."
+    }
+  ];
+  var current = 0;
+  var rail = document.getElementById("rail");
+
+  steps.forEach(function (s, i) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "op";
+    btn.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+    var num = document.createElement("b");
+    num.textContent = "Шаг " + (i + 1);
+    btn.appendChild(num);
+    btn.appendChild(document.createTextNode(s.title));
+    btn.addEventListener("click", function () { show(i); });
+    rail.appendChild(btn);
+  });
+
+  function show(i) {
+    current = i;
+    var s = steps[i];
+    document.getElementById("c-no").textContent = "Шаг " + (i + 1);
+    document.getElementById("c-title").textContent = s.title;
+    document.getElementById("c-code").textContent = s.code;
+    document.getElementById("c-action").textContent = s.action;
+    document.getElementById("c-error").textContent = s.error;
+    document.getElementById("c-guard").textContent = s.guard;
+    document.getElementById("r-name").textContent = s.name;
+    document.getElementById("r-count").textContent = (i + 1) + " из " + steps.length;
+    var buttons = rail.querySelectorAll(".op");
+    for (var j = 0; j < buttons.length; j += 1) {
+      buttons[j].setAttribute("aria-pressed", j === i ? "true" : "false");
+    }
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      e.preventDefault();
+      show((current + 1) % steps.length);
+    }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      e.preventDefault();
+      show((current + steps.length - 1) % steps.length);
+    }
+  });
+
+  show(0);
+})();
+</script>
+</body>
+</html>

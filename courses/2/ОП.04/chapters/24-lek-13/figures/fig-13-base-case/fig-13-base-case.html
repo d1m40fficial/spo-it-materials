@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>База, шаг и глубина рекурсии</title>
+<style>
+  :root { --paper:#f7f4ee; --ink:#2d3142; --muted:#4f5d75; --accent:#2f6f5e; --soft:#ddebe5; --line:rgba(45,49,66,.14); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; color-scheme:light; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 10px/1.2 Consolas,ui-monospace,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .tabs { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:10px; }
+  .tab { appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:8px; padding:7px 10px; font:600 11px/1.2 "Segoe UI",sans-serif; cursor:pointer; }
+  .tab:hover { border-color:var(--accent); color:var(--accent); }
+  .tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .tab[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#174037; }
+  .board { display:grid; grid-template-columns:1fr 1fr; gap:10px; align-items:start; }
+  .card { border:1px solid var(--line); border-radius:10px; background:#fff; padding:10px 12px; }
+  .card h3 { margin:0 0 6px; font:600 9px/1.2 Consolas,ui-monospace,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .card p { margin:0; font:11.5px/1.5 "Segoe UI",sans-serif; color:var(--ink); }
+  .code { font:600 12px/1.45 Consolas,ui-monospace,monospace; color:var(--accent); }
+  .meta { border:1px solid var(--line); border-radius:10px; background:#fff; padding:10px 12px; }
+  .meta h3 { margin:0 0 6px; font:600 9px/1.2 Consolas,ui-monospace,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .call { margin:0 0 8px; font:700 15px/1.3 Consolas,ui-monospace,monospace; color:var(--ink); }
+  .depth { display:flex; align-items:baseline; gap:8px; margin:0 0 6px; }
+  .depth b { font:700 24px/1.1 Consolas,ui-monospace,monospace; color:var(--accent); }
+  .depth span { font:11px/1.4 "Segoe UI",sans-serif; color:var(--muted); }
+  .meta p { margin:0; font:11.5px/1.5 "Segoe UI",sans-serif; color:var(--muted); }
+  .note { margin:9px 2px 0; font:10px/1.45 Consolas,ui-monospace,monospace; color:var(--muted); }
+  @media (max-width:540px) {
+    .frame { padding:12px 10px 10px; }
+    .board { grid-template-columns:1fr; }
+    .tab { flex:1 1 45%; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Примеры рекурсии: база, шаг, глубина</p>
+  <div class="tabs" role="group" aria-label="Выбор примера">
+    <button type="button" class="tab" data-ex="factorial" aria-pressed="true">Факториал</button>
+    <button type="button" class="tab" data-ex="fib" aria-pressed="false">Числа Фибоначчи</button>
+    <button type="button" class="tab" data-ex="total" aria-pressed="false">Сумма списка</button>
+    <button type="button" class="tab" data-ex="hanoi" aria-pressed="false">Ханойские башни</button>
+  </div>
+  <div class="board">
+    <div>
+      <div class="card" aria-live="polite">
+        <h3>База</h3>
+        <p id="base"></p>
+      </div>
+      <div class="card" style="margin-top:10px" aria-live="polite">
+        <h3>Рекурсивный шаг</h3>
+        <p id="step"></p>
+      </div>
+    </div>
+    <div class="meta" aria-live="polite">
+      <h3>Выбранный пример</h3>
+      <p class="call" id="call"></p>
+      <div class="depth">
+        <b id="depth">4</b>
+        <span id="depthNote">активных кадра</span>
+      </div>
+      <p id="detail"></p>
+    </div>
+  </div>
+  <p class="note">Глубина это число одновременно активных вызовов, а не общее число вызовов в дереве.</p>
+</div>
+<script>
+(function(){
+  var examples = {
+    factorial: {
+      base: 'n <= 1: функция сразу возвращает 1, без нового вызова.',
+      step: 'factorial(n) = n * factorial(n - 1). Аргумент уменьшается на единицу.',
+      call: 'factorial(4)',
+      depth: '4',
+      depthNote: 'активных кадра',
+      detail: 'Кадры идут 4, 3, 2, 1. На уровне 1 срабатывает база, затем значения возвращаются вверх: 1, 2, 6, 24. Итог: factorial(4) = 24.'
+    },
+    fib: {
+      base: 'n <= 1: функция возвращает n, то есть 0 или 1.',
+      step: 'fib(n) = fib(n - 1) + fib(n - 2). Каждый вызов порождает две ветви.',
+      call: 'fib(5)',
+      depth: '5',
+      depthNote: 'активных кадров в самой длинной ветви',
+      detail: 'Ветвь fib(5), fib(4), fib(3), fib(2), fib(1) даёт глубину 5. Всего дерево fib(5) содержит 15 вызовов, а результат равен 5.'
+    },
+    total: {
+      base: 'Пустой список: функция возвращает 0.',
+      step: 'total(values) = values[0] + total(values[1:]). Список становится короче на один элемент.',
+      call: 'total([4, 7, 2])',
+      depth: '4',
+      depthNote: 'активных кадра: 3 элемента и пустой список',
+      detail: 'Вызовы обрабатывают [4, 7, 2], [7, 2], [2] и [] . На пустом списке возвращается 0, затем сумма поднимается вверх: 2, 9, 13.'
+    },
+    hanoi: {
+      base: 'n == 0: дисков нет, перемещений нет.',
+      step: 'Перенести n - 1 дисков на вспомогательный стержень, сделать ход a -> c, перенести n - 1 дисков на целевой.',
+      call: 'hanoi(3, "A", "B", "C")',
+      depth: '4',
+      depthNote: 'активных кадра: n = 3, 2, 1, 0',
+      detail: 'Для n = 3 нужно 2^3 - 1 = 7 ходов. Глубина растёт как n + 1, потому что вызовы идут по очереди, а стек освобождается после каждого возврата.'
+    }
+  };
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  var base = document.getElementById('base');
+  var step = document.getElementById('step');
+  var call = document.getElementById('call');
+  var depth = document.getElementById('depth');
+  var depthNote = document.getElementById('depthNote');
+  var detail = document.getElementById('detail');
+  var current = 'factorial';
+  function render(id){
+    var ex = examples[id];
+    current = id;
+    base.textContent = ex.base;
+    step.textContent = ex.step;
+    call.textContent = ex.call;
+    depth.textContent = ex.depth;
+    depthNote.textContent = ex.depthNote;
+    detail.textContent = ex.detail;
+    tabs.forEach(function(t){
+      t.setAttribute('aria-pressed', t.dataset.ex === id ? 'true' : 'false');
+    });
+  }
+  tabs.forEach(function(t){
+    t.addEventListener('click', function(){ render(t.dataset.ex); });
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    var ids = tabs.map(function(t){ return t.dataset.ex; });
+    var i = ids.indexOf(current);
+    var n = e.key === 'ArrowRight' ? (i + 1) % ids.length : (i - 1 + ids.length) % ids.length;
+    render(ids[n]);
+    tabs[n].focus();
+  });
+  render('factorial');
+})();
+</script>
+</body>
+</html>

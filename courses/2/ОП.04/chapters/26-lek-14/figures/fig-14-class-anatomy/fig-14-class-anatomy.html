@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Анатомия класса</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --line:rgba(45,49,66,.16);
+    --accent:#2F6F5E; --soft:#E3F1EC; --warn:#A33A2B; --warn-soft:#FAEDEA; --card:#FFFFFF;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, ui-monospace, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .schema { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:10px; margin-bottom:12px; }
+  .class-name { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  .part {
+    appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink);
+    border-radius:8px; padding:7px 10px; cursor:pointer; text-align:left;
+    font:600 13px/1.25 "Segoe UI", sans-serif;
+  }
+  .part small { display:block; margin-top:2px; font:500 11px/1.25 Consolas, ui-monospace, monospace; color:var(--muted); }
+  .part:hover { border-color:var(--accent); }
+  .part:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .part[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#1F4F43; }
+  .class-name .part { border-color:var(--accent); }
+  .members { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .divider { margin:10px 0 0; padding-top:8px; border-top:1px dashed var(--line); font:600 10px/1.3 Consolas, ui-monospace, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:13px 15px 12px; }
+  .card h3 { margin:0 0 4px; font:600 17px/1.25 "Segoe UI", sans-serif; }
+  .card .lead { margin:0 0 10px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .row { display:grid; grid-template-columns:110px 1fr; gap:8px 10px; padding:8px 0; border-top:1px solid var(--line); }
+  .row:first-of-type { border-top:0; padding-top:2px; }
+  .label { font:600 10px/1.35 Consolas, ui-monospace, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); padding-top:2px; }
+  .text { font:13px/1.45 "Segoe UI", sans-serif; }
+  .row.bad .label, .row.bad .text { color:var(--warn); }
+  .row.check .label { color:var(--accent); }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:10px; font:11px/1.4 Consolas, ui-monospace, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .members { grid-template-columns:1fr; }
+    .row { grid-template-columns:1fr; gap:2px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Анатомия класса: нажмите часть</p>
+  <div class="schema" role="group" aria-label="Части класса">
+    <div class="class-name">
+      <button class="part" data-part="0" aria-pressed="true">Имя класса<small>class Product:</small></button>
+      <span class="text">описание хранится в одном месте</span>
+    </div>
+    <div class="members">
+      <button class="part" data-part="1" aria-pressed="false">Конструктор<small>def __init__(self, ...)</small></button>
+      <button class="part" data-part="2" aria-pressed="false">Атрибуты<small>self.name, self.price</small></button>
+      <button class="part" data-part="3" aria-pressed="false">Методы<small>def total(self)</small></button>
+      <button class="part" data-part="4" aria-pressed="false">self<small>текущий объект</small></button>
+      <button class="part" data-part="5" aria-pressed="false">Магические методы<small>__str__, __eq__</small></button>
+    </div>
+    <p class="divider">Состояние хранят объекты, поведение описывает класс</p>
+  </div>
+
+  <div class="card">
+    <h3 id="p-title">Имя класса</h3>
+    <p class="lead" id="p-lead"></p>
+    <div class="row">
+      <div class="label">Назначение</div>
+      <div class="text" id="p-purpose"></div>
+    </div>
+    <div class="row bad">
+      <div class="label">Ошибка</div>
+      <div class="text" id="p-error"></div>
+    </div>
+    <div class="row check">
+      <div class="label">Как проверить</div>
+      <div class="text" id="p-check"></div>
+    </div>
+  </div>
+  <div class="readout"><span>Часть: <b id="r-name">Имя класса</b></span><span id="r-count">1 из 6</span></div>
+</div>
+
+<script>
+  const parts = [
+    {
+      name:"Имя класса",
+      title:"Имя класса",
+      lead:"Имя отличает описание класса от функций и переменных.",
+      purpose:"Класс объявляют словом class, имя пишут с заглавной буквы: Product, Basket, Counter. По имени класс создают: Product(...). Один класс обычно лежит в одном модуле и отвечает за одну сущность предметной области.",
+      error:"Имя в нижнем регистре, например product, легко спутать с функцией или экземпляром. Ещё хуже бессмысленное имя Data или Object: по нему не понять, какие данные и действия объединены.",
+      check:"Прочитайте имя и скажите, что это за сущность: товар, корзина, счётчик. Если подходят сразу несколько разных вещей, разделите класс."
+    },
+    {
+      name:"Конструктор",
+      title:"Конструктор __init__",
+      lead:"Конструктор задаёт обязательные детали нового объекта.",
+      purpose:"Метод __init__ выполняется автоматически при вызове Product(...). Он принимает начальные значения и раскладывает их по полям через self. Если параметр забыть в сигнатуре, конструктор не сможет сохранить нужное поле.",
+      error:"Поле создаётся не в конструкторе, а позже в отдельном методе. Тогда другой метод обращается к self.discount и получает AttributeError. Вторая частая ошибка: не совпадают число аргументов при вызове и в __init__.",
+      check:"Перечислите поля объекта сразу после создания. Все они должны существовать и иметь понятное начальное значение. Вызов с неверным числом аргументов должен сразу давать TypeError."
+    },
+    {
+      name:"Атрибуты",
+      title:"Атрибуты экземпляра",
+      lead:"Атрибуты хранят состояние конкретного объекта.",
+      purpose:"Строки self.name = name, self.price = price создают поля в самом объекте. У cup будет цена 640, у plate цена 420: имена полей общие, значения разные. Чтение и запись идут через точку: cup.quantity.",
+      error:"Изменяемый атрибут объявлен в теле класса, например items = []. Тогда все корзины делят один и тот же список. Правильное место для списка, словаря или набора: конструктор: self.items = [].",
+      check:"Создайте два объекта и измените поле у одного. Второй объект не должен измениться. Если изменился, поле попало в класс, а не в экземпляр."
+    },
+    {
+      name:"Методы",
+      title:"Методы класса",
+      lead:"Методы описывают действия, которые умеет выполнять объект.",
+      purpose:"Обычный метод получает self первым параметром и работает с полями этого объекта. Метод-запрос только читает состояние, например total. Метод-команда меняет состояние, например add или sell. Разделение упрощает тестирование.",
+      error:"Метод объявлен как def total(): без self, но вызывается как cup.total(). Python передаёт объект в первый параметр, которого нет, и возникает TypeError. Похожая беда внутри метода: обращение к price вместо self.price ищет глобальную переменную.",
+      check:"У каждого метода спросите: читает он поля или меняет? Если и то и другое, подумайте, не стоит ли разделить его на две операции с понятными именами."
+    },
+    {
+      name:"self",
+      title:"Ссылка self",
+      lead:"self связывает вызов метода с конкретным экземпляром.",
+      purpose:"Когда выполняется cup.total(), Python автоматически передаёт cup первым аргументом. Внутри метода self.price означает цену именно cup. Вызов другого метода того же объекта тоже идёт через self: self.total().",
+      error:"self не является ключевым словом, но заменять его на произвольное имя без причины не стоит: код станет непривычным. Главная ошибка не в имени, а в пропущенном self у параметра или перед полем.",
+      check:"В объявлении каждого метода первым стоит self. В теле метода каждое обращение к полю или другому методу начинается с self. Исключение: локальные переменные и параметры."
+    },
+    {
+      name:"Магические методы",
+      title:"Магические методы",
+      lead:"Магические методы подключают объект к синтаксису Python.",
+      purpose:"__str__ задаёт человекочитаемый текст для print. __repr__ даёт техническое представление для отладки. __eq__ определяет сравнение через ==. __len__ позволяет вызвать len(obj), если у объекта есть длина. Имена начинаются и заканчиваются двумя подчёркиваниями.",
+      error:"Полагаться на стандартный print объекта: по умолчанию печатается адрес вида object at 0x... . Сравнивать два объекта оператором == без __eq__ тоже опасно: по умолчанию сравниваются ссылки, а не значения полей.",
+      check:"Напечатайте объект в отладке: текст должен быть понятным. Сравните два разных объекта с одинаковыми полями через == и через is: результат покажет, определён ли __eq__."
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".part")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const p = parts[i];
+    document.getElementById("p-title").textContent = p.title;
+    document.getElementById("p-lead").textContent = p.lead;
+    document.getElementById("p-purpose").textContent = p.purpose;
+    document.getElementById("p-error").textContent = p.error;
+    document.getElementById("p-check").textContent = p.check;
+    document.getElementById("r-name").textContent = p.name;
+    document.getElementById("r-count").textContent = (i + 1) + " из 6";
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % parts.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + parts.length - 1) % parts.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>
