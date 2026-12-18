@@ -2260,23 +2260,69 @@
       saveState();
     });
     ta.addEventListener('keydown', function(e){
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (isSandbox()) runSandbox(); else checkExercise();
+        }
+        return;
+      }
+      var PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
+      var isQuote = e.key === '"' || e.key === "'";
+      var isOpenBracket = e.key === '(' || e.key === '[' || e.key === '{';
+      var isCloseBracket = e.key === ')' || e.key === ']' || e.key === '}';
+      if (isOpenBracket || isQuote) {
+        var start = ta.selectionStart, end = ta.selectionEnd, val = ta.value;
+        var close = PAIRS[e.key];
+        if (isQuote && start === end && val.charAt(start) === close) {
+          e.preventDefault();
+          ta.setSelectionRange(start + 1, start + 1);
+          return;
+        }
+        e.preventDefault();
+        if (start !== end) {
+          var selected = val.slice(start, end);
+          ta.setRangeText(e.key + selected + close, start, end, 'end');
+          ta.setSelectionRange(start + 1, end + 1);
+        } else {
+          ta.setRangeText(e.key + close, start, start, 'end');
+          ta.setSelectionRange(start + 1, start + 1);
+        }
+        ta.dispatchEvent(new Event('input'));
+        return;
+      }
+      if (isCloseBracket) {
+        var cp = ta.selectionStart;
+        if (cp === ta.selectionEnd && ta.value.charAt(cp) === e.key) {
+          e.preventDefault();
+          ta.setSelectionRange(cp + 1, cp + 1);
+        }
+        return;
+      }
+      if (e.key === 'Backspace' && ta.selectionStart === ta.selectionEnd && ta.selectionStart > 0) {
+        var bp = ta.selectionStart;
+        var before = ta.value.charAt(bp - 1), after = ta.value.charAt(bp);
+        if (PAIRS[before] === after) {
+          e.preventDefault();
+          ta.setRangeText('', bp - 1, bp + 1, 'start');
+          ta.dispatchEvent(new Event('input'));
+          return;
+        }
+      }
       if (e.key === 'Tab') {
         e.preventDefault();
         ta.setRangeText('    ', ta.selectionStart, ta.selectionEnd, 'end');
         ta.dispatchEvent(new Event('input'));
-      } else if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+      } else if (e.key === 'Enter' && !e.shiftKey) {
         e.preventDefault();
         var pos = ta.selectionStart;
-        var val = ta.value;
-        var lineStart = val.lastIndexOf('\n', pos - 1) + 1;
-        var current = val.slice(lineStart, pos);
+        var value = ta.value;
+        var lineStart = value.lastIndexOf('\n', pos - 1) + 1;
+        var current = value.slice(lineStart, pos);
         var indent = (current.match(/^\s*/) || [''])[0];
         var add = current.trim().slice(-1) === ':' ? '    ' : '';
         ta.setRangeText('\n' + indent + add, pos, ta.selectionEnd, 'end');
         ta.dispatchEvent(new Event('input'));
-      } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        if (isSandbox()) runSandbox(); else checkExercise();
       }
     });
     ta.addEventListener('wheel', function(e){
