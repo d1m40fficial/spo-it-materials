@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Приведение к 3НФ</title>
+<style>
+  :root { --paper:#FAF6FB; --ink:#2D2438; --muted:#5E5668; --accent:#8E5BC8; --soft:#EFE5F8; --line:rgba(45,36,56,.16); --ok:#EAF3DE; --okink:#27500A; --bad:#FCEBEB; --badink:#791F1F; --badline:#E9B8B8; --okline:#B7D59A; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; color-scheme:light; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 11px/1.25 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .switches { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:5px; margin-bottom:9px; }
+  .sw { border:1px solid var(--line); border-radius:7px; background:#fff; padding:7px 8px; font:600 11.5px/1.25 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .sw:hover { border-color:var(--accent); }
+  .sw:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .sw[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#4E2A78; }
+  .tablewrap { border:1px solid var(--line); border-radius:9px; background:#fff; overflow-x:auto; margin-bottom:10px; }
+  table { width:100%; border-collapse:collapse; font:11.5px/1.4 Consolas, monospace; }
+  th, td { border-bottom:1px solid var(--line); padding:6px 7px; text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+  tr:last-child td { border-bottom:0; }
+  th { font:600 10.5px/1.25 "Segoe UI", sans-serif; text-transform:uppercase; letter-spacing:.03em; color:var(--accent); background:var(--paper); }
+  td { color:var(--ink); }
+  .dup { background:#FCEBEB; color:#791F1F; }
+  .ref { background:#EAF3DE; color:#27500A; }
+  .null { color:var(--muted); font-style:italic; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0; font:11px/1.35 "Segoe UI", sans-serif; color:var(--muted); }
+  .legend span { padding:2px 7px; border-radius:5px; background:#fff; border:1px solid var(--line); }
+  .legend .lbad { border-color:var(--badline); background:var(--bad); color:var(--badink); }
+  .legend .lok { border-color:var(--okline); background:var(--ok); color:var(--okink); }
+  .card { border:1px solid var(--line); border-radius:9px; background:#fff; padding:12px 14px; }
+  .top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font:600 11px/1.4 Consolas, monospace; background:var(--soft); color:#4E2A78; }
+  .card[data-kind="bad"] .badge { background:var(--bad); color:var(--badink); }
+  .card[data-kind="ok"] .badge { background:var(--ok); color:var(--okink); }
+  h2 { margin:0; font:600 17px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .row { border-top:1px solid var(--line); padding-top:8px; margin-top:8px; }
+  .label { display:block; margin-bottom:2px; font:600 11px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); }
+  .row p { margin:0; font-size:13px; line-height:1.5; color:var(--muted); }
+  .code { font:12px/1.5 Consolas, monospace; color:var(--ink) !important; overflow-wrap:anywhere; white-space:pre-line; }
+  .readout { margin:9px 0 0; font:12px/1.45 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .switches { grid-template-columns:1fr; }
+    h2 { font-size:16px; }
+    .row p { font-size:12px; }
+    th, td { padding:5px 5px; font-size:11px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Таблица сотрудников · до и после декомпозиции</p>
+  <div class="switches" role="group" aria-label="Состояние таблиц">
+    <button type="button" class="sw" data-s="before" aria-pressed="true">До 3НФ</button>
+    <button type="button" class="sw" data-s="emp" aria-pressed="false">После: сотрудник</button>
+    <button type="button" class="sw" data-s="place" aria-pressed="false">После: площадка</button>
+  </div>
+  <div class="tablewrap" id="tablewrap" aria-live="polite"></div>
+  <div class="legend" id="legend"></div>
+  <div class="card" id="card" data-kind="bad" aria-live="polite" style="margin-top:10px">
+    <div class="top">
+      <span class="badge" id="badge"></span>
+      <h2 id="title"></h2>
+    </div>
+    <div class="row">
+      <span class="label">Декомпозиция</span>
+      <p class="code" id="decomp"></p>
+    </div>
+    <div class="row">
+      <span class="label">Результат 3НФ</span>
+      <p id="result"></p>
+    </div>
+    <div class="row">
+      <span class="label">Проверка</span>
+      <p id="check"></p>
+    </div>
+  </div>
+  <p class="readout">показано состояние: <b id="pick"></b></p>
+</div>
+<script>
+  var states = {
+    before: {
+      kind: "bad",
+      badge: "Нарушение 3НФ",
+      title: "Широкая таблица sotrudnik",
+      pick: "до 3НФ",
+      head: ["sotrudnik_id", "fio", "ploshchadka_id", "ploshchadka", "gorod"],
+      rows: [
+        ["1", "Иванова Анна", "1", "Склад Москва", "Москва"],
+        ["2", "Петров Илья", "1", "Склад Москва", "Москва"],
+        ["3", "Смирнова Ольга", "2", "Склад Тверь", "Тверь"],
+        ["4", "Кузнецов Пётр", "2", "Склад Тверь", "Тверь"],
+        ["5", "Волкова Мария", "3", "Склад Тула", "Тула"]
+      ],
+      dupCols: [3, 4],
+      legend: '<span class="lbad">повторяющиеся название и город</span><span>5 строк сотрудников</span><span>3 разные площадки</span>',
+      decomp: "Пока одна таблица: sotrudnik(sotrudnik_id, fio, ploshchadka_id, ploshchadka, gorod).\nРазложение ещё не выполнено.",
+      result: "3НФ нарушена: ploshchadka_id → ploshchadka и ploshchadka_id → gorod, но ploshchadka_id не потенциальный ключ таблицы сотрудников. Название и город повторяются в строках.",
+      check: "Пять строк содержат три площадки. Значение «Склад Тверь» и город «Тверь» записаны дважды, при переименовании одной строки данные разойдутся."
+    },
+    emp: {
+      kind: "ok",
+      badge: "Ссылка на справочник",
+      title: "sotrudnik после 3НФ",
+      pick: "сотрудник",
+      head: ["sotrudnik_id", "fio", "ploshchadka_id"],
+      rows: [
+        ["1", "Иванова Анна", "1"],
+        ["2", "Петров Илья", "1"],
+        ["3", "Смирнова Ольга", "2"],
+        ["4", "Кузнецов Пётр", "2"],
+        ["5", "Волкова Мария", "3"]
+      ],
+      dupCols: [],
+      legend: '<span class="lok">внешний ключ на ploshchadka</span><span>5 строк сотрудников</span><span>название и город не хранятся</span>',
+      decomp: "sotrudnik(sotrudnik_id, fio, ploshchadka_id)\nploshchadka(ploshchadka_id, nazvanie, gorod)",
+      result: "3НФ выполнена: неключевые атрибуты fio и ploshchadka_id зависят только от ключа sotrudnik_id. Название и город переехали в справочник.",
+      check: "В таблице по-прежнему 5 строк. Соединение с ploshchadka по общему столбцу ploshchadka_id возвращает ровно 5 строк: первичный ключ справочника не размножает пары."
+    },
+    place: {
+      kind: "ok",
+      badge: "Справочник площадок",
+      title: "ploshchadka после 3НФ",
+      pick: "площадка",
+      head: ["ploshchadka_id", "nazvanie", "gorod"],
+      rows: [
+        ["1", "Склад Москва", "Москва"],
+        ["2", "Склад Тверь", "Тверь"],
+        ["3", "Склад Тула", "Тула"],
+        ["4", "Склад Калуга", "Калуга"]
+      ],
+      dupCols: [],
+      legend: '<span class="lok">одно название и один город на площадку</span><span>4 строки справочника</span><span>Калуга заведена без сотрудников</span>',
+      decomp: "ploshchadka(ploshchadka_id, nazvanie, gorod)\nОпределяющая сторона ploshchadka_id стала первичным ключом.",
+      result: "3НФ выполнена: nazvanie и gorod зависят от ключа ploshchadka_id напрямую. Площадку можно создать до приёма сотрудников, удаление последнего сотрудника её не стирает.",
+      check: "В справочнике 4 строки, хотя сотрудники ссылаются только на 3 площадки. Это нормально: соединение по ploshchadka_id всё равно даёт 5 строк сотрудников, а сирот запрос с LEFT JOIN не находит."
+    }
+  };
+  var buttons = Array.prototype.slice.call(document.querySelectorAll(".sw"));
+  var wrap = document.getElementById("tablewrap");
+  var legend = document.getElementById("legend");
+  var card = document.getElementById("card");
+  function render(key) {
+    var s = states[key];
+    var html = "<table><thead><tr>";
+    s.head.forEach(function(h) { html += "<th>" + h + "</th>"; });
+    html += "</tr></thead><tbody>";
+    s.rows.forEach(function(r) {
+      html += "<tr>";
+      r.forEach(function(cell, idx) {
+        var cls = s.dupCols.indexOf(idx) !== -1 ? ' class="dup"' : "";
+        html += "<td" + cls + ">" + cell + "</td>";
+      });
+      html += "</tr>";
+    });
+    html += "</tbody></table>";
+    wrap.innerHTML = html;
+    legend.innerHTML = s.legend;
+    document.getElementById("badge").textContent = s.badge;
+    document.getElementById("title").textContent = s.title;
+    document.getElementById("decomp").textContent = s.decomp;
+    document.getElementById("result").textContent = s.result;
+    document.getElementById("check").textContent = s.check;
+    document.getElementById("pick").textContent = s.pick;
+    card.setAttribute("data-kind", s.kind);
+    buttons.forEach(function(b) { b.setAttribute("aria-pressed", b.dataset.s === key ? "true" : "false"); });
+  }
+  buttons.forEach(function(b) {
+    b.addEventListener("click", function() { render(b.dataset.s); });
+  });
+  render("before");
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Аномалии из-за списка в ячейке</title>
+<style>
+  :root { --paper:#FAF6FB; --ink:#2D2438; --muted:#5E5668; --accent:#8E5BC8; --soft:#EFE5F8; --line:rgba(45,36,56,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 11px/1.25 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+  .switch button { border:1px solid var(--line); border-radius:7px; background:#fff; padding:7px 11px; font:600 12px/1.25 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .switch button:hover { border-color:var(--accent); }
+  .switch button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#4E2A78; }
+  .card { border:1px solid var(--line); border-radius:9px; background:#fff; padding:12px 14px; }
+  .tag { display:inline-block; margin-bottom:5px; padding:2px 8px; border-radius:999px; background:var(--soft); color:#4E2A78; font:600 11px/1.4 Consolas, monospace; }
+  h2 { margin:0 0 2px; font:600 17px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .row { border-top:1px solid var(--line); padding-top:8px; margin-top:8px; }
+  .label { display:block; margin-bottom:2px; font:600 11px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); }
+  .row p { margin:0; font-size:13px; line-height:1.5; color:var(--muted); }
+  .readout { margin:10px 0 0; font:12px/1.45 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .switch button { flex:1 1 auto; }
+    h2 { font-size:16px; }
+    .row p { font-size:12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Тип аномалии · пример учебной ИС · последствие</p>
+  <div class="switch" role="group" aria-label="Тип аномалии">
+    <button type="button" data-k="insert" aria-pressed="true">Вставка</button>
+    <button type="button" data-k="update" aria-pressed="false">Обновление</button>
+    <button type="button" data-k="delete" aria-pressed="false">Удаление</button>
+  </div>
+  <div class="card" aria-live="polite">
+    <span class="tag" id="tag"></span>
+    <h2 id="title"></h2>
+    <div class="row">
+      <span class="label">Пример</span>
+      <p id="example"></p>
+    </div>
+    <div class="row">
+      <span class="label">Последствие</span>
+      <p id="consequence"></p>
+    </div>
+  </div>
+  <p class="readout">вывод: <b id="readout"></b></p>
+</div>
+<script>
+  var data = {
+    insert: {
+      tag: "справочник зависит от продаж",
+      title: "Аномалия вставки",
+      example: "Нужно завести книгу «SQL для простых смертных», которая ещё не продавалась. Отдельного справочника книг нет, а строка заказа без покупателя и состава бессмысленна, поэтому приходится оформлять фиктивную продажу.",
+      consequence: "Новую сущность нельзя сохранить, пока она не участвует в операции. В базе появляются фиктивные заказы, а справочник книг остаётся неполным.",
+      readout: "данные нельзя добавить без лишней строки"
+    },
+    update: {
+      tag: "одно изменение в многих строках",
+      title: "Аномалия обновления",
+      example: "Книга переименована. В одних заказах записано «Чистый код», в других «Чистый код (2-е изд.)». Обновление идёт по текстовым строкам, и часть записей легко пропустить.",
+      consequence: "Одна книга получает два названия. Отчёты расходятся, поиск по названию теряет часть продаж, а цена и автор могут различаться в разных заказах.",
+      readout: "одно изменение приходится искать по всем строкам"
+    },
+    delete: {
+      tag: "удаление уносит справочные данные",
+      title: "Аномалия удаления",
+      example: "Удалён последний заказ с книгой «Алгоритмы». Вместе со строкой заказа исчезло и упоминание книги, её автор и цена, хотя книга по-прежнему есть в магазине.",
+      consequence: "Продажа и справочник не разделены, поэтому удаление операции уничтожает сведения о сущности. Восстановить их можно только из бумажных документов или резервной копии.",
+      readout: "удаление продажи уносит сведения о книге"
+    }
+  };
+  var buttons = [].slice.call(document.querySelectorAll(".switch button"));
+  function render(key) {
+    var d = data[key];
+    if (!d) return;
+    document.getElementById("tag").textContent = d.tag;
+    document.getElementById("title").textContent = d.title;
+    document.getElementById("example").textContent = d.example;
+    document.getElementById("consequence").textContent = d.consequence;
+    document.getElementById("readout").textContent = d.readout;
+    buttons.forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-k") === key ? "true" : "false");
+    });
+  }
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () { render(b.getAttribute("data-k")); });
+  });
+  render("insert");
+</script>
+</body>
+</html>

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пошаговое преобразование ER в таблицы</title>
+<style>
+  .et * { box-sizing: border-box; }
+  .et {
+    --paper: #faf6f3; --card: #ffffff; --ink: #2d3142; --muted: #5b5560;
+    --rule: #e6dce4; --accent: #8e5bc8; --soft: #f0e9f8;
+    margin: 0; background: transparent; color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  .demo { background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 16px; }
+  .head { padding-bottom: 9px; border-bottom: 1px solid var(--rule); }
+  .eyebrow { margin: 0 0 4px; font: 600 10px/1.2 Consolas, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .head h3 { margin: 0; font-size: 19px; line-height: 1.2; }
+  .steps { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+  .step { font: 600 10.5px/1.1 "Segoe UI", system-ui, sans-serif; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+  .step:hover { border-color: var(--accent); color: var(--accent); }
+  .step[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  svg { display: block; width: 100%; height: auto; margin-top: 8px; }
+  .panel { fill: var(--card); stroke: var(--rule); stroke-width: 1.4; }
+  .panel-label { fill: var(--muted); font: 600 10.5px/1.2 Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; }
+  .erline { fill: var(--ink); font-size: 13px; font-family: "Segoe UI", system-ui, sans-serif; }
+  .ecline { fill: var(--accent); font-size: 12px; font-weight: 600; font-family: "Segoe UI", system-ui, sans-serif; }
+  .tbline { fill: var(--ink); font-size: 12px; font-family: Consolas, monospace; }
+  .rel-link { stroke: var(--ink); stroke-width: 1.6; fill: none; }
+  .rellbl { fill: var(--muted); font-size: 11px; font-family: "Segoe UI", system-ui, sans-serif; }
+  .progress { fill: var(--muted); font: 11px "Segoe UI", system-ui, sans-serif; }
+  .nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+  .nav button { font: 600 11.5px/1.1 "Segoe UI", system-ui, sans-serif; padding: 7px 11px; border-radius: 7px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+  .nav button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button:disabled { opacity: .45; cursor: default; }
+  .navpos { color: var(--muted); font: 11px Consolas, monospace; }
+  .card { margin-top: 9px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); padding: 12px 14px; }
+  .card h4 { margin: 0; font-size: 16px; }
+  .card dl { margin: 8px 0 0; display: grid; grid-template-columns: 112px 1fr; gap: 5px 10px; font-size: 13px; line-height: 1.45; }
+  .card dt { color: var(--muted); font: 11px/1.5 Consolas, monospace; }
+  .card dd { margin: 0; }
+  .table-wrap { overflow-x: auto; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 1.4; }
+  th, td { border: 1px solid var(--rule); padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); color: var(--ink); font-weight: 600; }
+  td:first-child { font-family: Consolas, monospace; white-space: nowrap; }
+  td:nth-child(2) { font-family: Consolas, monospace; }
+  .note { margin: 9px 0 0; padding-top: 8px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 12px; line-height: 1.45; }
+  @media (max-width: 560px) {
+    .demo { padding: 11px; }
+    .head h3 { font-size: 16px; }
+    .step { padding: 5px 7px; font-size: 10px; }
+    .card { padding: 10px 11px; }
+    .card dl { grid-template-columns: 96px 1fr; font-size: 12.5px; }
+    table { font-size: 11.5px; }
+    th, td { padding: 4px 5px; }
+  }
+</style>
+</head>
+<body class="et">
+<div class="demo">
+  <div class="head">
+    <p class="eyebrow">Учебная ИС «Страница»</p>
+    <h3>Пошаговое преобразование ER в таблицы</h3>
+  </div>
+
+  <div class="steps" role="group" aria-label="Шаги преобразования">
+    <button type="button" class="step" data-step="0" aria-pressed="true">1 Сущность</button>
+    <button type="button" class="step" data-step="1" aria-pressed="false">2 1:N</button>
+    <button type="button" class="step" data-step="2" aria-pressed="false">3 1:1</button>
+    <button type="button" class="step" data-step="3" aria-pressed="false">4 M:N</button>
+    <button type="button" class="step" data-step="4" aria-pressed="false">5 Телефон</button>
+    <button type="button" class="step" data-step="5" aria-pressed="false">6 Позиция</button>
+  </div>
+
+  <svg id="scheme" viewBox="0 0 680 320" role="img" aria-label="Пошаговая схема преобразования ER-элемента в таблицу">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+    <rect x="20" y="24" width="230" height="246" rx="10" class="panel"/>
+    <text x="34" y="48" class="panel-label">ER-модель</text>
+    <text id="er1" x="34" y="84" class="ecline"></text>
+    <text id="er2" x="34" y="110" class="erline"></text>
+    <text id="er3" x="34" y="136" class="erline"></text>
+    <text id="er4" x="34" y="162" class="erline"></text>
+    <text id="er5" x="34" y="188" class="erline"></text>
+
+    <line x1="258" y1="140" x2="368" y2="140" class="rel-link" marker-end="url(#arrow)"/>
+    <text x="313" y="128" text-anchor="middle" class="rellbl">правило</text>
+
+    <rect x="380" y="24" width="260" height="246" rx="10" class="panel"/>
+    <text x="394" y="48" class="panel-label">Таблица</text>
+    <text id="tb1" x="394" y="84" class="ecline"></text>
+    <text id="tb2" x="394" y="110" class="tbline"></text>
+    <text id="tb3" x="394" y="136" class="tbline"></text>
+    <text id="tb4" x="394" y="162" class="tbline"></text>
+    <text id="tb5" x="394" y="188" class="tbline"></text>
+
+    <text id="stepLabel" x="340" y="302" text-anchor="middle" class="progress">Шаг 1 из 6</text>
+  </svg>
+
+  <div class="nav">
+    <button type="button" id="prev">Назад</button>
+    <span class="navpos" id="navPos">Шаг 1 из 6</span>
+    <button type="button" id="next">Далее</button>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <p class="eyebrow" id="cardKind">Шаг 1 из 6</p>
+    <h4 id="cardTitle"></h4>
+    <dl>
+      <dt>Правило</dt><dd id="cardRule"></dd>
+      <dt>Результат</dt><dd id="cardResult"></dd>
+    </dl>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Столбец</th><th>Тип и ограничение</th><th>Роль</th></tr></thead>
+        <tbody id="cardRows"></tbody>
+      </table>
+    </div>
+    <p class="note" id="cardNote"></p>
+  </div>
+</div>
+
+<script>
+(function () {
+  var steps = [
+    {
+      kind: "Шаг 1 из 6 · Сильная сущность",
+      title: "Сущность становится таблицей",
+      rule: "Сильная сущность превращается в таблицу: простые атрибуты становятся столбцами, ключевой атрибут становится первичным ключом.",
+      result: "Таблица площадка с первичным ключом код_площадки. Справочник готов, на него будут ссылаться сотрудники, поставки и заказы.",
+      er: ["Площадка", "код_площадки (ключ)", "город", "Независимая сущность", "Связей пока нет"],
+      tb: ["площадка", "код_площадки INTEGER PK", "город TEXT NOT NULL"],
+      rows: [
+        ["код_площадки", "INTEGER PRIMARY KEY", "первичный ключ"],
+        ["город", "TEXT NOT NULL", "атрибут"]
+      ],
+      note: "Одна строка таблицы описывает одну площадку. В учебной схеме 4 площадки."
+    },
+    {
+      kind: "Шаг 2 из 6 · Один ко многим",
+      title: "Связь 1:N даёт внешний ключ",
+      rule: "Внешний ключ ставится на стороне многих. Для обязательной связи добавляют NOT NULL, а имя столбца повторяет родительский ключ.",
+      result: "Таблица сотрудник получила столбец код_площадки со ссылкой на площадка. Остальные атрибуты сотрудника остаются простыми столбцами.",
+      er: ["Площадка 1:N Сотрудник", "Одна площадка: много", "сотрудников", "Каждый сотрудник: одна", "площадка"],
+      tb: ["сотрудник", "табельный_номер PK", "код_площадки FK NOT NULL", "роль TEXT NOT NULL"],
+      rows: [
+        ["табельный_номер", "INTEGER PRIMARY KEY", "первичный ключ"],
+        ["фио", "TEXT NOT NULL", "атрибут"],
+        ["код_площадки", "INTEGER NOT NULL REFERENCES площадка(код_площадки)", "внешний ключ на сторону 1"],
+        ["роль", "TEXT NOT NULL", "атрибут"]
+      ],
+      note: "Ссылку не ставят в таблицу площадки: сотрудников у неё неограниченно много, а столбец хранит одно значение."
+    },
+    {
+      kind: "Шаг 3 из 6 · Один к одному",
+      title: "Связь 1:1 требует UNIQUE",
+      rule: "Внешний ключ ставят в зависимую таблицу, где связь обязательна, и добавляют UNIQUE. Без UNIQUE получится связь один ко многим.",
+      result: "Таблица накладная ссылается на поставка через номер_поставки с ограничением UNIQUE и NOT NULL.",
+      er: ["Поставка 1:1 Накладная", "У поставки одна накладная", "У накладной одна поставка", "Ссылка в накладной", "обязательна"],
+      tb: ["накладная", "номер_накладной PK", "номер_поставки FK UNIQUE", "дата DATE NOT NULL"],
+      rows: [
+        ["номер_накладной", "INTEGER PRIMARY KEY", "первичный ключ"],
+        ["номер_поставки", "INTEGER NOT NULL UNIQUE REFERENCES поставка(номер_поставки)", "внешний ключ и ограничение 1:1"],
+        ["дата", "DATE NOT NULL", "атрибут"],
+        ["сумма", "NUMERIC NOT NULL", "атрибут"]
+      ],
+      note: "UNIQUE не даёт одной поставке получить вторую накладную, а обязательность не даёт накладной остаться без поставки."
+    },
+    {
+      kind: "Шаг 4 из 6 · Многие ко многим",
+      title: "Связь M:N даёт таблицу связи",
+      rule: "Связь многие ко многим превращается в отдельную таблицу. Первичные ключи обеих сущностей становятся составным первичным ключом.",
+      result: "Таблица книга_автор хранит пары книга и автор. Атрибут связи номер_автора стал обычным столбцом.",
+      er: ["Книга M:N Автор", "У книги много авторов", "У автора много книг", "Ключи обеих сторон", "переносятся в связь"],
+      tb: ["книга_автор", "код_книги PK,FK", "код_автора PK,FK", "номер_автора NOT NULL"],
+      rows: [
+        ["код_книги", "INTEGER NOT NULL REFERENCES книга(код_книги)", "часть первичного ключа"],
+        ["код_автора", "INTEGER NOT NULL REFERENCES автор(код_автора)", "часть первичного ключа"],
+        ["номер_автора", "INTEGER NOT NULL", "атрибут связи"]
+      ],
+      note: "Составной первичный ключ (код_книги, код_автора) не даёт записать одну и ту же пару дважды."
+    },
+    {
+      kind: "Шаг 5 из 6 · Многозначный атрибут",
+      title: "Телефон выносится в таблицу",
+      rule: "Многозначный атрибут становится отдельной таблицей с ключом владельца, значением и различающим признаком.",
+      result: "Таблица телефон_сотрудника хранит несколько телефонов одного сотрудника. Тип телефона различает рабочий, личный и добавочный номера.",
+      er: ["Сотрудник", "телефон: несколько", "значений", "Тип телефона различает", "рабочий и личный"],
+      tb: ["телефон_сотрудника", "табельный_номер PK,FK", "тип_телефона PK", "номер TEXT NOT NULL"],
+      rows: [
+        ["табельный_номер", "INTEGER NOT NULL REFERENCES сотрудник(табельный_номер)", "ключ владельца"],
+        ["тип_телефона", "TEXT NOT NULL", "различающий признак, часть первичного ключа"],
+        ["номер", "TEXT NOT NULL", "значение атрибута"]
+      ],
+      note: "Запись списка телефонов через запятую в одной ячейке нарушила бы первую нормальную форму."
+    },
+    {
+      kind: "Шаг 6 из 6 · Связь с атрибутами",
+      title: "Позиция заказа: M:N с атрибутами",
+      rule: "Пара ключей заказа и книги образует первичный ключ позиции. Количество и цена относятся к связи и хранятся в ней.",
+      result: "Таблица позиция_заказа получила составной первичный ключ из номера заказа и кода книги, а также атрибуты количества и цены.",
+      er: ["Заказ M:N Книга", "Один заказ: много книг", "Одна книга: много заказов", "Количество и цена", "зависят от пары"],
+      tb: ["позиция_заказа", "номер_заказа PK,FK", "код_книги PK,FK", "количество INTEGER", "цена NUMERIC"],
+      rows: [
+        ["номер_заказа", "INTEGER NOT NULL REFERENCES заказ(номер_заказа)", "часть первичного ключа"],
+        ["код_книги", "INTEGER NOT NULL REFERENCES книга(код_книги)", "часть первичного ключа"],
+        ["количество", "INTEGER NOT NULL CHECK (количество > 0)", "атрибут связи"],
+        ["цена", "NUMERIC NOT NULL CHECK (цена >= 0)", "атрибут связи на момент заказа"]
+      ],
+      note: "Итог: в учебной схеме 14 таблиц. Шесть шагов покрывают сущности, связи 1:N, 1:1, M:N и многозначный атрибут."
+    }
+  ];
+
+  var current = 0;
+  var stepButtons = document.querySelectorAll(".step");
+  var prev = document.getElementById("prev");
+  var next = document.getElementById("next");
+  var cardKind = document.getElementById("cardKind");
+  var cardTitle = document.getElementById("cardTitle");
+  var cardRule = document.getElementById("cardRule");
+  var cardResult = document.getElementById("cardResult");
+  var cardRows = document.getElementById("cardRows");
+  var cardNote = document.getElementById("cardNote");
+  var stepLabel = document.getElementById("stepLabel");
+  var navPos = document.getElementById("navPos");
+  var erEls = [1, 2, 3, 4, 5].map(function (n) { return document.getElementById("er" + n); });
+  var tbEls = [1, 2, 3, 4, 5].map(function (n) { return document.getElementById("tb" + n); });
+
+  function render(index) {
+    current = index;
+    var s = steps[index];
+    var label = "Шаг " + (index + 1) + " из " + steps.length;
+
+    stepButtons.forEach(function (b) {
+      var on = Number(b.getAttribute("data-step")) === index;
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    prev.disabled = index === 0;
+    next.disabled = index === steps.length - 1;
+    stepLabel.textContent = label;
+    navPos.textContent = label;
+
+    cardKind.textContent = s.kind;
+    cardTitle.textContent = s.title;
+    cardRule.textContent = s.rule;
+    cardResult.textContent = s.result;
+    cardNote.textContent = s.note;
+
+    erEls.forEach(function (el, j) { el.textContent = s.er[j] || ""; });
+    tbEls.forEach(function (el, j) { el.textContent = s.tb[j] || ""; });
+
+    cardRows.textContent = "";
+    s.rows.forEach(function (row) {
+      var tr = document.createElement("tr");
+      row.forEach(function (cell) {
+        var td = document.createElement("td");
+        td.textContent = cell;
+        tr.appendChild(td);
+      });
+      cardRows.appendChild(tr);
+    });
+  }
+
+  stepButtons.forEach(function (b) {
+    b.addEventListener("click", function () { render(Number(b.getAttribute("data-step"))); });
+  });
+  prev.addEventListener("click", function () { if (current > 0) render(current - 1); });
+  next.addEventListener("click", function () { if (current < steps.length - 1) render(current + 1); });
+
+  render(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Частичная зависимость в таблице поставки</title>
+<style>
+  .pd, .pd * { box-sizing:border-box; }
+  .pd {
+    --paper:#faf8fc; --card:#ffffff; --ink:#1e1b26; --muted:#6d6579;
+    --rule:#e3dcee; --accent:#8E5BC8; --soft:#f0e9f8;
+    --part:#b25a12; --part-bg:#fdf0e2; --full:#1f7a5a; --full-bg:#e6f5ee;
+    margin:0; background:transparent; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .head h3 { margin:0; font-size:20px; line-height:1.2; }
+  .head .hint { font:11px/1.35 Consolas,monospace; color:var(--muted); text-align:right; }
+  .group { margin-top:12px; }
+  .glabel { margin:0 0 6px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .keyrow { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .attrs { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; }
+  button.col {
+    appearance:none; text-align:left; border:1px solid var(--rule); background:var(--card);
+    border-radius:9px; padding:9px 10px; cursor:pointer; color:var(--ink);
+    font:600 12.5px/1.25 Consolas,monospace;
+  }
+  button.col small { display:block; margin-top:3px; font:500 10px/1.25 "Segoe UI",sans-serif; color:var(--muted); }
+  button.col:hover { border-color:var(--accent); }
+  button.col:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  button.col.key { background:var(--soft); border-color:#c9b4e2; }
+  button.col[aria-pressed="true"] { border-color:var(--accent); box-shadow:0 0 0 2px rgba(142,91,200,.18); }
+  button.col.partial[aria-pressed="true"] { border-color:var(--part); background:var(--part-bg); box-shadow:0 0 0 2px rgba(178,90,18,.14); }
+  button.col.full[aria-pressed="true"] { border-color:var(--full); background:var(--full-bg); box-shadow:0 0 0 2px rgba(31,122,90,.13); }
+  .formula { margin-top:12px; padding:10px 12px; border:1px solid var(--rule); border-radius:10px; background:var(--card);
+    display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; justify-content:space-between; }
+  .formula code { font:600 13px/1.3 Consolas,monospace; color:var(--ink); }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font:600 11px/1.4 "Segoe UI",sans-serif; }
+  .badge.partial { background:var(--part-bg); color:var(--part); }
+  .badge.full { background:var(--full-bg); color:var(--full); }
+  .badge.key { background:var(--soft); color:#5f3b91; }
+  .card { margin-top:10px; border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:12px 14px; min-height:170px; }
+  .card .eyebrow { margin-bottom:2px; }
+  .card h4 { margin:0 0 6px; font-size:16px; }
+  .card dl { margin:8px 0 0; display:grid; grid-template-columns:116px 1fr; gap:6px 10px; font-size:13px; line-height:1.45; }
+  .card dt { color:var(--muted); font:11px/1.5 Consolas,monospace; }
+  .card dd { margin:0; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font:11px/1.4 Consolas,monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .demo { padding:12px; }
+    .head h3 { font-size:17px; }
+    .head .hint { display:none; }
+    .keyrow { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    button.col { padding:8px 8px; font-size:11.5px; }
+    .attrs { grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+    .card dl { grid-template-columns:100px 1fr; font-size:12.5px; }
+  }
+  @media (max-width:340px) {
+    .attrs, .keyrow { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body class="pd" data-theme="light">
+<div class="demo">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Таблица postavka_stroka · ключ (postavka_id, kniga_id)</p>
+      <h3>От какой части ключа зависит атрибут</h3>
+    </div>
+    <div class="hint">Нажмите атрибут<br>или часть ключа</div>
+  </div>
+
+  <div class="group" role="group" aria-label="Составной ключ таблицы">
+    <p class="glabel">Составной ключ</p>
+    <div class="keyrow">
+      <button type="button" class="col key" data-attr="postavka_id" aria-pressed="false">postavka_id<small>часть ключа · 501</small></button>
+      <button type="button" class="col key" data-attr="kniga_id" aria-pressed="false">kniga_id<small>часть ключа · 5</small></button>
+    </div>
+  </div>
+
+  <div class="group" role="group" aria-label="Неключевые атрибуты таблицы">
+    <p class="glabel">Неключевые атрибуты</p>
+    <div class="attrs" id="attrs"></div>
+  </div>
+
+  <div class="formula">
+    <code id="formula"></code>
+    <span class="badge" id="badge"></span>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <p class="eyebrow" id="cardKind">Атрибут</p>
+    <h4 id="cardTitle">nazvanie</h4>
+    <dl>
+      <dt>Зависимость</dt><dd id="cardDep"></dd>
+      <dt>Объяснение</dt><dd id="cardWhy"></dd>
+      <dt>Что делать</dt><dd id="cardAct"></dd>
+    </dl>
+  </div>
+  <div class="readout"><span>атрибут: <b id="rName">nazvanie</b></span><span id="rCount">1 из 9</span></div>
+</div>
+
+<script>
+(function () {
+  var data = {
+    postavka_id: {
+      kind: "Часть составного ключа",
+      dep: "postavka_id: левая часть ключа",
+      type: "key",
+      badge: "часть ключа",
+      formula: "ключ = (postavka_id, kniga_id)",
+      why: "Номер поставки различает поставки, но в одной поставке бывает несколько книг. Один postavka_id не различает строку целиком.",
+      act: "Остаётся в строке поставки как внешний ключ и становится первичным ключом таблицы postavka.",
+      short: "часть ключа · 501"
+    },
+    kniga_id: {
+      kind: "Часть составного ключа",
+      dep: "kniga_id: правая часть ключа",
+      type: "key",
+      badge: "часть ключа",
+      formula: "ключ = (postavka_id, kniga_id)",
+      why: "Код книги различает книги, но одна книга приходит в разных поставках. Один kniga_id не различает строку поставки.",
+      act: "Остаётся в строке поставки как внешний ключ и становится первичным ключом таблицы kniga.",
+      short: "часть ключа · 5"
+    },
+    data_postavki: {
+      kind: "Частичная зависимость",
+      dep: "postavka_id → data_postavki",
+      type: "partial",
+      badge: "частичная",
+      formula: "postavka_id → data_postavki",
+      why: "Дата относится к поставке целиком, а не к отдельной книге. В широкой таблице она повторяется в каждой строке одной поставки.",
+      act: "Вынести data_postavki в таблицу postavka вместе с postavka_id.",
+      short: "дата · 2026-08-12"
+    },
+    postavshchik: {
+      kind: "Частичная зависимость",
+      dep: "postavka_id → postavshchik",
+      type: "partial",
+      badge: "частичная",
+      formula: "postavka_id → postavshchik",
+      why: "Поставщик подписывает поставку, а не конкретную позицию накладной. При нескольких книгах в поставке значение дублируется.",
+      act: "Вынести postavshchik в таблицу postavka вместе с postavka_id.",
+      short: "поставщик · ООО Трейд-Книга"
+    },
+    nazvanie: {
+      kind: "Частичная зависимость",
+      dep: "kniga_id → nazvanie",
+      type: "partial",
+      badge: "частичная",
+      formula: "kniga_id → nazvanie",
+      why: "Название книги не зависит от того, в какой поставке она пришла. По коду книги название определяется однозначно.",
+      act: "Вынести nazvanie в справочник kniga вместе с kniga_id. В строке поставки остаётся только kniga_id.",
+      short: "название · Чистый код"
+    },
+    avtor: {
+      kind: "Частичная зависимость",
+      dep: "kniga_id → avtor",
+      type: "partial",
+      badge: "частичная",
+      formula: "kniga_id → avtor",
+      why: "Автор это свойство книги, а не поставки. Если книгу привезли трижды, автор повторяется трижды.",
+      act: "Вынести avtor в справочник kniga вместе с kniga_id.",
+      short: "автор · Роберт Мартин"
+    },
+    izdatelstvo: {
+      kind: "Частичная зависимость",
+      dep: "kniga_id → izdatelstvo",
+      type: "partial",
+      badge: "частичная",
+      formula: "kniga_id → izdatelstvo",
+      why: "Издательство относится к книге. Номер поставки на это значение не влияет.",
+      act: "Вынести izdatelstvo в справочник kniga вместе с kniga_id.",
+      short: "издательство · Питер"
+    },
+    kolichestvo: {
+      kind: "Полная зависимость",
+      dep: "postavka_id, kniga_id → kolichestvo",
+      type: "full",
+      badge: "полная",
+      formula: "postavka_id, kniga_id → kolichestvo",
+      why: "Нужны оба значения: по номеру поставки не узнать, сколько привезли конкретной книги, а по коду книги не узнать, сколько её в этой поставке.",
+      act: "Оставить в таблице postavka_stroka: атрибут зависит от всего составного ключа.",
+      short: "количество · 10"
+    },
+    cena_zakupki: {
+      kind: "Полная зависимость",
+      dep: "postavka_id, kniga_id → cena_zakupki",
+      type: "full",
+      badge: "полная",
+      formula: "postavka_id, kniga_id → cena_zakupki",
+      why: "Закупочная цена фиксируется для конкретной поставки и книги: в другой поставке она могла измениться из-за скидки или новых условий.",
+      act: "Оставить в таблице postavka_stroka: атрибут зависит от всей пары.",
+      short: "цена · 1200"
+    }
+  };
+  var order = ["data_postavki","postavshchik","nazvanie","avtor","izdatelstvo","kolichestvo","cena_zakupki"];
+  var names = order.concat(["postavka_id","kniga_id"]);
+  var attrs = document.getElementById("attrs");
+  order.forEach(function (id) {
+    var d = data[id];
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "col " + d.type;
+    b.dataset.attr = id;
+    b.setAttribute("aria-pressed", "false");
+    b.innerHTML = id + "<small>" + d.short + "</small>";
+    attrs.appendChild(b);
+  });
+  var buttons = [].slice.call(document.querySelectorAll("button.col"));
+  var buttonsAll = [].slice.call(document.querySelectorAll("button.col")).sort(function (a, b) {
+    return names.indexOf(a.dataset.attr) - names.indexOf(b.dataset.attr);
+  });
+  var current = "nazvanie";
+  function render(id) {
+    current = id;
+    var d = data[id];
+    document.getElementById("formula").textContent = d.formula;
+    var badge = document.getElementById("badge");
+    badge.textContent = d.badge;
+    badge.className = "badge " + d.type;
+    document.getElementById("cardKind").textContent = d.kind;
+    document.getElementById("cardTitle").textContent = id;
+    document.getElementById("cardDep").textContent = d.dep;
+    document.getElementById("cardWhy").textContent = d.why;
+    document.getElementById("cardAct").textContent = d.act;
+    document.getElementById("rName").textContent = id;
+    document.getElementById("rCount").textContent = (names.indexOf(id) + 1) + " из " + names.length;
+    buttons.forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.attr === id ? "true" : "false");
+    });
+  }
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () { render(b.dataset.attr); });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowDown" && e.key !== "ArrowLeft" && e.key !== "ArrowUp") return;
+    var i = names.indexOf(current);
+    var step = (e.key === "ArrowRight" || e.key === "ArrowDown") ? 1 : -1;
+    render(names[(i + step + names.length) % names.length]);
+    e.preventDefault();
+  });
+  render(current);
+})();
+</script>
+</body>
+</html>

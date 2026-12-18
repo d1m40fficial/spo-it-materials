@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Таблица до и после приведения к 2НФ</title>
+<style>
+  .nf, .nf * { box-sizing:border-box; }
+  .nf {
+    --paper:#faf8fc; --card:#ffffff; --ink:#1e1b26; --muted:#6d6579;
+    --rule:#e3dcee; --accent:#8E5BC8; --soft:#f0e9f8;
+    --part:#b25a12; --part-bg:#fdf0e2; --full:#1f7a5a; --full-bg:#e6f5ee;
+    margin:0; background:transparent; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .head h3 { margin:0; font-size:20px; line-height:1.2; }
+  .head .hint { font:11px/1.35 Consolas,monospace; color:var(--muted); text-align:right; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+  button.tab { font:600 12px/1 "Segoe UI",system-ui,sans-serif; padding:8px 12px; border-radius:8px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button.tab:hover { border-color:var(--accent); color:var(--accent); }
+  button.tab.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 12px; margin-top:10px; font:11px/1.4 "Segoe UI",sans-serif; color:var(--muted); }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  .dot.k { background:#d9c4ef; } .dot.p { background:#f4cfa6; } .dot.f { background:#b9e3d1; }
+  .view { margin-top:12px; }
+  .view[hidden] { display:none; }
+  .tabletitle { margin:0 0 8px; font:600 12px/1.3 Consolas,monospace; color:var(--muted); }
+  .rowcard { border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:9px 10px; margin-bottom:8px; }
+  .rowhead { display:flex; justify-content:space-between; gap:8px; margin-bottom:6px; font:600 11px/1.3 Consolas,monospace; color:var(--muted); }
+  .fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(132px,1fr)); gap:5px 8px; }
+  .fld { border:1px solid var(--rule); border-radius:7px; padding:5px 7px; min-width:0; }
+  .fld span { display:block; font:10px/1.25 Consolas,monospace; color:var(--muted); overflow-wrap:anywhere; }
+  .fld b { display:block; margin-top:2px; font:600 11.5px/1.3 "Segoe UI",sans-serif; overflow-wrap:anywhere; }
+  .fld.k { background:#f4ecfb; border-color:#d5bfea; }
+  .fld.p { background:var(--part-bg); border-color:#efcfae; }
+  .fld.f { background:var(--full-bg); border-color:#b9e3d1; }
+  .cols3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .minitable { border:1px solid var(--rule); border-radius:9px; background:var(--card); padding:8px 9px; min-width:0; }
+  .minitable h5 { margin:0 0 3px; font:600 12px/1.3 Consolas,monospace; color:var(--ink); }
+  .minitable .keys { margin:0 0 6px; font:10px/1.35 Consolas,monospace; color:var(--muted); }
+  .minirow { border-top:1px dashed var(--rule); padding:5px 0; font:11.5px/1.4 "Segoe UI",sans-serif; overflow-wrap:anywhere; }
+  .minirow:first-of-type { border-top:0; }
+  .minirow b { font:600 11px/1.4 Consolas,monospace; color:var(--accent); }
+  .card { margin-top:10px; border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:12px 14px; min-height:168px; }
+  .card .eyebrow { margin-bottom:2px; }
+  .card h4 { margin:0 0 6px; font-size:16px; }
+  .card dl { margin:8px 0 0; display:grid; grid-template-columns:124px 1fr; gap:6px 10px; font-size:13px; line-height:1.45; }
+  .card dt { color:var(--muted); font:11px/1.5 Consolas,monospace; }
+  .card dd { margin:0; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font:11px/1.4 Consolas,monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .demo { padding:12px; }
+    .head h3 { font-size:17px; }
+    .head .hint { display:none; }
+    .fields { grid-template-columns:repeat(2,minmax(0,1fr)); gap:5px; }
+    .cols3 { grid-template-columns:1fr; }
+    .card dl { grid-template-columns:100px 1fr; font-size:12.5px; }
+  }
+</style>
+</head>
+<body class="nf" data-theme="light">
+<div class="demo">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Postavka stroka · 4 строки · ключ (postavka_id, kniga_id)</p>
+      <h3>Одна таблица или три</h3>
+    </div>
+    <div class="hint">Сравните таблицы<br>до и после 2НФ</div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Состояние таблицы">
+    <button type="button" class="tab on" id="tabBefore" data-mode="before" aria-pressed="true">До 2НФ</button>
+    <button type="button" class="tab" id="tabAfter" data-mode="after" aria-pressed="false">После 2НФ</button>
+  </div>
+
+  <div class="legend" aria-hidden="true">
+    <span><i class="dot k"></i>часть ключа</span>
+    <span><i class="dot p"></i>частичная зависимость</span>
+    <span><i class="dot f"></i>полная зависимость</span>
+  </div>
+
+  <div class="view" id="viewBefore">
+    <p class="tabletitle">postavka_stroka: 9 столбцов, 4 строки</p>
+    <div class="rowcard">
+      <div class="rowhead"><span>строка 1</span><span>501 · 5</span></div>
+      <div class="fields">
+        <div class="fld k"><span>postavka_id</span><b>501</b></div>
+        <div class="fld p"><span>data_postavki</span><b>2026-08-12</b></div>
+        <div class="fld p"><span>postavshchik</span><b>ООО Трейд-Книга</b></div>
+        <div class="fld k"><span>kniga_id</span><b>5</b></div>
+        <div class="fld p"><span>nazvanie</span><b>Чистый код</b></div>
+        <div class="fld p"><span>avtor</span><b>Роберт Мартин</b></div>
+        <div class="fld p"><span>izdatelstvo</span><b>Питер</b></div>
+        <div class="fld f"><span>kolichestvo</span><b>10</b></div>
+        <div class="fld f"><span>cena_zakupki</span><b>1200</b></div>
+      </div>
+    </div>
+    <div class="rowcard">
+      <div class="rowhead"><span>строка 2</span><span>501 · 7</span></div>
+      <div class="fields">
+        <div class="fld k"><span>postavka_id</span><b>501</b></div>
+        <div class="fld p"><span>data_postavki</span><b>2026-08-12</b></div>
+        <div class="fld p"><span>postavshchik</span><b>ООО Трейд-Книга</b></div>
+        <div class="fld k"><span>kniga_id</span><b>7</b></div>
+        <div class="fld p"><span>nazvanie</span><b>Алгоритмы</b></div>
+        <div class="fld p"><span>avtor</span><b>Адитья Бхаргава</b></div>
+        <div class="fld p"><span>izdatelstvo</span><b>Питер</b></div>
+        <div class="fld f"><span>kolichestvo</span><b>5</b></div>
+        <div class="fld f"><span>cena_zakupki</span><b>1000</b></div>
+      </div>
+    </div>
+    <div class="rowcard">
+      <div class="rowhead"><span>строка 3</span><span>502 · 5</span></div>
+      <div class="fields">
+        <div class="fld k"><span>postavka_id</span><b>502</b></div>
+        <div class="fld p"><span>data_postavki</span><b>2026-08-19</b></div>
+        <div class="fld p"><span>postavshchik</span><b>ООО Трейд-Книга</b></div>
+        <div class="fld k"><span>kniga_id</span><b>5</b></div>
+        <div class="fld p"><span>nazvanie</span><b>Чистый код</b></div>
+        <div class="fld p"><span>avtor</span><b>Роберт Мартин</b></div>
+        <div class="fld p"><span>izdatelstvo</span><b>Питер</b></div>
+        <div class="fld f"><span>kolichestvo</span><b>8</b></div>
+        <div class="fld f"><span>cena_zakupki</span><b>1250</b></div>
+      </div>
+    </div>
+    <div class="rowcard">
+      <div class="rowhead"><span>строка 4</span><span>503 · 9</span></div>
+      <div class="fields">
+        <div class="fld k"><span>postavka_id</span><b>503</b></div>
+        <div class="fld p"><span>data_postavki</span><b>2026-08-25</b></div>
+        <div class="fld p"><span>postavshchik</span><b>Лори</b></div>
+        <div class="fld k"><span>kniga_id</span><b>9</b></div>
+        <div class="fld p"><span>nazvanie</span><b>SQL для простых смертных</b></div>
+        <div class="fld p"><span>avtor</span><b>Мартин Грабер</b></div>
+        <div class="fld p"><span>izdatelstvo</span><b>Лори</b></div>
+        <div class="fld f"><span>kolichestvo</span><b>12</b></div>
+        <div class="fld f"><span>cena_zakupki</span><b>1400</b></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="view" id="viewAfter" hidden>
+    <div class="cols3">
+      <div class="minitable">
+        <h5>kniga</h5>
+        <p class="keys">PK: kniga_id</p>
+        <div class="minirow"><b>5</b> · Чистый код · Роберт Мартин · Питер</div>
+        <div class="minirow"><b>7</b> · Алгоритмы · Адитья Бхаргава · Питер</div>
+        <div class="minirow"><b>9</b> · SQL для простых смертных · Мартин Грабер · Лори</div>
+      </div>
+      <div class="minitable">
+        <h5>postavka</h5>
+        <p class="keys">PK: postavka_id</p>
+        <div class="minirow"><b>501</b> · 2026-08-12 · ООО Трейд-Книга</div>
+        <div class="minirow"><b>502</b> · 2026-08-19 · ООО Трейд-Книга</div>
+        <div class="minirow"><b>503</b> · 2026-08-25 · Лори</div>
+      </div>
+      <div class="minitable">
+        <h5>postavka_stroka</h5>
+        <p class="keys">PK: (postavka_id, kniga_id)</p>
+        <div class="minirow"><b>501 · 5</b> · 10 шт. · 1200</div>
+        <div class="minirow"><b>501 · 7</b> · 5 шт. · 1000</div>
+        <div class="minirow"><b>502 · 5</b> · 8 шт. · 1250</div>
+        <div class="minirow"><b>503 · 9</b> · 12 шт. · 1400</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <p class="eyebrow" id="cardKind"></p>
+    <h4 id="cardTitle"></h4>
+    <dl>
+      <dt id="dt1"></dt><dd id="dd1"></dd>
+      <dt id="dt2"></dt><dd id="dd2"></dd>
+      <dt id="dt3"></dt><dd id="dd3"></dd>
+    </dl>
+  </div>
+  <div class="readout"><span>режим: <b id="rMode">до 2НФ</b></span><span id="rCount">1 таблица</span></div>
+</div>
+
+<script>
+(function () {
+  var views = {
+    before: {
+      cardKind: "Широкая таблица",
+      cardTitle: "До 2НФ: две частичные зависимости",
+      dt1: "Частичные",
+      dd1: "postavka_id → data_postavki, postavshchik; kniga_id → nazvanie, avtor, izdatelstvo",
+      dt2: "Полные",
+      dd2: "postavka_id, kniga_id → kolichestvo, cena_zakupki",
+      dt3: "Результат",
+      dd3: "Название книги и шапка поставки повторяются в каждой строке. Правка одной строки может разойтись с остальными.",
+      mode: "до 2НФ",
+      count: "1 таблица"
+    },
+    after: {
+      cardKind: "Декомпозиция",
+      cardTitle: "После 2НФ: три таблицы",
+      dt1: "Декомпозиция",
+      dd1: "kniga (kniga_id), postavka (postavka_id), postavka_stroka (postavka_id, kniga_id)",
+      dt2: "Результат",
+      dd2: "В строке поставки остались только количество и закупочная цена. Они зависят от всей пары.",
+      dt3: "Без потерь",
+      dd3: "4 строки, сумма количеств 35. Обратное соединение возвращает исходные 4 строки и не создаёт лишних.",
+      mode: "после 2НФ",
+      count: "3 таблицы"
+    }
+  };
+  var tabs = [].slice.call(document.querySelectorAll("button.tab"));
+  function setMode(mode) {
+    var d = views[mode];
+    document.getElementById("viewBefore").hidden = mode !== "before";
+    document.getElementById("viewAfter").hidden = mode !== "after";
+    tabs.forEach(function (t) {
+      var on = t.dataset.mode === mode;
+      t.classList.toggle("on", on);
+      t.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    document.getElementById("cardKind").textContent = d.cardKind;
+    document.getElementById("cardTitle").textContent = d.cardTitle;
+    document.getElementById("dt1").textContent = d.dt1;
+    document.getElementById("dd1").textContent = d.dd1;
+    document.getElementById("dt2").textContent = d.dt2;
+    document.getElementById("dd2").textContent = d.dd2;
+    document.getElementById("dt3").textContent = d.dt3;
+    document.getElementById("dd3").textContent = d.dd3;
+    document.getElementById("rMode").textContent = d.mode;
+    document.getElementById("rCount").textContent = d.count;
+  }
+  tabs.forEach(function (t) {
+    t.addEventListener("click", function () { setMode(t.dataset.mode); });
+  });
+  setMode("before");
+})();
+</script>
+</body>
+</html>

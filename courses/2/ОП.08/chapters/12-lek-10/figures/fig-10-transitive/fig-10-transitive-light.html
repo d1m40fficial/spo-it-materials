@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Транзитивная зависимость</title>
+<style>
+  :root { --paper:#FAF6FB; --ink:#2D2438; --muted:#5E5668; --accent:#8E5BC8; --soft:#EFE5F8; --line:rgba(45,36,56,.16); --warn:#FAEEDA; --warnink:#633806; --ok:#EAF3DE; --okink:#27500A; --bad:#FCEBEB; --badink:#791F1F; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; color-scheme:light; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 11px/1.25 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .cols { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+  .col { border:1px solid var(--line); border-radius:8px; background:#fff; padding:7px 9px; text-align:left; cursor:pointer; display:flex; flex-direction:column; gap:3px; min-width:96px; flex:1 1 110px; color:var(--muted); font:600 12px/1.2 Consolas, monospace; }
+  .col:hover { border-color:var(--accent); }
+  .col:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .col[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#4E2A78; }
+  .col small { font:600 10px/1.2 "Segoe UI", sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  .col[aria-pressed="true"] small { color:#4E2A78; }
+  .col.key { border-style:dashed; }
+  .sample { display:flex; flex-wrap:wrap; gap:5px; align-items:center; padding:7px 9px; margin-bottom:10px; border:1px solid var(--line); border-radius:8px; background:#fff; font:11px/1.35 Consolas, monospace; color:var(--muted); }
+  .sample b { font:600 10px/1.2 "Segoe UI", sans-serif; letter-spacing:.05em; text-transform:uppercase; color:var(--accent); margin-right:2px; }
+  .sample span { padding:2px 6px; border-radius:5px; background:var(--paper); }
+  .chain { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:10px; padding:9px 10px; border:1px solid var(--line); border-radius:9px; background:#fff; }
+  .node { border:1px solid var(--line); border-radius:7px; padding:6px 8px; font:600 11.5px/1.3 Consolas, monospace; color:var(--muted); background:var(--paper); }
+  .node.on-key { border-color:#378ADD; background:#E6F1FB; color:#0C447C; }
+  .node.on-mid { border-color:var(--accent); background:var(--soft); color:#4E2A78; }
+  .node.on-tail { border-color:#D85A30; background:#FAECE7; color:#712B13; }
+  .arrow { font:600 14px/1 Consolas, monospace; color:var(--muted); }
+  .note { flex-basis:100%; font:11px/1.35 "Segoe UI", sans-serif; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:9px; background:#fff; padding:12px 14px; }
+  .top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font:600 11px/1.4 Consolas, monospace; background:var(--soft); color:#4E2A78; }
+  .card[data-kind="ok"] .badge { background:var(--ok); color:var(--okink); }
+  .card[data-kind="bad"] .badge { background:var(--bad); color:var(--badink); }
+  .card[data-kind="warn"] .badge { background:var(--warn); color:var(--warnink); }
+  h2 { margin:0; font:600 17px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .row { border-top:1px solid var(--line); padding-top:8px; margin-top:8px; }
+  .label { display:block; margin-bottom:2px; font:600 11px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); }
+  .row p { margin:0; font-size:13px; line-height:1.5; color:var(--muted); }
+  .path { font:12px/1.5 Consolas, monospace; color:var(--ink) !important; overflow-wrap:anywhere; }
+  .readout { margin:9px 0 0; font:12px/1.45 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .col { flex-basis:calc(50% - 6px); }
+    h2 { font-size:16px; }
+    .row p { font-size:12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Таблица sotrudnik · путь зависимости и риск</p>
+  <div class="cols" role="group" aria-label="Атрибуты таблицы сотрудник">
+    <button type="button" class="col key" data-a="id" aria-pressed="false"><small>PK · ключ</small>sotrudnik_id</button>
+    <button type="button" class="col" data-a="fio" aria-pressed="false"><small>неключевой</small>fio</button>
+    <button type="button" class="col" data-a="pid" aria-pressed="false"><small>FK · не ключ таблицы</small>ploshchadka_id</button>
+    <button type="button" class="col" data-a="name" aria-pressed="false"><small>неключевой</small>ploshchadka</button>
+    <button type="button" class="col" data-a="city" aria-pressed="false"><small>неключевой</small>gorod</button>
+  </div>
+  <div class="sample" aria-label="Строка образец">
+    <b>строка образец</b>
+    <span>3</span><span>Смирнова Ольга</span><span>2</span><span>Склад Тверь</span><span>Тверь</span>
+  </div>
+  <div class="chain" id="chain" aria-label="Схема зависимостей">
+    <span class="node" data-node="key">sotrudnik_id</span>
+    <span class="arrow">→</span>
+    <span class="node" data-node="mid">ploshchadka_id</span>
+    <span class="arrow">→</span>
+    <span class="node" data-node="tail">ploshchadka, gorod</span>
+    <span class="note" id="chainNote">Ключ определяет строку напрямую. Площадка может определять другие атрибуты, даже не будучи ключом.</span>
+  </div>
+  <div class="card" id="card" data-kind="bad" aria-live="polite">
+    <div class="top">
+      <span class="badge" id="badge"></span>
+      <h2 id="title"></h2>
+    </div>
+    <div class="row">
+      <span class="label">Путь зависимости</span>
+      <p class="path" id="path"></p>
+    </div>
+    <div class="row">
+      <span class="label">Риск</span>
+      <p id="risk"></p>
+    </div>
+    <div class="row">
+      <span class="label">Что сделать</span>
+      <p id="fix"></p>
+    </div>
+  </div>
+  <p class="readout">выбранный атрибут: <b id="pick"></b></p>
+</div>
+<script>
+  var data = {
+    id: {
+      kind: "ok",
+      badge: "Потенциальный ключ",
+      title: "sotrudnik_id",
+      pick: "sotrudnik_id",
+      path: "sotrudnik_id → fio\nsotrudnik_id → ploshchadka_id",
+      risk: "Ключ определяет строку напрямую. Но в той же строке лежат название площадки и город, которые повторяются у каждого сотрудника.",
+      fix: "Ключ оставить. Транзитивную цепочку через ploshchadka_id разорвать справочником площадок.",
+      nodes: ["key"]
+    },
+    fio: {
+      kind: "ok",
+      badge: "Прямая зависимость",
+      title: "fio",
+      pick: "fio",
+      path: "sotrudnik_id → fio",
+      risk: "Фамилия зависит только от сотрудника. Транзитивной цепочки здесь нет, справочные данные не дублируются.",
+      fix: "Оставить fio в таблице сотрудников.",
+      nodes: ["key"]
+    },
+    pid: {
+      kind: "bad",
+      badge: "Неключевой детерминант",
+      title: "ploshchadka_id",
+      pick: "ploshchadka_id",
+      path: "sotrudnik_id → ploshchadka_id → ploshchadka\nsotrudnik_id → ploshchadka_id → gorod",
+      risk: "Площадка задаёт название и город, но сама не является потенциальным ключом таблицы сотрудников. Это нарушение 3НФ.",
+      fix: "Вынести площадку в справочник ploshchadka, где ploshchadka_id станет первичным ключом. В сотруднике остаётся ссылка.",
+      nodes: ["key", "mid"]
+    },
+    name: {
+      kind: "warn",
+      badge: "Транзитивная зависимость",
+      title: "ploshchadka",
+      pick: "ploshchadka",
+      path: "sotrudnik_id → ploshchadka_id → ploshchadka",
+      risk: "Название повторяется у всех сотрудников площадки. При переименовании в одной строке остальные сохранят старое название: одна площадка получит два имени.",
+      fix: "Хранить название один раз в таблице ploshchadka и получать его соединением по ploshchadka_id.",
+      nodes: ["key", "mid", "tail"]
+    },
+    city: {
+      kind: "warn",
+      badge: "Транзитивная зависимость",
+      title: "gorod",
+      pick: "gorod",
+      path: "sotrudnik_id → ploshchadka_id → gorod",
+      risk: "Город зависит от площадки, а не от сотрудника. Ошибка в одной строке создаёт площадку в двух городах и ломает отчёт по регионам.",
+      fix: "Перенести город в справочник площадок и не хранить его в строках сотрудников.",
+      nodes: ["key", "mid", "tail"]
+    }
+  };
+  var buttons = Array.prototype.slice.call(document.querySelectorAll(".col"));
+  var nodes = Array.prototype.slice.call(document.querySelectorAll(".node"));
+  var card = document.getElementById("card");
+  var note = document.getElementById("chainNote");
+  function render(key) {
+    var d = data[key];
+    document.getElementById("badge").textContent = d.badge;
+    document.getElementById("title").textContent = d.title;
+    document.getElementById("path").textContent = d.path;
+    document.getElementById("risk").textContent = d.risk;
+    document.getElementById("fix").textContent = d.fix;
+    document.getElementById("pick").textContent = d.pick;
+    card.setAttribute("data-kind", d.kind);
+    buttons.forEach(function(b) { b.setAttribute("aria-pressed", b.dataset.a === key ? "true" : "false"); });
+    nodes.forEach(function(n) {
+      n.className = "node";
+      if (d.nodes.indexOf(n.dataset.node) !== -1) {
+        n.classList.add(n.dataset.node === "key" ? "on-key" : n.dataset.node === "mid" ? "on-mid" : "on-tail");
+      }
+    });
+    if (key === "id" || key === "fio") {
+      note.textContent = "Путь прямой: ключ определяет атрибут без посредника.";
+    } else if (key === "pid") {
+      note.textContent = "Промежуточный детерминант ploshchadka_id не потенциальный ключ таблицы: отсюда нарушение 3НФ.";
+    } else {
+      note.textContent = "Транзитивный путь: ключ определяет площадку, площадка определяет атрибут.";
+    }
+  }
+  buttons.forEach(function(b) {
+    b.addEventListener("click", function() { render(b.dataset.a); });
+  });
+  render("city");
+</script>
+</body>
+</html>

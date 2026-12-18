@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Правила преобразования ER в таблицы</title>
+<style>
+  .mr * { box-sizing: border-box; }
+  .mr {
+    --paper: #faf6f3; --card: #ffffff; --ink: #2d3142; --muted: #5b5560;
+    --rule: #e6dce4; --accent: #8e5bc8; --soft: #f0e9f8;
+    margin: 0; background: transparent; color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  .demo { background: var(--paper); border: 1px solid var(--rule); border-radius: 14px; padding: 16px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; padding-bottom: 9px; border-bottom: 1px solid var(--rule); }
+  .eyebrow { margin: 0 0 4px; font: 600 10px/1.2 Consolas, monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .head h3 { margin: 0; font-size: 19px; line-height: 1.2; }
+  .head .hint { max-width: 230px; font: 11px/1.35 Consolas, monospace; color: var(--muted); text-align: right; }
+  svg { display: block; width: 100%; height: auto; margin-top: 8px; }
+  .box { fill: var(--card); stroke: var(--rule); stroke-width: 1.4; transition: stroke .15s, fill .15s; }
+  .headbox { fill: var(--soft); stroke: var(--rule); stroke-width: 1.4; }
+  .headtxt { fill: var(--ink); font-size: 13.5px; font-weight: 600; font-family: "Segoe UI", system-ui, sans-serif; }
+  .lbl { fill: var(--ink); font-size: 12px; font-family: "Segoe UI", system-ui, sans-serif; }
+  .pk { fill: var(--accent); font-size: 11px; font-family: Consolas, monospace; font-weight: 600; }
+  .fk { fill: var(--muted); font-size: 10.5px; font-family: Consolas, monospace; }
+  .rel-link { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+  .rellbl { fill: var(--muted); font-size: 10.5px; font-family: "Segoe UI", system-ui, sans-serif; }
+  .oval { fill: var(--card); stroke: var(--rule); stroke-width: 1.4; }
+  .pick { cursor: pointer; }
+  .pick:hover .box, .pick:hover .headbox, .pick:hover .oval, .pick:hover .onebox { stroke: var(--accent); }
+  .pick:hover .onebg { fill: var(--soft); }
+  .pick.sel .box, .pick.sel .headbox, .pick.sel .oval, .pick.sel .onebox { fill: var(--soft); stroke: var(--accent); stroke-width: 2; }
+  .pick.sel .headtxt, .pick.sel .lbl, .pick.sel .pk, .pick.sel .fk, .pick.sel .rellbl { fill: var(--accent); }
+  .pick.sel .rel-link { stroke: var(--accent); stroke-width: 2.6; }
+  .onebox { fill: var(--card); stroke: var(--rule); stroke-width: 1.4; }
+  .onebg { fill: var(--card); }
+  .card { margin-top: 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--card); padding: 12px 14px; min-height: 122px; }
+  .card h4 { margin: 0; font-size: 16px; }
+  .card dl { margin: 8px 0 0; display: grid; grid-template-columns: 98px 1fr; gap: 5px 10px; font-size: 13px; line-height: 1.45; }
+  .card dt { color: var(--muted); font: 11px/1.5 Consolas, monospace; }
+  .card dd { margin: 0; }
+  .controls { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .group { display: flex; align-items: flex-start; gap: 5px; flex-wrap: wrap; }
+  .grouplabel { flex: 0 0 86px; padding-top: 6px; color: var(--muted); font: 10.5px/1.2 Consolas, monospace; }
+  button { font: 600 11px/1.1 "Segoe UI", system-ui, sans-serif; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  button.on, button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 560px) {
+    .demo { padding: 11px; }
+    .head h3 { font-size: 16px; }
+    .head .hint { display: none; }
+    .grouplabel { flex-basis: 100%; padding-top: 2px; }
+    .card dl { grid-template-columns: 84px 1fr; font-size: 12.5px; }
+    button { padding: 5px 7px; font-size: 10.5px; }
+  }
+</style>
+</head>
+<body class="mr">
+<div class="demo">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Учебная ИС «Страница»</p>
+      <h3>ER-модель и правила преобразования</h3>
+    </div>
+    <div class="hint">Нажимайте элемент ER-модели,<br>связь или кнопку ниже</div>
+  </div>
+
+  <svg id="diagram" viewBox="0 0 680 472" role="img" aria-label="ER-модель учебной ИС: заказ, позиция заказа, книга, площадка, сотрудник, автор, телефоны и связь поставки с накладной">
+    <g class="pick" data-pick="ent-order">
+      <rect x="20" y="24" width="160" height="88" rx="9" class="box"/>
+      <rect x="20" y="24" width="160" height="30" rx="9" class="headbox"/>
+      <text x="100" y="44" text-anchor="middle" class="headtxt">Заказ</text>
+      <text x="32" y="76" class="pk">PK</text>
+      <text x="62" y="76" class="lbl">номер_заказа</text>
+      <text x="32" y="100" class="lbl">дата, статус</text>
+    </g>
+
+    <g class="pick" data-pick="rel-order-line">
+      <line x1="180" y1="78" x2="255" y2="78" class="rel-link"/>
+      <text x="217" y="67" text-anchor="middle" class="rellbl">1:N</text>
+      <rect x="176" y="48" width="84" height="56" fill="none" pointer-events="all"/>
+    </g>
+
+    <g class="pick" data-pick="ent-line">
+      <rect x="255" y="24" width="175" height="112" rx="9" class="box"/>
+      <rect x="255" y="24" width="175" height="30" rx="9" class="headbox"/>
+      <text x="342" y="44" text-anchor="middle" class="headtxt">Позиция заказа</text>
+      <text x="267" y="76" class="pk">PK,FK</text>
+      <text x="312" y="76" class="lbl">номер_заказа</text>
+      <text x="267" y="100" class="pk">PK,FK</text>
+      <text x="312" y="100" class="lbl">код_книги</text>
+      <text x="267" y="124" class="lbl">количество</text>
+    </g>
+
+    <g class="pick" data-pick="rel-line-book">
+      <line x1="430" y1="78" x2="500" y2="78" class="rel-link"/>
+      <text x="465" y="67" text-anchor="middle" class="rellbl">N:1</text>
+      <rect x="426" y="48" width="78" height="56" fill="none" pointer-events="all"/>
+    </g>
+
+    <g class="pick" data-pick="ent-book">
+      <rect x="500" y="24" width="160" height="112" rx="9" class="box"/>
+      <rect x="500" y="24" width="160" height="30" rx="9" class="headbox"/>
+      <text x="580" y="44" text-anchor="middle" class="headtxt">Книга</text>
+      <text x="512" y="76" class="pk">PK</text>
+      <text x="542" y="76" class="lbl">код_книги</text>
+      <text x="512" y="100" class="fk">UNIQUE</text>
+      <text x="566" y="100" class="lbl">ISBN</text>
+      <text x="512" y="124" class="fk">FK</text>
+      <text x="542" y="124" class="lbl">код_издательства</text>
+    </g>
+
+    <g class="pick" data-pick="rel-book-author">
+      <line x1="580" y1="136" x2="580" y2="262" class="rel-link"/>
+      <text x="592" y="203" class="rellbl">M:N</text>
+      <rect x="550" y="144" width="72" height="110" fill="none" pointer-events="all"/>
+    </g>
+
+    <g class="pick" data-pick="ent-platform">
+      <rect x="20" y="262" width="160" height="80" rx="9" class="box"/>
+      <rect x="20" y="262" width="160" height="30" rx="9" class="headbox"/>
+      <text x="100" y="282" text-anchor="middle" class="headtxt">Площадка</text>
+      <text x="32" y="314" class="pk">PK</text>
+      <text x="62" y="314" class="lbl">код_площадки</text>
+      <text x="32" y="334" class="lbl">город</text>
+    </g>
+
+    <g class="pick" data-pick="rel-platform-employee">
+      <line x1="180" y1="302" x2="255" y2="302" class="rel-link"/>
+      <text x="217" y="291" text-anchor="middle" class="rellbl">1:N</text>
+      <rect x="176" y="274" width="84" height="52" fill="none" pointer-events="all"/>
+    </g>
+
+    <g class="pick" data-pick="ent-employee">
+      <rect x="255" y="262" width="175" height="104" rx="9" class="box"/>
+      <rect x="255" y="262" width="175" height="30" rx="9" class="headbox"/>
+      <text x="342" y="282" text-anchor="middle" class="headtxt">Сотрудник</text>
+      <text x="267" y="314" class="pk">PK</text>
+      <text x="297" y="314" class="lbl">табельный_номер</text>
+      <text x="267" y="338" class="fk">FK</text>
+      <text x="297" y="338" class="lbl">код_площадки</text>
+      <text x="267" y="358" class="lbl">роль</text>
+    </g>
+
+    <g class="pick" data-pick="ent-author">
+      <rect x="500" y="262" width="160" height="80" rx="9" class="box"/>
+      <rect x="500" y="262" width="160" height="30" rx="9" class="headbox"/>
+      <text x="580" y="282" text-anchor="middle" class="headtxt">Автор</text>
+      <text x="512" y="314" class="pk">PK</text>
+      <text x="542" y="314" class="lbl">код_автора</text>
+      <text x="512" y="334" class="lbl">фамилия</text>
+    </g>
+
+    <g class="pick" data-pick="multi-phone">
+      <line x1="342" y1="366" x2="342" y2="398" class="rel-link"/>
+      <text x="352" y="386" class="rellbl">1:N</text>
+      <ellipse cx="342" cy="428" rx="86" ry="30" class="oval"/>
+      <text x="342" y="423" text-anchor="middle" class="headtxt">Телефон</text>
+      <text x="342" y="441" text-anchor="middle" class="fk">многозначный атрибут</text>
+      <rect x="250" y="390" width="184" height="76" fill="none" pointer-events="all"/>
+    </g>
+
+    <g class="pick" data-pick="rel-delivery-invoice">
+      <rect x="20" y="386" width="210" height="62" rx="9" class="onebox"/>
+      <rect x="20" y="386" width="210" height="26" rx="9" class="onebg"/>
+      <text x="32" y="403" class="pk">1:1</text>
+      <text x="64" y="403" class="headtxt">Поставка и накладная</text>
+      <text x="32" y="425" class="lbl">в накладной: FK + UNIQUE</text>
+      <text x="32" y="442" class="lbl">номер_поставки</text>
+    </g>
+  </svg>
+
+  <div class="card" aria-live="polite">
+    <p class="eyebrow" id="cardKind">Элемент ER-модели</p>
+    <h4 id="cardTitle"></h4>
+    <dl>
+      <dt>Правило</dt><dd id="cardRule"></dd>
+      <dt>Результат</dt><dd id="cardResult"></dd>
+    </dl>
+  </div>
+
+  <div class="controls">
+    <div class="group">
+      <span class="grouplabel">Сущности</span>
+      <button type="button" data-key="ent-order">Заказ</button>
+      <button type="button" data-key="ent-line">Позиция заказа</button>
+      <button type="button" data-key="ent-book">Книга</button>
+      <button type="button" data-key="ent-platform">Площадка</button>
+      <button type="button" data-key="ent-employee">Сотрудник</button>
+      <button type="button" data-key="ent-author">Автор</button>
+    </div>
+    <div class="group">
+      <span class="grouplabel">Связи</span>
+      <button type="button" data-key="rel-order-line">Заказ и позиция</button>
+      <button type="button" data-key="rel-line-book">Позиция и книга</button>
+      <button type="button" data-key="rel-platform-employee">Площадка и сотрудник</button>
+      <button type="button" data-key="rel-book-author">Книга и автор</button>
+      <button type="button" data-key="rel-delivery-invoice">Поставка и накладная</button>
+    </div>
+    <div class="group">
+      <span class="grouplabel">Атрибут</span>
+      <button type="button" data-key="multi-phone">Телефон сотрудника</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var items = {
+    "ent-order": {
+      kind: "Сильная сущность",
+      title: "Заказ",
+      rule: "Сильная сущность становится таблицей. Простые атрибуты становятся столбцами, ключевой атрибут становится первичным ключом.",
+      result: "заказ: номер_заказа INTEGER PRIMARY KEY; дата DATE NOT NULL; код_покупателя INTEGER NOT NULL REFERENCES покупатель(код_покупателя)."
+    },
+    "ent-line": {
+      kind: "Слабая сущность",
+      title: "Позиция заказа",
+      rule: "Слабая сущность получает ключ владельца в состав первичного ключа. Различающий атрибут имеет смысл только внутри владельца.",
+      result: "позиция_заказа: PRIMARY KEY (номер_заказа, код_книги); оба столбца NOT NULL и REFERENCES на заказ и книгу; количество INTEGER NOT NULL, цена NUMERIC NOT NULL."
+    },
+    "ent-book": {
+      kind: "Сильная сущность",
+      title: "Книга",
+      rule: "Суррогатный код становится первичным ключом, а естественный ключ ISBN остаётся альтернативным ключом с ограничением UNIQUE.",
+      result: "книга: код_книги INTEGER PRIMARY KEY; ISBN TEXT NOT NULL UNIQUE; код_издательства и код_категории INTEGER NOT NULL REFERENCES соответствующих справочников."
+    },
+    "ent-platform": {
+      kind: "Сильная сущность",
+      title: "Площадка",
+      rule: "Простая сильная сущность превращается в справочник. Код площадки становится первичным ключом и потом переносится в дочерние таблицы.",
+      result: "площадка: код_площадки INTEGER PRIMARY KEY; город TEXT NOT NULL. Одна строка описывает одну площадку."
+    },
+    "ent-employee": {
+      kind: "Сильная сущность",
+      title: "Сотрудник",
+      rule: "Сильная сущность становится таблицей. Связь 1:N с площадкой даёт внешний ключ на стороне сотрудника.",
+      result: "сотрудник: табельный_номер INTEGER PRIMARY KEY; фио TEXT NOT NULL; код_площадки INTEGER NOT NULL REFERENCES площадка(код_площадки); роль TEXT NOT NULL."
+    },
+    "ent-author": {
+      kind: "Сильная сущность",
+      title: "Автор",
+      rule: "Сильная сущность превращается в таблицу. Связь M:N с книгой не переносит ключ в эту таблицу: для неё будет отдельная таблица связи.",
+      result: "автор: код_автора INTEGER PRIMARY KEY; фамилия TEXT NOT NULL; имя TEXT NOT NULL."
+    },
+    "rel-order-line": {
+      kind: "Связь 1:N",
+      title: "Заказ содержит позиции",
+      rule: "Внешний ключ ставится на сторону N, в таблицу позиции. Ключ владельца входит в составной первичный ключ слабой сущности.",
+      result: "позиция_заказа.номер_заказа INTEGER NOT NULL REFERENCES заказ(номер_заказа) ON DELETE CASCADE; столбец входит в PRIMARY KEY (номер_заказа, код_книги)."
+    },
+    "rel-line-book": {
+      kind: "Связь 1:N",
+      title: "Позиция ссылается на книгу",
+      rule: "На стороне многих появляется внешний ключ на книгу. Тип внешнего ключа совпадает с типом первичного ключа книги.",
+      result: "позиция_заказа.код_книги INTEGER NOT NULL REFERENCES книга(код_книги); столбец входит в составной первичный ключ."
+    },
+    "rel-platform-employee": {
+      kind: "Связь 1:N",
+      title: "Площадка и сотрудник",
+      rule: "Одна площадка имеет много сотрудников, каждый сотрудник работает на одной площадке. Внешний ключ идёт в таблицу сотрудника.",
+      result: "сотрудник.код_площадки INTEGER NOT NULL REFERENCES площадка(код_площадки). Ссылка в таблице площадки сломала бы связь при втором сотруднике."
+    },
+    "rel-book-author": {
+      kind: "Связь M:N",
+      title: "Книга и автор",
+      rule: "Связь многие ко многим превращается в отдельную таблицу. Ключи обеих сущностей вместе образуют первичный ключ, атрибуты связи становятся столбцами.",
+      result: "книга_автор: код_книги и код_автора INTEGER NOT NULL REFERENCES; PRIMARY KEY (код_книги, код_автора); атрибут связи номер_автора."
+    },
+    "multi-phone": {
+      kind: "Многозначный атрибут",
+      title: "Телефоны сотрудника",
+      rule: "Многозначный атрибут выносится в отдельную таблицу с ключом владельца, значением и различающим признаком.",
+      result: "телефон_сотрудника: PRIMARY KEY (табельный_номер, тип_телефона); номер TEXT NOT NULL; табельный_номер REFERENCES сотрудник(табельный_номер)."
+    },
+    "rel-delivery-invoice": {
+      kind: "Связь 1:1",
+      title: "Поставка и накладная",
+      rule: "Внешний ключ ставят в зависимую таблицу и добавляют UNIQUE. Без уникальности связь превращается в один ко многим.",
+      result: "накладная.номер_поставки INTEGER NOT NULL UNIQUE REFERENCES поставка(номер_поставки). Одна поставка получает не более одной накладной."
+    }
+  };
+
+  var picks = document.querySelectorAll("[data-pick]");
+  var buttons = document.querySelectorAll(".controls button");
+  var cardKind = document.getElementById("cardKind");
+  var cardTitle = document.getElementById("cardTitle");
+  var cardRule = document.getElementById("cardRule");
+  var cardResult = document.getElementById("cardResult");
+  var current = "ent-order";
+
+  function render(key) {
+    current = key;
+    var item = items[key];
+    picks.forEach(function (p) {
+      p.classList.toggle("sel", p.getAttribute("data-pick") === key);
+    });
+    buttons.forEach(function (b) {
+      var on = b.getAttribute("data-key") === key;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    cardKind.textContent = item.kind;
+    cardTitle.textContent = item.title;
+    cardRule.textContent = item.rule;
+    cardResult.textContent = item.result;
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () { render(b.getAttribute("data-key")); });
+  });
+
+  document.getElementById("diagram").addEventListener("click", function (e) {
+    var node = e.target;
+    while (node && node !== this) {
+      if (node.getAttribute) {
+        var key = node.getAttribute("data-pick");
+        if (key && items[key]) { render(key); return; }
+      }
+      node = node.parentNode;
+    }
+  });
+
+  render(current);
+})();
+</script>
+</body>
+</html>

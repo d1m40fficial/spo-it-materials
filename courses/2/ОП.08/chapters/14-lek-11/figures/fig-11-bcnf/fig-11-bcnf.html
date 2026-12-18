@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Декомпозиция до BCNF: таблицы и зависимости</title>
+<style>
+  :root { --paper:#FAF7FB; --ink:#2B2733; --muted:#625A6E; --accent:#7A4BB3; --deep:#54307E; --soft:#EFE4F7; --warn:#A04418; --warn-soft:#FBEBDD; --ok:#2E6B4E; --ok-soft:#E3F1E9; --line:rgba(43,39,51,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:7px; margin-bottom:13px; }
+  .mode { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 10px; text-align:left; cursor:pointer; color:var(--ink); font:600 13px/1.25 "Segoe UI", sans-serif; min-width:0; }
+  .mode small { display:block; margin-top:3px; font:500 10px/1.25 Consolas, monospace; color:var(--muted); }
+  .mode[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); }
+  .mode:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .stage { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 12px 10px; margin-bottom:11px; overflow:hidden; }
+  .stage h3 { margin:0 0 8px; font:600 14px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .tables { display:grid; grid-template-columns:1fr; gap:10px; }
+  .tables.two { grid-template-columns:1fr 1fr; }
+  .tbl-wrap { min-width:0; }
+  .tbl-title { margin:0 0 5px; font:600 12px/1.3 "Segoe UI", sans-serif; color:var(--deep); overflow-wrap:anywhere; }
+  .tbl-title small { display:block; font:500 10px/1.3 Consolas, monospace; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; table-layout:auto; font:11.5px/1.35 "Segoe UI", sans-serif; }
+  th, td { border:1px solid var(--line); padding:5px 6px; text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+  th { background:var(--paper); font-weight:600; color:var(--ink); }
+  th.pk::after { content:" PK"; font:600 9px/1 Consolas, monospace; color:var(--accent); }
+  td.hot { background:var(--warn-soft); color:var(--warn); font-weight:600; }
+  .formula { margin:8px 0 0; font:11px/1.45 Consolas, monospace; color:var(--muted); overflow-wrap:anywhere; }
+  .card { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 13px; }
+  .card h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .row { margin:0 0 8px; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); overflow-wrap:anywhere; }
+  .row:last-child { margin-bottom:0; }
+  .row b { display:block; margin-bottom:1px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .val { color:var(--ink); }
+  .tag { display:inline-block; margin:0 5px 4px 0; padding:3px 7px; border-radius:6px; border:1px solid var(--line); background:var(--paper); font:600 11px/1.25 Consolas, monospace; color:var(--deep); }
+  .tag.lost { border-color:rgba(160,68,24,.28); background:var(--warn-soft); color:var(--warn); }
+  .tag.ok { border-color:rgba(46,107,78,.28); background:var(--ok-soft); color:var(--ok); }
+  .note { margin-top:8px; padding:8px 10px; border-radius:7px; background:var(--paper); border:1px solid var(--line); font:12px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .note.warn { background:var(--warn-soft); border-color:rgba(160,68,24,.28); color:var(--warn); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:520px) {
+    .frame { padding:14px 12px 12px; }
+    .switch { grid-template-columns:1fr; }
+    .tables.two { grid-template-columns:1fr; }
+    table { font-size:11px; }
+    th, td { padding:4px 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Закрепление · декомпозиция BCNF</p>
+
+  <div class="switch" role="group" aria-label="Состояние таблицы">
+    <button type="button" class="mode" data-mode="before" aria-pressed="true">До декомпозиции<small>одна таблица, 3НФ, не BCNF</small></button>
+    <button type="button" class="mode" data-mode="after" aria-pressed="false">После BCNF<small>две таблицы, потеряна зависимость</small></button>
+  </div>
+
+  <div class="stage" id="stage"></div>
+
+  <div class="card">
+    <h3 id="card-title">До декомпозиции</h3>
+    <p class="row"><b>Сохранённые зависимости</b><span class="val" id="card-saved"></span></p>
+    <p class="row"><b>Потери</b><span class="val" id="card-lost"></span></p>
+    <p class="row"><b>Строки и соединение</b><span class="val" id="card-rows"></span></p>
+    <div class="note" id="card-note"></div>
+  </div>
+
+  <div class="readout"><span>режим: <b id="mode-name">до декомпозиции</b></span><span id="mode-count">1 из 2</span></div>
+</div>
+
+<script>
+  const beforeHTML =
+    '<h3>Таблица Закрепление</h3>' +
+    '<div class="tbl-wrap"><div class="tbl-title">Одна таблица<small>ключ П, К или П, М; правило М → К лишнее</small></div>' +
+    '<table><thead><tr><th>Поставщик</th><th>Категория</th><th>Менеджер</th></tr></thead><tbody>' +
+    '<tr><td>Книжный дом</td><td>Художественная литература</td><td>Орлова</td></tr>' +
+    '<tr><td>Книжный дом</td><td>Детская литература</td><td>Гусев</td></tr>' +
+    '<tr><td>Азбука-Аттикус</td><td>Художественная литература</td><td>Орлова</td></tr>' +
+    '<tr><td>Просвещение</td><td>Учебная литература</td><td>Соколов</td></tr>' +
+    '</tbody></table>' +
+    '<p class="formula">П, К → М; М → К. Детерминант М не ключ: нарушение BCNF.</p></div>';
+
+  const afterHTML =
+    '<h3>Две таблицы после разбиения по М → К</h3>' +
+    '<div class="tables two">' +
+    '<div class="tbl-wrap"><div class="tbl-title">МенеджерКатегория<small>ключ: Менеджер</small></div>' +
+    '<table><thead><tr><th class="pk">Менеджер</th><th>Категория</th></tr></thead><tbody>' +
+    '<tr><td>Орлова</td><td>Художественная литература</td></tr>' +
+    '<tr><td>Гусев</td><td>Детская литература</td></tr>' +
+    '<tr><td>Соколов</td><td>Учебная литература</td></tr>' +
+    '</tbody></table></div>' +
+    '<div class="tbl-wrap"><div class="tbl-title">ПоставщикМенеджер<small>ключ: Поставщик, Менеджер</small></div>' +
+    '<table><thead><tr><th>Поставщик</th><th class="pk">Менеджер</th></tr></thead><tbody>' +
+    '<tr><td>Книжный дом</td><td>Орлова</td></tr>' +
+    '<tr><td>Книжный дом</td><td>Гусев</td></tr>' +
+    '<tr><td>Азбука-Аттикус</td><td>Орлова</td></tr>' +
+    '<tr><td>Просвещение</td><td>Соколов</td></tr>' +
+    '</tbody></table></div>' +
+    '</div>' +
+    '<p class="formula">JOIN по Менеджеру восстанавливает 4 исходные строки: общий атрибут является ключом первой таблицы.</p>';
+
+  const states = {
+    before: {
+      html: beforeHTML,
+      title: "До декомпозиции: 3НФ выполнена, BCNF нет",
+      saved: "обе зависимости П, К → М и М → К выражены в одной таблице",
+      lost: "потерь пока нет, но М → К нарушает BCNF и создаёт аномалии",
+      rows: "4 строки; потенциальные ключи П, К и П, М; общий атрибут П",
+      note: "Перевод Орловой на другую категорию меняет несколько строк, а нового менеджера нельзя записать без поставщика.",
+      warn: true,
+      name: "до декомпозиции"
+    },
+    after: {
+      html: afterHTML,
+      title: "После BCNF: обе таблицы в нормальной форме",
+      saved: "М → К сохранена в МенеджерКатегория; ключевые зависимости новых таблиц выполнены",
+      lost: "П, К → М не проверяется ни в одной таблице и восстанавливается только соединением",
+      rows: "потерь строк нет: общий атрибут Менеджер ключ МенеджерКатегории, JOIN возвращает 4 строки",
+      note: "Пример нарушения: если в МенеджерКатегория добавить Петрову с художественной литературой и в ПоставщикМенеджер назначить ей Книжный дом, JOIN вернёт для пары Книжный дом и Художественная два менеджера. Правило придётся проверять триггером или запросом.",
+      warn: true,
+      name: "после BCNF"
+    }
+  };
+
+  const stage = document.getElementById("stage");
+  const buttons = [...document.querySelectorAll("[data-mode]")];
+  let current = "before";
+  function render(key) {
+    current = key;
+    const s = states[key];
+    stage.innerHTML = s.html;
+    document.getElementById("card-title").textContent = s.title;
+    document.getElementById("card-saved").innerHTML = s.saved.split("; ").map(t => '<span class="tag ok">' + t + '</span>').join(" ");
+    document.getElementById("card-lost").innerHTML = s.lost.split("; ").map(t => '<span class="tag ' + (s.warn ? "lost" : "") + '">' + t + '</span>').join(" ");
+    document.getElementById("card-rows").textContent = s.rows;
+    const note = document.getElementById("card-note");
+    note.textContent = s.note;
+    note.className = "note" + (s.warn ? " warn" : "");
+    document.getElementById("mode-name").textContent = s.name;
+    document.getElementById("mode-count").textContent = (key === "before" ? "1" : "2") + " из 2";
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === key ? "true" : "false"));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.mode)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault();
+    render(current === "before" ? "after" : "before");
+  });
+  render("before");
+</script>
+</body>
+</html>

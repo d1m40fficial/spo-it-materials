@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Детерминанты и потенциальные ключи</title>
+<style>
+  :root { --paper:#FAF7FB; --ink:#2B2733; --muted:#625A6E; --accent:#7A4BB3; --deep:#54307E; --soft:#EFE4F7; --warn:#A04418; --warn-soft:#FBEBDD; --line:rgba(43,39,51,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .lead { margin:0 0 12px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .group-label { display:block; margin:0 0 6px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .attrs { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:7px; margin-bottom:12px; }
+  .fds { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:7px; margin-bottom:14px; }
+  .pick { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 10px; text-align:left; cursor:pointer; color:var(--ink); font:600 13px/1.25 "Segoe UI", sans-serif; min-width:0; }
+  .pick small { display:block; margin-top:3px; font:500 10px/1.25 Consolas, monospace; color:var(--muted); }
+  .pick .code { display:inline-block; margin-right:4px; color:var(--accent); font-family:Consolas, monospace; }
+  .pick[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); }
+  .pick[data-fd="M_K"] small { color:var(--warn); }
+  .pick[data-fd="M_K"][aria-pressed="true"] { border-color:var(--warn); background:var(--warn-soft); color:var(--warn); }
+  .pick:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1.02fr .98fr; gap:10px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 13px; min-width:0; }
+  .panel h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); overflow-wrap:anywhere; }
+  .row { margin:0 0 8px; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); overflow-wrap:anywhere; }
+  .row:last-child { margin-bottom:0; }
+  .row b { display:block; margin-bottom:1px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .val { color:var(--ink); }
+  .verdict { margin-top:8px; padding:8px 10px; border-radius:7px; background:var(--paper); border:1px solid var(--line); font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .verdict.warn { background:var(--warn-soft); border-color:rgba(160,68,24,.28); color:var(--warn); }
+  .keys { display:flex; flex-wrap:wrap; gap:6px; margin-top:9px; }
+  .key-chip { padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:var(--paper); font:600 11px/1.2 Consolas, monospace; color:var(--deep); }
+  .readout { margin-top:11px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:520px) {
+    .frame { padding:14px 12px 12px; }
+    .attrs { grid-template-columns:1fr; }
+    .fds { grid-template-columns:1fr; }
+    .detail { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Закрепление · П, К, М</p>
+  <p class="lead">Отношение Закрепление(Поставщик, Категория, Менеджер). Зависимости: П, К → М и М → К.</p>
+
+  <span class="group-label">Атрибуты</span>
+  <div class="attrs" role="group" aria-label="Атрибуты таблицы Закрепление">
+    <button type="button" class="pick" data-attr="P" aria-pressed="false"><span class="code">П</span>Поставщик<small>не определяет категорию</small></button>
+    <button type="button" class="pick" data-attr="K" aria-pressed="false"><span class="code">К</span>Категория<small>часть ключа П, К</small></button>
+    <button type="button" class="pick" data-attr="M" aria-pressed="false"><span class="code">М</span>Менеджер<small>определяет категорию</small></button>
+  </div>
+
+  <span class="group-label">Функциональные зависимости</span>
+  <div class="fds" role="group" aria-label="Функциональные зависимости">
+    <button type="button" class="pick" data-fd="PK_M" aria-pressed="false">П, К → М<small>детерминант совпадает с ключом</small></button>
+    <button type="button" class="pick" data-fd="M_K" aria-pressed="false">М → К<small>детерминант не ключ, нарушение BCNF</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="c-title">Выберите атрибут или зависимость</h3>
+      <p class="row"><b>Детерминант</b><span class="val" id="c-det">Менеджер определяет категорию, но не является потенциальным ключом</span></p>
+      <p class="row"><b>Зависимые атрибуты</b><span class="val" id="c-dep">Поставщик и категория вместе определяют менеджера</span></p>
+      <p class="row"><b>Замыкание</b><span class="val" id="c-closure">П, К → П, К, М; М → М, К</span></p>
+      <div class="verdict" id="c-verdict">Нажмите М, чтобы увидеть нарушение BCNF, или выберите зависимость М → К.</div>
+    </div>
+    <div class="panel">
+      <h3>Потенциальные ключи</h3>
+      <p class="row"><b>Потенциальный ключ</b><span class="val" id="c-key">П, К и П, М пересекаются по поставщику П</span></p>
+      <div class="keys" aria-label="Потенциальные ключи">
+        <span class="key-chip">П, К</span>
+        <span class="key-chip">П, М</span>
+      </div>
+      <p class="row" style="margin-top:9px"><b>Ключевые атрибуты</b><span class="val" id="c-prime">П, К и М входят хотя бы в один потенциальный ключ</span></p>
+    </div>
+  </div>
+
+  <div class="readout"><span>выбрано: <b id="c-picked">ничего</b></span><span id="c-state">3 атрибута, 2 зависимости</span></div>
+</div>
+
+<script>
+  const attrs = {
+    P: {
+      title: "Атрибут П · Поставщик",
+      det: "Не является детерминантом ни в одной нетривиальной зависимости.",
+      dep: "Входит в составной детерминант П, К зависимости П, К → М.",
+      closure: "Замыкание [П] = {П}: поставщик один не определяет ни категорию, ни менеджера.",
+      key: "Входит в оба ключа: П, К и П, М.",
+      prime: "Ключевой атрибут: без поставщика не обходится ни один потенциальный ключ.",
+      verdict: "Поодиночке не ключ. В обоих ключах участвует как общая часть.",
+      warn: false,
+      picked: "Поставщик"
+    },
+    K: {
+      title: "Атрибут К · Категория",
+      det: "Сама не детерминант. Входит в составной детерминант П, К и является правой частью М → К.",
+      dep: "Зависит от менеджера: М → К. Вместе с поставщиком определяет менеджера.",
+      closure: "Замыкание [К] = {К}: категория не определяет ни поставщика, ни менеджера.",
+      key: "Входит в ключ П, К, но не входит в ключ П, М.",
+      prime: "Ключевой атрибут благодаря ключу П, К.",
+      verdict: "Из-за того, что К входит в потенциальный ключ, М → К допустима в 3НФ, но запрещена в BCNF.",
+      warn: false,
+      picked: "Категория"
+    },
+    M: {
+      title: "Атрибут М · Менеджер",
+      det: "Детерминант зависимости М → К: один менеджер отвечает за одну категорию.",
+      dep: "Зависит от пары П, К: П, К → М.",
+      closure: "Замыкание [М] = {М, К}: менеджер определяет категорию, но не поставщика. Значит, М не суперключ.",
+      key: "Входит в ключ П, М, но не входит в ключ П, К.",
+      prime: "Ключевой атрибут: входит в потенциальный ключ П, М.",
+      verdict: "Нарушение BCNF: детерминант М не является потенциальным ключом, хотя зависимость допустима в 3НФ.",
+      warn: true,
+      picked: "Менеджер"
+    }
+  };
+  const fds = {
+    PK_M: {
+      title: "Зависимость П, К → М",
+      det: "Детерминант: пара Поставщик, Категория. Это потенциальный ключ П, К.",
+      dep: "Зависимый атрибут: Менеджер. Одна пара поставщик-категория обслуживается одним менеджером.",
+      closure: "Замыкание [П, К] = {П, К, М} совпадает со всеми атрибутами таблицы.",
+      key: "Детерминант совпадает с потенциальным ключом П, К.",
+      prime: "Зависимость допустима и в 3НФ, и в BCNF.",
+      verdict: "Условие BCNF выполнено: детерминант является ключом. После декомпозиции это правило теряется.",
+      warn: false,
+      picked: "П, К → М"
+    },
+    M_K: {
+      title: "Зависимость М → К",
+      det: "Детерминант: Менеджер. Он не является потенциальным ключом: [М] = {М, К}, поставщик не выводится.",
+      dep: "Зависимый атрибут: Категория. Она входит в потенциальный ключ П, К.",
+      closure: "Замыкание [М] = {М, К} не содержит П, поэтому М не суперключ.",
+      key: "Потенциальные ключи таблицы: П, К и П, М. Детерминант М ключом не является.",
+      prime: "В 3НФ зависимость проходит, потому что К ключевой атрибут. В BCNF запрещена.",
+      verdict: "Именно эта зависимость нарушает BCNF и порождает аномалии обновления, вставки и удаления.",
+      warn: true,
+      picked: "М → К"
+    }
+  };
+  const attrButtons = [...document.querySelectorAll("[data-attr]")];
+  const fdButtons = [...document.querySelectorAll("[data-fd]")];
+  function setPressed(list, active) {
+    list.forEach(b => b.setAttribute("aria-pressed", b === active ? "true" : "false"));
+  }
+  function show(item, kind, activeBtn, list) {
+    setPressed(list, activeBtn);
+    document.getElementById("c-title").textContent = item.title;
+    document.getElementById("c-det").textContent = item.det;
+    document.getElementById("c-dep").textContent = item.dep;
+    document.getElementById("c-closure").textContent = item.closure;
+    document.getElementById("c-key").textContent = item.key;
+    document.getElementById("c-prime").textContent = item.prime;
+    const verdict = document.getElementById("c-verdict");
+    verdict.textContent = item.verdict;
+    verdict.className = "verdict" + (item.warn ? " warn" : "");
+    document.getElementById("c-picked").textContent = item.picked;
+    document.getElementById("c-state").textContent = kind === "attr" ? "атрибут" : "зависимость";
+  }
+  attrButtons.forEach(b => b.addEventListener("click", () => {
+    setPressed(fdButtons, null);
+    show(attrs[b.dataset.attr], "attr", b, attrButtons);
+  }));
+  fdButtons.forEach(b => b.addEventListener("click", () => {
+    setPressed(attrButtons, null);
+    show(fds[b.dataset.fd], "fd", b, fdButtons);
+  }));
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    const active = attrButtons.find(b => b.getAttribute("aria-pressed") === "true") || fdButtons.find(b => b.getAttribute("aria-pressed") === "true");
+    if (!active) return;
+    e.preventDefault();
+    const list = attrButtons.includes(active) ? attrButtons : fdButtons;
+    const idx = list.indexOf(active);
+    const next = list[(idx + (e.key === "ArrowRight" ? 1 : list.length - 1)) % list.length];
+    next.click();
+  });
+</script>
+</body>
+</html>

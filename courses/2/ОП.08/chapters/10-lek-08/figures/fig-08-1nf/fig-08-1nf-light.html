@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Исходная таблица и таблица в 1НФ</title>
+<style>
+  :root { --paper:#FAF6FB; --ink:#2D2438; --muted:#5E5668; --accent:#8E5BC8; --soft:#EFE5F8; --line:rgba(45,36,56,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 11px/1.25 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .switch { display:flex; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
+  .switch button { border:1px solid var(--line); border-radius:7px; background:#fff; padding:7px 11px; font:600 12px/1.25 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .switch button:hover { border-color:var(--accent); }
+  .switch button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .switch button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#4E2A78; }
+  .sample { border:1px solid var(--line); border-radius:9px; background:#fff; padding:8px 9px; margin-bottom:10px; overflow-x:auto; }
+  .sample h3 { margin:0 0 5px; font:600 11px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:11.5px; line-height:1.35; }
+  th, td { border:1px solid var(--line); padding:4px 5px; text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+  th { background:var(--paper); font-weight:600; color:var(--ink); }
+  td { color:var(--muted); }
+  .sample p { margin:6px 0 0; font:11.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .card { border:1px solid var(--line); border-radius:9px; background:#fff; padding:12px 14px; }
+  .tag { display:inline-block; margin-bottom:5px; padding:2px 8px; border-radius:999px; background:var(--soft); color:#4E2A78; font:600 11px/1.4 Consolas, monospace; }
+  h2 { margin:0 0 2px; font:600 17px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .row { border-top:1px solid var(--line); padding-top:8px; margin-top:8px; }
+  .label { display:block; margin-bottom:2px; font:600 11px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); }
+  .row p { margin:0; font-size:13px; line-height:1.5; color:var(--muted); }
+  .readout { margin:10px 0 0; font:12px/1.45 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .switch button { flex:1 1 auto; }
+    h2 { font-size:16px; }
+    .row p { font-size:12px; }
+    table { font-size:11px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">До и после · 1НФ · атомарные значения и строки</p>
+  <div class="switch" role="group" aria-label="Вид таблицы">
+    <button type="button" data-k="source" aria-pressed="true">Исходная таблица</button>
+    <button type="button" data-k="nf" aria-pressed="false">Приведённая к 1НФ</button>
+  </div>
+  <div class="sample" id="sample" aria-live="polite"></div>
+  <div class="card" aria-live="polite">
+    <span class="tag" id="tag"></span>
+    <h2 id="title"></h2>
+    <div class="row">
+      <span class="label">Проблема</span>
+      <p id="problem"></p>
+    </div>
+    <div class="row">
+      <span class="label">Результат</span>
+      <p id="result"></p>
+    </div>
+  </div>
+  <p class="readout">вывод: <b id="readout"></b></p>
+</div>
+<script>
+  var data = {
+    source: {
+      tag: "нарушение 1НФ",
+      title: "Исходная таблица zakaz",
+      sample: '<h3>zakaz: заказ и состав в одной строке</h3>'
+        + '<table><thead><tr><th>zakaz_id</th><th>pokupatel</th><th>sostav</th></tr></thead><tbody>'
+        + '<tr><td>1001</td><td>Иванова</td><td>Чистый код x1; Алгоритмы x1</td></tr>'
+        + '<tr><td>1002</td><td>Петров</td><td>Чистый код x2</td></tr>'
+        + '<tr><td>1003</td><td>Смирнов</td><td>Чистый код на Python x1; SQL для простых смертных x1</td></tr>'
+        + '</tbody></table>',
+      problem: "В одном поле sostav лежит список книг с количеством. Шапка заказа и позиции смешаны, а LIKE \'%Чистый код%\' находит и «Чистый код на Python».",
+      result: "Требуется разложение: шапка заказа отдельно, каждая книга отдельной строкой с количеством и ценой.",
+      readout: "исходная таблица: список книг спрятан в ячейке"
+    },
+    nf: {
+      tag: "1НФ",
+      title: "Таблицы zakaz и zakaz_stroka",
+      sample: '<h3>zakaz_stroka: одна книга в строке</h3>'
+        + '<table><thead><tr><th>zakaz_id</th><th>kniga_id</th><th>kolichestvo</th><th>cena</th></tr></thead><tbody>'
+        + '<tr><td>1001</td><td>5</td><td>1</td><td>1890</td></tr>'
+        + '<tr><td>1001</td><td>7</td><td>1</td><td>1590</td></tr>'
+        + '<tr><td>1002</td><td>5</td><td>2</td><td>1890</td></tr>'
+        + '<tr><td>1003</td><td>8</td><td>1</td><td>1790</td></tr>'
+        + '<tr><td>1003</td><td>9</td><td>1</td><td>2190</td></tr>'
+        + '</tbody></table>'
+        + '<p>zakaz: 3 шапки (1001, 1002, 1003); ключ zakaz_stroka: (zakaz_id, kniga_id)</p>',
+      problem: "Список разложен на строки: у zakaz_stroka составной ключ (zakaz_id, kniga_id), внешний ключ на шапку, количество и цена в своих столбцах.",
+      result: "Поиск по kniga_id точен, sum(kolichestvo) равен 6, сумма по заказу считается через GROUP BY без разбора текста.",
+      readout: "1НФ: каждая книга стала отдельной строкой"
+    }
+  };
+  var buttons = [].slice.call(document.querySelectorAll(".switch button"));
+  function render(key) {
+    var d = data[key];
+    if (!d) return;
+    document.getElementById("sample").innerHTML = d.sample;
+    document.getElementById("tag").textContent = d.tag;
+    document.getElementById("title").textContent = d.title;
+    document.getElementById("problem").textContent = d.problem;
+    document.getElementById("result").textContent = d.result;
+    document.getElementById("readout").textContent = d.readout;
+    buttons.forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-k") === key ? "true" : "false");
+    });
+  }
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () { render(b.getAttribute("data-k")); });
+  });
+  render("source");
+</script>
+</body>
+</html>
