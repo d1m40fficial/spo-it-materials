@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Виды ключей</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#6B47A8; --soft:#EBE0EC; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 11px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .tabs { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:5px; margin-bottom:9px; }
+  .tab { border:1px solid var(--line); border-radius:6px; background:#fff; padding:7px 6px; font:600 11px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .tab:hover { border-color:var(--accent); }
+  .tab[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#4A2C7A; }
+  .grid { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:7px; }
+  .card { border:1px solid var(--line); border-radius:7px; background:#fff; padding:8px 10px; font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); min-height:112px; }
+  .card b { display:block; margin-bottom:3px; font:600 11px/1.25 "Segoe UI", sans-serif; text-transform:uppercase; letter-spacing:.04em; color:var(--ink); }
+  .readout { margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) {
+    .tabs { grid-template-columns:1fr 1fr; }
+    .grid { grid-template-columns:1fr; }
+    .card { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Ключ · вид, пример и ограничение</p>
+  <div class="tabs" role="group" aria-label="Виды ключей">
+    <button class="tab" data-t="primary" aria-pressed="true">Первичный</button>
+    <button class="tab" data-t="alternate" aria-pressed="false">Альтернативный</button>
+    <button class="tab" data-t="foreign" aria-pressed="false">Внешний</button>
+    <button class="tab" data-t="composite" aria-pressed="false">Составной</button>
+    <button class="tab" data-t="natural" aria-pressed="false">Естественный</button>
+    <button class="tab" data-t="surrogate" aria-pressed="false">Суррогатный</button>
+  </div>
+  <div class="grid" aria-live="polite">
+    <div class="card"><b>Определение</b><span id="definition"></span></div>
+    <div class="card"><b>Пример</b><span id="example"></span></div>
+    <div class="card"><b>Ограничение</b><span id="limit"></span></div>
+  </div>
+  <div class="readout">вид ключа: <b id="kind">первичный</b></div>
+</div>
+
+<script>
+  const data = {
+    primary: {
+      definition:"Потенциальный ключ, назначенный главным идентификатором строки; у таблицы он один.",
+      example:"kniga.id INTEGER PRIMARY KEY; в строке заказа часть составного ключа (zakaz_id, kniga_id).",
+      limit:"Уникальность и обязательность, значение не меняют после вставки. В SQLite TEXT PRIMARY KEY требует явного NOT NULL.",
+      kind:"первичный"
+    },
+    alternate: {
+      definition:"Потенциальный ключ, не выбранный первичным, но объявленный уникальным.",
+      example:"kniga.isbn TEXT NOT NULL UNIQUE; у сотрудника tab_nomer UNIQUE.",
+      limit:"UNIQUE допускает несколько NULL, поэтому для обязательного ключа добавляют NOT NULL.",
+      kind:"альтернативный"
+    },
+    foreign: {
+      definition:"Столбец или набор столбцов, значение которого совпадает с ключом родительской таблицы.",
+      example:"kniga.izdatelstvo_id REFERENCES izdatelstvo(id); manager_id REFERENCES sotrudnik(id).",
+      limit:"Ссылается только на PRIMARY KEY или UNIQUE. Проверка работает при PRAGMA foreign_keys = ON.",
+      kind:"внешний"
+    },
+    composite: {
+      definition:"Ключ из двух и более столбцов, уникальный только вместе.",
+      example:"zakaz_stroka: PRIMARY KEY (zakaz_id, kniga_id); book_author: (book_id, author_id).",
+      limit:"Минимальность: лишний столбец меняет смысл ключа. Каждый столбец объявляют NOT NULL.",
+      kind:"составной"
+    },
+    natural: {
+      definition:"Ключ, взятый из предметной области, значение имеет смысл для человека.",
+      example:"ISBN книги, табельный номер сотрудника, код площадки MSK.",
+      limit:"Может измениться или переиспользоваться; формат зависит от внешних правил.",
+      kind:"естественный"
+    },
+    surrogate: {
+      definition:"Ключ, который создаёт база; он не несёт смысла предметной области.",
+      example:"id INTEGER PRIMARY KEY книги или заказа.",
+      limit:"Нужен UNIQUE на естественном признаке. В SQLite INTEGER PRIMARY KEY без AUTOINCREMENT может переиспользовать номер.",
+      kind:"суррогатный"
+    }
+  };
+  const tabs = [...document.querySelectorAll(".tab")];
+  const definition = document.getElementById("definition");
+  const example = document.getElementById("example");
+  const limit = document.getElementById("limit");
+  const kind = document.getElementById("kind");
+  function render(key) {
+    const d = data[key];
+    definition.textContent = d.definition;
+    example.textContent = d.example;
+    limit.textContent = d.limit;
+    kind.textContent = d.kind;
+    tabs.forEach(b => b.setAttribute("aria-pressed", b.dataset.t === key ? "true" : "false"));
+  }
+  tabs.forEach(b => b.addEventListener("click", () => render(b.dataset.t)));
+  render("primary");
+</script>
+</body>
+</html>

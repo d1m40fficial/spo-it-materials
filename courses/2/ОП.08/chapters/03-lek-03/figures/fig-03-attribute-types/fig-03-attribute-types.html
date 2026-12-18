@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Виды атрибутов</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#6B47A8; --soft:#EBE0EC; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 11px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .tabs { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:5px; margin-bottom:9px; }
+  .tab { border:1px solid var(--line); border-radius:6px; background:#fff; padding:7px 6px; font:600 11px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .tab:hover { border-color:var(--accent); }
+  .tab[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#4A2C7A; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+  .card { border:1px solid var(--line); border-radius:7px; background:#fff; padding:8px 10px; font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); min-height:86px; }
+  .card b { display:block; margin-bottom:3px; font:600 11px/1.25 "Segoe UI", sans-serif; text-transform:uppercase; letter-spacing:.04em; color:var(--ink); }
+  .readout { margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) {
+    .tabs { grid-template-columns:1fr 1fr; }
+    .grid { grid-template-columns:1fr; }
+    .card { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Атрибут · вид и способ хранения</p>
+  <div class="tabs" role="group" aria-label="Виды атрибутов">
+    <button class="tab" data-t="simple" aria-pressed="true">Простой</button>
+    <button class="tab" data-t="composite" aria-pressed="false">Составной</button>
+    <button class="tab" data-t="multivalued" aria-pressed="false">Многозначный</button>
+    <button class="tab" data-t="derived" aria-pressed="false">Производный</button>
+    <button class="tab" data-t="optional" aria-pressed="false">Необязательный</button>
+    <button class="tab" data-t="key" aria-pressed="false">Ключевой</button>
+  </div>
+  <div class="grid" aria-live="polite">
+    <div class="card"><b>Пример</b><span id="example"></span></div>
+    <div class="card"><b>Способ хранения</b><span id="storage"></span></div>
+  </div>
+  <div class="readout">вид атрибута: <b id="kind">простой</b></div>
+</div>
+
+<script>
+  const data = {
+    simple: {
+      example:"цена 890 рублей, год издания 2021, код площадки MSK: одно неделимое значение",
+      storage:"один столбец price REAL с ограничением CHECK (price >= 0)",
+      kind:"простой"
+    },
+    composite: {
+      example:"адрес площадки: город Тверь, улица Советская, дом 7",
+      storage:"три столбца city, street, house в таблице platform или отдельная сущность, если у частей свои атрибуты",
+      kind:"составной"
+    },
+    multivalued: {
+      example:"авторы книги «Алгоритмы»: Иванов и Петров, у другой книги автор один",
+      storage:"отдельная таблица book_author с составным ключом (book_id, author_id), а не строка через запятую",
+      kind:"многозначный"
+    },
+    derived: {
+      example:"стоимость остатка: цена умножить на количество; цена со скидкой",
+      storage:"не хранить, вычислять в SELECT; столбец допустим только с механизмом пересчёта",
+      kind:"производный"
+    },
+    optional: {
+      example:"отчество автора, квартира в адресе, скидка на книгу",
+      storage:"столбец, допускающий NULL; пустая строка не заменяет NULL и попадает в отчёты",
+      kind:"необязательный"
+    },
+    key: {
+      example:"book_id книги, ISBN издания, инвентарный номер экземпляра",
+      storage:"PRIMARY KEY или UNIQUE NOT NULL; остальные уникальные наборы атрибутов остаются альтернативными ключами",
+      kind:"ключевой"
+    }
+  };
+  const tabs = [...document.querySelectorAll(".tab")];
+  const example = document.getElementById("example");
+  const storage = document.getElementById("storage");
+  const kind = document.getElementById("kind");
+  function render(key) {
+    const d = data[key];
+    example.textContent = d.example;
+    storage.textContent = d.storage;
+    kind.textContent = d.kind;
+    tabs.forEach(b => b.setAttribute("aria-pressed", b.dataset.t === key ? "true" : "false"));
+  }
+  tabs.forEach(b => b.addEventListener("click", () => render(b.dataset.t)));
+  render("simple");
+</script>
+</body>
+</html>

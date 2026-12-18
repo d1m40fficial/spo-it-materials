@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Чтение ER-диаграммы</title>
+<style>
+  .err * { box-sizing:border-box; }
+  .err {
+    --paper:#faf8fc; --card:#ffffff; --ink:#1e1b26; --muted:#6d6579;
+    --rule:#e3dcee; --accent:#8E5BC8; --soft:#f0e9f8; --line:#8d829e;
+    margin:0; background:transparent; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .head h3 { margin:0; font-size:20px; line-height:1.2; }
+  .head .hint { font:11px/1.35 Consolas,monospace; color:var(--muted); text-align:right; }
+  svg { display:block; width:100%; height:auto; margin-top:10px; }
+  .box { fill:var(--card); stroke:var(--rule); stroke-width:1.4; transition:stroke .15s, fill .15s; }
+  .headbox { fill:var(--soft); stroke:var(--rule); stroke-width:1.4; }
+  .headtxt { fill:var(--ink); font-size:14px; font-weight:600; font-family:"Segoe UI",system-ui,sans-serif; }
+  .lbl { fill:var(--ink); font-size:13.5px; font-family:"Segoe UI",system-ui,sans-serif; }
+  .pk { fill:var(--accent); font-size:11.5px; font-family:Consolas,monospace; font-weight:600; }
+  .fk { fill:var(--muted); font-size:11.5px; font-family:Consolas,monospace; }
+  .rel-link { stroke:var(--ink); stroke-width:1.6; fill:none; }
+  .sym { fill:none; stroke:var(--ink); stroke-width:1.6; }
+  .rellbl { fill:var(--muted); font-size:11px; font-family:"Segoe UI",system-ui,sans-serif; }
+  .conbg { fill:var(--card); }
+  .pick { cursor:pointer; }
+  .pick:hover .box, .pick:hover .headbox, .pick:hover .conbg { stroke:var(--accent); }
+  .pick:hover .conbg { fill:var(--soft); }
+  .pick.sel .box, .pick.sel .headbox, .pick.sel .conbg { fill:var(--soft); stroke:var(--accent); stroke-width:2; }
+  .pick.sel .headtxt, .pick.sel .lbl, .pick.sel .pk, .pick.sel .fk { fill:var(--accent); }
+  .pick.sel .rel-link { stroke:var(--accent); stroke-width:2.6; }
+  .pick.sel .sym { stroke:var(--accent); stroke-width:2.6; }
+  .pick.sel .rellbl { fill:var(--accent); font-weight:600; }
+  .card { margin-top:12px; border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:12px 14px; min-height:170px; }
+  .card h4 { margin:0; font-size:16px; }
+  .card dl { margin:9px 0 0; display:grid; grid-template-columns:120px 1fr; gap:5px 10px; font-size:13px; line-height:1.45; }
+  .card dt { color:var(--muted); font:11px/1.5 Consolas,monospace; }
+  .card dd { margin:0; }
+  .controls { margin-top:12px; display:flex; flex-direction:column; gap:8px; }
+  .group { display:flex; align-items:flex-start; gap:6px; flex-wrap:wrap; }
+  .grouplabel { flex:0 0 92px; padding-top:7px; color:var(--muted); font:11px/1.2 Consolas,monospace; }
+  button { font:600 11.5px/1.1 "Segoe UI",system-ui,sans-serif; padding:7px 9px; border-radius:8px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  @media (max-width:560px) {
+    .demo { padding:12px; }
+    .head h3 { font-size:17px; }
+    .head .hint { display:none; }
+    .grouplabel { flex-basis:100%; padding-top:2px; }
+    .card dl { grid-template-columns:100px 1fr; font-size:12.5px; }
+    button { padding:6px 8px; font-size:11px; }
+  }
+</style>
+</head>
+<body class="err" data-theme="light">
+<div class="demo">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Учебная ИС «Страница»</p>
+      <h3>Чтение ER-диаграммы «воронья лапка»</h3>
+    </div>
+    <div class="hint">Нажмите сущность,<br>связь или строку ключа</div>
+  </div>
+
+  <svg id="diagram" viewBox="0 0 680 456" role="img" aria-label="ER-диаграмма учебной ИС: покупатель, заказ, строка заказа, книга и издательство">
+
+    <g class="pick" data-pick="ent-publisher">
+      <rect x="55" y="24" width="230" height="122" rx="10" class="box"/>
+      <rect x="55" y="24" width="230" height="34" rx="10" class="headbox"/>
+      <text x="170" y="46" text-anchor="middle" class="headtxt">Издательство</text>
+      <text x="69" y="84" class="pk">PK</text>
+      <text x="100" y="84" class="lbl">publisher_id</text>
+      <text x="69" y="112" class="lbl">название</text>
+      <text x="69" y="140" class="lbl">город</text>
+    </g>
+
+    <g class="pick" data-pick="ent-book">
+      <rect x="395" y="24" width="230" height="160" rx="10" class="box"/>
+      <rect x="395" y="24" width="230" height="34" rx="10" class="headbox"/>
+      <text x="510" y="46" text-anchor="middle" class="headtxt">Книга</text>
+      <text x="409" y="84" class="pk">PK</text>
+      <text x="440" y="84" class="lbl">ISBN</text>
+      <text x="409" y="112" class="lbl">название</text>
+      <text x="409" y="168" class="lbl">год</text>
+    </g>
+
+    <g class="pick" data-pick="ent-customer">
+      <rect x="10" y="260" width="170" height="122" rx="10" class="box"/>
+      <rect x="10" y="260" width="170" height="34" rx="10" class="headbox"/>
+      <text x="95" y="282" text-anchor="middle" class="headtxt">Покупатель</text>
+      <text x="22" y="316" class="pk">PK</text>
+      <text x="52" y="316" class="lbl">customer_id</text>
+      <text x="22" y="344" class="lbl">имя</text>
+      <text x="22" y="372" class="lbl">город</text>
+    </g>
+
+    <g class="pick" data-pick="ent-order">
+      <rect x="255" y="260" width="170" height="146" rx="10" class="box"/>
+      <rect x="255" y="260" width="170" height="34" rx="10" class="headbox"/>
+      <text x="340" y="282" text-anchor="middle" class="headtxt">Заказ</text>
+      <text x="267" y="316" class="pk">PK</text>
+      <text x="296" y="316" class="lbl">order_id</text>
+      <text x="267" y="372" class="lbl">дата</text>
+      <text x="267" y="400" class="lbl">статус</text>
+    </g>
+
+    <g class="pick" data-pick="ent-line">
+      <rect x="495" y="260" width="170" height="162" rx="10" class="box"/>
+      <rect x="495" y="260" width="170" height="34" rx="10" class="headbox"/>
+      <text x="580" y="282" text-anchor="middle" class="headtxt">Строка заказа</text>
+      <text x="507" y="388" class="lbl">количество</text>
+      <text x="507" y="412" class="lbl">цена</text>
+    </g>
+
+    <g class="pick" data-pick="con-fk-book-pub">
+      <rect x="403" y="124" width="214" height="28" rx="5" class="conbg"/>
+      <text x="409" y="142" class="lbl">publisher_id</text>
+      <text x="548" y="142" class="fk">FK</text>
+    </g>
+
+    <g class="pick" data-pick="con-fk-order-cust">
+      <rect x="263" y="330" width="154" height="26" rx="5" class="conbg"/>
+      <text x="267" y="344" class="lbl">customer_id</text>
+      <text x="380" y="344" class="fk">FK</text>
+    </g>
+
+    <g class="pick" data-pick="con-pk-line">
+      <rect x="503" y="298" width="154" height="48" rx="5" class="conbg"/>
+      <text x="507" y="316" class="pk">PK,FK</text>
+      <text x="556" y="316" class="lbl">order_id</text>
+      <text x="507" y="340" class="pk">PK</text>
+      <text x="556" y="340" class="lbl">line_no</text>
+    </g>
+
+    <g class="pick" data-pick="con-fk-line-book">
+      <rect x="503" y="350" width="154" height="24" rx="5" class="conbg"/>
+      <text x="507" y="364" class="fk">FK</text>
+      <text x="556" y="364" class="lbl">isbn</text>
+    </g>
+
+    <g class="pick" data-pick="rel-pub-book">
+      <line x1="307" y1="98" x2="359" y2="98" class="rel-link"/>
+      <text x="340" y="80" text-anchor="middle" class="rellbl">выпускает</text>
+      <line x1="299" y1="88" x2="299" y2="108" class="sym"/>
+      <line x1="307" y1="88" x2="307" y2="108" class="sym"/>
+      <circle cx="364" cy="98" r="5" class="sym"/>
+      <line x1="376" y1="98" x2="395" y2="88" class="sym"/>
+      <line x1="376" y1="98" x2="395" y2="98" class="sym"/>
+      <line x1="376" y1="98" x2="395" y2="108" class="sym"/>
+      <rect x="287" y="64" width="106" height="52" fill="none" pointer-events="all"/>
+    </g>
+
+    <g class="pick" data-pick="rel-cust-order">
+      <line x1="195" y1="335" x2="221" y2="335" class="rel-link"/>
+      <text x="215" y="319" text-anchor="middle" class="rellbl">оформляет</text>
+      <line x1="187" y1="325" x2="187" y2="345" class="sym"/>
+      <line x1="195" y1="325" x2="195" y2="345" class="sym"/>
+      <circle cx="226" cy="335" r="5" class="sym"/>
+      <line x1="236" y1="335" x2="255" y2="325" class="sym"/>
+      <line x1="236" y1="335" x2="255" y2="335" class="sym"/>
+      <line x1="236" y1="335" x2="255" y2="345" class="sym"/>
+      <rect x="177" y="303" width="78" height="52" fill="none" pointer-events="all"/>
+    </g>
+
+    <g class="pick" data-pick="rel-order-line">
+      <line x1="445" y1="335" x2="463" y2="335" class="rel-link"/>
+      <text x="460" y="319" text-anchor="middle" class="rellbl">содержит</text>
+      <line x1="437" y1="325" x2="437" y2="345" class="sym"/>
+      <line x1="445" y1="325" x2="445" y2="345" class="sym"/>
+      <circle cx="468" cy="335" r="5" class="sym"/>
+      <line x1="478" y1="335" x2="495" y2="325" class="sym"/>
+      <line x1="478" y1="335" x2="495" y2="335" class="sym"/>
+      <line x1="478" y1="335" x2="495" y2="345" class="sym"/>
+      <rect x="427" y="303" width="68" height="52" fill="none" pointer-events="all"/>
+    </g>
+
+    <g class="pick" data-pick="rel-book-line">
+      <line x1="580" y1="206" x2="580" y2="233" class="rel-link"/>
+      <text x="566" y="220" text-anchor="end" class="rellbl">указывает</text>
+      <line x1="570" y1="198" x2="590" y2="198" class="sym"/>
+      <line x1="570" y1="206" x2="590" y2="206" class="sym"/>
+      <circle cx="580" cy="238" r="5" class="sym"/>
+      <line x1="580" y1="248" x2="570" y2="260" class="sym"/>
+      <line x1="580" y1="248" x2="580" y2="260" class="sym"/>
+      <line x1="580" y1="248" x2="590" y2="260" class="sym"/>
+      <rect x="504" y="190" width="86" height="76" fill="none" pointer-events="all"/>
+    </g>
+  </svg>
+
+  <div class="card" id="card" aria-live="polite">
+    <p class="eyebrow" id="cardKind">Сущность</p>
+    <h4 id="cardTitle"></h4>
+    <dl id="cardFacts"></dl>
+  </div>
+
+  <div class="controls">
+    <div class="group">
+      <span class="grouplabel">Сущности</span>
+      <button type="button" class="el on" data-key="ent-order">Заказ</button>
+      <button type="button" class="el" data-key="ent-customer">Покупатель</button>
+      <button type="button" class="el" data-key="ent-line">Строка заказа</button>
+      <button type="button" class="el" data-key="ent-book">Книга</button>
+      <button type="button" class="el" data-key="ent-publisher">Издательство</button>
+    </div>
+    <div class="group">
+      <span class="grouplabel">Связи</span>
+      <button type="button" class="el" data-key="rel-cust-order">Покупатель и Заказ</button>
+      <button type="button" class="el" data-key="rel-order-line">Заказ и Строка заказа</button>
+      <button type="button" class="el" data-key="rel-book-line">Книга и Строка заказа</button>
+      <button type="button" class="el" data-key="rel-pub-book">Издательство и Книга</button>
+    </div>
+    <div class="group">
+      <span class="grouplabel">Ограничения</span>
+      <button type="button" class="el" data-key="con-fk-order-cust">FK заказа на покупателя</button>
+      <button type="button" class="el" data-key="con-pk-line">PK строки заказа</button>
+      <button type="button" class="el" data-key="con-fk-line-book">FK строки на книгу</button>
+      <button type="button" class="el" data-key="con-fk-book-pub">FK книги на издательство</button>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var items = {
+    "ent-order": {
+      kind: "Сущность",
+      title: "Заказ",
+      facts: [
+        ["Тип", "Обычная сильная сущность. Не зависит от другой сущности и существует самостоятельно."],
+        ["Ключ", "order_id, суррогатный первичный ключ."],
+        ["Атрибуты", "дата, статус, customer_id (внешний ключ)."],
+        ["Связи", "Оформлен одним покупателем, содержит одну или много строк заказа."],
+        ["Ограничения", "order_id PRIMARY KEY; customer_id NOT NULL и FOREIGN KEY на Покупатель; дата NOT NULL."]
+      ]
+    },
+    "ent-customer": {
+      kind: "Сущность",
+      title: "Покупатель",
+      facts: [
+        ["Тип", "Обычная сильная сущность."],
+        ["Ключ", "customer_id, суррогатный первичный ключ."],
+        ["Атрибуты", "имя, город, телефон."],
+        ["Связи", "Оформляет ноль или много заказов, может не иметь ни одного."],
+        ["Ограничения", "customer_id PRIMARY KEY; имя и город обязательны; телефон может быть пустым."]
+      ]
+    },
+    "ent-line": {
+      kind: "Слабая сущность",
+      title: "Строка заказа",
+      facts: [
+        ["Тип", "Слабая сущность. Не существует без заказа и меняет ключ вместе с владельцем."],
+        ["Ключ", "Составной: order_id и line_no. Номер строки различает позиции внутри одного заказа."],
+        ["Атрибуты", "line_no, количество, цена продажи, isbn (внешний ключ)."],
+        ["Связи", "Принадлежит ровно одному заказу и ссылается ровно на одну книгу."],
+        ["Ограничения", "PRIMARY KEY (order_id, line_no); FOREIGN KEY order_id на Заказ с каскадным удалением; FOREIGN KEY isbn на Книга; количество больше нуля."]
+      ]
+    },
+    "ent-book": {
+      kind: "Сущность",
+      title: "Книга",
+      facts: [
+        ["Тип", "Обычная сильная сущность."],
+        ["Ключ", "ISBN, естественный первичный ключ из предметной области."],
+        ["Атрибуты", "название, год издания, publisher_id (внешний ключ)."],
+        ["Связи", "Выходит ровно в одном издательстве, может входить в ноль или много строк заказа."],
+        ["Ограничения", "ISBN PRIMARY KEY; publisher_id NOT NULL и FOREIGN KEY на Издательство; цена каталога хранится отдельно от цены строки заказа."]
+      ]
+    },
+    "ent-publisher": {
+      kind: "Сущность",
+      title: "Издательство",
+      facts: [
+        ["Тип", "Обычная сильная сущность."],
+        ["Ключ", "publisher_id, суррогатный первичный ключ."],
+        ["Атрибуты", "название, город."],
+        ["Связи", "Выпускает ноль или много книг, может не выпустить ни одной."],
+        ["Ограничения", "publisher_id PRIMARY KEY; название NOT NULL; пара название и город не повторяется."]
+      ]
+    },
+    "rel-cust-order": {
+      kind: "Связь",
+      title: "Покупатель оформляет Заказ",
+      facts: [
+        ["Чтение", "Один покупатель оформляет ноль или много заказов. Каждый заказ оформлен ровно одним покупателем."],
+        ["Кратность", "1:N. У покупателя две черты, у заказа кружок и воронья лапка."],
+        ["Обязательность", "Заказ без покупателя невозможен, покупатель без заказов возможен."],
+        ["Ключ", "customer_id переносится в таблицу Заказ."],
+        ["Ограничение", "FOREIGN KEY (customer_id) REFERENCES Покупатель(customer_id), NOT NULL."]
+      ]
+    },
+    "rel-order-line": {
+      kind: "Связь",
+      title: "Заказ содержит Строку заказа",
+      facts: [
+        ["Чтение", "Один заказ содержит одну или много строк. Каждая строка принадлежит ровно одному заказу."],
+        ["Кратность", "1:N, идентифицирующая связь слабой сущности."],
+        ["Обязательность", "Строка не существует без заказа, а заказ без строк не сохраняют."],
+        ["Ключ", "order_id входит в составной ключ строки заказа."],
+        ["Ограничение", "FOREIGN KEY (order_id) REFERENCES Заказ(order_id) ON DELETE CASCADE."]
+      ]
+    },
+    "rel-book-line": {
+      kind: "Связь",
+      title: "Строка заказа ссылается на Книгу",
+      facts: [
+        ["Чтение", "Одна книга может входить в ноль или много строк заказа. Каждая строка ссылается ровно на одну книгу."],
+        ["Кратность", "1:N. У книги две черты, у строки кружок и воронья лапка."],
+        ["Обязательность", "Строка не может существовать без книги, книга может не продаваться."],
+        ["Ключ", "isbn переносится в таблицу Строка заказа."],
+        ["Ограничение", "FOREIGN KEY (isbn) REFERENCES Книга(isbn), NOT NULL."]
+      ]
+    },
+    "rel-pub-book": {
+      kind: "Связь",
+      title: "Издательство выпускает Книгу",
+      facts: [
+        ["Чтение", "Одно издательство выпускает ноль или много книг. Каждая книга выходит ровно в одном издательстве."],
+        ["Кратность", "1:N. У издательства две черты, у книги кружок и воронья лапка."],
+        ["Обязательность", "Книга без издательства не выходит, издательство без книг возможно."],
+        ["Ключ", "publisher_id переносится в таблицу Книга."],
+        ["Ограничение", "FOREIGN KEY (publisher_id) REFERENCES Издательство(publisher_id), NOT NULL."]
+      ]
+    },
+    "con-fk-order-cust": {
+      kind: "Ограничение",
+      title: "Внешний ключ заказа на покупателя",
+      facts: [
+        ["Ограничение", "FOREIGN KEY (customer_id) REFERENCES Покупатель(customer_id), NOT NULL."],
+        ["Где", "Строка customer_id FK в таблице Заказ."],
+        ["Что запрещает", "Заказ с несуществующим покупателем и заказ без покупателя."],
+        ["Зачем", "Переносит связь 1:N в схему и защищает ссылочную целостность."]
+      ]
+    },
+    "con-pk-line": {
+      kind: "Ограничение",
+      title: "Составной ключ строки заказа",
+      facts: [
+        ["Ограничение", "PRIMARY KEY (order_id, line_no) и FOREIGN KEY (order_id) REFERENCES Заказ(order_id)."],
+        ["Где", "Строки order_id и line_no в таблице Строка заказа."],
+        ["Что запрещает", "Две строки с одинаковым номером внутри одного заказа."],
+        ["Зачем", "Различает строки внутри заказа и привязывает их к владельцу."]
+      ]
+    },
+    "con-fk-line-book": {
+      kind: "Ограничение",
+      title: "Внешний ключ строки на книгу",
+      facts: [
+        ["Ограничение", "FOREIGN KEY (isbn) REFERENCES Книга(isbn), NOT NULL."],
+        ["Где", "Строка isbn в таблице Строка заказа."],
+        ["Что запрещает", "Строку заказа на несуществующую книгу."],
+        ["Зачем", "Сохраняет связь строки с каталогом книг."]
+      ]
+    },
+    "con-fk-book-pub": {
+      kind: "Ограничение",
+      title: "Внешний ключ книги на издательство",
+      facts: [
+        ["Ограничение", "FOREIGN KEY (publisher_id) REFERENCES Издательство(publisher_id), NOT NULL."],
+        ["Где", "Строка publisher_id в таблице Книга."],
+        ["Что запрещает", "Книгу без издательства и ссылку на несуществующее издательство."],
+        ["Зачем", "Сохраняет связь 1:N между издательством и книгой."]
+      ]
+    }
+  };
+
+  var svg = document.getElementById("diagram");
+  var picks = document.querySelectorAll("[data-pick]");
+  var buttons = document.querySelectorAll(".el");
+  var cardKind = document.getElementById("cardKind");
+  var cardTitle = document.getElementById("cardTitle");
+  var cardFacts = document.getElementById("cardFacts");
+  var state = { key: "ent-order" };
+
+  function render() {
+    var item = items[state.key];
+    picks.forEach(function (p) {
+      p.classList.toggle("sel", p.getAttribute("data-pick") === state.key);
+    });
+    buttons.forEach(function (b) {
+      var on = b.getAttribute("data-key") === state.key;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    cardKind.textContent = item.kind;
+    cardTitle.textContent = item.title;
+    cardFacts.textContent = "";
+    item.facts.forEach(function (pair) {
+      var dt = document.createElement("dt");
+      dt.textContent = pair[0];
+      var dd = document.createElement("dd");
+      dd.textContent = pair[1];
+      cardFacts.appendChild(dt);
+      cardFacts.appendChild(dd);
+    });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.key = b.getAttribute("data-key");
+      render();
+    });
+  });
+  svg.addEventListener("click", function (e) {
+    var node = e.target;
+    while (node && node !== svg) {
+      if (node.getAttribute) {
+        var key = node.getAttribute("data-pick");
+        if (key && items[key]) {
+          state.key = key;
+          render();
+          return;
+        }
+      }
+      node = node.parentNode;
+    }
+  });
+  render();
+})();
+</script>
+</body>
+</html>

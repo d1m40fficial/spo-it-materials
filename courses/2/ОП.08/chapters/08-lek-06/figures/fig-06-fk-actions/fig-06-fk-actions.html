@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ссылочные действия</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#6B47A8; --soft:#EBE0EC; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 11px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .label { margin:7px 0 4px; font:600 11px/1.2 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .tabs { display:grid; gap:5px; margin-bottom:4px; }
+  .events { grid-template-columns:repeat(2, minmax(0,1fr)); }
+  .actions { grid-template-columns:repeat(5, minmax(0,1fr)); }
+  .tab { border:1px solid var(--line); border-radius:6px; background:#fff; padding:7px 5px; font:600 11px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .tab:hover { border-color:var(--accent); }
+  .tab[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#4A2C7A; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:9px; }
+  .card { border:1px solid var(--line); border-radius:7px; background:#fff; padding:8px 10px; font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); min-height:92px; }
+  .card b { display:block; margin-bottom:3px; font:600 11px/1.25 "Segoe UI", sans-serif; text-transform:uppercase; letter-spacing:.04em; color:var(--ink); }
+  .readout { margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) {
+    .actions { grid-template-columns:1fr 1fr; }
+    .grid { grid-template-columns:1fr; }
+    .card { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Внешний ключ · издательство и книги</p>
+  <p class="label">Событие</p>
+  <div class="tabs events" role="group" aria-label="Событие">
+    <button class="tab ev" data-e="delete" aria-pressed="true">ON DELETE</button>
+    <button class="tab ev" data-e="update" aria-pressed="false">ON UPDATE</button>
+  </div>
+  <p class="label">Действие</p>
+  <div class="tabs actions" role="group" aria-label="Ссылочное действие">
+    <button class="tab ac" data-a="no_action" aria-pressed="false">NO ACTION</button>
+    <button class="tab ac" data-a="restrict" aria-pressed="true">RESTRICT</button>
+    <button class="tab ac" data-a="cascade" aria-pressed="false">CASCADE</button>
+    <button class="tab ac" data-a="set_null" aria-pressed="false">SET NULL</button>
+    <button class="tab ac" data-a="set_default" aria-pressed="false">SET DEFAULT</button>
+  </div>
+  <div class="grid" aria-live="polite">
+    <div class="card"><b>Результат</b><span id="result"></span></div>
+    <div class="card"><b>Риск</b><span id="risk"></span></div>
+  </div>
+  <div class="readout">режим: <b id="mode">ON DELETE · RESTRICT</b></div>
+</div>
+
+<script>
+  const data = {
+    delete: {
+      no_action: {
+        result:"Удаление издательства с книгами отклоняется при проверке ограничения в конце операции.",
+        risk:"Без отложенной транзакции ведёт себя как RESTRICT; разницу замечают только при отложенных ограничениях."
+      },
+      restrict: {
+        result:"DELETE FROM izdatelstvo WHERE id = 1 завершается ошибкой FOREIGN KEY constraint failed.",
+        risk:"Издательство нельзя удалить, пока книги не перенесены или удалены; нужен явный порядок действий."
+      },
+      cascade: {
+        result:"Удаление издательства удаляет все его книги; при цепочке каскадов исчезнут и строки заказов.",
+        risk:"Один неосторожный DELETE запускает массовое удаление, которое трудно остановить и восстановить."
+      },
+      set_null: {
+        result:"В книгах издательства столбец izdatelstvo_id становится NULL.",
+        risk:"Требует NULL в столбце; для обязательной связи книга остаётся без издательства."
+      },
+      set_default: {
+        result:"В книги подставляется значение по умолчанию для izdatelstvo_id.",
+        risk:"Значение по умолчанию должно существовать в издательстве; иначе ошибка ограничения или перенос книг не туда."
+      }
+    },
+    update: {
+      no_action: {
+        result:"Изменение id издательства при наличии книг отклоняется при проверке ограничения в конце операции.",
+        risk:"Номер ключа не изменить, пока ссылки не обновлены; при отложенной проверке ошибка проявится позже."
+      },
+      restrict: {
+        result:"UPDATE издательства с id завершается ошибкой FOREIGN KEY constraint failed, пока есть книги.",
+        risk:"Смена ключа требует сначала перенести книги на новый номер."
+      },
+      cascade: {
+        result:"Новый id издательства автоматически записывается во все строки книг.",
+        risk:"Массовое обновление ссылок; ошибка в новом номере меняет всю связанную историю."
+      },
+      set_null: {
+        result:"В книгах столбец izdatelstvo_id становится NULL.",
+        risk:"Книги теряют издательство; допустимо только для необязательной связи."
+      },
+      set_default: {
+        result:"В книги подставляется значение по умолчанию для izdatelstvo_id.",
+        risk:"Ссылки могут указывать на другое издательство или упасть с ошибкой, если значения нет в родителе."
+      }
+    }
+  };
+  const evBtns = [...document.querySelectorAll(".ev")];
+  const acBtns = [...document.querySelectorAll(".ac")];
+  const result = document.getElementById("result");
+  const risk = document.getElementById("risk");
+  const mode = document.getElementById("mode");
+  let event = "delete";
+  let action = "restrict";
+  function render() {
+    const d = data[event][action];
+    result.textContent = d.result;
+    risk.textContent = d.risk;
+    mode.textContent = (event === "delete" ? "ON DELETE" : "ON UPDATE") + " · " + action.toUpperCase().replace("_", " ");
+    evBtns.forEach(b => b.setAttribute("aria-pressed", b.dataset.e === event ? "true" : "false"));
+    acBtns.forEach(b => b.setAttribute("aria-pressed", b.dataset.a === action ? "true" : "false"));
+  }
+  evBtns.forEach(b => b.addEventListener("click", () => { event = b.dataset.e; render(); }));
+  acBtns.forEach(b => b.addEventListener("click", () => { action = b.dataset.a; render(); }));
+  render();
+</script>
+</body>
+</html>

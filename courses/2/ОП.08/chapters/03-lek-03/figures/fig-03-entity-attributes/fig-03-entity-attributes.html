@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сущность и атрибуты</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#6B47A8; --soft:#EBE0EC; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 11px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .entity { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:9px; padding:8px 10px; border:1px solid var(--line); border-radius:7px; background:#fff; }
+  .entity b { display:block; font:600 14px/1.3 "Segoe UI", sans-serif; }
+  .entity span { font:11px/1.35 Consolas, monospace; color:var(--muted); }
+  .badge { flex:none; border:1px solid var(--accent); background:var(--soft); color:#4A2C7A; border-radius:999px; padding:3px 8px; font:600 11px/1.2 "Segoe UI", sans-serif; }
+  .attrs { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:6px; margin-bottom:9px; }
+  .attr { display:flex; flex-direction:column; align-items:flex-start; gap:2px; border:1px solid var(--line); border-radius:6px; background:#fff; padding:7px 8px; cursor:pointer; text-align:left; color:var(--muted); }
+  .attr:hover { border-color:var(--accent); }
+  .attr[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#4A2C7A; }
+  .attr code { font:600 12px/1.25 Consolas, monospace; color:var(--ink); }
+  .attr[aria-pressed="true"] code { color:#4A2C7A; }
+  .attr span { font:11px/1.25 "Segoe UI", sans-serif; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+  .card { border:1px solid var(--line); border-radius:7px; background:#fff; padding:8px 9px; font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); min-height:74px; }
+  .card b { display:block; margin-bottom:3px; font:600 11px/1.25 "Segoe UI", sans-serif; text-transform:uppercase; letter-spacing:.04em; color:var(--ink); }
+  .readout { margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) {
+    .attrs { grid-template-columns:1fr 1fr; }
+    .detail { grid-template-columns:1fr; }
+    .card { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Сущность «Книга» · карта атрибутов</p>
+  <div class="entity">
+    <div><b>Книга</b><span>тип сущности, экземпляр: «Алгоритмы», ISBN 978-5-4461-1234-5</span></div>
+    <span class="badge">7 атрибутов</span>
+  </div>
+  <div class="attrs" role="group" aria-label="Атрибуты сущности Книга">
+    <button class="attr" data-a="book_id" aria-pressed="true"><code>book_id</code><span>идентификатор</span></button>
+    <button class="attr" data-a="isbn" aria-pressed="false"><code>isbn</code><span>естественный ключ</span></button>
+    <button class="attr" data-a="title" aria-pressed="false"><code>title</code><span>простой</span></button>
+    <button class="attr" data-a="price" aria-pressed="false"><code>price</code><span>простой</span></button>
+    <button class="attr" data-a="discount" aria-pressed="false"><code>discount</code><span>необязательный</span></button>
+    <button class="attr" data-a="authors" aria-pressed="false"><code>authors</code><span>многозначный</span></button>
+    <button class="attr" data-a="final_price" aria-pressed="false"><code>final_price</code><span>производный</span></button>
+  </div>
+  <div class="detail" aria-live="polite">
+    <div class="card"><b>Роль в модели</b><span id="role"></span></div>
+    <div class="card"><b>Ограничение</b><span id="rule"></span></div>
+  </div>
+  <div class="readout">выбран атрибут: <b id="selected">book_id</b> · хранение: <span id="store"></span></div>
+</div>
+
+<script>
+  const data = {
+    book_id: {
+      role:"Суррогатный идентификатор экземпляра книги: не зависит от названия, автора и цены.",
+      rule:"PRIMARY KEY: уникален, не NULL и не меняется при переименовании книги.",
+      store:"целое число с автоинкрементом"
+    },
+    isbn: {
+      role:"Естественный ключ издания: один ISBN у одного издания, даже если копий на складе десять.",
+      rule:"UNIQUE NOT NULL: альтернативный ключ рядом с book_id.",
+      store:"TEXT с ограничениями уникальности и обязательности"
+    },
+    title: {
+      role:"Название издания: характеристика книги, а не отдельная сущность.",
+      rule:"NOT NULL: домен непустой текст, дубли названий допустимы.",
+      store:"TEXT"
+    },
+    price: {
+      role:"Цена экземпляра в рублях; меняется со временем, поэтому не может быть ключом.",
+      rule:"NOT NULL CHECK (price >= 0): отрицательная цена запрещена.",
+      store:"REAL"
+    },
+    discount: {
+      role:"Скидка на книгу, если действует акция; у большинства книг значения нет.",
+      rule:"NULL допустим, CHECK (discount BETWEEN 0 AND 100).",
+      store:"INTEGER, допускающий NULL"
+    },
+    authors: {
+      role:"У книги может быть один, два или больше авторов; число значений заранее неизвестно.",
+      rule:"В таблице книги не хранится: связь выносится в отдельную таблицу book_author.",
+      store:"таблица связи с составным ключом (book_id, author_id)"
+    },
+    final_price: {
+      role:"Цена со скидкой: вычисляется из price и discount в момент запроса.",
+      rule:"Не хранится столбцом, иначе после смены цены значение устареет.",
+      store:"SELECT price * (1 - COALESCE(discount, 0) / 100.0)"
+    }
+  };
+  const buttons = [...document.querySelectorAll(".attr")];
+  const role = document.getElementById("role");
+  const rule = document.getElementById("rule");
+  const store = document.getElementById("store");
+  const selected = document.getElementById("selected");
+  function render(key) {
+    const d = data[key];
+    role.textContent = d.role;
+    rule.textContent = d.rule;
+    store.textContent = d.store;
+    selected.textContent = key;
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.a === key ? "true" : "false"));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.a)));
+  render("book_id");
+</script>
+</body>
+</html>

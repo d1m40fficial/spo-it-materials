@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Нотации ER-модели</title>
+<style>
+  .ern * { box-sizing:border-box; }
+  .ern {
+    --paper:#faf8fc; --card:#ffffff; --ink:#1e1b26; --muted:#6d6579;
+    --rule:#e3dcee; --accent:#8E5BC8; --soft:#f0e9f8; --line:#8d829e;
+    margin:0; background:transparent; color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+  }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .head h3 { margin:0; font-size:20px; line-height:1.2; }
+  .head .hint { font:11px/1.35 Consolas,monospace; color:var(--muted); text-align:right; }
+  .tabs { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+  button { font:600 12px/1 "Segoe UI",system-ui,sans-serif; padding:8px 11px; border-radius:8px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  svg { display:block; width:100%; height:auto; margin-top:10px; }
+  .shape { fill:var(--card); stroke:var(--rule); stroke-width:1.4; transition:stroke .15s, fill .15s; }
+  .header { fill:var(--soft); stroke:var(--rule); stroke-width:1.4; }
+  .conn { stroke:var(--line); stroke-width:1.1; }
+  .rel-link { stroke:var(--ink); stroke-width:1.6; fill:none; }
+  .txt { fill:var(--ink); font-size:13px; font-family:"Segoe UI",system-ui,sans-serif; }
+  .lbl { fill:var(--ink); font-size:13px; font-family:"Segoe UI",system-ui,sans-serif; }
+  .sub { fill:var(--muted); font-size:11px; font-family:Consolas,monospace; }
+  .key-under { text-decoration:underline; }
+  .cardsym { fill:none; stroke:var(--ink); stroke-width:1.6; }
+  .pick { cursor:pointer; }
+  .pick:hover .shape, .pick:hover .header { stroke:var(--accent); }
+  svg[data-notation="chen"] #crow { display:none; }
+  svg[data-notation="crow"] #chen { display:none; }
+  svg[data-el="entity"] .ent,
+  svg[data-el="attribute"] .attr,
+  svg[data-el="key"] .key,
+  svg[data-el="relation"] .rel,
+  svg[data-el="cardinality"] .card { fill:var(--soft); stroke:var(--accent); stroke-width:2.2; }
+  svg[data-el="entity"] .ent-lbl,
+  svg[data-el="attribute"] .attr-lbl,
+  svg[data-el="key"] .key-lbl,
+  svg[data-el="relation"] .rel-lbl,
+  svg[data-el="cardinality"] .card-lbl { fill:var(--accent); font-weight:600; }
+  svg[data-el="relation"] .rel-link { stroke:var(--accent); stroke-width:2.6; }
+  svg[data-el="cardinality"] .cardsym { stroke:var(--accent); stroke-width:2.6; }
+  .card { margin-top:12px; border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:12px 14px; min-height:150px; }
+  .card .eyebrow { margin-bottom:2px; }
+  .card h4 { margin:0 0 4px; font-size:16px; }
+  .card dl { margin:8px 0 0; display:grid; grid-template-columns:120px 1fr; gap:5px 10px; font-size:13px; line-height:1.45; }
+  .card dt { color:var(--muted); font:11px/1.5 Consolas,monospace; }
+  .card dd { margin:0; }
+  .controls { display:flex; gap:6px; flex-wrap:wrap; margin-top:12px; }
+  @media (max-width:560px) {
+    .demo { padding:12px; }
+    .head h3 { font-size:17px; }
+    .head .hint { display:none; }
+    .card dl { grid-template-columns:100px 1fr; font-size:12.5px; }
+    button { padding:7px 9px; font-size:11.5px; }
+  }
+</style>
+</head>
+<body class="ern" data-theme="dark">
+<div class="demo">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Нотации ER-модели</p>
+      <h3>Одна модель в двух нотациях</h3>
+    </div>
+    <div class="hint">Выберите нотацию<br>и элемент</div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Нотация ER-диаграммы">
+    <button type="button" class="tab on" data-notation="chen" aria-pressed="true">Нотация Чена</button>
+    <button type="button" class="tab" data-notation="crow" aria-pressed="false">Воронья лапка</button>
+  </div>
+
+  <svg id="diagram" viewBox="0 0 680 290" data-notation="chen" data-el="entity" role="img" aria-label="Фрагмент ER-диаграммы: издательство выпускает книги">
+
+    <g id="chen" class="layer">
+      <line x1="82" y1="80" x2="108" y2="120" class="conn"/>
+      <line x1="178" y1="80" x2="160" y2="120" class="conn"/>
+      <line x1="500" y1="80" x2="520" y2="120" class="conn"/>
+      <line x1="597" y1="80" x2="582" y2="120" class="conn"/>
+
+      <g class="pick" data-pick="key">
+        <ellipse cx="85" cy="56" rx="44" ry="22" class="shape key"/>
+        <text x="85" y="61" text-anchor="middle" class="lbl key-lbl key-under">код</text>
+      </g>
+      <g class="pick" data-pick="attribute">
+        <ellipse cx="175" cy="56" rx="44" ry="22" class="shape attr"/>
+        <text x="175" y="61" text-anchor="middle" class="lbl attr-lbl">город</text>
+      </g>
+      <g class="pick" data-pick="key">
+        <ellipse cx="497" cy="56" rx="46" ry="22" class="shape key"/>
+        <text x="497" y="61" text-anchor="middle" class="lbl key-lbl key-under">ISBN</text>
+      </g>
+      <g class="pick" data-pick="attribute">
+        <ellipse cx="595" cy="56" rx="44" ry="22" class="shape attr"/>
+        <text x="595" y="61" text-anchor="middle" class="lbl attr-lbl">название</text>
+      </g>
+
+      <g class="pick" data-pick="entity">
+        <rect x="60" y="120" width="150" height="54" rx="8" class="shape ent"/>
+        <text x="135" y="152" text-anchor="middle" class="lbl ent-lbl">Издательство</text>
+      </g>
+      <g class="pick" data-pick="entity">
+        <rect x="470" y="120" width="150" height="54" rx="8" class="shape ent"/>
+        <text x="545" y="152" text-anchor="middle" class="lbl ent-lbl">Книга</text>
+      </g>
+
+      <g class="pick" data-pick="relation">
+        <line x1="210" y1="147" x2="250" y2="147" class="rel-link"/>
+        <line x1="430" y1="147" x2="470" y2="147" class="rel-link"/>
+        <polygon points="340,106 430,147 340,188 250,147" class="shape rel"/>
+        <text x="340" y="152" text-anchor="middle" class="lbl rel-lbl">выпускает</text>
+      </g>
+
+      <g class="pick" data-pick="cardinality">
+        <text x="232" y="137" text-anchor="middle" class="lbl card-lbl">1</text>
+        <text x="448" y="137" text-anchor="middle" class="lbl card-lbl">N</text>
+      </g>
+    </g>
+
+    <g id="crow" class="layer">
+      <g class="pick" data-pick="entity">
+        <rect x="40" y="40" width="230" height="176" rx="10" class="shape ent"/>
+        <rect x="40" y="40" width="230" height="34" rx="10" class="header ent"/>
+        <text x="155" y="62" text-anchor="middle" class="lbl ent-lbl">Издательство</text>
+      </g>
+      <g class="pick" data-pick="key">
+        <text x="54" y="102" class="sub key-lbl">PK</text>
+        <text x="86" y="102" class="lbl key-lbl">publisher_id</text>
+      </g>
+      <g class="pick" data-pick="attribute">
+        <text x="54" y="134" class="lbl attr-lbl">название</text>
+        <text x="54" y="166" class="lbl attr-lbl">город</text>
+      </g>
+
+      <g class="pick" data-pick="entity">
+        <rect x="410" y="40" width="230" height="176" rx="10" class="shape ent"/>
+        <rect x="410" y="40" width="230" height="34" rx="10" class="header ent"/>
+        <text x="525" y="62" text-anchor="middle" class="lbl ent-lbl">Книга</text>
+      </g>
+      <g class="pick" data-pick="key">
+        <text x="424" y="102" class="sub key-lbl">PK</text>
+        <text x="456" y="102" class="lbl key-lbl">ISBN</text>
+      </g>
+      <g class="pick" data-pick="attribute">
+        <text x="424" y="134" class="lbl attr-lbl">название</text>
+      </g>
+      <g class="pick" data-pick="relation">
+        <text x="424" y="166" class="lbl rel-lbl">publisher_id</text>
+        <text x="548" y="166" class="sub rel-lbl">FK</text>
+      </g>
+
+      <g class="pick" data-pick="relation">
+        <line x1="270" y1="150" x2="372" y2="150" class="rel-link"/>
+        <text x="335" y="136" text-anchor="middle" class="lbl rel-lbl">выпускает</text>
+      </g>
+
+      <g class="pick" data-pick="cardinality">
+        <line x1="282" y1="138" x2="282" y2="162" class="cardsym"/>
+        <line x1="290" y1="138" x2="290" y2="162" class="cardsym"/>
+        <circle cx="378" cy="150" r="5" class="cardsym"/>
+        <line x1="390" y1="150" x2="410" y2="140" class="cardsym"/>
+        <line x1="390" y1="150" x2="410" y2="150" class="cardsym"/>
+        <line x1="390" y1="150" x2="410" y2="160" class="cardsym"/>
+        <text x="335" y="178" text-anchor="middle" class="lbl card-lbl">1 : N</text>
+      </g>
+    </g>
+  </svg>
+
+  <div class="card" id="card" aria-live="polite">
+    <p class="eyebrow" id="cardNotation">Нотация Чена</p>
+    <h4 id="cardTitle">Сущность</h4>
+    <dl>
+      <dt>Обозначение</dt><dd id="cardSymbol"></dd>
+      <dt>Смысл</dt><dd id="cardSense"></dd>
+      <dt>На диаграмме</dt><dd id="cardExample"></dd>
+    </dl>
+  </div>
+
+  <div class="controls" id="elements" aria-label="Элемент ER-диаграммы">
+    <button type="button" class="el on" data-el="entity" aria-pressed="true">Сущность</button>
+    <button type="button" class="el" data-el="attribute" aria-pressed="false">Атрибут</button>
+    <button type="button" class="el" data-el="key" aria-pressed="false">Ключ</button>
+    <button type="button" class="el" data-el="relation" aria-pressed="false">Связь</button>
+    <button type="button" class="el" data-el="cardinality" aria-pressed="false">Кратность</button>
+  </div>
+</div>
+<script>
+(function () {
+  var content = {
+    chen: {
+      notation: "Нотация Чена",
+      entity: {
+        title: "Сущность",
+        symbol: "Прямоугольник с именем внутри",
+        sense: "Описывает тип объектов предметной области: у него есть экземпляры, атрибуты и связи.",
+        example: "Прямоугольники «Издательство» и «Книга»."
+      },
+      attribute: {
+        title: "Атрибут",
+        symbol: "Овал с подписью свойства, соединённый с сущностью линией",
+        sense: "Описывает признак сущности. Обычный атрибут хранит одно значение.",
+        example: "Овалы «город» и «название»."
+      },
+      key: {
+        title: "Ключ",
+        symbol: "Подчёркнутая подпись в овале атрибута",
+        sense: "Атрибут, который различает экземпляры сущности. У книги это ISBN, у издательства код.",
+        example: "Подчёркнутые «код» и «ISBN»."
+      },
+      relation: {
+        title: "Связь",
+        symbol: "Ромб с именем связи между сущностями",
+        sense: "Показывает, как экземпляры одной сущности соотносятся с экземплярами другой.",
+        example: "Ромб «выпускает» между издательством и книгой."
+      },
+      cardinality: {
+        title: "Кратность и обязательность",
+        symbol: "Цифры 1 и N у концов линии",
+        sense: "Число у конца показывает, сколько экземпляров участвует в связи. Обязательность уточняют словами рядом со связью.",
+        example: "1 у издательства и N у книги: одно издательство выпускает много книг."
+      }
+    },
+    crow: {
+      notation: "Воронья лапка",
+      entity: {
+        title: "Сущность",
+        symbol: "Прямоугольник со списком полей",
+        sense: "Описывает тип объектов. Прямоугольник похож на будущую таблицу, а строки внутри на её столбцы.",
+        example: "Прямоугольники «Издательство» и «Книга» со списками полей."
+      },
+      attribute: {
+        title: "Атрибут",
+        symbol: "Строка внутри прямоугольника",
+        sense: "Описывает свойство сущности. Необязательные поля отмечают отдельно при переносе в схему.",
+        example: "Строки «название» и «город»."
+      },
+      key: {
+        title: "Ключ",
+        symbol: "Строка с пометкой PK",
+        sense: "Атрибут, различающий экземпляры сущности. Пометка PK означает первичный ключ.",
+        example: "Строки PK publisher_id и PK ISBN."
+      },
+      relation: {
+        title: "Связь",
+        symbol: "Линия между прямоугольниками с подписью и символами на концах",
+        sense: "Показывает, как экземпляры сущностей связаны. Внешний ключ FK в строке напоминает, где появится ссылка.",
+        example: "Линия «выпускает» и строка publisher_id FK в таблице книги."
+      },
+      cardinality: {
+        title: "Кратность и обязательность",
+        symbol: "Две черты у издательства, кружок и воронья лапка у книги",
+        sense: "У сущности максимум показывает черта или лапка, минимум показывает черта или кружок. Две черты значит ровно один, кружок с лапкой значит ноль или много.",
+        example: "Каждая книга выходит ровно в одном издательстве, издательство выпускает ноль или много книг."
+      }
+    }
+  };
+
+  var svg = document.getElementById("diagram");
+  var notationTabs = document.querySelectorAll(".tab");
+  var elementButtons = document.querySelectorAll(".el");
+  var cardNotation = document.getElementById("cardNotation");
+  var cardTitle = document.getElementById("cardTitle");
+  var cardSymbol = document.getElementById("cardSymbol");
+  var cardSense = document.getElementById("cardSense");
+  var cardExample = document.getElementById("cardExample");
+  var state = { notation: "chen", el: "entity" };
+
+  function render() {
+    svg.setAttribute("data-notation", state.notation);
+    svg.setAttribute("data-el", state.el);
+    notationTabs.forEach(function (b) {
+      var on = b.getAttribute("data-notation") === state.notation;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    elementButtons.forEach(function (b) {
+      var on = b.getAttribute("data-el") === state.el;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    var item = content[state.notation][state.el];
+    cardNotation.textContent = content[state.notation].notation;
+    cardTitle.textContent = item.title;
+    cardSymbol.textContent = item.symbol;
+    cardSense.textContent = item.sense;
+    cardExample.textContent = item.example;
+  }
+
+  notationTabs.forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.notation = b.getAttribute("data-notation");
+      render();
+    });
+  });
+  elementButtons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.el = b.getAttribute("data-el");
+      render();
+    });
+  });
+  svg.addEventListener("click", function (e) {
+    var target = e.target.closest ? e.target.closest("[data-pick]") : null;
+    if (!target) return;
+    state.el = target.getAttribute("data-pick");
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

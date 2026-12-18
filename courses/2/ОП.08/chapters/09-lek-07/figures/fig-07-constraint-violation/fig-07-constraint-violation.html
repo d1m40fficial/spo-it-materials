@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Полигон ограничений</title>
+<style>
+  :root { --paper:#FAF6FB; --ink:#2D2438; --muted:#5E5668; --accent:#8E5BC8; --soft:#EFE5F8; --line:rgba(45,36,56,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 11px/1.25 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .schema { display:grid; gap:3px; margin-bottom:10px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .schema span { font:600 11px/1.3 Consolas, monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--accent); }
+  .schema code { display:block; font:11.5px/1.45 Consolas, monospace; color:var(--muted); overflow-wrap:anywhere; }
+  .attempts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; margin-bottom:10px; }
+  .attempts button { border:1px solid var(--line); border-radius:7px; background:#fff; padding:7px 9px; text-align:left; font:600 12px/1.25 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .attempts button:hover { border-color:var(--accent); }
+  .attempts button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .attempts button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#4E2A78; }
+  .card { border:1px solid var(--line); border-radius:9px; background:#fff; padding:12px 14px; }
+  .top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font:600 11px/1.4 Consolas, monospace; background:var(--soft); color:#4E2A78; }
+  .card[data-kind="ok"] .badge { background:#EAF3DE; color:#27500A; }
+  .card[data-kind="fail"] .badge { background:#FCEBEB; color:#791F1F; }
+  .card[data-kind="warn"] .badge { background:#FAEEDA; color:#633806; }
+  h2 { margin:0; font:600 17px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .row { border-top:1px solid var(--line); padding-top:8px; margin-top:8px; }
+  .label { display:block; margin-bottom:2px; font:600 11px/1.3 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); }
+  .row p { margin:0; font-size:13px; line-height:1.5; color:var(--muted); }
+  .msg { padding:6px 8px; border-radius:6px; background:var(--paper); font:12px/1.45 Consolas, monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .readout { margin:10px 0 0; font:12px/1.45 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .attempts { grid-template-columns:1fr; }
+    h2 { font-size:16px; }
+    .row p { font-size:12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Попытка записи · ограничение · сообщение СУБД</p>
+  <div class="schema" aria-label="Схема опыта">
+    <span>Схема опыта</span>
+    <code>kniga: isbn UNIQUE, nazvanie NOT NULL, cena CHECK (cena &gt; 0)</code>
+    <code>nakladnaya.postavshchik_id REFERENCES postavshchik(id)</code>
+    <code>zakaz: status CHECK IN (4 статуса); триггер zakaz_stroka_min_cena</code>
+  </div>
+  <div class="attempts" role="group" aria-label="Попытки записи">
+    <button type="button" data-k="unique" aria-pressed="true">Повтор ISBN</button>
+    <button type="button" data-k="notnull" aria-pressed="false">Пустое название</button>
+    <button type="button" data-k="checkneg" aria-pressed="false">Цена -100</button>
+    <button type="button" data-k="textprice" aria-pressed="false">Цена 'дорого'</button>
+    <button type="button" data-k="fk" aria-pressed="false">Чужой поставщик</button>
+    <button type="button" data-k="deleteparent" aria-pressed="false">Удалить поставщика</button>
+    <button type="button" data-k="status" aria-pressed="false">Статус 'доставлен'</button>
+    <button type="button" data-k="trigger" aria-pressed="false">Цена ниже закупки</button>
+    <button type="button" data-k="ok" aria-pressed="false">Корректная вставка</button>
+  </div>
+  <div class="card" id="card" data-kind="fail" aria-live="polite">
+    <div class="top">
+      <span class="badge" id="badge"></span>
+      <h2 id="title"></h2>
+    </div>
+    <div class="row">
+      <span class="label">Ограничение</span>
+      <p id="constraint"></p>
+    </div>
+    <div class="row">
+      <span class="label">Сообщение</span>
+      <p class="msg" id="message"></p>
+    </div>
+    <div class="row">
+      <span class="label">Что произошло</span>
+      <p id="explain"></p>
+    </div>
+  </div>
+  <p class="readout">выбранная попытка: <b id="pick"></b></p>
+</div>
+<script>
+  var data = {
+    unique: {
+      kind: "fail",
+      badge: "Отклонено",
+      title: "Повтор ISBN",
+      pick: "повтор ISBN",
+      constraint: "UNIQUE на kniga.isbn",
+      message: "UNIQUE constraint failed: kniga.isbn",
+      explain: "Такая книга уже есть в таблице. Сущностная целостность не даёт двум строкам описать одно издание."
+    },
+    notnull: {
+      kind: "fail",
+      badge: "Отклонено",
+      title: "Пустое название",
+      pick: "пустое название",
+      constraint: "NOT NULL на kniga.nazvanie",
+      message: "NOT NULL constraint failed: kniga.nazvanie",
+      explain: "Обязательный столбец не заполнен. Строка без названия не является полноценной сущностью."
+    },
+    checkneg: {
+      kind: "fail",
+      badge: "Отклонено",
+      title: "Цена -100",
+      pick: "цена -100",
+      constraint: "CHECK cena_polozhitelna",
+      message: "CHECK constraint failed: cena_polozhitelna",
+      explain: "Отрицательная цена нарушает доменное правило cena > 0. Без CHECK такое целое число прошло бы."
+    },
+    textprice: {
+      kind: "warn",
+      badge: "Принято с оговоркой",
+      title: "Текст в числовом столбце",
+      pick: "цена 'дорого'",
+      constraint: "Тип не проверен: таблица не STRICT",
+      message: "Строка принята: cena = 'дорого', typeof(cena) = text",
+      explain: "Обычная таблица SQLite хранит текст в INTEGER, а CHECK видит текст больше числа. Нужен STRICT или typeof(cena) = 'integer'."
+    },
+    fk: {
+      kind: "fail",
+      badge: "Отклонено",
+      title: "Чужой поставщик",
+      pick: "чужой поставщик",
+      constraint: "FOREIGN KEY nakladnaya.postavshchik_id",
+      message: "FOREIGN KEY constraint failed",
+      explain: "Поставщика с id 999 нет в справочнике. Ссылочная целостность отклоняет накладную."
+    },
+    deleteparent: {
+      kind: "fail",
+      badge: "Отклонено",
+      title: "Удаление поставщика",
+      pick: "удаление поставщика",
+      constraint: "FOREIGN KEY, действие ON DELETE NO ACTION",
+      message: "FOREIGN KEY constraint failed",
+      explain: "У поставщика есть накладные. Без CASCADE или SET NULL удаление родителя запрещено."
+    },
+    status: {
+      kind: "fail",
+      badge: "Отклонено",
+      title: "Статус 'доставлен'",
+      pick: "статус 'доставлен'",
+      constraint: "CHECK zakaz_status",
+      message: "CHECK constraint failed: zakaz_status",
+      explain: "Значение не входит в список: новый, оплачен, выдан, отменён."
+    },
+    trigger: {
+      kind: "fail",
+      badge: "Отклонено",
+      title: "Цена ниже закупочной",
+      pick: "цена ниже закупки",
+      constraint: "Триггер zakaz_stroka_min_cena",
+      message: "Цена ниже закупочной",
+      explain: "Пользовательское правило сравнивает цену с cena_zakupki из kniga и отменяет INSERT командой RAISE(ABORT)."
+    },
+    ok: {
+      kind: "ok",
+      badge: "Принято",
+      title: "Корректная вставка",
+      pick: "корректная вставка",
+      constraint: "Все ограничения выполнены",
+      message: "Строка добавлена в kniga",
+      explain: "Название заполнено, ISBN уникален, цена положительна. Ограничения схемы пропустили строку."
+    }
+  };
+  var buttons = [].slice.call(document.querySelectorAll(".attempts button"));
+  var card = document.getElementById("card");
+  function render(key) {
+    var d = data[key];
+    if (!d) return;
+    card.setAttribute("data-kind", d.kind);
+    document.getElementById("badge").textContent = d.badge;
+    document.getElementById("title").textContent = d.title;
+    document.getElementById("constraint").textContent = d.constraint;
+    document.getElementById("message").textContent = d.message;
+    document.getElementById("explain").textContent = d.explain;
+    document.getElementById("pick").textContent = d.pick;
+    buttons.forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-k") === key ? "true" : "false");
+    });
+  }
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () { render(b.getAttribute("data-k")); });
+  });
+  render("unique");
+</script>
+</body>
+</html>
