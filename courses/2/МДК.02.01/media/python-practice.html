@@ -13,6 +13,7 @@
     --accent:#1D9E75; --accent-soft:#DDF1E8; --accent-ink:#126B50;
     --code:#231F1A; --code-ink:#F4EFE4; --code-bg:#EFE9DC;
     --editor-bg:#FFFDF8; --editor-ink:#262420; --editor-muted:#7A7268; --editor-head:#F4EFE4; --editor-line:#E4DDCF; --editor-error:#C14B3A;
+    --ed-kw:#B4502F; --ed-fn:#2F7FB8; --ed-str:#4F7A3A; --ed-num:#A66B00; --ed-op:#6B6459; --ed-var:#262420; --ed-comment:#8A857B;
     --good:#1D8F5E; --bad:#C14B3A;
     --shadow:0 14px 40px -28px rgba(35,31,26,.4);
     --font:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
@@ -27,6 +28,7 @@
     --accent:#5DCAA5; --accent-soft:#1C3A31; --accent-ink:#9AE3CB;
     --code:#0F0D0B; --code-ink:#F2EDE4; --code-bg:#2A251F;
     --editor-bg:#0F0D0B; --editor-ink:#F2EDE4; --editor-muted:#BEB5A7; --editor-head:#1b1714; --editor-line:rgba(255,255,255,.08); --editor-error:#F0A28E;
+    --ed-kw:#E98A6C; --ed-fn:#7CC7FF; --ed-str:#A8D08D; --ed-num:#F2C46D; --ed-op:#C9C2B8; --ed-var:#F2EDE4; --ed-comment:#8A8177;
     --good:#5DCAA5; --bad:#E98A6C;
     --shadow:0 16px 44px -28px rgba(0,0,0,.7);
   }
@@ -76,7 +78,21 @@
   .layout{display:grid;grid-template-columns:276px minmax(0,1fr);height:calc(100vh - var(--topbar-h));min-height:0}
   .workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(350px,.95fr);min-width:0;min-height:0;height:100%;overflow:hidden}
   .code-area{position:relative;display:flex;min-width:0;min-height:0;background:var(--editor-bg)}
-  .code-full{flex:1;width:100%;height:100%;min-height:0;border:0;outline:none;resize:none;background:var(--editor-bg);color:var(--editor-ink);font-family:var(--mono);font-size:15px;line-height:1.7;padding:20px 22px 70px;tab-size:4;white-space:pre;overflow:auto;caret-color:var(--accent)}
+  .editor-shell{display:flex;flex:1;min-width:0;min-height:0;font-family:var(--mono);font-size:15px;line-height:1.7;background:var(--editor-bg)}
+  .line-gutter{flex:none;overflow:hidden;white-space:pre;text-align:right;user-select:none;padding:20px 10px 70px 12px;min-width:48px;color:var(--editor-muted);background:var(--editor-bg);border-right:1px solid var(--editor-line);font:inherit;line-height:1.7;font-variant-numeric:tabular-nums}
+  .line-gutter[hidden]{display:none}
+  .editor-main{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden}
+  .editor-highlight{position:absolute;inset:0;margin:0;padding:20px 22px 70px;font:inherit;line-height:1.7;white-space:pre;tab-size:4;overflow:hidden;pointer-events:none;color:var(--editor-ink);background:transparent;z-index:1}
+  .editor-highlight code{font:inherit;white-space:pre}
+  .editor-highlight .tok-kw{color:var(--ed-kw)}
+  .editor-highlight .tok-fn{color:var(--ed-fn)}
+  .editor-highlight .tok-str{color:var(--ed-str)}
+  .editor-highlight .tok-num{color:var(--ed-num)}
+  .editor-highlight .tok-op{color:var(--ed-op)}
+  .editor-highlight .tok-var{color:var(--ed-var)}
+  .editor-highlight .tok-comment{color:var(--ed-comment)}
+  .code-full{position:absolute;inset:0;z-index:2;width:100%;height:100%;min-height:0;border:0;outline:none;resize:none;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--editor-ink);font:inherit;line-height:1.7;padding:20px 22px 70px;tab-size:4;white-space:pre;overflow:auto;margin:0}
+  .code-full::selection{background:rgba(29,158,117,.26)}
   .code-full:focus{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
   .code-step-bar{position:absolute;left:14px;right:14px;bottom:12px;z-index:3;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--editor-line);border-radius:11px;background:color-mix(in srgb,var(--editor-head) 94%,transparent);backdrop-filter:blur(6px);box-shadow:0 10px 28px rgba(0,0,0,.16)}
   .code-step-bar[hidden]{display:none}
@@ -304,6 +320,14 @@
   .muted-note{margin:0;padding:9px 11px;font-size:11.5px;color:var(--muted)}
 
   .sandbox-note{margin:0 0 12px;color:var(--ink-2);font-size:14px;line-height:1.55;max-width:78ch}
+  .editor-options{display:flex;flex-wrap:wrap;gap:10px 18px;margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:var(--bg)}
+  .editor-option{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font:600 12.5px var(--font);color:var(--ink-2);user-select:none}
+  .editor-option input{position:absolute;opacity:0;width:1px;height:1px}
+  .option-track{position:relative;width:34px;height:19px;border-radius:999px;background:var(--line);border:1px solid var(--line);transition:background .15s;flex:none}
+  .option-knob{position:absolute;left:2px;top:2px;width:13px;height:13px;border-radius:50%;background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .15s}
+  .editor-option input:checked + .option-track{background:var(--accent);border-color:var(--accent)}
+  .editor-option input:checked + .option-track .option-knob{transform:translateX(15px);background:#fff}
+  .editor-option input:focus-visible + .option-track{outline:2px solid var(--accent);outline-offset:2px}
   .sandbox-stdin{margin-top:2px}
   .sandbox-stdin label{display:block;font:600 11px var(--font-mono);color:var(--muted);margin-bottom:5px}
   .sandbox-input{display:block;width:100%;min-height:70px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:13px/1.55 var(--font-mono);padding:9px 12px;resize:vertical}
@@ -318,7 +342,9 @@
     .layout{display:block;height:auto;min-height:calc(100vh - var(--topbar-h))}
     .workspace{display:block;height:auto;overflow:visible}
     .code-area{height:48vh;min-height:300px}
-    .code-full{padding:14px 14px 70px;font-size:14px}
+    .editor-shell{font-size:14px}
+    .code-full,.editor-highlight{padding:14px 14px 70px}
+    .line-gutter{padding:14px 8px 70px 8px}
     .right-col{display:block;border-left:0;border-top:1px solid var(--line)}
     .right-top{overflow:visible}
     .task-view,.step-view{overflow:visible;flex:none;padding:14px 14px 18px}
@@ -399,7 +425,13 @@
   <div class="backdrop" id="backdrop"></div>
   <main class="workspace" id="workspace">
     <section class="code-area" id="codeArea" aria-label="Блок ввода кода">
-      <textarea class="code-editor code-full" id="codeEditor" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Код программы" title="Колесо мыши меняет размер шрифта"></textarea>
+      <div class="editor-shell" id="editorShell">
+        <div class="line-gutter" id="lineGutter" aria-hidden="true" hidden></div>
+        <div class="editor-main">
+          <pre class="editor-highlight" id="editorHighlight" aria-hidden="true"><code id="editorCode"></code></pre>
+          <textarea class="code-editor code-full" id="codeEditor" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Код программы" title="Колесо мыши меняет размер шрифта"></textarea>
+        </div>
+      </div>
       <div class="code-step-bar" id="codeStepBar" hidden>
         <button type="button" class="step-btn" id="stepPrev">◀ Шаг назад</button>
         <button type="button" class="step-btn" id="stepNext">Шаг вперёд ▶</button>
@@ -2111,7 +2143,9 @@
     viz: true,
     sandboxCode: DEFAULT_SANDBOX,
     sandboxInput: '',
-    fontSize: 15
+    fontSize: 15,
+    lineNumbers: true,
+    highlight: true
   };
   try {
     var raw = localStorage.getItem(STORE_KEY);
@@ -2128,6 +2162,8 @@
         if (typeof saved.sandboxCode === 'string') state.sandboxCode = saved.sandboxCode;
         if (typeof saved.sandboxInput === 'string') state.sandboxInput = saved.sandboxInput;
         if (typeof saved.fontSize === 'number') state.fontSize = Math.max(10, Math.min(32, Math.round(saved.fontSize)));
+        state.lineNumbers = saved.lineNumbers !== false;
+        state.highlight = saved.highlight !== false;
       }
     }
   } catch (e) {}
@@ -2242,15 +2278,56 @@
 
   /* ---------- code editor ---------- */
   function applyEditorFont(){
+    var shell = $('#editorShell');
+    if (shell) shell.style.fontSize = (state.fontSize || 15) + 'px';
+  }
+  function renderEditorOverlay(){
     var ta = $('#codeEditor');
-    if (ta) ta.style.fontSize = (state.fontSize || 15) + 'px';
+    var codeEl = $('#editorCode');
+    var gutter = $('#lineGutter');
+    var hi = $('#editorHighlight');
+    if (!ta || !codeEl) return;
+    var value = ta.value;
+    var lines = value.split('\n');
+    var showHL = state.highlight !== false;
+    var html = lines.map(function(line){
+      return showHL ? hlLine(line) : esc(line);
+    }).join('\n');
+    if (value.length && value.charAt(value.length - 1) === '\n') html += ' ';
+    codeEl.innerHTML = html;
+    var showNumbers = isSandbox() && state.lineNumbers !== false;
+    if (gutter) {
+      gutter.hidden = !showNumbers;
+      if (showNumbers) {
+        var nums = [];
+        for (var n = 1; n <= lines.length; n++) nums.push(String(n));
+        gutter.textContent = nums.join('\n');
+      } else {
+        gutter.textContent = '';
+      }
+    }
+    syncEditorScroll();
+    if (hi) hi.hidden = false;
+  }
+  function syncEditorScroll(){
+    var ta = $('#codeEditor');
+    var hi = $('#editorHighlight');
+    var gutter = $('#lineGutter');
+    if (!ta) return;
+    if (hi) {
+      hi.scrollTop = ta.scrollTop;
+      hi.scrollLeft = ta.scrollLeft;
+    }
+    if (gutter && !gutter.hidden) gutter.scrollTop = ta.scrollTop;
   }
   function syncCodeEditor(){
     var ta = $('#codeEditor');
     if (!ta) return;
     ta.value = currentCode();
     ta.scrollTop = 0;
+    ta.scrollLeft = 0;
     applyEditorFont();
+    renderEditorOverlay();
   }
   function bindEditor(){
     var ta = $('#codeEditor');
@@ -2258,7 +2335,9 @@
       if (isSandbox()) state.sandboxCode = ta.value;
       else state.codes[currentOwner()] = ta.value;
       saveState();
+      renderEditorOverlay();
     });
+    ta.addEventListener('scroll', syncEditorScroll);
     ta.addEventListener('keydown', function(e){
       if (e.ctrlKey || e.metaKey || e.altKey) {
         if (e.key === 'Enter') {
@@ -2331,6 +2410,7 @@
       state.fontSize = Math.max(10, Math.min(32, (state.fontSize || 15) + dir));
       saveState();
       applyEditorFont();
+      renderEditorOverlay();
     }, { passive: false });
   }
 
@@ -2455,6 +2535,10 @@
       + '<div class="task-body">'
       + '<div class="ex-head"><div class="ex-title-row"><h2>Свободный код</h2></div></div>'
       + '<p class="sandbox-note">Пишите любой код на изученном синтаксисе. «Запустить» покажет вывод программы в нижнем окне. «По шагам» откроет пошаговое выполнение с визуализацией переменных и логом в верхней правой части.</p>'
+      + '<div class="editor-options">'
+      + '<label class="editor-option"><input type="checkbox" id="lineNumbersToggle"' + (state.lineNumbers !== false ? ' checked' : '') + '><span class="option-track"><span class="option-knob"></span></span><span>Нумерация строк</span></label>'
+      + '<label class="editor-option"><input type="checkbox" id="highlightToggle"' + (state.highlight !== false ? ' checked' : '') + '><span class="option-track"><span class="option-knob"></span></span><span>Подсветка команд</span></label>'
+      + '</div>'
       + '<div class="sandbox-stdin"><label for="sandboxInput">Ввод для input() (каждое значение с новой строки)</label>'
       + '<textarea class="sandbox-input" id="sandboxInput" spellcheck="false" placeholder="Например: Анна">' + esc(state.sandboxInput) + '</textarea></div>'
       + '<div class="task-actions">'
@@ -2812,6 +2896,7 @@
     ta.value = '';
     state.sandboxCode = '';
     saveState();
+    renderEditorOverlay();
     resetOutputIdle();
     closeStepView();
     ta.focus();
@@ -3122,6 +3207,7 @@
         $('#codeEditor').value = ex.starter;
         delete state.codes[ex.id];
         saveState();
+        renderEditorOverlay();
         var r = $('#taskResult');
         if (r) { r.hidden = true; r.innerHTML = ''; }
         resetOutputIdle();
@@ -3143,6 +3229,18 @@
       if (e.target && e.target.id === 'sandboxInput') {
         state.sandboxInput = e.target.value;
         saveState();
+      }
+    });
+    taskView.addEventListener('change', function(e){
+      if (!e.target) return;
+      if (e.target.id === 'lineNumbersToggle') {
+        state.lineNumbers = e.target.checked;
+        saveState();
+        renderEditorOverlay();
+      } else if (e.target.id === 'highlightToggle') {
+        state.highlight = e.target.checked;
+        saveState();
+        renderEditorOverlay();
       }
     });
 
