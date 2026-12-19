@@ -107,8 +107,10 @@ def video_html(name: str, title: str, base: Path, n: int) -> str:
     """
     label = title or "Видео занятия"
     if re.match(r"^https?://", name, re.I) or name.lower().endswith((".html", ".htm")):
-        src = name if re.match(r"^https?://", name, re.I) else f"media/{Path(name).name}"
-        return (f'<figure class="video-figure">'
+        local_html = not re.match(r"^https?://", name, re.I)
+        src = f"media/{Path(name).name}" if local_html else name
+        cls = "video-figure recap-figure" if local_html else "video-figure"
+        return (f'<figure class="{cls}">'
                 f'<div class="video-frame"><iframe src="{esc(src)}" title="{esc(label)}" '
                 f'loading="lazy" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" '
                 f'allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></figure>')
@@ -1227,6 +1229,8 @@ def main():
         home_href, year_href, course_href = "index.html", "index.html", "index.html"
     top = topbar("lesson", home=home_href, year=year_href, course=course_href, pdf=True, toc=has_toc)
     layout_cls = "lesson-layout" if has_toc else "lesson-layout no-toc"
+    if "recap-figure" in html_body:
+        layout_cls += " has-recap"
     body_html = (f'{top}{backdrop}<div class="lesson-frame" aria-hidden="true"></div>'
                  f'<div class="{layout_cls}">{sidebar}'
                  f'<main class="page lesson-page">{hero}{outcomes}'
