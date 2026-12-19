@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Метрики мониторинга: смысл, единицы и тревога</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFFFF; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F4E1D8; --rule:rgba(45,49,66,.14); --link:#2E7D5B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:16px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+
+  .track { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:0 0 10px; }
+  .metric {
+    padding:8px 5px 7px; border:1px solid var(--rule); border-radius:8px; background:var(--card);
+    color:var(--muted); font:600 11px/1.2 "Segoe UI",system-ui,sans-serif; text-align:center; cursor:pointer;
+  }
+  .metric b { display:block; margin-bottom:3px; font:700 10px/1 Consolas,monospace; letter-spacing:.06em; color:var(--accent); }
+  .metric:hover { border-color:var(--accent); }
+  .metric:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .metric.on { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .metric.on b { color:#FFFFFF; }
+
+  .card { padding:12px 13px; border:1px solid var(--rule); border-radius:10px; background:var(--card); }
+  .card-head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; padding-bottom:8px; border-bottom:1px solid var(--rule); }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; }
+  .badge { margin-left:auto; font:600 10px/1.2 Consolas,monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  .gauge { margin:8px 0 4px; }
+  .gauge svg { display:block; width:100%; height:auto; }
+  .row { display:grid; grid-template-columns:112px minmax(0,1fr); gap:10px; padding:8px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:1px; }
+  .lbl { font:600 10px/1.4 Consolas,monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .row.alarm .lbl { color:var(--accent); }
+  .row p { margin:0; font-size:12.5px; line-height:1.5; }
+
+  .foot { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:10px; }
+  .nav { display:flex; gap:6px; }
+  .nav button { padding:5px 11px; border:1px solid var(--rule); border-radius:7px; background:var(--card); color:var(--ink); font:600 11px/1.3 "Segoe UI",system-ui,sans-serif; cursor:pointer; }
+  .nav button:hover { border-color:var(--accent); color:var(--accent); }
+  .nav button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .readout { font-size:10.5px; color:var(--muted); margin-left:auto; }
+  .readout b { color:var(--accent); font-weight:700; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+
+  @media (max-width:560px) {
+    .frame { padding:11px; }
+    .track { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .metric { font-size:10.5px; }
+    .row { grid-template-columns:1fr; gap:3px; }
+    .row p { font-size:12px; }
+    .readout { margin-left:0; width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">ОП.11 · мониторинг сети</p>
+  <h1>Шесть метрик: что измеряют и когда тревожить</h1>
+  <p class="sub">Выбирайте метрику: карточка показывает смысл, единицы, способ измерения и условие тревоги. Шкала на схеме условна и показывает пример.</p>
+
+  <div class="track" id="track" role="tablist" aria-label="Метрики мониторинга">
+    <button class="metric on" data-k="availability" role="tab" aria-selected="true" aria-controls="panel"><b>01</b>Доступность</button>
+    <button class="metric" data-k="latency" role="tab" aria-selected="false" aria-controls="panel"><b>02</b>Задержка</button>
+    <button class="metric" data-k="loss" role="tab" aria-selected="false" aria-controls="panel"><b>03</b>Потери</button>
+    <button class="metric" data-k="load" role="tab" aria-selected="false" aria-controls="panel"><b>04</b>Загрузка канала</button>
+    <button class="metric" data-k="errors" role="tab" aria-selected="false" aria-controls="panel"><b>05</b>Ошибки портов</button>
+    <button class="metric" data-k="resources" role="tab" aria-selected="false" aria-controls="panel"><b>06</b>Ресурсы сервера</button>
+  </div>
+
+  <div class="card" id="panel" role="tabpanel" aria-live="polite">
+    <div class="card-head">
+      <h2 id="p-title">Доступность</h2>
+      <span class="badge" id="p-badge">%</span>
+    </div>
+
+    <div class="gauge">
+      <svg viewBox="0 0 680 96" role="img" aria-label="Условная шкала метрики с отметкой порога">
+        <text id="g-min" x="32" y="20" font-family="Consolas,monospace" font-size="10" fill="#5B5560"></text>
+        <text id="g-max" x="648" y="20" text-anchor="end" font-family="Consolas,monospace" font-size="10" fill="#5B5560"></text>
+        <rect x="32" y="34" width="616" height="16" rx="8" fill="#F4E1D8"></rect>
+        <rect id="g-bar" x="32" y="34" width="0" height="16" rx="8" fill="#D04A28"></rect>
+        <line id="g-thr" x1="600" y1="24" x2="600" y2="60" stroke="#2D3142" stroke-width="2" stroke-dasharray="4 3"></line>
+        <circle id="g-dot" cx="600" cy="42" r="4" fill="#FFFFFF" stroke="#2D3142" stroke-width="2"></circle>
+        <text id="g-val" x="32" y="84" font-family="Consolas,monospace" font-size="10.5" fill="#D04A28"></text>
+        <text id="g-thrlbl" x="648" y="84" text-anchor="end" font-family="Consolas,monospace" font-size="10.5" fill="#2D3142"></text>
+      </svg>
+    </div>
+
+    <div class="row">
+      <div class="lbl">Смысл</div>
+      <p id="p-mean"></p>
+    </div>
+    <div class="row">
+      <div class="lbl">Единицы</div>
+      <p id="p-units"></p>
+    </div>
+    <div class="row">
+      <div class="lbl">Как измеряют</div>
+      <p id="p-how"></p>
+    </div>
+    <div class="row alarm">
+      <div class="lbl">Тревога</div>
+      <p id="p-alarm"></p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="nav">
+      <button id="prev" type="button">Назад</button>
+      <button id="next" type="button">Далее</button>
+    </div>
+    <p class="readout">Метрика <b id="ro-n">1</b> из 6 · <b id="ro-name">Доступность</b></p>
+  </div>
+  <p class="note">Порог ставят не на одно измерение, а на устойчивое превышение с окном и гистерезисом. Среднее скрывает короткий пик, поэтому дополнительно смотрят максимум и 95-й процентиль.</p>
+</div>
+<script>
+(function () {
+  var order = ['availability', 'latency', 'loss', 'load', 'errors', 'resources'];
+  var data = {
+    availability: {
+      name: 'Доступность', badge: '%',
+      mean: 'Доля успешных проверок сайта или службы за период. Показывает, отвечает ли система пользователю.',
+      units: 'Процент успешных проверок или процент времени за период.',
+      how: 'Внешняя HTTP-проверка по имени сайта, проверка TCP-порта и DNS-запроса.',
+      alarm: 'Ниже 99% за период: проверить канал, DNS, сервер и журналы службы.',
+      example: 99.5, threshold: 99, min: 90, max: 100, dir: 'low',
+      exText: 'Пример: 99,5%', thText: 'Порог: ниже 99%'
+    },
+    latency: {
+      name: 'Задержка', badge: 'мс',
+      mean: 'Время от отправки запроса до получения ответа. Рост задержки заметен раньше потерь и отказов.',
+      units: 'Миллисекунды, иногда процентили времени ответа.',
+      how: 'ping, время установления TCP-соединения, время ответа HTTP.',
+      alarm: 'Выше 150 мс несколько замеров подряд: проверить очередь, загрузку и сервер.',
+      example: 25, threshold: 150, min: 0, max: 300, dir: 'high',
+      exText: 'Пример: 25 мс', thText: 'Порог: выше 150 мс'
+    },
+    loss: {
+      name: 'Потери', badge: '%',
+      mean: 'Доля пакетов, которые не дошли до адресата. Даже небольшой процент сильно снижает скорость TCP.',
+      units: 'Процент пакетов за интервал.',
+      how: 'Счётчики интерфейсов, ping, статистика туннеля или точка доступа.',
+      alarm: 'Выше 2%: проверить Wi-Fi, кабель, порт и перегрузку канала.',
+      example: 0, threshold: 2, min: 0, max: 10, dir: 'high',
+      exText: 'Пример: 0%', thText: 'Порог: выше 2%'
+    },
+    load: {
+      name: 'Загрузка канала', badge: '%',
+      mean: 'Какую часть полосы занимает трафик. Показывает запас канала и риск перегрузки.',
+      units: 'Процент от полосы или Мбит/с; помните, что 1 байт это 8 бит.',
+      how: 'Счётчики порта маршрутизатора или коммутатора через SNMP.',
+      alarm: 'Выше 80% несколько замеров подряд: найти источник нагрузки и перенести работу.',
+      example: 60, threshold: 80, min: 0, max: 100, dir: 'high',
+      exText: 'Пример: 60%', thText: 'Порог: выше 80%'
+    },
+    errors: {
+      name: 'Ошибки портов', badge: 'шт',
+      mean: 'Счётчик повреждённых кадров, отказов и сбросов на интерфейсах. Указывает на физику или перегрузку.',
+      units: 'Штук за интервал опроса; важен рост, а не только абсолютное число.',
+      how: 'Счётчики SNMP и журналы коммутатора или сервера.',
+      alarm: 'Любой рост ошибок на рабочем порту: проверить кабель, скорость и адаптер.',
+      example: 0, threshold: 1, min: 0, max: 10, dir: 'high',
+      exText: 'Пример: 0 ошибок', thText: 'Порог: любой рост'
+    },
+    resources: {
+      name: 'Ресурсы сервера', badge: '%',
+      mean: 'Запас процессора, памяти и диска. Помогает увидеть, что сервер близок к пределу.',
+      units: 'Проценты, отдельно по каждому ресурсу.',
+      how: 'Агент на сервере: процессор, память, диски и службы.',
+      alarm: 'Диск выше 85%, процессор выше 90% несколько замеров: освободить место или перенести службу.',
+      example: 68, threshold: 85, min: 0, max: 100, dir: 'high',
+      exText: 'Пример: диск 68%', thText: 'Порог: выше 85%'
+    }
+  };
+
+  var buttons = [].slice.call(document.querySelectorAll('.metric'));
+  var el = {
+    title: document.getElementById('p-title'),
+    badge: document.getElementById('p-badge'),
+    mean: document.getElementById('p-mean'),
+    units: document.getElementById('p-units'),
+    how: document.getElementById('p-how'),
+    alarm: document.getElementById('p-alarm'),
+    gMin: document.getElementById('g-min'),
+    gMax: document.getElementById('g-max'),
+    gBar: document.getElementById('g-bar'),
+    gThr: document.getElementById('g-thr'),
+    gDot: document.getElementById('g-dot'),
+    gVal: document.getElementById('g-val'),
+    gThrLbl: document.getElementById('g-thrlbl'),
+    roN: document.getElementById('ro-n'),
+    roName: document.getElementById('ro-name')
+  };
+  var current = 0;
+  var X0 = 32, W = 616;
+
+  function frac(v, min, max) {
+    var f = (v - min) / (max - min);
+    return Math.max(0, Math.min(1, f));
+  }
+  function fmt(n) {
+    return String(n).replace('.', ',');
+  }
+
+  function apply(i) {
+    current = (i + order.length) % order.length;
+    var d = data[order[current]];
+    buttons.forEach(function (b, j) {
+      var on = j === current;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    el.title.textContent = d.name;
+    el.badge.textContent = d.badge;
+    el.mean.textContent = d.mean;
+    el.units.textContent = d.units;
+    el.how.textContent = d.how;
+    el.alarm.textContent = d.alarm;
+    el.gMin.textContent = fmt(d.min);
+    el.gMax.textContent = fmt(d.max);
+    var w = Math.round(frac(d.example, d.min, d.max) * W);
+    el.gBar.setAttribute('width', w);
+    var tx = X0 + frac(d.threshold, d.min, d.max) * W;
+    el.gThr.setAttribute('x1', tx);
+    el.gThr.setAttribute('x2', tx);
+    el.gDot.setAttribute('cx', tx);
+    el.gVal.textContent = d.exText;
+    el.gThrLbl.textContent = d.thText;
+    el.roN.textContent = String(current + 1);
+    el.roName.textContent = d.name;
+  }
+
+  buttons.forEach(function (b, i) {
+    b.addEventListener('click', function () { apply(i); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); apply(i + 1); buttons[current].focus(); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); apply(i - 1); buttons[current].focus(); }
+      if (e.key === 'Home') { e.preventDefault(); apply(0); buttons[current].focus(); }
+      if (e.key === 'End') { e.preventDefault(); apply(order.length - 1); buttons[current].focus(); }
+    });
+  });
+  document.getElementById('prev').addEventListener('click', function () { apply(current - 1); });
+  document.getElementById('next').addEventListener('click', function () { apply(current + 1); });
+  apply(0);
+})();
+</script>
+</body>
+</html>

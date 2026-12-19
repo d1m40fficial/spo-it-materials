@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Обучение коммутатора и таблица MAC</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F4E1D8; --ok:#0F6B57; --ok-soft:#E1F5EE; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:15px 17px 13px; }
+  .eyebrow { margin:0 0 3px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:8px; }
+  h3 { margin:0; font:600 16px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .count { flex:none; font:10px/1.3 Consolas, monospace; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; margin-bottom:9px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:9px 10px; min-width:0; }
+  .lbl { margin:0 0 5px; font:600 8px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font:10px/1.35 Consolas, monospace; color:var(--ink); }
+  th, td { padding:4px 4px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+  th { font:600 8px/1.2 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  tr.new td { background:var(--ok-soft); }
+  .empty { color:var(--muted); font-size:10px; padding:8px 2px; }
+  .frame-line { margin:0 0 7px; font:600 11px/1.35 Consolas, monospace; color:#7A2A14; overflow-wrap:anywhere; }
+  .field { margin:0 0 6px; }
+  .field:last-child { margin-bottom:0; }
+  .val { margin:0; font:11px/1.4 "Segoe UI", sans-serif; color:#3C4658; overflow-wrap:anywhere; }
+  .val.ok { color:var(--ok); font-weight:600; }
+  .controls { display:flex; gap:7px; flex-wrap:wrap; margin-top:9px; }
+  button.ctl { appearance:none; font:600 11px/1 "Segoe UI", system-ui, sans-serif; padding:7px 10px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
+  button.ctl:hover:not(:disabled) { border-color:var(--accent); color:var(--accent); }
+  button.ctl.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.ctl.primary:hover:not(:disabled) { background:#a83a1f; color:#fff; }
+  button.ctl:disabled { opacity:.5; cursor:default; }
+  button.ctl:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:9px; font:10px/1.35 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:600px) {
+    .grid { grid-template-columns:1fr; }
+    .frame { padding:12px 11px 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Коммутатор · MAC-таблица и решение</p>
+  <div class="head">
+    <h3>Обучение по отправителю и пересылка кадра</h3>
+    <span class="count">4 кадра</span>
+  </div>
+
+  <svg viewBox="0 0 680 240" role="img" aria-label="Четыре компьютера подключены к коммутатору: A и B сверху, C и D снизу">
+    <g id="links" stroke="#b9ac9f" stroke-width="2" fill="none">
+      <line id="link-A" x1="105" y1="53" x2="310" y2="104"/>
+      <line id="link-B" x1="575" y1="53" x2="370" y2="104"/>
+      <line id="link-C" x1="105" y1="187" x2="310" y2="142"/>
+      <line id="link-D" x1="575" y1="187" x2="370" y2="142"/>
+    </g>
+    <rect x="285" y="88" width="110" height="66" rx="10" fill="#F4E1D8" stroke="#D04A28" stroke-width="1.5"/>
+    <text x="340" y="115" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="600" fill="#D04A28">КОММУТАТОР</text>
+    <text x="340" y="131" text-anchor="middle" font-family="Consolas,monospace" font-size="8.5" fill="#5B5560">порты 1 · 2 · 3 · 4</text>
+
+    <g font-family="Consolas,monospace" text-anchor="middle">
+      <circle id="h-A" cx="70" cy="45" r="23" fill="#fff" stroke="#2D3142" stroke-width="1.5"/>
+      <text x="70" y="50" font-size="12" font-weight="600" fill="#2D3142">A</text>
+      <text x="70" y="82" font-size="8" fill="#5B5560">порт 1 · …:0A</text>
+
+      <circle id="h-B" cx="610" cy="45" r="23" fill="#fff" stroke="#2D3142" stroke-width="1.5"/>
+      <text x="610" y="50" font-size="12" font-weight="600" fill="#2D3142">B</text>
+      <text x="610" y="82" font-size="8" fill="#5B5560">порт 2 · …:0B</text>
+
+      <circle id="h-C" cx="70" cy="195" r="23" fill="#fff" stroke="#2D3142" stroke-width="1.5"/>
+      <text x="70" y="200" font-size="12" font-weight="600" fill="#2D3142">C</text>
+      <text x="70" y="232" font-size="8" fill="#5B5560">порт 3 · …:0C</text>
+
+      <circle id="h-D" cx="610" cy="195" r="23" fill="#fff" stroke="#2D3142" stroke-width="1.5"/>
+      <text x="610" y="200" font-size="12" font-weight="600" fill="#2D3142">D</text>
+      <text x="610" y="232" font-size="8" fill="#5B5560">порт 4 · …:0D</text>
+    </g>
+  </svg>
+
+  <div class="grid">
+    <div class="panel">
+      <p class="lbl">Таблица MAC</p>
+      <table>
+        <thead><tr><th>Порт</th><th>MAC</th><th>Узел</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <p class="lbl">Решение коммутатора</p>
+      <p class="frame-line" id="frame">Кадр ещё не отправлен</p>
+      <div class="field"><p class="lbl">Изучено</p><p class="val" id="learn">Нажмите кнопку, чтобы начать</p></div>
+      <div class="field"><p class="lbl">Поиск получателя</p><p class="val" id="lookup">Таблица пуста</p></div>
+      <div class="field"><p class="lbl">Действие</p><p class="val ok" id="action">Ожидание кадра</p></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="ctl primary" id="next" type="button">Первый кадр</button>
+    <button class="ctl" id="reset" type="button">Сброс</button>
+  </div>
+  <div class="readout"><span>пройдено кадров: <b id="step">0 из 4</b></span><span id="state">таблица пуста</span></div>
+</div>
+
+<script>
+(function () {
+  var hosts = {
+    A: { mac: "02:1A:2B:00:00:0A", port: 1 },
+    B: { mac: "02:1A:2B:00:00:0B", port: 2 },
+    C: { mac: "02:1A:2B:00:00:0C", port: 3 },
+    D: { mac: "02:1A:2B:00:00:0D", port: 4 }
+  };
+  var steps = [
+    {
+      src: "A", dst: "C", targets: ["B", "C", "D"],
+      frame: "Кадр A → C пришёл в порт 1",
+      learn: "A: порт 1 (адрес отправителя)",
+      lookup: "Получатель C в таблице не найден",
+      action: "Лавинная рассылка: порты 2, 3 и 4, кроме входящего",
+      newMac: "A",
+      table: { A: 1 }
+    },
+    {
+      src: "C", dst: "A", targets: ["A"],
+      frame: "Кадр C → A пришёл в порт 3",
+      learn: "C: порт 3 (адрес отправителя)",
+      lookup: "Получатель A найден: порт 1",
+      action: "Одноадресная пересылка только в порт 1",
+      newMac: "C",
+      table: { A: 1, C: 3 }
+    },
+    {
+      src: "B", dst: "A", targets: ["A"],
+      frame: "Кадр B → A пришёл в порт 2",
+      learn: "B: порт 2 (адрес отправителя)",
+      lookup: "Получатель A найден: порт 1",
+      action: "Одноадресная пересылка только в порт 1",
+      newMac: "B",
+      table: { A: 1, B: 2, C: 3 }
+    },
+    {
+      src: "D", dst: "B", targets: ["B"],
+      frame: "Кадр D → B пришёл в порт 4",
+      learn: "D: порт 4 (адрес отправителя)",
+      lookup: "Получатель B найден: порт 2",
+      action: "Одноадресная пересылка только в порт 2",
+      newMac: "D",
+      table: { A: 1, B: 2, C: 3, D: 4 }
+    }
+  ];
+
+  var rows = document.getElementById("rows");
+  var frameEl = document.getElementById("frame");
+  var learnEl = document.getElementById("learn");
+  var lookupEl = document.getElementById("lookup");
+  var actionEl = document.getElementById("action");
+  var stepEl = document.getElementById("step");
+  var stateEl = document.getElementById("state");
+  var nextBtn = document.getElementById("next");
+  var resetBtn = document.getElementById("reset");
+  var cur = -1;
+
+  function clearHighlight() {
+    ["A", "B", "C", "D"].forEach(function (name) {
+      var h = document.getElementById("h-" + name);
+      var l = document.getElementById("link-" + name);
+      h.setAttribute("fill", "#fff");
+      h.setAttribute("stroke", "#2D3142");
+      l.setAttribute("stroke", "#b9ac9f");
+      l.setAttribute("stroke-width", "2");
+    });
+  }
+
+  function highlight(step) {
+    clearHighlight();
+    if (!step) return;
+    var active = [step.src].concat(step.targets);
+    active.forEach(function (name) {
+      var h = document.getElementById("h-" + name);
+      var l = document.getElementById("link-" + name);
+      h.setAttribute("fill", "#F4E1D8");
+      h.setAttribute("stroke", "#D04A28");
+      l.setAttribute("stroke", "#D04A28");
+      l.setAttribute("stroke-width", "3");
+    });
+  }
+
+  function render() {
+    clearHighlight();
+    if (cur < 0) {
+      rows.innerHTML = '<tr><td colspan="3" class="empty">Записей пока нет. Пройдите первый кадр.</td></tr>';
+      frameEl.textContent = "Кадр ещё не отправлен";
+      learnEl.textContent = "Нажмите кнопку, чтобы начать";
+      lookupEl.textContent = "Таблица пуста";
+      actionEl.textContent = "Ожидание кадра";
+      stepEl.textContent = "0 из 4";
+      stateEl.textContent = "таблица пуста";
+      nextBtn.textContent = "Первый кадр";
+      nextBtn.disabled = false;
+      return;
+    }
+    var s = steps[cur];
+    var names = Object.keys(s.table);
+    rows.innerHTML = names.map(function (name) {
+      var cls = name === s.newMac ? ' class="new"' : "";
+      return "<tr" + cls + "><td>" + s.table[name] + "</td><td>" + hosts[name].mac + "</td><td>" + name + "</td></tr>";
+    }).join("");
+    frameEl.textContent = s.frame;
+    learnEl.textContent = s.learn;
+    lookupEl.textContent = s.lookup;
+    actionEl.textContent = s.action;
+    stepEl.textContent = (cur + 1) + " из 4";
+    stateEl.textContent = "записей: " + names.length;
+    highlight(s);
+    if (cur === steps.length - 1) {
+      nextBtn.textContent = "Все кадры пройдены";
+      nextBtn.disabled = true;
+    } else {
+      nextBtn.textContent = "Следующий кадр";
+      nextBtn.disabled = false;
+    }
+  }
+
+  nextBtn.addEventListener("click", function () {
+    if (cur < steps.length - 1) {
+      cur += 1;
+      render();
+    }
+  });
+  resetBtn.addEventListener("click", function () {
+    cur = -1;
+    render();
+  });
+  render();
+})();
+</script>
+</body>
+</html>

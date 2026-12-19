@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сравнение SMTP, POP3 и IMAP</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFDFB; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F6E3DA; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); }
+  .tabs { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .tab { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:10px 8px 9px; text-align:left; cursor:pointer; color:var(--ink); font:600 13px/1.25 "Segoe UI", sans-serif; }
+  .tab small { display:block; margin-top:4px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .tab[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#7A2914; }
+  .tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1.05fr .95fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:12px 14px; min-height:150px; }
+  .panel h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; }
+  .row { margin:0 0 8px; font:12px/1.4 "Segoe UI", sans-serif; color:var(--muted); }
+  .row b { display:block; margin-bottom:2px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .row span { color:var(--ink); }
+  .fail { color:var(--warn); }
+  .tag { display:inline-block; margin:0 4px 4px 0; padding:2px 7px; border:1px solid var(--line); border-radius:999px; font:11px/1.4 Consolas, monospace; color:var(--muted); background:var(--paper); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Почта · протоколы: назначение, направление, особенности</p>
+  <div class="tabs" role="group" aria-label="Почтовые протоколы">
+    <button class="tab" data-proto="SMTP" aria-pressed="true">SMTP<small>передача письма</small></button>
+    <button class="tab" data-proto="POP3" aria-pressed="false">POP3<small>скачивание</small></button>
+    <button class="tab" data-proto="IMAP" aria-pressed="false">IMAP<small>синхронизация</small></button>
+  </div>
+  <div class="detail">
+    <div class="panel">
+      <h3 id="p-title">SMTP: передача письма</h3>
+      <p class="row"><b>Назначение</b><span id="p-purpose"></span></p>
+      <p class="row"><b>Направление</b><span id="p-dir"></span></p>
+      <p class="row"><b>Порты и транспорт</b><span id="p-ports"></span></p>
+    </div>
+    <div class="panel">
+      <p class="row"><b>Особенности</b><span id="p-features"></span></p>
+      <p class="row"><b>Типичная ошибка</b><span class="fail" id="p-fail"></span></p>
+      <p class="row"><b>Теги</b><span id="p-tags"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>Выбран протокол: <b id="p-current">SMTP</b></span><span id="p-count">1 из 3</span></div>
+</div>
+
+<script>
+(function () {
+  var protocols = [
+    {
+      code: "SMTP",
+      title: "SMTP: передача письма",
+      purpose: "Отправка письма от клиента на сервер отправки и передача между почтовыми серверами. Получателю письмо не показывает и в ящике не хранит.",
+      dir: "Клиент → сервер отправки, затем сервер отправителя → сервер получателя.",
+      ports: "25 для обмена между серверами, 587 со STARTTLS и 465 с TLS для отправки клиентом.",
+      features: "Текстовый диалог команд и ответов, очередь и повторные попытки, отчёт о недоставке, аутентификация только на портах отправки клиентом.",
+      fail: "использовать порт 25 из домашней сети или указать SMTP для чтения входящих.",
+      tags: ["отправка", "очередь", "MTA", "relay"]
+    },
+    {
+      code: "POP3",
+      title: "POP3: скачивание писем",
+      purpose: "Получение писем из ящика на одно устройство. Клиент забирает сообщения и по умолчанию удаляет их с сервера.",
+      dir: "Клиент подключается к серверу входящей почты и скачивает письма. Основная копия остаётся на устройстве.",
+      ports: "110 без шифрования, 995 с TLS (POP3S).",
+      features: "Простой список команд USER, PASS, LIST, RETR, DELE. Папки и флаги почти не синхронизируются, на нескольких устройствах состояние расходится. Настройка «оставлять копию» не заменяет синхронизацию.",
+      fail: "ждать одинакового списка писем на телефоне и компьютере после скачивания с удалением.",
+      tags: ["получение", "один компьютер", "UIDL"]
+    },
+    {
+      code: "IMAP",
+      title: "IMAP: синхронизация ящика",
+      purpose: "Чтение и управление почтой на сервере. Письма и папки остаются на сервере, а клиент синхронизирует заголовки, тела, вложения и флаги.",
+      dir: "Двусторонний обмен: клиент читает и меняет состояние ящика на сервере, сервер присылает обновления.",
+      ports: "143 без шифрования, 993 с TLS (IMAPS).",
+      features: "Папки, флаги прочитано и удалено, поиск на сервере, частичная загрузка вложений, режим ожидания IDLE, одинаковое состояние на нескольких устройствах.",
+      fail: "настроить IMAP без достаточного места на сервере или перепутать его с POP3 при выборе папок.",
+      tags: ["получение", "синхронизация", "папки", "флаги"]
+    }
+  ];
+  var buttons = [].slice.call(document.querySelectorAll(".tab"));
+  var current = 0;
+
+  function render(i) {
+    current = (i + protocols.length) % protocols.length;
+    var p = protocols[current];
+    document.getElementById("p-title").textContent = p.title;
+    document.getElementById("p-purpose").textContent = p.purpose;
+    document.getElementById("p-dir").textContent = p.dir;
+    document.getElementById("p-ports").textContent = p.ports;
+    document.getElementById("p-features").textContent = p.features;
+    document.getElementById("p-fail").textContent = p.fail;
+    document.getElementById("p-tags").innerHTML = p.tags.map(function (t) {
+      return '<span class="tag">' + t + "</span>";
+    }).join("");
+    document.getElementById("p-current").textContent = p.code;
+    document.getElementById("p-count").textContent = (current + 1) + " из " + protocols.length;
+    buttons.forEach(function (b, j) {
+      b.setAttribute("aria-pressed", j === current ? "true" : "false");
+    });
+  }
+
+  buttons.forEach(function (b, i) {
+    b.addEventListener("click", function () { render(i); });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render(current + 1); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render(current - 1); }
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

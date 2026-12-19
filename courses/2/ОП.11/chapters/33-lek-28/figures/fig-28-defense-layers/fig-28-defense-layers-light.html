@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Уровни защиты сети</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFDFB; --ink:#1A1916; --muted:#6B6459; --rule:#E4D8CF; --accent:#D04A28; --soft:#F4E1D8; --warn:#A33A2B; --warn-soft:#FBE9E4; --ok:#1F6F5C; --ok-soft:#E2F0EB; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas,monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  h3 { margin:0; font:600 18px/1.25 "Segoe UI",system-ui,sans-serif; }
+  .count { font:11px/1.4 Consolas,monospace; color:var(--muted); white-space:nowrap; }
+  .layers { display:grid; gap:6px; margin:12px 0; }
+  .layer { appearance:none; display:grid; grid-template-columns:30px 1fr auto; align-items:center; gap:10px; width:100%; border:1px solid var(--rule); border-left:4px solid var(--rule); background:var(--card); color:var(--ink); border-radius:9px; padding:8px 10px; text-align:left; cursor:pointer; font:600 13px/1.25 "Segoe UI",system-ui,sans-serif; }
+  .layer .no { font:600 10px/1 Consolas,monospace; color:var(--muted); letter-spacing:.06em; }
+  .layer .tag { font:500 10px/1.2 Consolas,monospace; color:var(--muted); text-align:right; }
+  .layer[aria-pressed="true"] { border-color:var(--accent); border-left-color:var(--accent); background:var(--soft); color:#7B2C16; }
+  .layer[aria-pressed="true"] .no, .layer[aria-pressed="true"] .tag { color:#7B2C16; }
+  .layer:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .card { border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:12px 14px; }
+  .card-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:6px; }
+  .card-name { margin:0; font:600 15px/1.25 "Segoe UI",system-ui,sans-serif; color:var(--accent); }
+  .stops { margin:0 0 10px; font:12.5px/1.45 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  .block { border-top:1px solid var(--rule); padding-top:8px; margin-top:8px; }
+  .block-label { margin:0 0 4px; font:600 10px/1.3 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--ok); }
+  .block p { margin:0; font:13px/1.45 "Segoe UI",system-ui,sans-serif; color:var(--ink); }
+  .block.warn { background:var(--warn-soft); border:1px solid #EBC4BA; border-radius:8px; padding:8px 10px; margin-top:10px; }
+  .block.warn .block-label { color:var(--warn); }
+  .hint { margin:8px 0 0; font:11px/1.4 Consolas,monospace; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .layer { grid-template-columns:26px 1fr; }
+    .layer .tag { display:none; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Безопасность сети · слои</p>
+      <h3>Уровни защиты: меры и типичная ошибка</h3>
+    </div>
+    <div class="count" id="count">1 из 5</div>
+  </div>
+  <div class="layers" role="group" aria-label="Уровни защиты сети">
+    <button class="layer" data-i="0" aria-pressed="true"><span class="no">01</span><span>Сегментация</span><span class="tag">VLAN и зоны</span></button>
+    <button class="layer" data-i="1" aria-pressed="false"><span class="no">02</span><span>Фильтрация</span><span class="tag">правила и ACL</span></button>
+    <button class="layer" data-i="2" aria-pressed="false"><span class="no">03</span><span>Шифрование</span><span class="tag">TLS, VPN, WPA3</span></button>
+    <button class="layer" data-i="3" aria-pressed="false"><span class="no">04</span><span>Аутентификация и права</span><span class="tag">MFA, минимум прав</span></button>
+    <button class="layer" data-i="4" aria-pressed="false"><span class="no">05</span><span>Наблюдение и реагирование</span><span class="tag">журналы, резерв, план</span></button>
+  </div>
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <h4 class="card-name" id="name">Сегментация</h4>
+    </div>
+    <p class="stops"><b>Закрывает:</b> <span id="stops"></span></p>
+    <div class="block">
+      <p class="block-label">Меры</p>
+      <p id="measures"></p>
+    </div>
+    <div class="block warn">
+      <p class="block-label">Типичная ошибка</p>
+      <p id="error"></p>
+    </div>
+  </div>
+  <p class="hint">Нажмите уровень или используйте стрелки клавиатуры.</p>
+</div>
+<script>
+(function () {
+  var layers = [
+    {
+      name: "Сегментация",
+      stops: "распространение заражения между пользователями, серверами и гостевыми устройствами.",
+      measures: "VLAN и транки, порты доступа, DMZ, отдельный сегмент базы данных, гостевая сеть, Port Security, DHCP snooping и Dynamic ARP Inspection.",
+      error: "VLAN есть, но между сегментами разрешен весь трафик; транк открыт на портах доступа; лишние порты не отключены."
+    },
+    {
+      name: "Фильтрация",
+      stops: "лишние соединения и обращения к службам, которые не нужны для работы.",
+      measures: "Правила межсетевого экрана от запрета по умолчанию, конкретные адреса и порты, stateful-контроль соединений, ACL между VLAN, фильтрация на выходе, WAF для веб-трафика.",
+      error: "Правило allow any any стоит первым или заменяет запрет в конце; административный порт открыт из интернета; временное разрешение не удалили."
+    },
+    {
+      name: "Шифрование",
+      stops: "чтение и изменение данных в пути между клиентом, сервером и удаленной площадкой.",
+      measures: "HTTPS и TLS с проверкой сертификата, VPN с MFA, WPA2 или WPA3 вместо WEP, HSTS, защищенные каналы для административного доступа.",
+      error: "Пользователи привыкли нажимать «Продолжить» на предупреждении сертификата; вход идет по HTTP; Wi-Fi работает на WEP или WPA первой версии."
+    },
+    {
+      name: "Аутентификация и права",
+      stops: "вход по украденному паролю, злоупотребление правами и действия под общей учетной записью.",
+      measures: "MFA, длинные уникальные пароли или ключи, именные учетные записи, принцип наименьших прав, отдельная административная запись, отзыв сессий и ключей, пересмотр прав.",
+      error: "Общий пароль и общая учетная запись; нет MFA; администратор постоянно работает под полными правами; пароли записаны в коде или таблице."
+    },
+    {
+      name: "Наблюдение и реагирование",
+      stops: "незамеченную атаку и потерю данных после сбоя, помогают быстро локализовать инцидент.",
+      measures: "Журналы входов, изменений прав и отказов экрана, единое время по NTP, центральный сбор и SIEM, IDS и IPS, мониторинг порогов, проверенный резерв, план реагирования.",
+      error: "Журналы только на самом узле; часы не синхронизированы; резерв не проверяли восстановлением; оповещения отключены из-за шума."
+    }
+  ];
+  var buttons = [].slice.call(document.querySelectorAll(".layer"));
+  var current = 0;
+  function render(i) {
+    current = i;
+    var l = layers[i];
+    document.getElementById("name").textContent = l.name;
+    document.getElementById("stops").textContent = l.stops;
+    document.getElementById("measures").textContent = l.measures;
+    document.getElementById("error").textContent = l.error;
+    document.getElementById("count").textContent = (i + 1) + " из " + layers.length;
+    buttons.forEach(function (b, j) { b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
+  }
+  buttons.forEach(function (b) { b.addEventListener("click", function () { render(Number(b.dataset.i)); }); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % layers.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + layers.length - 1) % layers.length); }
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

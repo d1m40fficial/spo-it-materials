@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Семь уровней OSI</title>
+<style>
+  :root {
+    --paper:#faf6f3; --card:#fffdfb; --ink:#1a1916; --muted:#6b6459;
+    --rule:#e4d8cf; --accent:#D04A28; --soft:#F4E1D8; --hover:#fbeee7;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; padding-bottom:10px; border-bottom:1px solid var(--rule); flex-wrap:wrap; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:20px; line-height:1.2; }
+  .hint { font:11px/1.4 Consolas,monospace; color:var(--muted); }
+  .grid { display:grid; grid-template-columns:240px minmax(0,1fr); gap:14px; margin-top:12px; align-items:start; }
+  .levels { display:flex; flex-direction:column; gap:6px; }
+  .layer { display:flex; align-items:center; gap:9px; width:100%; text-align:left; padding:8px 9px; border:1px solid var(--rule); border-radius:9px; background:var(--card); color:var(--ink); cursor:pointer; font:600 12.5px/1.25 "Segoe UI",system-ui,sans-serif; }
+  .layer:hover { border-color:var(--accent); background:var(--hover); }
+  .layer[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); }
+  .layer .num { flex:0 0 22px; height:22px; border-radius:50%; display:grid; place-items:center; background:var(--paper); border:1px solid var(--rule); color:var(--muted); font:700 11px/1 Consolas,monospace; }
+  .layer[aria-pressed="true"] .num { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .layer .name { min-width:0; }
+  .card { border:1px solid var(--rule); border-radius:12px; background:var(--card); padding:14px; min-height:250px; }
+  .card .level-tag { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .card h4 { margin:0 0 8px; font-size:18px; line-height:1.25; }
+  .task { margin:0 0 12px; font-size:13.5px; line-height:1.5; }
+  .facts { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:9px; }
+  .fact { background:var(--paper); border:1px solid var(--rule); border-radius:9px; padding:9px 10px; }
+  .fact .k { margin:0 0 3px; font:600 9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .fact .v { margin:0; font-size:12.5px; line-height:1.45; }
+  .protocols { margin:11px 0 0; font:11.5px/1.45 Consolas,monospace; color:var(--muted); }
+  .protocols b { color:var(--ink); font-weight:600; }
+  @media (max-width:620px) {
+    .demo { padding:12px; }
+    .grid { grid-template-columns:1fr; gap:10px; }
+    .levels { display:grid; grid-template-columns:1fr 1fr; }
+    .layer { padding:7px 8px; font-size:12px; }
+    .card { min-height:0; }
+  }
+  @media (max-width:380px) {
+    .levels { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="demo">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Модель OSI · семь уровней</p>
+      <h3>Уровни и их задачи</h3>
+    </div>
+    <div class="hint">Нажмите на уровень</div>
+  </div>
+  <div class="grid">
+    <div class="levels" id="levels" role="group" aria-label="Уровни модели OSI"></div>
+    <div class="card" id="card" aria-live="polite">
+      <p class="level-tag" id="tag"></p>
+      <h4 id="name"></h4>
+      <p class="task" id="task"></p>
+      <div class="facts">
+        <div class="fact"><p class="k">Единица данных</p><p class="v" id="pdu"></p></div>
+        <div class="fact"><p class="k">Устройства</p><p class="v" id="devices"></p></div>
+      </div>
+      <p class="protocols"><b>Примеры:</b> <span id="protocols"></span></p>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  var layers = [
+    { n: 7, name: 'Прикладной', task: 'Интерфейс для программ и смысл обмена: запросы страниц, письма, получение имени.', pdu: 'Данные, сообщение', devices: 'Серверы, рабочие станции, прокси и WAF прикладного уровня', protocols: 'HTTP, DNS, SMTP, FTP' },
+    { n: 6, name: 'Представления', task: 'Приводит данные к общему виду: кодировка, сжатие, шифрование.', pdu: 'Данные', devices: 'Обычно программная функция на хосте; шлюзы представления редки', protocols: 'UTF-8, TLS, JPEG' },
+    { n: 5, name: 'Сеансовый', task: 'Открывает, поддерживает и завершает сеанс обмена, ставит контрольные точки.', pdu: 'Данные', devices: 'Обычно программная функция на хосте; шлюзы сеансов', protocols: 'Сеансы приложений, RPC' },
+    { n: 4, name: 'Транспортный', task: 'Доставляет данные конкретному процессу и при необходимости обеспечивает надёжность.', pdu: 'Сегмент TCP или дейтаграмма UDP', devices: 'Балансировщики L4, межсетевые экраны с контролем портов', protocols: 'TCP, UDP, QUIC' },
+    { n: 3, name: 'Сетевой', task: 'Адресация и выбор маршрута между разными сетями.', pdu: 'Пакет', devices: 'Маршрутизаторы, коммутаторы L3, межсетевые экраны L3', protocols: 'IP, ICMP' },
+    { n: 2, name: 'Канальный', task: 'Собирает биты в кадры и передаёт их в пределах одной сети или звена.', pdu: 'Кадр', devices: 'Коммутаторы, мосты, точки доступа Wi-Fi, сетевые карты', protocols: 'Ethernet, Wi-Fi, PPP' },
+    { n: 1, name: 'Физический', task: 'Передаёт биты в виде сигналов по среде.', pdu: 'Биты и сигналы', devices: 'Повторители, концентраторы, модемы, кабели и разъёмы', protocols: 'Кабель, оптика, радио' }
+  ];
+  var levelsBox = document.getElementById('levels');
+  var buttons = [];
+  var current = 0;
+
+  function select(index) {
+    current = index;
+    var item = layers[index];
+    buttons.forEach(function (btn, i) {
+      btn.setAttribute('aria-pressed', i === index ? 'true' : 'false');
+    });
+    document.getElementById('tag').textContent = 'Уровень ' + item.n + ' · ' + item.name;
+    document.getElementById('name').textContent = item.name;
+    document.getElementById('task').textContent = item.task;
+    document.getElementById('pdu').textContent = item.pdu;
+    document.getElementById('devices').textContent = item.devices;
+    document.getElementById('protocols').textContent = item.protocols;
+  }
+
+  layers.forEach(function (item, index) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'layer';
+    btn.setAttribute('aria-pressed', 'false');
+    var num = document.createElement('span');
+    num.className = 'num';
+    num.textContent = String(item.n);
+    var name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = item.name;
+    btn.appendChild(num);
+    btn.appendChild(name);
+    btn.addEventListener('click', function () { select(index); });
+    levelsBox.appendChild(btn);
+    buttons.push(btn);
+  });
+
+  select(0);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Шаги диагностики сети</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFFFF; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F4E1D8; --rule:rgba(45,49,66,.14); --ok:#2E7D5B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:16px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+  .track { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:0 0 10px; }
+  .step {
+    padding:8px 5px 7px; border:1px solid var(--rule); border-radius:8px; background:var(--card);
+    color:var(--muted); font:600 11px/1.2 "Segoe UI",system-ui,sans-serif; text-align:center; cursor:pointer;
+  }
+  .step b { display:block; margin-bottom:3px; font:700 10px/1 Consolas,monospace; letter-spacing:.06em; color:var(--accent); }
+  .step:hover { border-color:var(--accent); }
+  .step:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .step.on { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .step.on b { color:#FFFFFF; }
+  .card { padding:12px 13px; border:1px solid var(--rule); border-radius:10px; background:var(--card); }
+  .card-head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; padding-bottom:9px; border-bottom:1px solid var(--rule); }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; }
+  .badge { margin-left:auto; font:600 10px/1.2 Consolas,monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  .row { display:grid; grid-template-columns:116px minmax(0,1fr); gap:10px; padding:9px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:1px; }
+  .lbl { font:600 10px/1.4 Consolas,monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .row.out .lbl { color:var(--ok); }
+  .row p { margin:0; font-size:12.5px; line-height:1.5; }
+  .cmd { display:inline-block; margin:0 0 2px; font:600 10.5px/1.4 Consolas,monospace; color:var(--accent); }
+  .foot { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:10px; }
+  .nav { display:flex; gap:6px; }
+  .nav button { padding:5px 11px; border:1px solid var(--rule); border-radius:7px; background:var(--card); color:var(--ink); font:600 11px/1.3 "Segoe UI",system-ui,sans-serif; cursor:pointer; }
+  .nav button:hover { border-color:var(--accent); color:var(--accent); }
+  .nav button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .readout { font-size:10.5px; color:var(--muted); margin-left:auto; }
+  .readout b { color:var(--accent); font-weight:700; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:11px; }
+    .track { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .step { font-size:10px; }
+    .row { grid-template-columns:1fr; gap:3px; }
+    .row p { font-size:12px; }
+    .readout { margin-left:0; width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">ОП.11 · диагностика сети</p>
+  <h1>Семь шагов от кабеля к приложению</h1>
+  <p class="sub">Нажимайте шаги или листайте стрелками. Карточка показывает вопрос, проверку в учебной VM или на клиенте и вывод.</p>
+
+  <div class="track" id="track" role="tablist" aria-label="Шаги диагностики сети">
+    <button class="step on" data-k="link" role="tab" aria-selected="true" aria-controls="panel"><b>01</b>Канал</button>
+    <button class="step" data-k="addr" role="tab" aria-selected="false" aria-controls="panel"><b>02</b>Адрес</button>
+    <button class="step" data-k="gw" role="tab" aria-selected="false" aria-controls="panel"><b>03</b>Шлюз</button>
+    <button class="step" data-k="route" role="tab" aria-selected="false" aria-controls="panel"><b>04</b>Маршрут</button>
+    <button class="step" data-k="dns" role="tab" aria-selected="false" aria-controls="panel"><b>05</b>DNS</button>
+    <button class="step" data-k="port" role="tab" aria-selected="false" aria-controls="panel"><b>06</b>Порт</button>
+    <button class="step" data-k="app" role="tab" aria-selected="false" aria-controls="panel"><b>07</b>Приложение</button>
+  </div>
+
+  <div class="card" id="panel" role="tabpanel" aria-live="polite">
+    <div class="card-head">
+      <h2 id="p-title">Есть ли линк на интерфейсе</h2>
+      <span class="badge" id="p-badge">L1 · канал</span>
+    </div>
+    <div class="row">
+      <div class="lbl">Вопрос</div>
+      <p id="p-q"></p>
+    </div>
+    <div class="row">
+      <div class="lbl">Проверка</div>
+      <p><span class="cmd" id="p-cmd"></span><br><span id="p-check"></span></p>
+    </div>
+    <div class="row out">
+      <div class="lbl">Вывод</div>
+      <p id="p-out"></p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="nav">
+      <button id="prev" type="button">Назад</button>
+      <button id="next" type="button">Далее</button>
+    </div>
+    <p class="readout">Шаг <b id="ro-n">1</b> из 7 · <b id="ro-name">Канал</b></p>
+  </div>
+  <p class="note">Остановитесь на первом шаге, где проверка не прошла: причины выше по цепочке зависят от этого звена. Успешный ping подтверждает только ICMP-доступность узла, но не открытый порт и не работу приложения.</p>
+</div>
+<script>
+(function () {
+  var order = ['link', 'addr', 'gw', 'route', 'dns', 'port', 'app'];
+  var data = {
+    link: {
+      name: 'Канал', badge: 'L1 · канал',
+      title: 'Есть ли линк на интерфейсе',
+      q: 'Подключён ли кабель или Wi-Fi, поднят ли интерфейс, нет ли ошибок на порту?',
+      cmd: 'Учебная Linux VM: ip link; Windows VM: ipconfig /all',
+      check: 'Смотрите состояние UP, наличие линка, MAC-адрес и счётчики ошибок. В VirtualBox проверьте, что адаптер включён, стоит флажок «Кабель подключён» и выбран нужный режим сети.',
+      out: 'Если линка нет, дальше идти бессмысленно: ищите кабель, адаптер, Wi-Fi или режим сети. Если линк есть, переходите к адресу.'
+    },
+    addr: {
+      name: 'Адрес', badge: 'L3 · адресация',
+      title: 'Получен ли IP и верна ли маска',
+      q: 'Есть ли у интерфейса адрес, маска и шлюз, входят ли адрес и шлюз в одну подсеть?',
+      cmd: 'Учебная Linux VM: ip addr; Windows VM: ipconfig',
+      check: 'Сравните адрес, маску и шлюз. Адрес 169.254.x.x означает, что DHCP не ответил. Проверьте, нет ли дубликата адреса и лишнего маршрута по умолчанию.',
+      out: 'Нет адреса или адрес из APIPA: проблема в DHCP или канале. Шлюз вне подсети или адрес из чужой сети: ошибка настройки.'
+    },
+    gw: {
+      name: 'Шлюз', badge: 'L3 · шлюз',
+      title: 'Отвечает ли шлюз в локальной сети',
+      q: 'Доступен ли шлюз по ICMP и работает ли обмен с узлами своей подсети?',
+      cmd: 'Учебная Linux VM: ping -c 3 192.168.1.1; клиент: ping 192.168.1.1',
+      check: 'Проверьте шлюз, адрес которого указан в маршруте по умолчанию. При отсутствии ответа посмотрите ARP и правила фильтрации, ведь ICMP иногда запрещён.',
+      out: 'Шлюз не отвечает: неисправность в локальной сети, кабеле, коммутаторе или настройках шлюза. Шлюз отвечает: локальный сегмент работает.'
+    },
+    route: {
+      name: 'Маршрут', badge: 'L3 · маршрутизация',
+      title: 'Доступен ли внешний узел и где рвётся путь',
+      q: 'Проходят ли пакеты дальше шлюза и на каком переходе путь обрывается?',
+      cmd: 'Учебная Linux VM: ping 93.184.216.34 и traceroute example.ru; Windows VM: tracert example.ru',
+      check: 'Сначала пингуйте внешний IP без имени, затем смотрите список переходов. Обращайте внимание, на каком шаге появляются звёздочки и растёт задержка.',
+      out: 'Путь обрывается после шлюза: ищите причину на участке до проблемного перехода или у провайдера. Звёздочки у отдельных переходов могут быть запретом ICMP, а не полной аварией.'
+    },
+    dns: {
+      name: 'DNS', badge: 'L7 · имена',
+      title: 'Переводится ли имя в адрес',
+      q: 'Получает ли клиент IP-адрес по имени и отвечает ли нужный DNS-сервер?',
+      cmd: 'Учебная Linux VM или клиент: nslookup example.ru 192.168.1.1',
+      check: 'Сравните ответ от DNS из настроек и от другого сервера. Проверьте файл hosts, суффиксы поиска и тип записи A или AAAA. Для внутренних имён используйте только внутренний DNS.',
+      out: 'Имя не переводится, а IP пингуется: причина в DNS, а не в сайте. Имя переводится: переходите к проверке порта.'
+    },
+    port: {
+      name: 'Порт', badge: 'L4 · служба',
+      title: 'Отвечает ли служба на нужном порту',
+      q: 'Принимает ли сервер соединение на TCP-порту и слушает ли служба нужный адрес?',
+      cmd: 'Сервер в учебной VM: ss -lnt; клиент: curl -I http://example.ru',
+      check: 'На сервере смотрите, слушает ли служба адрес 0.0.0.0 или конкретный интерфейс. На клиенте проверяйте установку TCP-соединения и правила межсетевого экрана.',
+      out: 'Порт закрыт или соединение отклонено: служба не запущена, слушает не тот адрес или её закрывает правило фильтра. Порт отвечает: идём к приложению.'
+    },
+    app: {
+      name: 'Приложение', badge: 'L7 · приложение',
+      title: 'Возвращает ли приложение корректный ответ',
+      q: 'Приходят ли данные, какой код ответа и что пишут журналы приложения и базы?',
+      cmd: 'Клиент: curl -I https://example.ru; журналы службы в учебной VM',
+      check: 'Разберите код ответа: 200 и 301 означают работу веб-сервера, 401 и 403 указывают на доступ, 404 на ресурс, 500 и 503 на сбой приложения или зависимости.',
+      out: 'Порт открыт, но ответ 500 или 503: причина в приложении, базе данных или нехватке ресурсов. Порт и приложение отвечают: проверяйте конкретный запрос и данные.'
+    }
+  };
+
+  var steps = [].slice.call(document.querySelectorAll('.step'));
+  var el = {
+    title: document.getElementById('p-title'),
+    badge: document.getElementById('p-badge'),
+    q: document.getElementById('p-q'),
+    cmd: document.getElementById('p-cmd'),
+    check: document.getElementById('p-check'),
+    out: document.getElementById('p-out'),
+    roN: document.getElementById('ro-n'),
+    roName: document.getElementById('ro-name')
+  };
+  var current = 0;
+
+  function apply(i) {
+    current = (i + order.length) % order.length;
+    var d = data[order[current]];
+    steps.forEach(function (b, j) {
+      var on = j === current;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    el.title.textContent = d.title;
+    el.badge.textContent = d.badge;
+    el.q.textContent = d.q;
+    el.cmd.textContent = d.cmd;
+    el.check.textContent = d.check;
+    el.out.textContent = d.out;
+    el.roN.textContent = String(current + 1);
+    el.roName.textContent = d.name;
+  }
+
+  steps.forEach(function (b, i) {
+    b.addEventListener('click', function () { apply(i); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); apply(i + 1); steps[current].focus(); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); apply(i - 1); steps[current].focus(); }
+      if (e.key === 'Home') { e.preventDefault(); apply(0); steps[current].focus(); }
+      if (e.key === 'End') { e.preventDefault(); apply(order.length - 1); steps[current].focus(); }
+    });
+  });
+  document.getElementById('prev').addEventListener('click', function () { apply(current - 1); });
+  document.getElementById('next').addEventListener('click', function () { apply(current + 1); });
+  apply(0);
+})();
+</script>
+</body>
+</html>

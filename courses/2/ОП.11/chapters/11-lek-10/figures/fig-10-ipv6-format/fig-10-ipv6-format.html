@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Адрес IPv6: группы и сокращение</title>
+<style>
+  :root {
+    --paper:#F7F5EE; --card:#FFFDF8; --ink:#24221D; --muted:#6B6456;
+    --rule:#DED5C1; --accent:#D04A28; --soft:#F4E1D8; --active:#2E2A22;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:18px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 12px; font-size:15px; line-height:1.3; font-weight:700; }
+  .addr { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:12px 13px; margin-bottom:12px; }
+  .addr-line { font:600 11.5px/1.5 Consolas,monospace; color:var(--muted); overflow-wrap:anywhere; }
+  .addr-line b { color:var(--accent); font-weight:700; }
+  .groups { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:5px; margin-top:10px; }
+  .groups button {
+    font:600 11px/1 Consolas,monospace; padding:9px 2px; border-radius:7px;
+    border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer;
+  }
+  .groups button:hover { border-color:var(--accent); color:var(--accent); }
+  .groups button[aria-pressed="true"] { background:var(--active); border-color:var(--active); color:#FFFDF8; }
+  .groups button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:14px 15px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .num { font:600 11px/1 Consolas,monospace; color:var(--accent); letter-spacing:.08em; }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; font-weight:700; font-family:Consolas,monospace; }
+  .badge { margin-left:auto; font:600 10px/1 "Segoe UI",system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  dl { margin:0; }
+  .row { display:grid; grid-template-columns:150px minmax(0,1fr); gap:10px; padding:10px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:2px; }
+  dt { font:600 11px/1.4 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  dd { margin:0; font-size:12.5px; line-height:1.5; overflow-wrap:anywhere; }
+  .mono { font-family:Consolas,monospace; }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:13px; }
+    .groups { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .row { grid-template-columns:1fr; gap:4px; }
+    dt { font-size:10px; }
+    dd { font-size:12px; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <p class="eyebrow">IPv6 · адрес и запись</p>
+  <h1>Нажимайте группу: карточка показывает значение и правило сокращения</h1>
+
+  <div class="addr">
+    <div class="addr-line">полная запись: <b>2001:0db8:0000:0000:0000:ff00:0042:8329</b></div>
+    <div class="addr-line">сжатая запись: <b>2001:db8::ff00:42:8329</b></div>
+    <div class="groups" role="group" aria-label="Восемь групп адреса IPv6">
+      <button type="button" data-k="g1" aria-pressed="true">2001</button>
+      <button type="button" data-k="g2" aria-pressed="false">0db8</button>
+      <button type="button" data-k="g3" aria-pressed="false">0000</button>
+      <button type="button" data-k="g4" aria-pressed="false">0000</button>
+      <button type="button" data-k="g5" aria-pressed="false">0000</button>
+      <button type="button" data-k="g6" aria-pressed="false">ff00</button>
+      <button type="button" data-k="g7" aria-pressed="false">0042</button>
+      <button type="button" data-k="g8" aria-pressed="false">8329</button>
+    </div>
+  </div>
+
+  <div class="card" id="fmt-card" aria-live="polite">
+    <div class="card-head">
+      <span class="num" id="fmt-num">Группа 1 из 8</span>
+      <h2 id="fmt-name">2001</h2>
+      <span class="badge" id="fmt-badge">16 бит</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Полная запись</dt><dd class="mono" id="fmt-full"></dd></div>
+      <div class="row"><dt>После сокращения</dt><dd class="mono" id="fmt-short"></dd></div>
+      <div class="row"><dt>Двоичное значение</dt><dd class="mono" id="fmt-bits"></dd></div>
+      <div class="row"><dt>Правило</dt><dd id="fmt-rule"></dd></div>
+    </dl>
+  </div>
+
+  <p class="note">Восемь групп по 16 бит дают 128 бит. Ведущие нули опускают в каждой группе, а одну непрерывную последовательность нулевых групп заменяют двумя двоеточиями только один раз.</p>
+</div>
+
+<script>
+(function () {
+  var data = {
+    g1: { num: 'Группа 1 из 8', name: '2001', full: '2001', short: '2001', bits: '0010 0000 0000 0001',
+      rule: 'Нулей в начале нет, группа остаётся как есть. Это начало глобального префикса 2000::/3.' },
+    g2: { num: 'Группа 2 из 8', name: '0db8', full: '0db8', short: 'db8', bits: '0000 1101 1011 1000',
+      rule: 'Ведущий ноль опускают: 0db8 превращается в db8. Внутренний ноль между ненулевыми цифрами сохраняют.' },
+    g3: { num: 'Группа 3 из 8', name: '0000', full: '0000', short: ':: (в составе пропуска)', bits: '0000 0000 0000 0000',
+      rule: 'Группа входит в непрерывную последовательность из трёх нулевых групп. Всю последовательность заменяют двумя двоеточиями.' },
+    g4: { num: 'Группа 4 из 8', name: '0000', full: '0000', short: ':: (в составе пропуска)', bits: '0000 0000 0000 0000',
+      rule: 'Средняя группа той же последовательности нулей. Два двоеточия покрывают группы 3, 4 и 5 сразу.' },
+    g5: { num: 'Группа 5 из 8', name: '0000', full: '0000', short: ':: (в составе пропуска)', bits: '0000 0000 0000 0000',
+      rule: 'Последняя группа сжатой последовательности. После восстановления адрес снова содержит ровно восемь групп.' },
+    g6: { num: 'Группа 6 из 8', name: 'ff00', full: 'ff00', short: 'ff00', bits: '1111 1111 0000 0000',
+      rule: 'Нули в конце группы не опускают: сокращают только ведущие нули. Поэтому ff00 остаётся ff00.' },
+    g7: { num: 'Группа 7 из 8', name: '0042', full: '0042', short: '42', bits: '0000 0000 0100 0010',
+      rule: 'Два ведущих нуля опускают: 0042 превращается в 42. Регистр букв значения не имеет.' },
+    g8: { num: 'Группа 8 из 8', name: '8329', full: '8329', short: '8329', bits: '1000 0011 0010 1001',
+      rule: 'Нулей в начале нет, группа остаётся как есть. Это последние 16 бит идентификатора интерфейса.' }
+  };
+
+  var buttons = document.querySelectorAll('.groups button');
+  var out = {
+    num: document.getElementById('fmt-num'),
+    name: document.getElementById('fmt-name'),
+    badge: document.getElementById('fmt-badge'),
+    full: document.getElementById('fmt-full'),
+    short: document.getElementById('fmt-short'),
+    bits: document.getElementById('fmt-bits'),
+    rule: document.getElementById('fmt-rule')
+  };
+
+  function apply(key) {
+    var d = data[key];
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.k === key ? 'true' : 'false'); });
+    out.num.textContent = d.num;
+    out.name.textContent = d.name;
+    out.full.textContent = d.full;
+    out.short.textContent = d.short;
+    out.bits.textContent = d.bits;
+    out.rule.textContent = d.rule;
+  }
+
+  buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.k); }); });
+  apply('g1');
+})();
+</script>
+</body>
+</html>

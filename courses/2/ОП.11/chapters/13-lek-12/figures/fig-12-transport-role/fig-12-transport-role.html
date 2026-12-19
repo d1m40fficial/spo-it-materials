@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Задачи транспортного уровня</title>
+<style>
+  :root { --paper:#faf6f3; --card:#fffdfb; --ink:#2d3142; --muted:#5b5560; --accent:#D04A28; --soft:#F4E1D8; --rule:rgba(45,49,66,.14); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:19px; line-height:1.2; }
+  .hint { font:11px/1.4 Consolas,monospace; color:var(--muted); white-space:nowrap; }
+  .tasks { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-top:12px; }
+  button.task {
+    display:flex; align-items:center; gap:8px; width:100%; text-align:left;
+    font:600 12.5px/1.25 "Segoe UI",system-ui,sans-serif; padding:9px 11px; border-radius:9px;
+    border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer;
+    transition:background .15s, border-color .15s, color .15s;
+  }
+  button.task .num { font:600 10px/1 Consolas,monospace; color:var(--muted); }
+  button.task:hover { border-color:var(--accent); color:var(--accent); }
+  button.task.on { background:var(--soft); border-color:var(--accent); color:var(--accent); }
+  button.task.on .num { color:var(--accent); }
+  button.task:focus-visible { outline:2px solid #B45309; outline-offset:2px; }
+  .panel { margin-top:12px; padding:13px 14px; border:1px solid var(--rule); border-radius:10px; background:var(--card); }
+  .task-name { font-size:16px; font-weight:700; color:var(--accent); }
+  .rows { display:grid; gap:6px; margin-top:9px; }
+  .row { display:grid; grid-template-columns:104px 1fr; gap:9px; padding:8px 10px; border-radius:8px; background:var(--paper); border:1px solid var(--rule); font-size:12.5px; line-height:1.5; }
+  .row b { color:var(--muted); font:600 10px/1.7 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.45; color:var(--muted); }
+  @media (max-width:560px) {
+    .demo { padding:12px; }
+    .head { align-items:flex-start; flex-direction:column; gap:4px; }
+    .hint { white-space:normal; }
+    .tasks { grid-template-columns:1fr; }
+    .row { grid-template-columns:1fr; gap:2px; }
+  }
+</style>
+</head>
+<body>
+<div class="demo">
+  <div class="head">
+    <div><p class="eyebrow">Транспорт · задачи уровня</p><h3>Что делает транспортный уровень</h3></div>
+    <div class="hint">нажмите задачу</div>
+  </div>
+
+  <div class="tasks" role="group" aria-label="Задачи транспортного уровня">
+    <button type="button" class="task on" data-k="deliver" aria-pressed="true"><span class="num">01</span>Доставка приложению</button>
+    <button type="button" class="task" data-k="mux" aria-pressed="false"><span class="num">02</span>Мультиплексирование</button>
+    <button type="button" class="task" data-k="segment" aria-pressed="false"><span class="num">03</span>Сегментация и сборка</button>
+    <button type="button" class="task" data-k="check" aria-pressed="false"><span class="num">04</span>Контроль целостности</button>
+    <button type="button" class="task" data-k="reliable" aria-pressed="false"><span class="num">05</span>Надёжность и порядок</button>
+    <button type="button" class="task" data-k="rate" aria-pressed="false"><span class="num">06</span>Скорость отправки</button>
+  </div>
+
+  <div class="panel" id="panel" aria-live="polite">
+    <div class="task-name" id="task-name"></div>
+    <div class="rows">
+      <div class="row"><b>Функция</b><span id="func"></span></div>
+      <div class="row"><b>Пример</b><span id="example"></span></div>
+    </div>
+  </div>
+  <p class="note">Транспорт работает на конечных узлах и доставляет данные конкретному процессу через порты.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    deliver: {
+      name: 'Доставка приложению',
+      func: 'Находит нужный процесс на узле по номеру порта и передаёт данные именно ему, а не всем программам сразу.',
+      example: 'Браузер на 192.168.10.10:49152 получает ответ сервера 192.168.20.20:443, а почтовый клиент на том же узле этот сегмент не видит.'
+    },
+    mux: {
+      name: 'Мультиплексирование',
+      func: 'Объединяет данные нескольких сокетов в общий поток IP-пакетов при отправке и разбирает входящие пакеты по соединениям при приёме.',
+      example: 'На одном узле одновременно идут веб-страница, мессенджер и обновление системы; каждый получает свои сегменты по своей паре портов.'
+    },
+    segment: {
+      name: 'Сегментация и сборка',
+      func: 'Делит длинное сообщение на сегменты или дейтаграммы подходящего размера и собирает принятые части в исходные данные.',
+      example: 'Файл из 5000 байт при размере полезной части 1460 байт превращается в три полных сегмента и последний сегмент с 620 байтами.'
+    },
+    check: {
+      name: 'Контроль целостности',
+      func: 'Считает контрольную сумму заголовка и данных и отбрасывает сегменты или дейтаграммы, в которых обнаружено искажение.',
+      example: 'Искажённый бит в канале не проходит проверку суммы: TCP запросит повторную передачу, а UDP просто отбросит дейтаграмму.'
+    },
+    reliable: {
+      name: 'Надёжность и порядок',
+      func: 'В TCP нумерует байты, подтверждает приём, повторяет потери и выдаёт данные приложению по порядку; в UDP таких гарантий нет.',
+      example: 'Команда SSH выполняется ровно один раз и в правильном порядке, даже если один сегмент потерялся и был передан повторно.'
+    },
+    rate: {
+      name: 'Скорость отправки',
+      func: 'Согласует темп отправки с возможностями получателя и сети: окно получателя защищает буфер, окно перегрузки бережёт канал.',
+      example: 'Медленная программа не успевает читать поток, объявленное окно уменьшается, и отправитель ждёт вместо переполнения буфера.'
+    }
+  };
+
+  var buttons = document.querySelectorAll('button.task');
+  var nameEl = document.getElementById('task-name');
+  var funcEl = document.getElementById('func');
+  var exampleEl = document.getElementById('example');
+
+  function apply(key) {
+    var d = data[key];
+    if (!d) return;
+    nameEl.textContent = d.name;
+    funcEl.textContent = d.func;
+    exampleEl.textContent = d.example;
+    buttons.forEach(function (b) {
+      var on = b.dataset.k === key;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.dataset.k); });
+  });
+
+  apply('deliver');
+})();
+</script>
+</body>
+</html>

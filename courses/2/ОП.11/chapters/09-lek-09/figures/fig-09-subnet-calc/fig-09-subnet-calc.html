@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Расчёт подсети по адресу и префиксу</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F4E1D8; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .controls { display:grid; grid-template-columns:minmax(160px,1.1fr) minmax(180px,1fr); gap:12px 16px; margin-bottom:10px; align-items:end; }
+  .field label { display:block; margin-bottom:4px; font:600 11px/1.3 "Segoe UI", sans-serif; color:var(--muted); }
+  .field input[type="text"] { width:100%; border:1px solid var(--line); border-radius:8px; padding:8px 10px; font:600 14px/1.2 Consolas, monospace; color:var(--ink); background:#fff; }
+  .field input[type="text"]:focus-visible, .field input[type="range"]:focus-visible, .preset:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .pref-row { display:flex; align-items:center; gap:10px; }
+  .pref-row input[type="range"] { flex:1; accent-color:var(--accent); }
+  .pref-badge { min-width:56px; text-align:center; padding:4px 8px; border:1px solid var(--accent); border-radius:8px; background:var(--soft); color:var(--accent); font:700 15px/1.2 Consolas, monospace; }
+  .presets { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px; }
+  .preset { appearance:none; border:1px solid var(--line); background:#fff; border-radius:999px; padding:5px 10px; font:11px/1.2 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .preset:hover { border-color:var(--accent); color:var(--accent); }
+  svg { display:block; width:100%; height:auto; margin:2px 0 10px; }
+  .card { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+  .cell { border:1px solid var(--line); border-radius:10px; background:#fff; padding:9px 11px; min-width:0; }
+  .cell span { display:block; font:600 10px/1.3 "Segoe UI", sans-serif; color:var(--muted); margin-bottom:3px; }
+  .cell b { display:block; font:600 14px/1.3 Consolas, monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .cell.accent { border-color:var(--accent); background:var(--soft); }
+  .cell.accent b { color:#A33A1C; }
+  .hint { margin:10px 0 0; font:11px/1.5 Consolas, monospace; color:var(--muted); }
+  .err { margin:0 0 10px; padding:8px 10px; border:1px solid var(--warn); border-radius:8px; background:#FBEDEA; color:var(--warn); font:12px/1.4 "Segoe UI", sans-serif; }
+  .err[hidden] { display:none; }
+  @media (max-width:520px) {
+    .controls { grid-template-columns:1fr; }
+    .card { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .cell b { font-size:13px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Подсеть · адрес, префикс, маска и диапазон</p>
+  <div class="controls">
+    <div class="field">
+      <label for="ip">Адрес узла</label>
+      <input id="ip" type="text" value="192.168.1.130" inputmode="decimal" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="field">
+      <label for="prefix">Префикс маски</label>
+      <div class="pref-row">
+        <input id="prefix" type="range" min="8" max="30" step="1" value="26" aria-label="Префикс маски">
+        <span class="pref-badge" id="prefOut">/26</span>
+      </div>
+    </div>
+  </div>
+  <div class="presets" role="group" aria-label="Примеры адресов">
+    <button class="preset" type="button" data-ip="192.168.1.130" data-prefix="26">192.168.1.130/26</button>
+    <button class="preset" type="button" data-ip="10.0.5.77" data-prefix="22">10.0.5.77/22</button>
+    <button class="preset" type="button" data-ip="172.16.10.200" data-prefix="28">172.16.10.200/28</button>
+  </div>
+  <p class="err" id="err" hidden></p>
+  <svg viewBox="0 0 680 134" role="img" aria-labelledby="bits-title bits-desc">
+    <title id="bits-title">Деление 32 бит адреса на биты сети и биты узла</title>
+    <desc id="bits-desc">Первые биты относятся к сети, оставшиеся к узлам.</desc>
+    <text x="20" y="18" font-family="Consolas, monospace" font-size="12" fill="#5B5560">32 бита IPv4: сеть и узел</text>
+    <g id="bits"></g>
+    <text x="20" y="104" id="netLabel" font-family="Consolas, monospace" font-size="14" font-weight="600" fill="#D04A28"></text>
+    <text x="660" y="104" text-anchor="end" id="hostLabel" font-family="Consolas, monospace" font-size="14" font-weight="600" fill="#2D3142"></text>
+    <text x="20" y="124" id="maskLabel" font-family="Consolas, monospace" font-size="12" fill="#5B5560"></text>
+  </svg>
+  <div class="card" id="card" aria-live="polite">
+    <div class="cell accent"><span>Адрес сети</span><b id="net">192.168.1.128</b></div>
+    <div class="cell"><span>Маска подсети</span><b id="mask">255.255.255.192</b></div>
+    <div class="cell"><span>Широковещательный</span><b id="bcast">192.168.1.191</b></div>
+    <div class="cell"><span>Диапазон хостов</span><b id="range">192.168.1.129 до 192.168.1.190</b></div>
+    <div class="cell"><span>Всего адресов</span><b id="total">64</b></div>
+    <div class="cell"><span>Узлов доступно</span><b id="hosts">62</b></div>
+  </div>
+  <p class="hint" id="hint"></p>
+</div>
+<script>
+(function(){
+  var ipInput = document.getElementById("ip");
+  var prefInput = document.getElementById("prefix");
+  var prefOut = document.getElementById("prefOut");
+  var err = document.getElementById("err");
+  var card = document.getElementById("card");
+  var NS = "http://www.w3.org/2000/svg";
+
+  function parseIp(s){
+    var parts = s.trim().split(".");
+    if (parts.length !== 4) return null;
+    var n = 0;
+    for (var i = 0; i < 4; i++){
+      if (!/^\d{1,3}$/.test(parts[i])) return null;
+      var v = Number(parts[i]);
+      if (v < 0 || v > 255) return null;
+      n = n * 256 + v;
+    }
+    return n >>> 0;
+  }
+  function octets(n){
+    return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join(".");
+  }
+  function buildBits(){
+    var g = document.getElementById("bits");
+    g.innerHTML = "";
+    for (var i = 0; i < 32; i++){
+      var x = 20 + i * 20;
+      var r = document.createElementNS(NS, "rect");
+      r.setAttribute("x", x);
+      r.setAttribute("y", 32);
+      r.setAttribute("width", 16);
+      r.setAttribute("height", 26);
+      r.setAttribute("rx", 3);
+      r.setAttribute("stroke", "#2D3142");
+      r.setAttribute("stroke-width", "0.8");
+      r.setAttribute("data-bit", i);
+      g.appendChild(r);
+      if (i > 0 && i % 8 === 0){
+        var sep = document.createElementNS(NS, "line");
+        sep.setAttribute("x1", x - 2);
+        sep.setAttribute("x2", x - 2);
+        sep.setAttribute("y1", 28);
+        sep.setAttribute("y2", 62);
+        sep.setAttribute("stroke", "#5B5560");
+        sep.setAttribute("stroke-width", "1");
+        g.appendChild(sep);
+      }
+    }
+  }
+  function update(){
+    var ip = parseIp(ipInput.value);
+    var p = Number(prefInput.value);
+    prefOut.textContent = "/" + p;
+    if (ip === null){
+      err.hidden = false;
+      err.textContent = "Проверьте адрес: нужны четыре числа от 0 до 255 через точку, например 192.168.1.130.";
+      card.style.opacity = ".35";
+      return;
+    }
+    err.hidden = true;
+    card.style.opacity = "1";
+    var mask = (0xFFFFFFFF << (32 - p)) >>> 0;
+    var net = (ip & mask) >>> 0;
+    var bcast = (net | (~mask >>> 0)) >>> 0;
+    var first = (net + 1) >>> 0;
+    var last = (bcast - 1) >>> 0;
+    var total = Math.pow(2, 32 - p);
+    var hosts = total - 2;
+    document.getElementById("net").textContent = octets(net);
+    document.getElementById("mask").textContent = octets(mask);
+    document.getElementById("bcast").textContent = octets(bcast);
+    document.getElementById("range").textContent = octets(first) + " до " + octets(last);
+    document.getElementById("total").textContent = String(total);
+    document.getElementById("hosts").textContent = String(hosts);
+    document.getElementById("netLabel").textContent = "биты сети: " + p;
+    document.getElementById("hostLabel").textContent = "биты узла: " + (32 - p);
+    document.getElementById("maskLabel").textContent = "Маска /" + p + ": " + octets(mask) + ". Шаг сеток: " + total + " адресов.";
+    document.getElementById("hint").textContent = "Адрес " + octets(ip) + " при /" + p + " относится к сети " + octets(net) + "/" + p + ". Блоки идут с шагом " + total + ".";
+    var rects = document.querySelectorAll("#bits rect[data-bit]");
+    for (var i = 0; i < rects.length; i++){
+      rects[i].setAttribute("fill", i < p ? "#D04A28" : "#F4E1D8");
+    }
+  }
+  buildBits();
+  ipInput.addEventListener("input", update);
+  prefInput.addEventListener("input", update);
+  document.querySelectorAll(".preset").forEach(function(b){
+    b.addEventListener("click", function(){
+      ipInput.value = b.dataset.ip;
+      prefInput.value = b.dataset.prefix;
+      update();
+    });
+  });
+  update();
+})();
+</script>
+</body>
+</html>

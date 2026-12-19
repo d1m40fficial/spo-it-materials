@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Инструменты диагностики сети</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFFFF; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F4E1D8; --rule:rgba(45,49,66,.14); --ok:#2E7D5B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:16px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+  .tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:0 0 10px; }
+  .tabs button {
+    font:600 12px/1.15 "Segoe UI",system-ui,sans-serif; padding:8px 10px; border-radius:8px;
+    border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer;
+  }
+  .tabs button:hover { border-color:var(--accent); color:var(--accent); }
+  .tabs button[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .tabs button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .card { padding:12px 13px; border:1px solid var(--rule); border-radius:10px; background:var(--card); }
+  .card-head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; padding-bottom:9px; border-bottom:1px solid var(--rule); }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; }
+  .badge { margin-left:auto; font:600 10px/1.2 Consolas,monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  .row { display:grid; grid-template-columns:122px minmax(0,1fr); gap:10px; padding:9px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:1px; }
+  .lbl { font:600 10px/1.4 Consolas,monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .row .lbl.ok { color:var(--ok); }
+  .row p { margin:0; font-size:12.5px; line-height:1.5; }
+  .cmd { display:inline-block; font:600 10.5px/1.4 Consolas,monospace; color:var(--accent); word-break:break-word; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:11px; }
+    .tabs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .tabs button { font-size:11px; padding:7px 8px; }
+    .row { grid-template-columns:1fr; gap:3px; }
+    .row p { font-size:12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">ОП.11 · диагностика сети</p>
+  <h1>Инструмент выбирают по вопросу</h1>
+  <p class="sub">Выбирайте инструмент: карточка показывает назначение, пример команды в учебной VM или на клиенте и что он показывает.</p>
+
+  <div class="tabs" role="group" aria-label="Инструменты диагностики сети">
+    <button type="button" data-k="ping" aria-pressed="true">Ping</button>
+    <button type="button" data-k="trace" aria-pressed="false">Traceroute</button>
+    <button type="button" data-k="dns" aria-pressed="false">DNS</button>
+    <button type="button" data-k="ports" aria-pressed="false">Порты</button>
+    <button type="button" data-k="http" aria-pressed="false">HTTP</button>
+    <button type="button" data-k="logs" aria-pressed="false">Журналы</button>
+  </div>
+
+  <div class="card" id="tool-card" aria-live="polite">
+    <div class="card-head">
+      <h2 id="t-name">Ping и ICMP-эхо</h2>
+      <span class="badge" id="t-badge">L3 · доступность</span>
+    </div>
+    <div class="row">
+      <div class="lbl">Назначение</div>
+      <p id="t-purpose"></p>
+    </div>
+    <div class="row">
+      <div class="lbl">Пример</div>
+      <p><span class="cmd" id="t-cmd"></span></p>
+    </div>
+    <div class="row">
+      <div class="lbl ok">Что показывает</div>
+      <p id="t-shows"></p>
+    </div>
+    <div class="row">
+      <div class="lbl">Граница</div>
+      <p id="t-limit"></p>
+    </div>
+  </div>
+
+  <p class="note">Ответ «узел недоступен» может означать запрет ICMP на межсетевом экране, а не физическую аварию. Поэтому вывод инструмента всегда сверяют с другими шагами цепочки.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    ping: {
+      name: 'Ping и ICMP-эхо', badge: 'L3 · доступность',
+      purpose: 'Проверить, достижим ли узел по IP и какой отклик он возвращает.',
+      cmd: 'Учебная Linux VM: ping -c 3 192.168.1.1; Windows VM или клиент: ping 192.168.1.1',
+      shows: 'Потерянные пакеты, время отклика RTT, TTL ответа. Имя показывает перевод адреса, но сам ping проверяет только ICMP.',
+      limit: 'Не проверяет порт, службу и приложение. Успешный ping при закрытом порте 80 или 443 это обычная картина.'
+    },
+    trace: {
+      name: 'Traceroute и tracert', badge: 'L3 · маршрут',
+      purpose: 'Проследить путь пакетов до узла и найти переход, где путь обрывается.',
+      cmd: 'Учебная Linux VM: traceroute example.ru; Windows VM: tracert example.ru',
+      shows: 'Список маршрутизаторов по порядку, адреса и задержки на каждом переходе. Звёздочка означает отсутствие ответа на пробный пакет.',
+      limit: 'Маршрут может быть несимметричным, а отдельные переходы не отвечают на ICMP. Звёздочка не всегда означает аварию.'
+    },
+    dns: {
+      name: 'Nslookup и dig', badge: 'L7 · имена',
+      purpose: 'Перевести имя в IP-адрес и проверить ответ DNS-сервера.',
+      cmd: 'Учебная Linux VM или клиент: nslookup example.ru 192.168.1.1',
+      shows: 'Имя, запись A или AAAA, адрес отвечающего сервера и наличие ответа. Обратный запрос показывает имя для адреса.',
+      limit: 'Проверяет только имена. Если имя переводится, это ещё не значит, что порт и приложение доступны.'
+    },
+    ports: {
+      name: 'Ss и netstat', badge: 'L4 · порты',
+      purpose: 'Увидеть, какие сокеты слушают на узле и какие соединения установлены.',
+      cmd: 'Сервер в учебной VM: ss -lnt; Windows VM или клиент: netstat -an',
+      shows: 'Локальные адреса и порты, состояния LISTEN, ESTABLISHED, TIME_WAIT и адреса удалённых узлов.',
+      limit: 'Показывает состояние на конкретном узле. Если служба слушает только 127.0.0.1, снаружи порт будет закрыт.'
+    },
+    http: {
+      name: 'Curl и HTTP-ответ', badge: 'L7 · приложение',
+      purpose: 'Проверить, отвечает ли веб-служба по HTTP или HTTPS и что именно возвращает.',
+      cmd: 'Клиент: curl -I http://example.ru; в учебной VM: curl -I https://example.ru',
+      shows: 'Код ответа, заголовки, редирект, время соединения и ошибки TLS. Коды 200, 301, 401, 403, 404, 500 и 503 говорят о разном.',
+      limit: 'Один запрос не заменяет проверку всех страниц. Ошибка 500 указывает на приложение или зависимость, а не на кабель.'
+    },
+    logs: {
+      name: 'Журналы и захват', badge: 'L7 · события',
+      purpose: 'Найти причину, которую не видно по состоянию интерфейса и порта.',
+      cmd: 'Учебная Linux VM: journalctl -u ssh; Windows VM: журнал событий; захват: tcpdump -i eth0 port 53',
+      shows: 'Время события, служба, текст ошибки, правила фильтра, пакеты и флаги TCP при захвате трафика.',
+      limit: 'Журналы и захват требуют времени и аккуратности: много шума, вопросы приватности и необходимость сопоставлять метки времени.'
+    }
+  };
+
+  var buttons = [].slice.call(document.querySelectorAll('.tabs button'));
+  var out = {
+    name: document.getElementById('t-name'),
+    badge: document.getElementById('t-badge'),
+    purpose: document.getElementById('t-purpose'),
+    cmd: document.getElementById('t-cmd'),
+    shows: document.getElementById('t-shows'),
+    limit: document.getElementById('t-limit')
+  };
+
+  function apply(key) {
+    var d = data[key];
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.k === key ? 'true' : 'false'); });
+    out.name.textContent = d.name;
+    out.badge.textContent = d.badge;
+    out.purpose.textContent = d.purpose;
+    out.cmd.textContent = d.cmd;
+    out.shows.textContent = d.shows;
+    out.limit.textContent = d.limit;
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.dataset.k); });
+  });
+  apply('ping');
+})();
+</script>
+</body>
+</html>

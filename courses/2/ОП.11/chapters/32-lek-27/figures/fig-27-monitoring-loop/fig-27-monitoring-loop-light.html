@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Цикл мониторинга: сбор, хранение, анализ, оповещение</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFFFF; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F4E1D8; --rule:rgba(45,49,66,.14); --link:#2E7D5B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:16px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+
+  .diagram { margin:0 0 9px; }
+  .diagram svg { display:block; width:100%; height:auto; }
+  .node rect { fill:#FFFFFF; stroke:var(--rule); stroke-width:1.2; }
+  .node text { fill:var(--muted); font-family:"Segoe UI",system-ui,sans-serif; font-size:12.5px; font-weight:600; }
+  .node .num { fill:var(--accent); font-family:Consolas,monospace; font-size:10px; letter-spacing:.08em; }
+  .node.on rect { fill:var(--accent); stroke:var(--accent); }
+  .node.on text { fill:#FFFFFF; }
+  .node.on .num { fill:#FFFFFF; }
+  .arrow { stroke:#B9AEA4; stroke-width:1.4; fill:none; }
+  .arrow-head { fill:#B9AEA4; }
+
+  .track { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin:0 0 10px; }
+  .step {
+    padding:8px 4px 7px; border:1px solid var(--rule); border-radius:8px; background:var(--card);
+    color:var(--muted); font:600 11px/1.2 "Segoe UI",system-ui,sans-serif; text-align:center; cursor:pointer;
+  }
+  .step b { display:block; margin-bottom:3px; font:700 10px/1 Consolas,monospace; letter-spacing:.06em; color:var(--accent); }
+  .step:hover { border-color:var(--accent); }
+  .step:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .step.on { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .step.on b { color:#FFFFFF; }
+
+  .card { padding:12px 13px; border:1px solid var(--rule); border-radius:10px; background:var(--card); }
+  .card-head { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; padding-bottom:9px; border-bottom:1px solid var(--rule); }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; }
+  .badge { margin-left:auto; font:600 10px/1.2 Consolas,monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  .row { display:grid; grid-template-columns:112px minmax(0,1fr); gap:10px; padding:9px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:1px; }
+  .lbl { font:600 10px/1.4 Consolas,monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); }
+  .row.question .lbl { color:var(--accent); }
+  .row.result .lbl { color:var(--link); }
+  .row p { margin:0; font-size:12.5px; line-height:1.5; }
+
+  .foot { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:10px; }
+  .nav { display:flex; gap:6px; }
+  .nav button { padding:5px 11px; border:1px solid var(--rule); border-radius:7px; background:var(--card); color:var(--ink); font:600 11px/1.3 "Segoe UI",system-ui,sans-serif; cursor:pointer; }
+  .nav button:hover { border-color:var(--accent); color:var(--accent); }
+  .nav button:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .readout { font-size:10.5px; color:var(--muted); margin-left:auto; }
+  .readout b { color:var(--accent); font-weight:700; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+
+  @media (max-width:560px) {
+    .frame { padding:11px; }
+    .track { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .step { font-size:10px; }
+    .row { grid-template-columns:1fr; gap:3px; }
+    .row p { font-size:12px; }
+    .readout { margin-left:0; width:100%; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">ОП.11 · мониторинг сети</p>
+  <h1>Цикл мониторинга: от замера до действия</h1>
+  <p class="sub">Нажимайте шаги или листайте стрелками: карточка показывает вопрос и результат каждого этапа цикла.</p>
+
+  <div class="diagram" aria-hidden="true">
+    <svg viewBox="0 0 680 138">
+      <path class="arrow" d="M132 48 H166"></path>
+      <polygon class="arrow-head" points="166,43 176,48 166,53"></polygon>
+      <path class="arrow" d="M300 48 H334"></path>
+      <polygon class="arrow-head" points="334,43 344,48 334,53"></polygon>
+      <path class="arrow" d="M468 48 H502"></path>
+      <polygon class="arrow-head" points="502,43 512,48 502,53"></polygon>
+      <path class="arrow" d="M584 74 V110 Q584 122 572 122 H108 Q96 122 96 110 V84"></path>
+      <polygon class="arrow-head" points="91,84 96,74 101,84"></polygon>
+      <text x="340" y="132" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" fill="#8A8078" letter-spacing=".08em">ЦИКЛ ПОВТОРЯЕТСЯ</text>
+
+      <g class="node on" data-k="collect">
+        <rect x="16" y="20" width="116" height="54" rx="9"></rect>
+        <text class="num" x="28" y="37">01</text>
+        <text x="74" y="55" text-anchor="middle">Сбор</text>
+      </g>
+      <g class="node" data-k="store">
+        <rect x="186" y="20" width="114" height="54" rx="9"></rect>
+        <text class="num" x="198" y="37">02</text>
+        <text x="243" y="55" text-anchor="middle">Хранение</text>
+      </g>
+      <g class="node" data-k="analyze">
+        <rect x="354" y="20" width="114" height="54" rx="9"></rect>
+        <text class="num" x="366" y="37">03</text>
+        <text x="411" y="55" text-anchor="middle">Анализ</text>
+      </g>
+      <g class="node" data-k="alert">
+        <rect x="524" y="20" width="140" height="54" rx="9"></rect>
+        <text class="num" x="536" y="37">04</text>
+        <text x="594" y="55" text-anchor="middle">Оповещение</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="track" id="track" role="tablist" aria-label="Шаги цикла мониторинга">
+    <button class="step on" data-k="collect" role="tab" aria-selected="true" aria-controls="panel"><b>01</b>Сбор</button>
+    <button class="step" data-k="store" role="tab" aria-selected="false" aria-controls="panel"><b>02</b>Хранение</button>
+    <button class="step" data-k="analyze" role="tab" aria-selected="false" aria-controls="panel"><b>03</b>Анализ</button>
+    <button class="step" data-k="alert" role="tab" aria-selected="false" aria-controls="panel"><b>04</b>Оповещение</button>
+  </div>
+
+  <div class="card" id="panel" role="tabpanel" aria-live="polite">
+    <div class="card-head">
+      <h2 id="p-title">Сбор показателей</h2>
+      <span class="badge" id="p-badge">Агент · SNMP · проверки</span>
+    </div>
+    <div class="row">
+      <div class="lbl">Что идёт</div>
+      <p id="p-what"></p>
+    </div>
+    <div class="row question">
+      <div class="lbl">Вопрос</div>
+      <p id="p-q"></p>
+    </div>
+    <div class="row result">
+      <div class="lbl">Результат</div>
+      <p id="p-res"></p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div class="nav">
+      <button id="prev" type="button">Назад</button>
+      <button id="next" type="button">Далее</button>
+    </div>
+    <p class="readout">Шаг <b id="ro-n">1</b> из 4 · <b id="ro-name">Сбор</b></p>
+  </div>
+  <p class="note">Если оборвать цикл, мониторинг превращается в набор графиков. Сбор без хранения не даёт тренда, анализ без оповещения не доходит до дежурного, оповещение без действия создаёт шум.</p>
+</div>
+<script>
+(function () {
+  var order = ['collect', 'store', 'analyze', 'alert'];
+  var data = {
+    collect: {
+      name: 'Сбор', badge: 'Агент · SNMP · проверки',
+      title: 'Сбор показателей',
+      what: 'Агент присылает процессор, память и состояние служб. SNMP отдаёт счётчики портов коммутатора, внешняя проверка открывает сайт и проверяет DNS, журналы и потоки дополняют картину.',
+      q: 'Что происходит с сетью и службами прямо сейчас?',
+      res: 'Набор измерений с метками времени и именем узла. Без синхронизации часов данные трудно сопоставить с журналами.'
+    },
+    store: {
+      name: 'Хранение', badge: 'База метрик',
+      title: 'Хранение и агрегаты',
+      what: 'Сырые значения хранят ограниченное время, дальше остаются средние, максимумы и 95-й процентиль. У каждого показателя есть единицы, интервал опроса и период хранения.',
+      q: 'Какой была норма вчера и неделю назад?',
+      res: 'История для базовой линии, тренда и разбора. Без хранения виден только текущий момент и нельзя отличить случайный сбой от повторяющегося.'
+    },
+    analyze: {
+      name: 'Анализ', badge: 'График и порог',
+      title: 'Анализ отклонений',
+      what: 'Значения сравнивают с базовой линией и порогом, проверяют окно превышения и ищут совпадения с событиями дня и другими показателями.',
+      q: 'Это отклонение или обычный пик, и что его вызвало?',
+      res: 'Подтверждённая причина или проверяемая гипотеза. Например, загрузка 95% совпала с резервным копированием и входом сотрудников.'
+    },
+    alert: {
+      name: 'Оповещение', badge: 'Дежурный и действие',
+      title: 'Оповещение и действие',
+      what: 'Событие получает важность, владельца и инструкцию. Похожие события объединяют, при необходимости эскалируют, а после устранения записывают причину и итог.',
+      q: 'Кто должен действовать и что сделать?',
+      res: 'Решение и запись о причине. Затем обновляют порог, проверку или панель, чтобы следующий сбой заметили раньше.'
+    }
+  };
+
+  var steps = [].slice.call(document.querySelectorAll('.step'));
+  var nodes = [].slice.call(document.querySelectorAll('.node'));
+  var el = {
+    title: document.getElementById('p-title'),
+    badge: document.getElementById('p-badge'),
+    what: document.getElementById('p-what'),
+    q: document.getElementById('p-q'),
+    res: document.getElementById('p-res'),
+    roN: document.getElementById('ro-n'),
+    roName: document.getElementById('ro-name')
+  };
+  var current = 0;
+
+  function apply(i) {
+    current = (i + order.length) % order.length;
+    var key = order[current];
+    var d = data[key];
+    steps.forEach(function (b, j) {
+      var on = j === current;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+    nodes.forEach(function (g) {
+      g.classList.toggle('on', g.getAttribute('data-k') === key);
+    });
+    el.title.textContent = d.title;
+    el.badge.textContent = d.badge;
+    el.what.textContent = d.what;
+    el.q.textContent = d.q;
+    el.res.textContent = d.res;
+    el.roN.textContent = String(current + 1);
+    el.roName.textContent = d.name;
+  }
+
+  steps.forEach(function (b, i) {
+    b.addEventListener('click', function () { apply(i); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); apply(i + 1); steps[current].focus(); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); apply(i - 1); steps[current].focus(); }
+      if (e.key === 'Home') { e.preventDefault(); apply(0); steps[current].focus(); }
+      if (e.key === 'End') { e.preventDefault(); apply(order.length - 1); steps[current].focus(); }
+    });
+  });
+  document.getElementById('prev').addEventListener('click', function () { apply(current - 1); });
+  document.getElementById('next').addEventListener('click', function () { apply(current + 1); });
+  apply(0);
+})();
+</script>
+</body>
+</html>

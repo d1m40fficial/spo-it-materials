@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Путь запроса от клиента к серверу</title>
+<style>
+  :root {
+    --paper:#F7F5EE; --card:#FFFDF8; --ink:#24221D; --muted:#6B6456;
+    --rule:#DED5C1; --accent:#D04A28; --soft:#F4E1D8; --active:#2E2A22;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0; font-size:15px; line-height:1.3; font-weight:700; }
+  .counter { font:12px/1.4 Consolas,monospace; color:var(--muted); white-space:nowrap; }
+  svg { display:block; width:100%; height:auto; margin-top:8px; }
+  .node rect { fill:var(--card); stroke:#2D3142; stroke-width:1.5; }
+  .node.active rect { fill:var(--soft); stroke:var(--accent); stroke-width:2.5; }
+  .node text { font-family:Consolas,monospace; fill:#2D3142; }
+  .node.active text { fill:var(--accent); }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:14px 15px; margin-top:8px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .num { font:600 11px/1 Consolas,monospace; color:var(--accent); letter-spacing:.08em; }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; font-weight:700; }
+  dl { margin:0; }
+  .row { display:grid; grid-template-columns:132px minmax(0,1fr); gap:10px; padding:10px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:2px; }
+  dt { font:600 11px/1.4 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  dd { margin:0; font-size:12.5px; line-height:1.5; }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  button {
+    font:600 12px/1.15 "Segoe UI",system-ui,sans-serif; padding:9px 12px; border-radius:8px;
+    border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer;
+  }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#FFFDF8; }
+  button.primary:hover { background:#A83A1F; color:#FFFDF8; }
+  button:disabled { opacity:.45; cursor:default; }
+  button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:13px; }
+    .row { grid-template-columns:1fr; gap:4px; }
+    dt { font-size:10px; }
+    dd { font-size:12px; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Сеть · путь запроса</p>
+      <h1>От клиента к серверу через два сегмента</h1>
+    </div>
+    <div class="counter" id="pj-counter">шаг 1 из 5</div>
+  </div>
+
+  <svg viewBox="0 0 680 200" role="img" aria-label="Схема пути запроса: клиент, коммутатор доступа, маршрутизатор, коммутатор серверного сегмента, сервер">
+    <line x1="116" y1="100" x2="156" y2="100" stroke="#B9AC9F" stroke-width="2"/>
+    <line x1="240" y1="100" x2="280" y2="100" stroke="#B9AC9F" stroke-width="2"/>
+    <line x1="380" y1="100" x2="420" y2="100" stroke="#B9AC9F" stroke-width="2"/>
+    <line x1="504" y1="100" x2="544" y2="100" stroke="#B9AC9F" stroke-width="2"/>
+
+    <g class="node" data-node="client">
+      <rect x="20" y="72" width="96" height="56" rx="8"/>
+      <text x="68" y="96" text-anchor="middle" font-size="10" font-weight="600">клиент</text>
+      <text x="68" y="112" text-anchor="middle" font-size="8">192.168.1.10</text>
+    </g>
+    <g class="node" data-node="switch1">
+      <rect x="156" y="76" width="84" height="48" rx="8"/>
+      <text x="198" y="98" text-anchor="middle" font-size="10" font-weight="600">switch</text>
+      <text x="198" y="112" text-anchor="middle" font-size="8">доступ</text>
+    </g>
+    <g class="node" data-node="router">
+      <rect x="280" y="68" width="100" height="64" rx="8"/>
+      <text x="330" y="94" text-anchor="middle" font-size="10" font-weight="600">router</text>
+      <text x="330" y="108" text-anchor="middle" font-size="8">шлюз 192.168.1.1</text>
+      <text x="330" y="122" text-anchor="middle" font-size="8">две сети</text>
+    </g>
+    <g class="node" data-node="switch2">
+      <rect x="420" y="76" width="84" height="48" rx="8"/>
+      <text x="462" y="98" text-anchor="middle" font-size="10" font-weight="600">switch</text>
+      <text x="462" y="112" text-anchor="middle" font-size="8">серверный</text>
+    </g>
+    <g class="node" data-node="server">
+      <rect x="544" y="72" width="116" height="56" rx="8"/>
+      <text x="602" y="96" text-anchor="middle" font-size="10" font-weight="600">сервер</text>
+      <text x="602" y="112" text-anchor="middle" font-size="8">192.168.2.20</text>
+    </g>
+
+    <g id="packet" transform="translate(68,40)">
+      <rect x="-16" y="-10" width="32" height="20" rx="4" fill="#D04A28"/>
+      <text x="0" y="3" text-anchor="middle" font-family="Consolas,monospace" font-size="8" font-weight="600" fill="#FFFDF8">IP</text>
+    </g>
+  </svg>
+
+  <div class="card" id="pj-card" aria-live="polite">
+    <div class="card-head">
+      <span class="num" id="pj-num">01</span>
+      <h2 id="pj-device">Клиент, PC 1</h2>
+    </div>
+    <dl>
+      <div class="row"><dt>Что происходит</dt><dd id="pj-action"></dd></div>
+      <div class="row"><dt>Кадр на участке</dt><dd id="pj-frame"></dd></div>
+    </dl>
+  </div>
+
+  <div class="controls">
+    <button type="button" id="pj-prev">Назад</button>
+    <button type="button" class="primary" id="pj-next">Следующий шаг</button>
+    <button type="button" id="pj-reset">Сброс</button>
+  </div>
+
+  <p class="note">Нажмите «Следующий шаг»: на каждом участке меняется кадр, а IP-адреса отправителя и получателя остаются прежними.</p>
+</div>
+
+<script>
+(function () {
+  var steps = [
+    {
+      node: 'client', x: 68,
+      device: 'Клиент, PC 1',
+      action: 'Приложение запрашивает страницу с сервера 192.168.2.20. Стек определяет по маске, что адресат в другой подсети, и отправляет пакет шлюзу 192.168.1.1.',
+      frame: 'Формируется первый кадр: MAC отправителя принадлежит PC 1, а MAC получателя это MAC-адрес шлюза.'
+    },
+    {
+      node: 'switch1', x: 198,
+      device: 'Коммутатор доступа',
+      action: 'Принимает кадр, ищет MAC-адрес шлюза в таблице коммутации и передаёт кадр в порт маршрутизатора. Неизвестный MAC он рассылает во все порты, кроме входящего.',
+      frame: 'Сам кадр не меняется: он просто проходит следующий физический участок от порта клиента к порту маршрутизатора.'
+    },
+    {
+      node: 'router', x: 330,
+      device: 'Маршрутизатор, шлюз 192.168.1.1',
+      action: 'Снимает входящий кадр, читает IP-адрес назначения 192.168.2.20, смотрит таблицу маршрутов и выбирает исходящий интерфейс в сеть 192.168.2.0/24. Значение TTL уменьшается на единицу.',
+      frame: 'Старый кадр удалён. IP-пакет остаётся тем же, но для следующего участка собирается новый кадр с MAC маршрутизатора и MAC следующего устройства.'
+    },
+    {
+      node: 'switch2', x: 462,
+      device: 'Коммутатор серверного сегмента',
+      action: 'Получает новый кадр, адресованный серверу, находит его порт в таблице MAC и отправляет кадр только туда.',
+      frame: 'Снова меняется только участок среды: MAC получателя в кадре принадлежит серверу.'
+    },
+    {
+      node: 'server', x: 602,
+      device: 'Сервер 192.168.2.20',
+      action: 'Принимает кадр, проверяет контрольную сумму, снимает заголовки и передаёт запрос приложению. Ответ пойдёт обратным путём, возможно, уже по другому маршруту.',
+      frame: 'На всём пути IP-адреса отправителя и получателя не менялись, а кадры на каждом участке были своими.'
+    }
+  ];
+
+  var pos = 0;
+  var nodes = document.querySelectorAll('.node');
+  var packet = document.getElementById('packet');
+  var counter = document.getElementById('pj-counter');
+  var num = document.getElementById('pj-num');
+  var device = document.getElementById('pj-device');
+  var action = document.getElementById('pj-action');
+  var frame = document.getElementById('pj-frame');
+  var prev = document.getElementById('pj-prev');
+  var next = document.getElementById('pj-next');
+  var reset = document.getElementById('pj-reset');
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function render() {
+    var s = steps[pos];
+    nodes.forEach(function (n) {
+      n.classList.toggle('active', n.dataset.node === s.node);
+    });
+    packet.setAttribute('transform', 'translate(' + s.x + ',40)');
+    counter.textContent = 'шаг ' + (pos + 1) + ' из ' + steps.length;
+    num.textContent = pad(pos + 1);
+    device.textContent = s.device;
+    action.textContent = s.action;
+    frame.textContent = s.frame;
+    prev.disabled = pos === 0;
+    next.disabled = pos === steps.length - 1;
+    next.textContent = pos === steps.length - 1 ? 'Путь пройден' : 'Следующий шаг';
+  }
+
+  prev.addEventListener('click', function () { if (pos > 0) { pos -= 1; render(); } });
+  next.addEventListener('click', function () { if (pos < steps.length - 1) { pos += 1; render(); } });
+  reset.addEventListener('click', function () { pos = 0; render(); });
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Диапазоны портов</title>
+<style>
+  :root {
+    --paper:#F7F5EE; --card:#FFFDF8; --ink:#24221D; --muted:#6B6456;
+    --rule:#DED5C1; --accent:#D04A28; --soft:#F4E1D8; --active:#2E2A22;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:18px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 12px; font-size:16px; line-height:1.3; font-weight:700; }
+  .bar { display:grid; grid-template-columns:1fr 1.6fr 1fr; gap:4px; margin-bottom:12px; }
+  .seg { border:1px solid var(--rule); border-radius:8px; padding:8px 9px; background:var(--card); color:var(--muted); min-width:0; }
+  .seg b { display:block; font:600 11px/1.3 Consolas,monospace; overflow-wrap:anywhere; }
+  .seg span { display:block; font-size:10.5px; line-height:1.3; margin-top:2px; }
+  .seg.on { background:var(--active); border-color:var(--active); color:#FFFDF8; }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .tabs button {
+    font:600 12px/1.15 "Segoe UI",system-ui,sans-serif; padding:8px 10px; border-radius:8px;
+    border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer;
+  }
+  .tabs button:hover { border-color:var(--accent); color:var(--accent); }
+  .tabs button[aria-pressed="true"] { background:var(--active); border-color:var(--active); color:#FFFDF8; }
+  .tabs button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:14px 15px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .num { font:600 11px/1 Consolas,monospace; color:var(--accent); letter-spacing:.08em; }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; font-weight:700; }
+  .badge { margin-left:auto; font:600 10px/1 "Segoe UI",system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  dl { margin:0; }
+  .row { display:grid; grid-template-columns:132px minmax(0,1fr); gap:10px; padding:10px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:2px; }
+  dt { font:600 11px/1.4 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  dd { margin:0; font-size:12.5px; line-height:1.5; }
+  .rule dd { font-weight:600; }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:13px; }
+    .bar { grid-template-columns:1fr; }
+    .row { grid-template-columns:1fr; gap:4px; }
+    dt { font-size:10px; }
+    dd { font-size:12px; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <p class="eyebrow">Транспорт · порты</p>
+  <h1>Диапазон порта задаёт роль номера в системе</h1>
+
+  <div class="bar" aria-hidden="true">
+    <div class="seg" data-seg="system"><b>0-1023</b><span>системные</span></div>
+    <div class="seg" data-seg="registered"><b>1024-49151</b><span>зарегистрированные</span></div>
+    <div class="seg" data-seg="ephemeral"><b>49152-65535</b><span>временные</span></div>
+  </div>
+
+  <div class="tabs" role="group" aria-label="Выбор диапазона портов">
+    <button type="button" data-k="system" aria-pressed="true">0-1023</button>
+    <button type="button" data-k="registered" aria-pressed="false">1024-49151</button>
+    <button type="button" data-k="ephemeral" aria-pressed="false">49152-65535</button>
+  </div>
+
+  <div class="card" id="pr-card" aria-live="polite">
+    <div class="card-head">
+      <span class="num" id="pr-num">01</span>
+      <h2 id="pr-name">Системные и известные порты</h2>
+      <span class="badge" id="pr-badge">0-1023</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Назначение</dt><dd id="pr-purpose"></dd></div>
+      <div class="row"><dt>Примеры</dt><dd id="pr-examples"></dd></div>
+      <div class="row rule"><dt>Правило</dt><dd id="pr-rule"></dd></div>
+      <div class="row"><dt>Кто выбирает</dt><dd id="pr-who"></dd></div>
+    </dl>
+  </div>
+
+  <p class="note">Номер порта занимает 16 бит: значения от 0 до 65535. Порт 0 зарезервирован, а TCP и UDP ведут собственные пространства портов.</p>
+</div>
+
+<script>
+(function () {
+  var data = {
+    system: {
+      num: '01', name: 'Системные и известные порты', badge: '0-1023',
+      purpose: 'Закреплены за стандартными службами и защищены операционной системой от обычных пользователей.',
+      examples: '22 SSH, 25 SMTP, 53 DNS, 80 HTTP, 443 HTTPS.',
+      rule: 'Привязка к такому порту обычно требует прав администратора; иначе запуск службы завершится ошибкой доступа.',
+      who: 'Номер закреплён соглашением и реестром, приложение указывает его явно.'
+    },
+    registered: {
+      num: '02', name: 'Зарегистрированные порты приложений', badge: '1024-49151',
+      purpose: 'Предсказуемые номера по умолчанию для серверов баз данных, промежуточного ПО и собственных служб.',
+      examples: '3306 MySQL, 5432 PostgreSQL, 6379 Redis, 8080 альтернативный HTTP.',
+      rule: 'Регистрация не резервирует порт в ядре: если служба не запущена, номер может занять другой процесс с теми же правами.',
+      who: 'Разработчик или администратор выбирает номер и согласует его с документацией и правилами.'
+    },
+    ephemeral: {
+      num: '03', name: 'Временные порты клиента', badge: '49152-65535',
+      purpose: 'Выдаются исходящим соединениям и привязке с портом 0, чтобы разные программы не мешали друг другу.',
+      examples: '51000, 53214 и другие высокие номера в таблице соединений клиента.',
+      rule: 'После закрытия порт некоторое время занят в TIME_WAIT; массовые короткие соединения могут исчерпать диапазон.',
+      who: 'Свободный номер выбирает операционная система из временного диапазона.'
+    }
+  };
+
+  var buttons = document.querySelectorAll('.tabs button');
+  var segs = document.querySelectorAll('.seg');
+  var out = {
+    num: document.getElementById('pr-num'),
+    name: document.getElementById('pr-name'),
+    badge: document.getElementById('pr-badge'),
+    purpose: document.getElementById('pr-purpose'),
+    examples: document.getElementById('pr-examples'),
+    rule: document.getElementById('pr-rule'),
+    who: document.getElementById('pr-who')
+  };
+
+  function apply(key) {
+    var d = data[key];
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.k === key ? 'true' : 'false'); });
+    segs.forEach(function (s) { s.classList.toggle('on', s.dataset.seg === key); });
+    out.num.textContent = d.num;
+    out.name.textContent = d.name;
+    out.badge.textContent = d.badge;
+    out.purpose.textContent = d.purpose;
+    out.examples.textContent = d.examples;
+    out.rule.textContent = d.rule;
+    out.who.textContent = d.who;
+  }
+
+  buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.k); }); });
+  apply('system');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Классы IPv4-адресов</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --card:#FFFFFF; --ink:#2D3142; --muted:#5B5560;
+    --accent:#D04A28; --soft:#F4E1D8; --rule:#E4D8D0; --active:#2D3142;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, -apple-system, sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:18px; }
+  .eyebrow { margin:0 0 4px; font:600 11px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 12px; font-size:16px; line-height:1.3; font-weight:700; }
+  .tabs { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:12px; }
+  .tabs button {
+    font:700 13px/1.15 Consolas, monospace; padding:9px 13px; border-radius:8px;
+    border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer;
+  }
+  .tabs button:hover { border-color:var(--accent); color:var(--accent); }
+  .tabs button[aria-pressed="true"] { background:var(--active); border-color:var(--active); color:#FFFFFF; }
+  .tabs button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:14px 15px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .num { font:600 11px/1 Consolas, monospace; color:var(--accent); letter-spacing:.08em; }
+  .card-head h2 { margin:0; font-size:15px; line-height:1.3; font-weight:700; }
+  .badge { margin-left:auto; font:600 11px/1 Consolas, monospace; letter-spacing:.04em; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; white-space:nowrap; }
+  dl { margin:0; }
+  .row { display:grid; grid-template-columns:158px minmax(0,1fr); gap:10px; padding:9px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:2px; }
+  dt { font:600 11px/1.4 Consolas, monospace; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); }
+  dd { margin:0; font-size:13px; line-height:1.45; overflow-wrap:anywhere; }
+  .mono { font-family:Consolas, monospace; font-weight:600; }
+  .note { margin:10px 2px 0; font-size:12px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:13px; }
+    .row { grid-template-columns:1fr; gap:3px; }
+    .tabs button { padding:8px 11px; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <p class="eyebrow">IPv4 · история адресации</p>
+  <h1>Классы адресов: диапазон, маска и назначение</h1>
+
+  <div class="tabs" role="group" aria-label="Выбор класса IPv4-адресов">
+    <button type="button" data-k="a" aria-pressed="true">Класс A</button>
+    <button type="button" data-k="b" aria-pressed="false">Класс B</button>
+    <button type="button" data-k="c" aria-pressed="false">Класс C</button>
+    <button type="button" data-k="d" aria-pressed="false">Класс D</button>
+    <button type="button" data-k="e" aria-pressed="false">Класс E</button>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <span class="num" id="cl-num">01</span>
+      <h2 id="cl-name">Класс A: крупные сети</h2>
+      <span class="badge" id="cl-badge">/8</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Первый октет</dt><dd class="mono" id="cl-first">от 1 до 126</dd></div>
+      <div class="row"><dt>Диапазон</dt><dd class="mono" id="cl-range">с 1.0.0.0 по 126.255.255.255</dd></div>
+      <div class="row"><dt>Маска по умолчанию</dt><dd class="mono" id="cl-mask">255.0.0.0 (/8)</dd></div>
+      <div class="row"><dt>Назначение</dt><dd id="cl-purpose">Индивидуальные адреса для очень крупных сетей; один блок даёт 16 777 214 адресов узлов.</dd></div>
+      <div class="row"><dt>Пример</dt><dd class="mono" id="cl-example">10.1.2.3 (частный диапазон 10.0.0.0/8)</dd></div>
+      <div class="row"><dt>Признак</dt><dd id="cl-note">Первый бит адреса равен 0. Адрес 127.0.0.1 относится к петле и в класс A не входит.</dd></div>
+    </dl>
+  </div>
+
+  <p class="note">В современной сети маску задают явно: CIDR, например 192.168.1.0/24. Классовая схема осталась историей и встречается в старых документах и оборудовании.</p>
+</div>
+
+<script>
+(function () {
+  var data = {
+    a: {
+      num: '01', name: 'Класс A: крупные сети', badge: '/8',
+      first: 'от 1 до 126', range: 'с 1.0.0.0 по 126.255.255.255', mask: '255.0.0.0 (/8)',
+      purpose: 'Индивидуальные адреса для очень крупных сетей; один блок даёт 16 777 214 адресов узлов.',
+      example: '10.1.2.3 (частный диапазон 10.0.0.0/8)',
+      note: 'Первый бит адреса равен 0. Адрес 127.0.0.1 относится к петле и в класс A не входит.'
+    },
+    b: {
+      num: '02', name: 'Класс B: средние сети', badge: '/16',
+      first: 'от 128 до 191', range: 'с 128.0.0.0 по 191.255.255.255', mask: '255.255.0.0 (/16)',
+      purpose: 'Индивидуальные адреса для сетей среднего размера; один блок даёт 65 534 адреса узлов.',
+      example: '172.16.5.10 (частный диапазон 172.16.0.0/12)',
+      note: 'Первые два бита адреса равны 10.'
+    },
+    c: {
+      num: '03', name: 'Класс C: небольшие сети', badge: '/24',
+      first: 'от 192 до 223', range: 'с 192.0.0.0 по 223.255.255.255', mask: '255.255.255.0 (/24)',
+      purpose: 'Индивидуальные адреса для небольших сетей; один блок даёт 254 адреса узлов.',
+      example: '192.168.1.10 (частный диапазон 192.168.0.0/16)',
+      note: 'Первые три бита адреса равны 110.'
+    },
+    d: {
+      num: '04', name: 'Класс D: многоадресная рассылка', badge: 'multicast',
+      first: 'от 224 до 239', range: 'с 224.0.0.0 по 239.255.255.255', mask: 'не задаётся',
+      purpose: 'Групповая рассылка: пакет получают узлы, подписанные на группу. Индивидуальные адреса не выдаются.',
+      example: '224.0.0.1 (все узлы сегмента)',
+      note: 'Первые четыре бита адреса равны 1110.'
+    },
+    e: {
+      num: '05', name: 'Класс E: резерв', badge: 'резерв',
+      first: 'от 240 до 255', range: 'с 240.0.0.0 по 255.255.255.255', mask: 'не задаётся',
+      purpose: 'Зарезервирован для экспериментов и служебных нужд; обычным интерфейсам не назначается.',
+      example: '255.255.255.255 (ограниченный широковещательный адрес)',
+      note: 'Первые четыре бита адреса равны 1111.'
+    }
+  };
+
+  var buttons = document.querySelectorAll('.tabs button');
+  var out = {
+    num: document.getElementById('cl-num'),
+    name: document.getElementById('cl-name'),
+    badge: document.getElementById('cl-badge'),
+    first: document.getElementById('cl-first'),
+    range: document.getElementById('cl-range'),
+    mask: document.getElementById('cl-mask'),
+    purpose: document.getElementById('cl-purpose'),
+    example: document.getElementById('cl-example'),
+    note: document.getElementById('cl-note')
+  };
+
+  function apply(key) {
+    var d = data[key];
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.k === key ? 'true' : 'false');
+    });
+    out.num.textContent = d.num;
+    out.name.textContent = d.name;
+    out.badge.textContent = d.badge;
+    out.first.textContent = d.first;
+    out.range.textContent = d.range;
+    out.mask.textContent = d.mask;
+    out.purpose.textContent = d.purpose;
+    out.example.textContent = d.example;
+    out.note.textContent = d.note;
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.dataset.k); });
+  });
+  apply('a');
+})();
+</script>
+</body>
+</html>

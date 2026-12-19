@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Инкапсуляция запроса</title>
+<style>
+  :root {
+    --paper:#faf6f3; --card:#fffdfb; --ink:#1a1916; --muted:#6b6459;
+    --rule:#e4d8cf; --accent:#D04A28; --soft:#F4E1D8;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; padding-bottom:10px; border-bottom:1px solid var(--rule); flex-wrap:wrap; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:20px; line-height:1.2; }
+  .step { font:11px/1.4 Consolas,monospace; color:var(--muted); white-space:nowrap; }
+  .chain { display:flex; align-items:stretch; gap:5px; margin:16px 0 10px; flex-wrap:wrap; min-height:64px; }
+  .part { display:flex; flex-direction:column; justify-content:center; gap:3px; padding:9px 10px; border-radius:8px; font:11px/1.35 Consolas,monospace; color:#fff; min-width:0; max-width:100%; }
+  .part .k { font-weight:700; font-size:10px; letter-spacing:.04em; }
+  .part .v { font-size:10.5px; opacity:.95; overflow-wrap:anywhere; }
+  .part.data { background:var(--accent); }
+  .part.tcp { background:#2b6cb0; }
+  .part.ip { background:#7a5c00; }
+  .part.eth { background:#2d3142; }
+  .part.fcs { background:#5f5e5a; }
+  .part.bits { background:#3d5a40; }
+  .part.added { outline:2px solid #1a1916; outline-offset:1px; }
+  .card { margin-top:10px; padding:12px 13px; border-radius:10px; background:var(--card); border:1px solid var(--rule); }
+  .card-tag { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .card h4 { margin:0 0 8px; font-size:17px; line-height:1.25; }
+  .rows { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:8px; }
+  .row { background:var(--paper); border:1px solid var(--rule); border-radius:9px; padding:8px 10px; }
+  .row .k { margin:0 0 3px; font:600 9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .row .v { margin:0; font-size:12.5px; line-height:1.45; }
+  .detail { margin:9px 0 0; font-size:12.5px; line-height:1.45; color:var(--muted); }
+  .controls { display:flex; gap:7px; flex-wrap:wrap; margin-top:11px; }
+  button { font:600 12.5px/1 "Segoe UI",system-ui,sans-serif; padding:9px 13px; border-radius:9px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.primary:hover { background:#a83a1f; color:#fff; }
+  button:disabled { opacity:.45; cursor:default; }
+  button:disabled:hover { border-color:var(--rule); color:var(--ink); }
+  @media (max-width:560px) {
+    .demo { padding:12px; }
+    .part { padding:7px 8px; font-size:10px; }
+    .part .v { font-size:9.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="demo">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Модель OSI · инкапсуляция</p>
+      <h3>Путь запроса вниз по уровням</h3>
+    </div>
+    <div class="step" id="step">Шаг 1 из 5</div>
+  </div>
+  <div class="chain" id="chain" aria-live="polite"></div>
+  <div class="card" aria-live="polite">
+    <p class="card-tag" id="levelTag">Уровень 7 · Прикладной</p>
+    <h4 id="cardTitle">Исходные данные</h4>
+    <div class="rows">
+      <div class="row"><p class="k">Единица данных</p><p class="v" id="pdu">Данные</p></div>
+      <div class="row"><p class="k" id="headerLabel">Заголовок</p><p class="v" id="headerText">Заголовков пока нет</p></div>
+    </div>
+    <p class="detail" id="detail">Приложение формирует запрос GET / HTTP/1.1. Затем транспорт добавит порты.</p>
+  </div>
+  <div class="controls">
+    <button class="primary" id="down">Вниз</button>
+    <button id="up" disabled>Вверх</button>
+    <button id="reset">Сброс</button>
+  </div>
+</div>
+<script>
+(function () {
+  var states = [
+    {
+      step: '1 из 5', tag: 'Уровень 7 · Прикладной', pdu: 'Данные',
+      header: 'Заголовков пока нет',
+      detail: 'Приложение формирует запрос GET / HTTP/1.1. На уровне представления текст кодируется в байты.',
+      parts: [{ cls: 'data', k: 'Данные', v: 'GET / HTTP/1.1' }]
+    },
+    {
+      step: '2 из 5', tag: 'Уровень 4 · Транспортный', pdu: 'Сегмент',
+      header: 'TCP: порты 49152 → 80, номер последовательности, флаги',
+      detail: 'Транспорт добавляет порты и служебные поля TCP. Получается сегмент.',
+      parts: [{ cls: 'tcp', k: 'TCP', v: '49152 → 80', added: true }, { cls: 'data', k: 'Данные', v: 'GET / HTTP/1.1' }]
+    },
+    {
+      step: '3 из 5', tag: 'Уровень 3 · Сетевой', pdu: 'Пакет',
+      header: 'IP: 192.168.1.20 → 203.0.113.10, TTL 64, протокол TCP',
+      detail: 'Сетевой уровень добавляет адреса отправителя и получателя. Сегмент становится полезной нагрузкой пакета.',
+      parts: [{ cls: 'ip', k: 'IP', v: '192.168.1.20 → 203.0.113.10', added: true }, { cls: 'tcp', k: 'TCP', v: '49152 → 80' }, { cls: 'data', k: 'Данные', v: 'GET / HTTP/1.1' }]
+    },
+    {
+      step: '4 из 5', tag: 'Уровень 2 · Канальный', pdu: 'Кадр',
+      header: 'Ethernet: MAC AA:BB:CC:DD:EE:01 → 11:22:33:44:55:66, тип 0x0800; в конец добавлена FCS',
+      detail: 'Канальный уровень добавляет MAC-адреса и тип вложенного протокола, а в конец кадра помещает контрольную сумму.',
+      parts: [{ cls: 'eth', k: 'Ethernet', v: 'AA:BB:CC:DD:EE:01 → 11:22:33:44:55:66', added: true }, { cls: 'ip', k: 'IP', v: '192.168.1.20 → 203.0.113.10' }, { cls: 'tcp', k: 'TCP', v: '49152 → 80' }, { cls: 'data', k: 'Данные', v: 'GET / HTTP/1.1' }, { cls: 'fcs', k: 'FCS', v: 'контрольная сумма' }]
+    },
+    {
+      step: '5 из 5', tag: 'Уровень 1 · Физический', pdu: 'Биты',
+      header: 'Заголовок не добавляется',
+      detail: 'Физический уровень превращает кадр в последовательность битов и передаёт сигналы по кабелю или радиоканалу.',
+      parts: [{ cls: 'bits', k: 'Биты', v: '0101 0010 · сигналы в среде', added: true }]
+    }
+  ];
+  var removedHeader = {
+    1: 'TCP: порты 49152 → 80, номер последовательности, флаги',
+    2: 'IP: 192.168.1.20 → 203.0.113.10, TTL 64, протокол TCP',
+    3: 'Ethernet: MAC AA:BB:CC:DD:EE:01 → 11:22:33:44:55:66, тип 0x0800; в конец добавлена FCS',
+    4: 'Заголовок не добавлялся: кадр был превращён в биты'
+  };
+  var removedDetail = {
+    1: 'При подъёме транспорт снимает TCP-заголовок и возвращает приложению исходные данные.',
+    2: 'Сетевой уровень снимает IP-заголовок и передаёт сегмент транспорту.',
+    3: 'Канальный уровень проверяет FCS, снимает Ethernet-заголовок и передаёт пакет сетевому уровню.',
+    4: 'Физический уровень принимает сигналы и восстанавливает кадр для канального уровня.'
+  };
+  var state = 0;
+  var direction = 'down';
+  var chain = document.getElementById('chain');
+  var step = document.getElementById('step');
+  var levelTag = document.getElementById('levelTag');
+  var cardTitle = document.getElementById('cardTitle');
+  var pdu = document.getElementById('pdu');
+  var headerLabel = document.getElementById('headerLabel');
+  var headerText = document.getElementById('headerText');
+  var detail = document.getElementById('detail');
+  var down = document.getElementById('down');
+  var up = document.getElementById('up');
+  var reset = document.getElementById('reset');
+
+  function render() {
+    var item = states[state];
+    step.textContent = 'Шаг ' + item.step;
+    levelTag.textContent = item.tag;
+    pdu.textContent = item.pdu;
+    chain.innerHTML = '';
+    item.parts.forEach(function (part) {
+      var el = document.createElement('div');
+      el.className = 'part ' + part.cls + (part.added && direction === 'down' ? ' added' : '');
+      var k = document.createElement('span');
+      k.className = 'k';
+      k.textContent = part.k;
+      var v = document.createElement('span');
+      v.className = 'v';
+      v.textContent = part.v;
+      el.appendChild(k);
+      el.appendChild(v);
+      chain.appendChild(el);
+    });
+
+    if (direction === 'up' && state < 4) {
+      var from = state + 1;
+      cardTitle.textContent = 'Снятый заголовок';
+      headerLabel.textContent = 'Снятый заголовок';
+      headerText.textContent = removedHeader[from];
+      detail.textContent = removedDetail[from];
+    } else if (state === 0) {
+      cardTitle.textContent = 'Исходные данные';
+      headerLabel.textContent = 'Заголовок';
+      headerText.textContent = item.header;
+      detail.textContent = item.detail;
+    } else if (state === 4) {
+      cardTitle.textContent = 'Передача сигналов';
+      headerLabel.textContent = 'Заголовок';
+      headerText.textContent = item.header;
+      detail.textContent = item.detail;
+    } else {
+      cardTitle.textContent = 'Добавленный заголовок';
+      headerLabel.textContent = 'Добавленный заголовок';
+      headerText.textContent = item.header;
+      detail.textContent = item.detail;
+    }
+    down.disabled = state === states.length - 1;
+    up.disabled = state === 0;
+  }
+
+  down.addEventListener('click', function () {
+    if (state < states.length - 1) { state += 1; direction = 'down'; render(); }
+  });
+  up.addEventListener('click', function () {
+    if (state > 0) { state -= 1; direction = 'up'; render(); }
+  });
+  reset.addEventListener('click', function () {
+    state = 0; direction = 'down'; render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

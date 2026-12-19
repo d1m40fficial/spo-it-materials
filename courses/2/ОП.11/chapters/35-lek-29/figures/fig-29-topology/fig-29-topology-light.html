@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Карта сети учебного колледжа</title>
+<style>
+  :root { --paper:#FBF3EE; --card:#FFFFFF; --ink:#1E1B17; --muted:#6A6157; --rule:#E2D5CB; --accent:#C24825; --soft:#F7E4DA; --core:#F4E6D8; --ext:#EEF2F7; --extrule:#B8C4D6; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 9px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+  .tier { border:1px solid var(--rule); border-radius:10px; padding:8px; background:var(--card); }
+  .tier.ext { background:var(--ext); border-color:var(--extrule); }
+  .tier.core { background:var(--core); border-color:var(--accent); }
+  .tier-label { margin:0 0 6px; font:600 9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .row { display:flex; flex-wrap:wrap; align-items:stretch; gap:6px; }
+  .access-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .node { flex:1 1 120px; min-width:0; padding:7px 8px; border:1px solid var(--rule); border-radius:8px; background:var(--card); color:var(--ink); font:600 11.5px/1.25 "Segoe UI",system-ui,sans-serif; text-align:left; cursor:pointer; transition:border-color .15s, background .15s; }
+  .node small { display:block; margin-top:3px; font:500 9.5px/1.25 Consolas,monospace; color:var(--muted); }
+  .node:hover { border-color:var(--accent); }
+  .node:focus-visible { outline:2px solid var(--ink); outline-offset:2px; }
+  .node.on { background:var(--accent); border-color:var(--accent); color:#FFFFFF; }
+  .node.on small { color:#FFE9DE; }
+  .node.core-node { background:#FFF8F3; border-color:var(--accent); }
+  .arrow { display:flex; align-items:center; color:var(--muted); font:700 13px/1 Consolas,monospace; }
+  .linkdown { display:flex; align-items:center; justify-content:center; height:18px; color:var(--accent); font:700 11px/1 Consolas,monospace; }
+  .linkdown::before { content:""; width:2px; height:18px; background:var(--accent); border-radius:2px; }
+  .legend { display:flex; flex-wrap:wrap; gap:5px 12px; margin-top:7px; font:10.5px/1.3 Consolas,monospace; color:var(--muted); }
+  .detail { margin-top:10px; padding:10px 11px; border:1px solid var(--accent); border-radius:9px; background:var(--soft); }
+  .detail h4 { margin:0 0 7px; font-size:13px; line-height:1.25; }
+  .detail h4 span { font:600 10px/1 Consolas,monospace; color:var(--accent); letter-spacing:.06em; margin-left:6px; }
+  .cells { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
+  .cell { padding:8px 9px; border:1px solid var(--rule); border-radius:8px; background:var(--card); }
+  .k { margin:0 0 3px; font:600 9px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .v { margin:0; font-size:11.5px; line-height:1.4; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  @media (max-width:620px) {
+    .frame { padding:10px; }
+    .tier { padding:7px; }
+    .access-grid { grid-template-columns:repeat(2,1fr); }
+    .arrow { display:none; }
+    .node { flex:1 1 100%; }
+    .cells { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Пример сети колледжа</p>
+  <h3>Карта сети: внешний контур, ядро и доступ</h3>
+  <p class="sub">Нажимайте элементы карты: карточка покажет роль устройства, адресацию и главный риск.</p>
+
+  <div class="tier ext">
+    <p class="tier-label">Внешний контур и DMZ</p>
+    <div class="row">
+      <button class="node on" type="button" data-k="provider" aria-pressed="true">Провайдер<small>198.51.100.0/30</small></button>
+      <span class="arrow" aria-hidden="true">→</span>
+      <button class="node" type="button" data-k="firewall" aria-pressed="false">Межсетевой экран<small>внешний и внутренний линки</small></button>
+      <span class="arrow" aria-hidden="true">→</span>
+      <button class="node" type="button" data-k="dmz" aria-pressed="false">DMZ: веб-сервер<small>VLAN 30 · 192.168.30.0/24</small></button>
+    </div>
+  </div>
+
+  <div class="linkdown" aria-hidden="true"></div>
+
+  <div class="tier core">
+    <p class="tier-label">Ядро сети</p>
+    <div class="row">
+      <button class="node core-node" type="button" data-k="core" aria-pressed="false">Коммутатор ядра L3<small>шлюзы VLAN и транзит 10.255.255.0/30</small></button>
+    </div>
+  </div>
+
+  <div class="linkdown" aria-hidden="true"></div>
+
+  <div class="tier">
+    <p class="tier-label">Уровень доступа</p>
+    <div class="access-grid">
+      <button class="node" type="button" data-k="class" aria-pressed="false">Учебные классы<small>VLAN 10 · 192.168.10.0/24</small></button>
+      <button class="node" type="button" data-k="office" aria-pressed="false">Офисы<small>VLAN 11 · 192.168.11.0/24</small></button>
+      <button class="node" type="button" data-k="servers" aria-pressed="false">Серверная<small>VLAN 20 · 192.168.20.0/24</small></button>
+      <button class="node" type="button" data-k="mgmt" aria-pressed="false">Управление<small>VLAN 40 · 192.168.40.0/24</small></button>
+      <button class="node" type="button" data-k="guest" aria-pressed="false">Гости Wi-Fi<small>VLAN 50 · 192.168.50.0/24</small></button>
+    </div>
+  </div>
+
+  <div class="legend"><span>VLAN 10, 11: DHCP</span><span>VLAN 20, 40: статика</span><span>VLAN 30: только веб-сервер</span><span>VLAN 50: только интернет</span></div>
+
+  <div class="detail" id="detail" role="status" aria-live="polite">
+    <h4 id="d-name">Провайдер <span id="d-zone">внешний контур</span></h4>
+    <div class="cells">
+      <div class="cell"><p class="k">Роль</p><p class="v" id="d-role">Подключает сеть колледжа к интернету и передаёт внешний трафик.</p></div>
+      <div class="cell"><p class="k">Адресация</p><p class="v" id="d-addr">Публичная подсеть 198.51.100.0/30, адрес шлюза .1, адрес колледжа .2.</p></div>
+      <div class="cell"><p class="k">Риск</p><p class="v" id="d-risk">Единственный канал и один кабель связи становятся точкой отказа.</p></div>
+    </div>
+  </div>
+  <p class="note">Карта учебная: адреса взяты из частных диапазонов и примера документации. Перед реальным запуском адреса и имена согласуют с провайдером.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    provider: {
+      name: 'Провайдер', zone: 'внешний контур',
+      role: 'Подключает сеть колледжа к интернету и передаёт внешний трафик.',
+      addr: 'Публичная подсеть 198.51.100.0/30, адрес шлюза .1, адрес колледжа .2.',
+      risk: 'Единственный канал и один кабель связи становятся точкой отказа.'
+    },
+    firewall: {
+      name: 'Межсетевой экран', zone: 'граница зон',
+      role: 'Задаёт границу между интернетом, DMZ, внутренней сетью и выполняет фильтрацию.',
+      addr: 'Внешний интерфейс 198.51.100.2/30, внутренний 10.255.255.2/30, шлюз DMZ 192.168.30.1/24.',
+      risk: 'Лишний разрешающий порт или правило «разрешить всё» открывает внутренние службы.'
+    },
+    dmz: {
+      name: 'DMZ: веб-сервер', zone: 'зона внешних служб',
+      role: 'Публикует сайт колледжа и принимает запросы HTTPS из интернета.',
+      addr: '192.168.30.10/24, VLAN 30, шлюз 192.168.30.1, открыт порт 443.',
+      risk: 'Взлом веб-сервера не должен открывать доступ к базе и серверной сети.'
+    },
+    core: {
+      name: 'Коммутатор ядра L3', zone: 'ядро',
+      role: 'Маршрутизирует трафик между VLAN и связывает доступ с периметром.',
+      addr: 'Транзит 10.255.255.1/30, шлюзы .1 в VLAN 10, 11, 20 и 40, управление 192.168.40.2/24.',
+      risk: 'Один коммутатор ядра без питания и резервного пути останавливает всю сеть.'
+    },
+    class: {
+      name: 'Учебные классы', zone: 'уровень доступа',
+      role: 'Рабочие места учащихся видят сервер приложений и файловый сервер.',
+      addr: 'VLAN 10, 192.168.10.0/24, шлюз .1, DHCP с .100 по .200.',
+      risk: 'Без правил учебный класс получает доступ к управлению и чужим сегментам.'
+    },
+    office: {
+      name: 'Офисы', zone: 'уровень доступа',
+      role: 'Рабочие места сотрудников работают с общими папками, печатью и каталогом.',
+      addr: 'VLAN 11, 192.168.11.0/24, шлюз .1, DHCP с .100 по .200.',
+      risk: 'Общая папка без разграничения прав видна всем отделам сразу.'
+    },
+    servers: {
+      name: 'Серверная', zone: 'уровень доступа',
+      role: 'Размещает внутренние службы: файлы, каталог, DNS и базу приложения.',
+      addr: 'VLAN 20, 192.168.20.0/24, статические адреса с .10 по .20 вне пула DHCP.',
+      risk: 'Открытый доступ из пользовательских VLAN превращает одну ошибку в заражение серверов.'
+    },
+    mgmt: {
+      name: 'Управление', zone: 'уровень доступа',
+      role: 'Содержит адреса коммутаторов, точек доступа и вход администратора.',
+      addr: 'VLAN 40, 192.168.40.0/24, статические адреса с .2 по .10.',
+      risk: 'Доступ с обычного рабочего места к веб-интерфейсам оборудования опасен.'
+    },
+    guest: {
+      name: 'Гости Wi-Fi', zone: 'уровень доступа',
+      role: 'Даёт посетителям только выход в интернет через отдельный SSID.',
+      addr: 'VLAN 50, 192.168.50.0/24, шлюз .1, DHCP с .100 по .200, изоляция клиентов.',
+      risk: 'Общий пул с рабочими местами позволяет гостю видеть внутренние адреса.'
+    }
+  };
+  var nodes = [].slice.call(document.querySelectorAll('.node'));
+  var ids = ['provider', 'firewall', 'dmz', 'core', 'class', 'office', 'servers', 'mgmt', 'guest'];
+  var dName = document.getElementById('d-name');
+  var dZone = document.getElementById('d-zone');
+  var dRole = document.getElementById('d-role');
+  var dAddr = document.getElementById('d-addr');
+  var dRisk = document.getElementById('d-risk');
+  var current = 0;
+
+  function apply(key) {
+    var d = data[key];
+    if (!d) return;
+    current = ids.indexOf(key);
+    nodes.forEach(function (n) {
+      var on = n.dataset.k === key;
+      n.classList.toggle('on', on);
+      n.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    dName.firstChild.nodeValue = d.name + ' ';
+    dZone.textContent = d.zone;
+    dRole.textContent = d.role;
+    dAddr.textContent = d.addr;
+    dRisk.textContent = d.risk;
+  }
+
+  nodes.forEach(function (n) {
+    n.addEventListener('click', function () { apply(n.dataset.k); });
+    n.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); var i = (ids.indexOf(n.dataset.k) + 1) % ids.length; apply(ids[i]); nodes[i].focus(); }
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); var j = (ids.indexOf(n.dataset.k) - 1 + ids.length) % ids.length; apply(ids[j]); nodes[j].focus(); }
+    });
+  });
+  apply('provider');
+})();
+</script>
+</body>
+</html>

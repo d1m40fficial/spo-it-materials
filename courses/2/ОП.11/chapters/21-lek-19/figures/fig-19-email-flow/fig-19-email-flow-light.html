@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Путь письма от отправителя до получателя</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFDFB; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F6E3DA; --line:rgba(45,49,66,.16); --ok:#2E6B4F; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); }
+  .route { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .node { border:1px solid var(--line); border-radius:8px; padding:8px 6px; text-align:center; background:#fff; color:var(--muted); font:600 10px/1.25 "Segoe UI", sans-serif; }
+  .node small { display:block; margin-top:3px; font:400 9px/1.2 Consolas, monospace; color:var(--muted); }
+  .node.active { border-color:var(--accent); background:var(--soft); color:#7A2914; }
+  .steps { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:5px; margin-bottom:12px; }
+  .step { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 4px; cursor:pointer; color:var(--ink); font:600 11px/1.2 "Segoe UI", sans-serif; }
+  .step span { display:block; font:600 13px/1.2 Consolas, monospace; color:var(--accent); }
+  .step[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); }
+  .step:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:12px 14px; }
+  .card h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; margin-bottom:8px; }
+  .field { margin:0; font:12px/1.4 "Segoe UI", sans-serif; color:var(--muted); }
+  .field b { display:block; margin-bottom:2px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .field span { color:var(--ink); }
+  .text { margin:0; font:13px/1.5 "Segoe UI", sans-serif; color:var(--muted); }
+  .controls { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:10px; }
+  .nav { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 12px; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .nav:hover { border-color:var(--accent); color:var(--accent); }
+  .nav:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .readout { font:11px/1.4 Consolas, monospace; color:var(--muted); white-space:nowrap; }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .route { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .node:last-child { grid-column:span 2; }
+    .steps { grid-template-columns:repeat(4, minmax(0,1fr)); }
+    .grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Почта · путь письма по шагам</p>
+  <div class="route" aria-label="Маршрут письма">
+    <div class="node" data-node="client">Клиент<small>MUA</small></div>
+    <div class="node" data-node="submit">Отправка<small>MSA</small></div>
+    <div class="node" data-node="dns">DNS<small>MX-запись</small></div>
+    <div class="node" data-node="remote">Получатель<small>MTA и MDA</small></div>
+    <div class="node" data-node="mailbox">Ящик<small>хранение</small></div>
+  </div>
+  <div class="steps" role="group" aria-label="Шаги доставки">
+    <button class="step" data-i="0" aria-pressed="true"><span>1</span>клиент</button>
+    <button class="step" data-i="1" aria-pressed="false"><span>2</span>приём</button>
+    <button class="step" data-i="2" aria-pressed="false"><span>3</span>DNS</button>
+    <button class="step" data-i="3" aria-pressed="false"><span>4</span>передача</button>
+    <button class="step" data-i="4" aria-pressed="false"><span>5</span>доставка</button>
+    <button class="step" data-i="5" aria-pressed="false"><span>6</span>хранение</button>
+    <button class="step" data-i="6" aria-pressed="false"><span>7</span>чтение</button>
+  </div>
+  <div class="card">
+    <h3 id="s-title"></h3>
+    <div class="grid">
+      <p class="field"><b>Сервер и участник</b><span id="s-server"></span></p>
+      <p class="field"><b>Протокол и порт</b><span id="s-proto"></span></p>
+    </div>
+    <p class="text" id="s-text"></p>
+  </div>
+  <div class="controls">
+    <button class="nav" id="prev" type="button">Назад</button>
+    <span class="readout">Шаг <b id="s-num">1</b> из 7</span>
+    <button class="nav" id="next" type="button">Дальше</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  var steps = [
+    {
+      title: "Отправка из клиента",
+      server: "Почтовый клиент (MUA) и сервер отправки (MSA)",
+      proto: "SMTP Submission: 587 со STARTTLS или 465 с TLS",
+      text: "Клиент проверяет сертификат, входит с логином и паролем и передаёт адрес отправителя, получателей и тело письма. После ответа 250 Queued письмо уходит из папки исходящих.",
+      nodes: ["client", "submit"]
+    },
+    {
+      title: "Приём и проверка",
+      server: "Сервер отправки (MSA и MTA)",
+      proto: "SMTP, внутренняя очередь сервера",
+      text: "Сервер проверяет пароль, размер и адрес отправителя, защищает себя от открытого релея и ставит письмо в очередь.",
+      nodes: ["submit"]
+    },
+    {
+      title: "Поиск сервера получателя",
+      server: "DNS-резолвер и зона домена получателя",
+      proto: "DNS, UDP и TCP порт 53",
+      text: "По домену из RCPT TO запрашивается MX-запись, например 10 mail.stud.test, затем её адрес A или AAAA. Меньший приоритет выбирается первым.",
+      nodes: ["dns"]
+    },
+    {
+      title: "Передача между серверами",
+      server: "MTA отправителя и MTA получателя",
+      proto: "SMTP relay, порт 25 (STARTTLS)",
+      text: "Сервер отправки соединяется с MX-сервером получателя, повторяет MAIL FROM, RCPT TO и DATA и ждёт ответ 250. При временной ошибке письмо остаётся в очереди.",
+      nodes: ["submit", "remote"]
+    },
+    {
+      title: "Доставка в ящик",
+      server: "MDA сервера получателя",
+      proto: "Локальная доставка в хранилище",
+      text: "MDA проверяет ящик, применяет фильтры и кладёт письмо в папку входящих. При переполненной квоте возможен временный отказ.",
+      nodes: ["remote", "mailbox"]
+    },
+    {
+      title: "Хранение на сервере",
+      server: "Хранилище ящика получателя",
+      proto: "Без сетевого протокола",
+      text: "Письмо ждёт, пока получатель подключится. Сервер хранит заголовки, тело, вложения и флаги прочитано или удалено.",
+      nodes: ["mailbox"]
+    },
+    {
+      title: "Получение клиентом",
+      server: "Сервер получателя и почтовый клиент (MUA)",
+      proto: "IMAP 993 с TLS или POP3 995 с TLS",
+      text: "IMAP синхронизирует папки и флаги, оставляя письмо на сервере. POP3 скачивает письмо на устройство и по умолчанию удаляет копию с сервера.",
+      nodes: ["client", "mailbox"]
+    }
+  ];
+  var buttons = [].slice.call(document.querySelectorAll(".step"));
+  var nodes = [].slice.call(document.querySelectorAll(".node"));
+  var current = 0;
+
+  function render(i) {
+    current = (i + steps.length) % steps.length;
+    var s = steps[current];
+    document.getElementById("s-title").textContent = s.title;
+    document.getElementById("s-server").textContent = s.server;
+    document.getElementById("s-proto").textContent = s.proto;
+    document.getElementById("s-text").textContent = s.text;
+    document.getElementById("s-num").textContent = String(current + 1);
+    buttons.forEach(function (b, j) {
+      b.setAttribute("aria-pressed", j === current ? "true" : "false");
+    });
+    nodes.forEach(function (n) {
+      var on = s.nodes.indexOf(n.getAttribute("data-node")) >= 0;
+      n.classList.toggle("active", on);
+    });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () { render(Number(b.getAttribute("data-i"))); });
+  });
+  document.getElementById("prev").addEventListener("click", function () { render(current - 1); });
+  document.getElementById("next").addEventListener("click", function () { render(current + 1); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render(current + 1); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render(current - 1); }
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

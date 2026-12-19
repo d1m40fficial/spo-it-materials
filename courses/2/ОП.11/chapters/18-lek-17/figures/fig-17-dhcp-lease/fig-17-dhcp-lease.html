@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>DHCP: срок аренды, продление и риск</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFFFF; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F4E1D8; --rule:rgba(45,49,66,.14); --ok:#2E7D5B; --warn:#9A6A12; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:14px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0 0 4px; font-size:16px; line-height:1.25; }
+  .sub { margin:0 0 10px; font-size:11.5px; line-height:1.4; color:var(--muted); }
+
+  .control { padding:10px 11px; border:1px solid var(--rule); border-radius:9px; background:var(--card); margin-bottom:10px; }
+  .control-head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:6px; }
+  .control-head label { font:600 10px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .control-head output { font:700 16px/1 Consolas,monospace; color:var(--accent); }
+  input[type=range] { width:100%; margin:0; accent-color:var(--accent); cursor:pointer; }
+  .ticks { display:flex; justify-content:space-between; margin-top:4px; font:10px/1.2 Consolas,monospace; color:var(--muted); }
+  .timeline { position:relative; height:34px; margin:8px 0 2px; }
+  .bar { position:absolute; left:0; right:0; top:12px; height:8px; border-radius:6px; background:var(--soft); border:1px solid var(--rule); }
+  .bar .fill { display:block; height:100%; width:100%; border-radius:5px; background:var(--accent); opacity:.28; }
+  .mark { position:absolute; top:5px; width:2px; height:22px; background:var(--ink); }
+  .mark.t1 { left:50%; }
+  .mark.t2 { left:87.5%; background:var(--warn); }
+  .mark.end { left:calc(100% - 2px); background:var(--accent); }
+  .mark span { position:absolute; top:-11px; left:50%; transform:translateX(-50%); white-space:nowrap; font:600 9px/1 Consolas,monospace; color:var(--muted); }
+  .mark.t1 span { color:var(--ink); }
+  .mark.t2 span { color:var(--warn); }
+  .mark.end span { color:var(--accent); }
+
+  .cards { display:grid; grid-template-columns:1.15fr 1fr; gap:8px; }
+  .card { padding:10px 11px; border:1px solid var(--rule); border-radius:9px; background:var(--card); }
+  .card.risk { background:var(--soft); border-color:var(--accent); }
+  .lbl { margin:0 0 6px; font:600 9.5px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .card.risk .lbl { color:var(--accent); }
+  .card p { margin:0; font-size:12px; line-height:1.5; }
+  .ev { margin-bottom:7px; }
+  .ev:last-child { margin-bottom:0; }
+  .ev b { display:block; margin-bottom:1px; font:700 10px/1.3 Consolas,monospace; color:var(--accent); }
+  .ev span { font-size:11.5px; line-height:1.45; color:var(--ink); }
+  .card .big { font-size:13px; font-weight:600; line-height:1.4; margin-bottom:6px; }
+  .meter-row { margin-bottom:7px; }
+  .meter-head { display:flex; justify-content:space-between; gap:8px; margin-bottom:2px; font:600 10px/1.3 Consolas,monospace; color:var(--muted); }
+  .meter-head b { color:var(--ink); }
+  .meter { height:6px; border-radius:4px; background:var(--card); border:1px solid var(--rule); overflow:hidden; }
+  .meter span { display:block; height:100%; width:50%; background:var(--ok); transition:width .2s; }
+  .meter.warn span { background:var(--warn); }
+  .meter.bad span { background:var(--accent); }
+
+  .foot { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-top:10px; }
+  .readout { font-size:10.5px; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:700; }
+  .note { margin:9px 2px 0; font:11.5px/1.5 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+
+  @media (max-width:560px) {
+    .frame { padding:10px; }
+    .cards { grid-template-columns:1fr; }
+    .ticks { font-size:9px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">DHCP · аренда адреса</p>
+  <h3>Срок аренды: продление и риск</h3>
+  <p class="sub">Двигайте ползунок: карточки показывают таймеры продления и цену выбранного срока.</p>
+
+  <div class="control">
+    <div class="control-head">
+      <label for="leaseRange">Срок аренды</label>
+      <output id="leaseOut" for="leaseRange">24 ч</output>
+    </div>
+    <input type="range" id="leaseRange" min="0" max="8" step="1" value="5" aria-label="Срок аренды">
+    <div class="ticks" aria-hidden="true"><span>1 ч</span><span>4 ч</span><span>12 ч</span><span>24 ч</span><span>48 ч</span><span>7 сут.</span></div>
+    <div class="timeline" aria-hidden="true">
+      <div class="bar"><span class="fill"></span></div>
+      <div class="mark t1" style="left:50%"><span>T1</span></div>
+      <div class="mark t2" style="left:87.5%"><span>T2</span></div>
+      <div class="mark end" style="left:calc(100% - 2px)"><span>конец</span></div>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <p class="lbl">Карточка событий</p>
+      <div class="ev">
+        <b>T1 · через <span id="t1a">12 ч</span></b>
+        <span>Клиент просит продлить аренду у прежнего сервера. Если пришёл Ack, срок отсчитывается заново.</span>
+      </div>
+      <div class="ev">
+        <b>T2 · через <span id="t2a">21 ч</span></b>
+        <span>Если прежний сервер молчит, клиент широковещательно ищет любой доступный DHCP-сервер.</span>
+      </div>
+      <div class="ev">
+        <b>Конец · через <span id="enda">24 ч</span></b>
+        <span>Если продления не было, адрес возвращается в пул, а клиент начинает с Discover.</span>
+      </div>
+    </div>
+    <div class="card risk">
+      <p class="lbl">Карточка риска</p>
+      <p class="big" id="riskTitle">Рабочий компромисс</p>
+      <div class="meter-row">
+        <div class="meter-head"><span>Нагрузка от продлений</span><b id="loadPct">22%</b></div>
+        <div class="meter"><span id="loadBar"></span></div>
+      </div>
+      <div class="meter-row">
+        <div class="meter-head"><span>Риск нехватки адресов</span><b id="shortPct">64%</b></div>
+        <div class="meter warn"><span id="shortBar"></span></div>
+      </div>
+      <p id="riskText">Аренда покрывает сутки. При большом потоке гостей адреса ушедших устройств держатся до суток, поэтому нужен запас пула.</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <p class="readout">Срок <b id="roLease">24 ч</b> · T1 <b id="roT1">12 ч</b> · T2 <b id="roT2">21 ч</b></p>
+  </div>
+  <p class="note">По умолчанию T1 равен половине срока, а T2 равен 7/8 срока. Продление обычно идёт напрямую серверу, без широковещательного Discover.</p>
+</div>
+<script>
+(function () {
+  var durations = [
+    { h: 1, label: '1 ч', title: 'Короткая аренда', load: 95, shortage: 15,
+      text: 'Продления идут очень часто, растёт нагрузка на сервер и ретранслятор. Зато адрес быстро освобождается, и пул не засоряется.' },
+    { h: 2, label: '2 ч', title: 'Короткая аренда', load: 82, shortage: 20,
+      text: 'Продления чаще, но адрес освобождается быстро. Подходит гостевой сети, где устройства заходят ненадолго.' },
+    { h: 4, label: '4 ч', title: 'Гибкий срок', load: 62, shortage: 28,
+      text: 'Баланс смещается к быстрому освобождению адресов. Следите, чтобы сервер успевал отвечать на продления при пиковой нагрузке.' },
+    { h: 8, label: '8 ч', title: 'Гибкий срок', load: 42, shortage: 42,
+      text: 'Устройства продлевают адрес в течение рабочего дня. Пул успевает очищаться после ухода гостей, нагрузка умеренная.' },
+    { h: 12, label: '12 ч', title: 'Рабочий компромисс', load: 32, shortage: 52,
+      text: 'Хороший вариант для учебной аудитории: аренда переживает занятия, а ушедшие устройства освобождают адреса за полдня.' },
+    { h: 24, label: '24 ч', title: 'Рабочий компромисс', load: 22, shortage: 64,
+      text: 'Аренда покрывает сутки. При большом потоке гостей адреса ушедших устройств держатся до суток, поэтому нужен запас пула.' },
+    { h: 48, label: '48 ч', title: 'Долгая аренда', load: 14, shortage: 76,
+      text: 'Служебного трафика меньше, но выключенные устройства держат адреса двое суток. При пике гостей пул может закончиться.' },
+    { h: 72, label: '72 ч', title: 'Долгая аренда', load: 10, shortage: 85,
+      text: 'Редкие продления снижают нагрузку, но запас свободных адресов уменьшается. Учитывайте устройства, которые приходят ненадолго.' },
+    { h: 168, label: '7 суток', title: 'Очень долгая аренда', load: 5, shortage: 95,
+      text: 'Пул почти не очищается от старых аренд. Новые устройства могут не получить адрес, пока не истечёт недельный срок или администратор не освободит записи.' }
+  ];
+  var range = document.getElementById('leaseRange');
+  var leaseOut = document.getElementById('leaseOut');
+  var t1a = document.getElementById('t1a');
+  var t2a = document.getElementById('t2a');
+  var enda = document.getElementById('enda');
+  var riskTitle = document.getElementById('riskTitle');
+  var riskText = document.getElementById('riskText');
+  var loadPct = document.getElementById('loadPct');
+  var shortPct = document.getElementById('shortPct');
+  var loadBar = document.getElementById('loadBar');
+  var shortBar = document.getElementById('shortBar');
+  var roLease = document.getElementById('roLease');
+  var roT1 = document.getElementById('roT1');
+  var roT2 = document.getElementById('roT2');
+
+  function fmt(h) {
+    if (h < 1) {
+      var m = Math.round(h * 60 * 10) / 10;
+      return String(m).replace('.', ',') + ' мин';
+    }
+    var r = Math.round(h * 100) / 100;
+    return String(r).replace('.', ',') + ' ч';
+  }
+
+  function apply(idx) {
+    var d = durations[idx];
+    var t1 = d.h / 2;
+    var t2 = d.h * 7 / 8;
+    var t1s = fmt(t1);
+    var t2s = fmt(t2);
+    var ends = fmt(d.h);
+    var label = d.h === 168 ? '7 суток (168 ч)' : d.label;
+    leaseOut.textContent = label;
+    t1a.textContent = t1s;
+    t2a.textContent = t2s;
+    enda.textContent = ends;
+    roLease.textContent = label;
+    roT1.textContent = t1s;
+    roT2.textContent = t2s;
+    riskTitle.textContent = d.title;
+    riskText.textContent = d.text;
+    loadPct.textContent = d.load + '%';
+    shortPct.textContent = d.shortage + '%';
+    loadBar.style.width = d.load + '%';
+    shortBar.style.width = d.shortage + '%';
+    loadBar.parentNode.className = 'meter' + (d.load >= 70 ? ' bad' : (d.load >= 45 ? ' warn' : ''));
+    shortBar.parentNode.className = 'meter' + (d.shortage >= 70 ? ' bad' : (d.shortage >= 45 ? ' warn' : ''));
+  }
+
+  range.addEventListener('input', function () { apply(Number(range.value)); });
+  apply(Number(range.value));
+})();
+</script>
+</body>
+</html>

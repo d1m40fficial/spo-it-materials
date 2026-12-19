@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Типы угроз и меры защиты</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFDFB; --ink:#1A1916; --muted:#6B6459; --rule:#E4D8CF; --accent:#D04A28; --soft:#F4E1D8; --ok:#1F6F5C; --ok-soft:#E2F0EB; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas,monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:12px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  h3 { margin:0; font:600 18px/1.25 "Segoe UI",system-ui,sans-serif; }
+  .count { font:11px/1.4 Consolas,monospace; color:var(--muted); white-space:nowrap; }
+  .tiles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin:12px 0; }
+  .tile { appearance:none; border:1px solid var(--rule); background:var(--card); color:var(--ink); border-radius:9px; padding:9px 8px; text-align:left; cursor:pointer; font:600 12px/1.25 "Segoe UI",system-ui,sans-serif; }
+  .tile small { display:block; margin-top:3px; font:500 10px/1.2 Consolas,monospace; color:var(--muted); }
+  .tile[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#7B2C16; }
+  .tile[aria-pressed="true"] small { color:#7B2C16; }
+  .tile:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .card { border:1px solid var(--rule); border-radius:10px; background:var(--card); padding:12px 14px; }
+  .card-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:8px; }
+  .card-name { margin:0; font:600 15px/1.25 "Segoe UI",system-ui,sans-serif; color:var(--accent); }
+  .card-tag { font:10px/1.2 Consolas,monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; }
+  .rows { display:grid; gap:6px; margin:0; }
+  .row { display:grid; grid-template-columns:82px 1fr; gap:10px; align-items:start; padding-top:6px; border-top:1px solid var(--rule); }
+  .row:first-child { border-top:0; padding-top:0; }
+  .row dt { margin:0; font:600 11px/1.4 Consolas,monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.04em; }
+  .row dd { margin:0; font:13px/1.45 "Segoe UI",system-ui,sans-serif; color:var(--ink); }
+  .row.measure dt { color:var(--ok); }
+  .row.measure dd { background:var(--ok-soft); border-radius:6px; padding:4px 7px; }
+  .hint { margin:8px 0 0; font:11px/1.4 Consolas,monospace; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .tiles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  }
+  @media (max-width:360px) {
+    .row { grid-template-columns:1fr; gap:2px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="head">
+    <div>
+      <p class="eyebrow">Безопасность сети · угрозы</p>
+      <h3>Типы угроз: атака, цель, мера</h3>
+    </div>
+    <div class="count" id="count">1 из 7</div>
+  </div>
+  <div class="tiles" role="group" aria-label="Типы угроз">
+    <button class="tile" data-i="0" aria-pressed="true">Перехват<small>прослушивание</small></button>
+    <button class="tile" data-i="1" aria-pressed="false">Подмена<small>spoofing</small></button>
+    <button class="tile" data-i="2" aria-pressed="false">Перехват сессии<small>cookie и токен</small></button>
+    <button class="tile" data-i="3" aria-pressed="false">Подбор паролей<small>перебор</small></button>
+    <button class="tile" data-i="4" aria-pressed="false">Отказ в обслуживании<small>DoS и DDoS</small></button>
+    <button class="tile" data-i="5" aria-pressed="false">Вредоносное ПО<small>червь и шифровальщик</small></button>
+    <button class="tile" data-i="6" aria-pressed="false">Социальная инженерия<small>фишинг</small></button>
+  </div>
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <h4 class="card-name" id="name">Перехват</h4>
+      <span class="card-tag" id="tag">конфиденциальность</span>
+    </div>
+    <dl class="rows">
+      <div class="row"><dt>Атака</dt><dd id="attack"></dd></div>
+      <div class="row"><dt>Цель</dt><dd id="target"></dd></div>
+      <div class="row measure"><dt>Мера</dt><dd id="measure"></dd></div>
+    </dl>
+  </div>
+  <p class="hint">Нажмите тип угрозы или используйте стрелки клавиатуры.</p>
+</div>
+<script>
+(function () {
+  var threats = [
+    {
+      name: "Перехват", tag: "конфиденциальность",
+      attack: "Запись трафика в общей среде Wi-Fi, на зеркальном порту коммутатора или у посредника между клиентом и сервером.",
+      target: "Пароли, письма, документы и токены, которые идут без шифрования.",
+      measure: "TLS и HTTPS для веб-трафика, VPN для удаленного доступа, WPA3 или WPA2 для Wi-Fi, запрет открытых каналов для важных сервисов."
+    },
+    {
+      name: "Подмена", tag: "целостность и доверие",
+      attack: "ARP-спуфинг, подменный DNS-ответ, поддельная точка доступа или чужой сертификат. Узел выдает себя за шлюз, сайт или сервер.",
+      target: "Направить жертву на копию сайта или встать между сторонами и менять данные.",
+      measure: "Dynamic ARP Inspection, DHCP snooping, проверка сертификата, HSTS и DNSSEC; для критичных узлов статические записи."
+    },
+    {
+      name: "Перехват сессии", tag: "доступ под чужой ролью",
+      attack: "Кража cookie через XSS-скрипт или открытый HTTP и подстановка токена в запрос.",
+      target: "Действовать от имени пользователя, который уже вошел в систему.",
+      measure: "HTTPS, атрибуты Secure и HttpOnly, SameSite, короткая сессия, смена идентификатора после входа и отзыв сессий."
+    },
+    {
+      name: "Подбор паролей", tag: "учетные данные",
+      attack: "Простой перебор, словарная атака, credential stuffing и password spraying по многим логинам.",
+      target: "Войти под чужой учетной записью и получить ее права.",
+      measure: "Длинный уникальный пароль или ключ SSH, MFA, ограничение частоты, блокировка, медленное хеширование с солью."
+    },
+    {
+      name: "Отказ в обслуживании", tag: "доступность",
+      attack: "SYN-флуд, UDP-флуд, атаки с усилением, Slowloris и распределенный поток с ботнета.",
+      target: "Лишить службу доступности: забить канал, память, процессор или таблицу соединений.",
+      measure: "Ограничение скорости, фильтрация на границе провайдера, резервный канал, защита от поддельных адресов источника и план реагирования."
+    },
+    {
+      name: "Вредоносное ПО", tag: "заражение узла",
+      attack: "Червь ищет уязвимую службу, шифровальщик запускается из вложения или с зараженного носителя.",
+      target: "Закрепиться на узле, распространиться по сети и повредить или закрыть данные.",
+      measure: "Обновления, отключение лишних служб, сегментация, антивирус и EDR, проверенный резерв и восстановление."
+    },
+    {
+      name: "Социальная инженерия", tag: "человек",
+      attack: "Фишинг, письмо от имени администратора, звонок от поддержки и просьба сообщить код из SMS.",
+      target: "Выманить пароль, код или заставить открыть вредоносный файл.",
+      measure: "MFA, менеджер паролей, проверка адреса отправителя и домена, понятный регламент и разбор подозрительных писем."
+    }
+  ];
+  var buttons = [].slice.call(document.querySelectorAll(".tile"));
+  var current = 0;
+  function render(i) {
+    current = i;
+    var t = threats[i];
+    document.getElementById("name").textContent = t.name;
+    document.getElementById("tag").textContent = t.tag;
+    document.getElementById("attack").textContent = t.attack;
+    document.getElementById("target").textContent = t.target;
+    document.getElementById("measure").textContent = t.measure;
+    document.getElementById("count").textContent = (i + 1) + " из " + threats.length;
+    buttons.forEach(function (b, j) { b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
+  }
+  buttons.forEach(function (b) { b.addEventListener("click", function () { render(Number(b.dataset.i)); }); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % threats.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + threats.length - 1) % threats.length); }
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

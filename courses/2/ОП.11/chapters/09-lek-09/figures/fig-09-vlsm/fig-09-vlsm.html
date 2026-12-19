@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VLSM: подсети разного размера в одной сети</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F4E1D8; --line:rgba(45,49,66,.16); --free:#EDE7E2; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; margin-bottom:10px; }
+  .tabs { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .tab { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.25 "Segoe UI", sans-serif; }
+  .tab small { display:block; margin-top:3px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .tab[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#A33A1C; }
+  .tab[aria-pressed="true"] small { color:#A33A1C; }
+  .tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:4px 12px; margin:0 0 8px; }
+  .head h3 { margin:0; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .head span { font:11px/1.3 Consolas, monospace; color:var(--muted); }
+  .card { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+  .cell { border:1px solid var(--line); border-radius:10px; background:#fff; padding:9px 11px; min-width:0; }
+  .cell span { display:block; font:600 10px/1.3 "Segoe UI", sans-serif; color:var(--muted); margin-bottom:3px; }
+  .cell b { display:block; font:600 13px/1.35 Consolas, monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .cell.accent { border-color:var(--accent); background:var(--soft); }
+  .cell.accent b { color:#A33A1C; }
+  .note { margin:10px 0 0; font:11px/1.5 Consolas, monospace; color:var(--muted); }
+  .pool { margin:8px 0 0; padding-top:8px; border-top:1px solid var(--line); font:600 11px/1.5 Consolas, monospace; color:var(--accent); }
+  @media (max-width:520px) {
+    .tabs { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .card { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .cell b { font-size:12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">VLSM · одна сеть 192.168.10.0/24, разные маски</p>
+  <svg viewBox="0 0 680 126" role="img" aria-labelledby="vlsm-title vlsm-desc">
+    <title id="vlsm-title">Карта сети 192.168.10.0/24 с подсетями разного размера</title>
+    <desc id="vlsm-desc">Бухгалтерия занимает /26, серверная и склад по /27, администрация /28, остальные 112 адресов свободны.</desc>
+    <text x="24" y="16" font-family="Consolas, monospace" font-size="12" fill="#5B5560">192.168.10.0/24 · 256 адресов</text>
+    <g id="segments"></g>
+    <g id="ticks"></g>
+  </svg>
+  <div class="tabs" role="group" aria-label="Подсети сети">
+    <button class="tab" type="button" data-i="0" aria-pressed="true">Бухгалтерия<small>/26 · 50 мест</small></button>
+    <button class="tab" type="button" data-i="1" aria-pressed="false">Серверная<small>/27 · 20 устройств</small></button>
+    <button class="tab" type="button" data-i="2" aria-pressed="false">Склад<small>/27 · 25 устройств</small></button>
+    <button class="tab" type="button" data-i="3" aria-pressed="false">Администрация<small>/28 · 10 мест</small></button>
+  </div>
+  <div class="head">
+    <h3 id="selTitle"></h3>
+    <span id="selSub"></span>
+  </div>
+  <div class="card" id="card" aria-live="polite">
+    <div class="cell accent"><span>Адрес сети</span><b id="network"></b></div>
+    <div class="cell"><span>Маска</span><b id="mask"></b></div>
+    <div class="cell"><span>Шлюз по умолчанию</span><b id="gateway"></b></div>
+    <div class="cell"><span>Диапазон узлов</span><b id="range"></b></div>
+    <div class="cell"><span>Широковещательный</span><b id="bcast"></b></div>
+    <div class="cell"><span>Адресов всего</span><b id="total"></b></div>
+    <div class="cell"><span>Доступно узлов</span><b id="usable"></b></div>
+    <div class="cell accent"><span>Остаток адресов в подсети</span><b id="free"></b></div>
+    <div class="cell"><span>Нужно по плану</span><b id="need"></b></div>
+  </div>
+  <p class="note" id="freeNote"></p>
+  <p class="pool">Свободный пул сети: 192.168.10.144 до 192.168.10.255 · 112 адресов</p>
+</div>
+<script>
+(function(){
+  var NS = "http://www.w3.org/2000/svg";
+  var subnets = [
+    { name:"Бухгалтерия", cidr:"192.168.10.0/26", prefix:"/26", need:"50 мест", network:"192.168.10.0", mask:"255.255.255.192", gateway:"192.168.10.1", first:"192.168.10.1", last:"192.168.10.62", broadcast:"192.168.10.63", total:64, usable:62, free:11, start:0, size:64, freeNote:"Из 62 допустимых узлов заняты 50 мест и шлюз .1, свободны 11 адресов." },
+    { name:"Серверная", cidr:"192.168.10.64/27", prefix:"/27", need:"20 устройств", network:"192.168.10.64", mask:"255.255.255.224", gateway:"192.168.10.65", first:"192.168.10.65", last:"192.168.10.94", broadcast:"192.168.10.95", total:32, usable:30, free:9, start:64, size:32, freeNote:"Из 30 допустимых узлов заняты 20 устройств и шлюз .65, свободны 9 адресов." },
+    { name:"Склад", cidr:"192.168.10.96/27", prefix:"/27", need:"25 устройств", network:"192.168.10.96", mask:"255.255.255.224", gateway:"192.168.10.97", first:"192.168.10.97", last:"192.168.10.126", broadcast:"192.168.10.127", total:32, usable:30, free:4, start:96, size:32, freeNote:"Из 30 допустимых узлов заняты 25 устройств и шлюз .97, свободны 4 адреса." },
+    { name:"Администрация", cidr:"192.168.10.128/28", prefix:"/28", need:"10 мест", network:"192.168.10.128", mask:"255.255.255.240", gateway:"192.168.10.129", first:"192.168.10.129", last:"192.168.10.142", broadcast:"192.168.10.143", total:16, usable:14, free:3, start:128, size:16, freeNote:"Из 14 допустимых узлов заняты 10 мест и шлюз .129, свободны 3 адреса." }
+  ];
+  var X0 = 24, W = 632, TOTAL = 256;
+  var tabs = [].slice.call(document.querySelectorAll(".tab"));
+  var current = 0;
+
+  function el(tag, attrs, text){
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text) e.textContent = text;
+    return e;
+  }
+  function plural(n, one, few, many){
+    var n10 = n % 10, n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return one;
+    if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return few;
+    return many;
+  }
+  function buildSvg(){
+    var g = document.getElementById("segments");
+    var ticks = document.getElementById("ticks");
+    g.innerHTML = "";
+    ticks.innerHTML = "";
+    subnets.forEach(function(s, i){
+      var x = X0 + s.start / TOTAL * W;
+      var w = s.size / TOTAL * W;
+      g.appendChild(el("rect", {
+        x:x.toFixed(1), y:30, width:w.toFixed(1), height:44, rx:4,
+        fill:"#F4E1D8", stroke:"#2D3142", "stroke-width":"0.8", "data-seg":i
+      }));
+      var label = el("text", {
+        x:(x + w / 2).toFixed(1), y:56, "text-anchor":"middle",
+        "font-family":"Consolas, monospace", "font-size": s.size >= 32 ? "12" : "10",
+        "font-weight":"600", fill:"#2D3142", "data-seglabel":i
+      }, s.prefix);
+      g.appendChild(label);
+    });
+    var fx = X0 + 144 / TOTAL * W;
+    var fw = 112 / TOTAL * W;
+    g.appendChild(el("rect", {
+      x:fx.toFixed(1), y:30, width:fw.toFixed(1), height:44, rx:4,
+      fill:"#EDE7E2", stroke:"#5B5560", "stroke-width":"0.8", "stroke-dasharray":"4 3"
+    }));
+    g.appendChild(el("text", {
+      x:(fx + fw / 2).toFixed(1), y:56, "text-anchor":"middle",
+      "font-family":"Consolas, monospace", "font-size":"12", fill:"#5B5560"
+    }, "свободно 112"));
+    var marks = [0, 64, 96, 128, 144, 256];
+    marks.forEach(function(m){
+      var x = X0 + m / TOTAL * W;
+      ticks.appendChild(el("line", {
+        x1:x.toFixed(1), x2:x.toFixed(1), y1:78, y2:84,
+        stroke:"#5B5560", "stroke-width":"1"
+      }));
+      var anchor = m === 0 ? "start" : (m === 256 ? "end" : "middle");
+      ticks.appendChild(el("text", {
+        x:x.toFixed(1), y:98, "text-anchor":anchor,
+        "font-family":"Consolas, monospace", "font-size":"11", fill:"#5B5560"
+      }, m === 256 ? ".255" : "." + m));
+    });
+    ticks.appendChild(el("text", {
+      x:X0, y:118, "font-family":"Consolas, monospace", "font-size":"11", fill:"#5B5560"
+    }, "границы блоков кратны размеру подсети"));
+  }
+  function render(i){
+    current = i;
+    var s = subnets[i];
+    document.getElementById("selTitle").textContent = s.name + ", " + s.cidr;
+    document.getElementById("selSub").textContent = "Нужно: " + s.need + " · префикс " + s.prefix;
+    document.getElementById("network").textContent = s.network;
+    document.getElementById("mask").textContent = s.mask;
+    document.getElementById("gateway").textContent = s.gateway;
+    document.getElementById("range").textContent = s.first + " до " + s.last;
+    document.getElementById("bcast").textContent = s.broadcast;
+    document.getElementById("total").textContent = String(s.total);
+    document.getElementById("usable").textContent = String(s.usable);
+    document.getElementById("free").textContent = s.free + " " + plural(s.free, "адрес", "адреса", "адресов");
+    document.getElementById("need").textContent = s.need;
+    document.getElementById("freeNote").textContent = s.freeNote;
+    tabs.forEach(function(b, j){ b.setAttribute("aria-pressed", j === i ? "true" : "false"); });
+    var segs = document.querySelectorAll("#segments rect[data-seg]");
+    var labels = document.querySelectorAll("#segments text[data-seglabel]");
+    for (var k = 0; k < segs.length; k++){
+      var on = k === i;
+      segs[k].setAttribute("fill", on ? "#D04A28" : "#F4E1D8");
+      segs[k].setAttribute("stroke", on ? "#2D3142" : "#2D3142");
+      segs[k].setAttribute("stroke-width", on ? "2" : "0.8");
+      labels[k].setAttribute("fill", on ? "#FFFFFF" : "#2D3142");
+    }
+  }
+  tabs.forEach(function(b, i){ b.addEventListener("click", function(){ render(i); }); });
+  document.addEventListener("keydown", function(e){
+    if (e.key === "ArrowRight" || e.key === "ArrowDown"){ e.preventDefault(); render((current + 1) % subnets.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp"){ e.preventDefault(); render((current + subnets.length - 1) % subnets.length); }
+  });
+  buildSvg();
+  render(0);
+})();
+</script>
+</body>
+</html>

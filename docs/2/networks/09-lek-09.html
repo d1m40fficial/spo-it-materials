@@ -346,6 +346,10 @@ html.quiz-pending .pager { display: none; }
 .syllabus > li:hover { transform: scale(1.012); box-shadow: 0 16px 34px -26px rgba(0,0,0,.45); z-index: 1; position: relative; }
 .syllabus > li.pinned { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .syllabus > li.pinned .n { color: var(--accent); }
+.pinned-start { margin: 24px 0 8px; padding: 16px 16px 4px; border: 1px solid var(--accent); border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--accent) inset; }
+.pinned-kicker { font: 700 11px/1.2 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.pinned-dek { margin: 8px 0 10px; max-width: 70ch; color: var(--ink-2); font-size: 14.5px; }
+.pinned-syllabus { margin: 8px 0 0; }
 .syllabus .lesson-card { --n-w: 82px; display: grid; grid-template-columns: minmax(0, 1fr) 66px; grid-template-rows: auto auto 1fr; gap: 4px 14px; padding: 16px 20px 16px var(--n-w); color: inherit; text-decoration: none; border-radius: inherit; position: relative; }
 .syllabus .lesson-card-static { cursor: default; }
 .syllabus .lesson-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -433,6 +437,7 @@ html.quiz-pending .pager { display: none; }
 .quiz-attempts { font: 12px var(--font-mono); color: var(--ink-3); }
 .quiz-attempts.limit { color: var(--quiz-bad); font-weight: 600; }
 .modal-name-line { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
+.modal-subject { margin: -6px 0 12px; font: 600 14px/1.4 var(--font-body); color: var(--ink-2); letter-spacing: .01em; }
 .quiz-q.missing { outline: 2px solid var(--quiz-bad); outline-offset: 2px; }
 .quiz-note[hidden] { display: none; }
 .quiz-submit-note { margin: 14px 0 0; }
@@ -740,9 +745,10 @@ html.modal-open { overflow: hidden; }
   overflow-y: auto; scrollbar-width: thin; min-height: 0; flex: 1 1 auto;
   border: 0; background: none; padding: 0 4px 0 0;
 }
-.side-toc ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+.side-toc ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
+.side-toc li { min-width: 0; }
 .side-toc a, .side-toc .side-item {
-  display: flex; gap: 9px; align-items: flex-start;
+  display: flex; gap: 9px; align-items: center; min-width: 0;
   padding: 7px 9px; border-radius: 7px; color: var(--ink-2);
   text-decoration: none; font: 500 13.5px/1.35 var(--font-body); letter-spacing: -.005em;
 }
@@ -756,9 +762,18 @@ html.modal-open { overflow: hidden; }
 .side-toc a.is-locked:hover { background: none; color: var(--ink-3); }
 .side-toc .side-item.is-locked, .side-toc .side-item.is-planned { color: var(--ink-3); }
 .side-num {
-  flex: none; min-width: 18px; color: var(--ink-3);
-  font: 650 11px/1.45 var(--font-mono); text-align: right;
+  flex: 0 0 40px; width: 40px; color: var(--ink-3); text-align: center;
+  font: 650 11px/1.35 var(--font-mono); align-self: center;
+  display: flex; align-items: center; justify-content: center;
 }
+.side-title { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+.side-title-inner { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-toc a .toc-ico {
+  flex: none; width: 14px; height: 14px; background: currentColor; opacity: .5;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2h7.5A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-14A1.5 1.5 0 0 1 3 17.5z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 6.5A1.5 1.5 0 0 1 4.5 5h5l2 2h7.5A1.5 1.5 0 0 1 20 8.5v9A1.5 1.5 0 0 1 18.5 19h-14A1.5 1.5 0 0 1 3 17.5z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.side-toc a.is-active .toc-ico { opacity: .9; }
 .side-toc a.is-active .side-num { color: var(--accent); }
 .lesson-progress {
   position: fixed; left: 18px; bottom: 18px; z-index: 75;
@@ -1079,203 +1094,350 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
 </style>
 </head>
 <body>
-<header class="site-topbar"><div class="topbar-left"><button type="button" class="toc-toggle" data-toc-toggle aria-controls="lessonToc" aria-expanded="false" aria-label="Открыть содержание занятия"><span></span><span></span><span></span></button><a class="site-brand" href="../../index.html" data-site-link aria-label="Material, на главную"><span class="site-mark"><svg viewBox="0 0 40 40" role="img" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#1D2130"/><g fill="none" stroke="#7C9BFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity=".62"><path d="M9 27.5 20 32l11-4.5"/><path d="M9 23.5 20 28l11-4.5"/></g><path d="M12 12.5v10.1h3.2v-6.2l4.8 3.8 4.8-3.8v6.2H28V12.5h-3.1L20 16.4l-4.9-3.9z" fill="#F7F4EE"/></svg></span><span class="site-name">Material</span></a></div><nav class="site-nav" aria-label="Разделы сайта"><a class="nav-item" href="../../index.html" data-site-link>Курсы</a><span class="nav-sep" aria-hidden="true">›</span><a class="nav-item" href="../index.html" data-site-link>Предметы</a><span class="nav-sep" aria-hidden="true">›</span><a class="nav-item" href="index.html" data-site-link>Занятия</a></nav><div class="topbar-tools"><button type="button" class="topbar-btn" data-pdf title="Экспорт в PDF" aria-label="Экспорт в PDF, откроется окно печати"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg><span>PDF</span></button><button type="button" class="topbar-btn topbar-theme" data-theme-toggle aria-pressed="false" title="Смена темы" aria-label="Смена темы"><span class="theme-ico" aria-hidden="true"><svg class="ico-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ico-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span></button></div></header><button type="button" class="to-top" data-to-top title="К началу страницы" aria-label="К началу страницы"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button><div class="toc-backdrop" aria-hidden="true"></div><div class="lesson-frame" aria-hidden="true"></div><div class="lesson-layout"><aside class="lesson-sidebar" id="lessonToc" aria-label="Содержание занятия"><div class="lesson-sidebar-head"><span>Содержание занятия</span></div><nav class="side-toc"><ol><li><a href="#одна-сеть-на-всех" class="is-active">Одна сеть на всех</a></li><li><a href="#формулы" class="is-locked" aria-disabled="true" tabindex="-1">Формулы</a></li><li><a href="#границы-диапазонов" class="is-locked" aria-disabled="true" tabindex="-1">Границы диапазонов</a></li><li><a href="#маски-и-размеры" class="is-locked" aria-disabled="true" tabindex="-1">Маски и размеры</a></li><li><a href="#планирование" class="is-locked" aria-disabled="true" tabindex="-1">Планирование</a></li><li><a href="#где-подсети-ломаются" class="is-locked" aria-disabled="true" tabindex="-1">Где подсети ломаются</a></li><li><a href="#итоги" class="is-locked" aria-disabled="true" tabindex="-1">Итоги</a></li><li><a href="#тест" class="is-locked" aria-disabled="true" tabindex="-1">Тест</a></li></ol></nav><div class="lesson-progress read-progress" role="progressbar" aria-label="Прогресс чтения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="lesson-progress-head"><b>Прогресс</b><span data-progress-value>0%</span></div><div class="lesson-progress-track"><span data-progress-fill></span></div></div></aside><main class="page lesson-page"><header class="hero hero-lesson" data-shader data-accent="#D04A28" data-seed="0.206">
+<header class="site-topbar"><div class="topbar-left"><button type="button" class="toc-toggle" data-toc-toggle aria-controls="lessonToc" aria-expanded="false" aria-label="Открыть содержание занятия"><span></span><span></span><span></span></button><a class="site-brand" href="../../index.html" data-site-link aria-label="Material, на главную"><span class="site-mark"><svg viewBox="0 0 40 40" role="img" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#1D2130"/><g fill="none" stroke="#7C9BFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity=".62"><path d="M9 27.5 20 32l11-4.5"/><path d="M9 23.5 20 28l11-4.5"/></g><path d="M12 12.5v10.1h3.2v-6.2l4.8 3.8 4.8-3.8v6.2H28V12.5h-3.1L20 16.4l-4.9-3.9z" fill="#F7F4EE"/></svg></span><span class="site-name">Material</span></a></div><nav class="site-nav" aria-label="Разделы сайта"><a class="nav-item" href="../../index.html" data-site-link>Курсы</a><span class="nav-sep" aria-hidden="true">›</span><a class="nav-item" href="../index.html" data-site-link>Предметы</a><span class="nav-sep" aria-hidden="true">›</span><a class="nav-item" href="index.html" data-site-link>Занятия</a></nav><div class="topbar-tools"><button type="button" class="topbar-btn" data-pdf title="Экспорт в PDF" aria-label="Экспорт в PDF, откроется окно печати"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg><span>PDF</span></button><button type="button" class="topbar-btn topbar-theme" data-theme-toggle aria-pressed="false" title="Смена темы" aria-label="Смена темы"><span class="theme-ico" aria-hidden="true"><svg class="ico-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="ico-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span></button></div></header><button type="button" class="to-top" data-to-top title="К началу страницы" aria-label="К началу страницы"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button><div class="toc-backdrop" aria-hidden="true"></div><div class="lesson-frame" aria-hidden="true"></div><div class="lesson-layout"><aside class="lesson-sidebar" id="lessonToc" aria-label="Содержание занятия"><div class="lesson-sidebar-head"><span>Содержание занятия</span></div><nav class="side-toc"><ol><li><a href="#одна-сеть-на-всех" class="is-active">Одна сеть на всех</a></li><li><a href="#маска-и-префикс" class="is-locked" aria-disabled="true" tabindex="-1">Маска и префикс</a></li><li><a href="#адрес-сети-широковещательный-и-адреса-узлов" class="is-locked" aria-disabled="true" tabindex="-1">Адрес сети, широковещательный и адреса узлов</a></li><li><a href="#расчёт-числа-подсетей-и-хостов" class="is-locked" aria-disabled="true" tabindex="-1">Расчёт числа подсетей и хостов</a></li><li><a href="#границы-диапазонов" class="is-locked" aria-disabled="true" tabindex="-1">Границы диапазонов</a></li><li><a href="#заимствование-битов-и-таблица-подсетей" class="is-locked" aria-disabled="true" tabindex="-1">Заимствование битов и таблица подсетей</a></li><li><a href="#бесклассовая-адресация-cidr" class="is-locked" aria-disabled="true" tabindex="-1">Бесклассовая адресация CIDR</a></li><li><a href="#шлюз-по-умолчанию" class="is-locked" aria-disabled="true" tabindex="-1">Шлюз по умолчанию</a></li><li><a href="#vlsm-подсети-разного-размера" class="is-locked" aria-disabled="true" tabindex="-1">VLSM: подсети разного размера</a></li><li><a href="#пример-для-учебной-сети" class="is-locked" aria-disabled="true" tabindex="-1">Пример для учебной сети</a></li><li><a href="#как-проверить-план-и-типичные-ошибки" class="is-locked" aria-disabled="true" tabindex="-1">Как проверить план и типичные ошибки</a></li><li><a href="#итоги" class="is-locked" aria-disabled="true" tabindex="-1">Итоги</a></li><li><a href="#источники" class="is-locked" aria-disabled="true" tabindex="-1">Источники</a></li><li><a href="#тест" class="is-locked" aria-disabled="true" tabindex="-1">Тест</a></li></ol></nav><div class="lesson-progress read-progress" role="progressbar" aria-label="Прогресс чтения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="lesson-progress-head"><b>Прогресс</b><span data-progress-value>0%</span></div><div class="lesson-progress-track"><span data-progress-fill></span></div></div></aside><main class="page lesson-page"><header class="hero hero-lesson" data-shader data-accent="#D04A28" data-seed="0.206">
 <canvas class="shader-bg" width="820" height="300" aria-hidden="true" style="background:linear-gradient(135deg,#08090D,#D04A28 58%,#08090D)"></canvas>
 <div class="badges"><span class="pill dark">Занятие 9</span><span class="pill">Компьютерные сети</span></div>
 <div class="hero-panel"><h1>Подсети и маски</h1><p class="dek">Маска переменной длины делит сеть на подсети под отделы или сегменты. Разберём расчёт числа подсетей и узлов, границы диапазонов и план адресации.</p></div>
 <div class="glyph" aria-hidden="true">Л9</div></header><section class="outcomes"><b>После этого занятия вы сможете</b><ul><li>Делить сеть на подсети</li><li>Считать число подсетей и узлов</li><li>Определять границы диапазона</li><li>Планировать адресацию по отделам</li></ul></section><article class="prose"><h2 id="одна-сеть-на-всех"><span class="num">01</span>Одна сеть на всех</h2>
-<p>Организация получила сеть <code>192.168.1.0/24</code>. В ней 256 адресов. Отделов три: бухгалтерия, склад и серверная. Если оставить одну сеть, широковещательные запросы и ошибки одного отдела затронут всех.</p>
-<p><strong>Подсеть</strong> это часть сети, отделённая своей маской. Устройства разных подсетей общаются через маршрутизатор, а внутри подсети видят друг друга напрямую.</p>
-<p>Деление на подсети решает три задачи: ограничивает широковещание, упрощает поиск неисправности и позволяет выделять блоки под разные нужды.</p>
-<p>Главная мысль занятия: <strong>маска это инструмент планирования</strong>. Один бит, добавленный к маске, удваивает число подсетей и уменьшает число узлов.</p>
-<h2 id="формулы"><span class="num">02</span>Формулы</h2>
-<p>Если из номера узла забрали <code>n</code> бит, получится:</p>
-<ul>
-<li><code>2^n</code> подсетей;</li>
-<li><code>2^h - 2</code> узлов в каждой, где <code>h</code> это оставшиеся биты узла.</li>
-</ul>
-<p>Два адреса в каждой подсети заняты: адрес сети и широковещательный.</p>
-<p>Для <code>/24</code> в узле 8 бит. Если взять 2 бита, маска станет <code>/26</code>:</p>
-<ul>
-<li>подсетей <code>2^2 = 4</code>;</li>
-<li>узлов в каждой <code>2^6 - 2 = 62</code>;</li>
-<li>всего адресов в подсети 64.</li>
-</ul>
-<figure class="figure" data-fig="subnet-split" data-one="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"><iframe title="Figure 1: subnet-split" scrolling="no"></iframe><figcaption>Сеть 192.168.1.0/24 делится на четыре подсети /26. Показаны диапазоны, адреса сети и широковещательные адреса.</figcaption></figure>
+<p>Организация получила сеть <code>192.168.1.0/24</code>. В ней 256 адресов, и на первый взгляд их достаточно: три отдела, серверы, принтеры и запас на развитие. Если оставить одну общую сеть, все устройства окажутся в одном широковещательном домене. Кадр с широковещательным MAC-адресом получат все сетевые карты, объявления DHCP услышит каждый узел, а ошибка настройки или петля в одном отделе затронет всю организацию. Шум широковещательных рассылок растёт с числом устройств: коммутаторы передают такие кадры во все порты своей сети, и полезная работа постепенно тонет в служебном трафике.</p>
+<p><strong>Подсеть</strong> это часть сети, отделённая собственной маской. Устройства одной подсети видят друг друга напрямую на канальном уровне и не обращаются к маршрутизатору. Устройства разных подсетей общаются только через маршрутизатор или коммутатор третьего уровня, который пересылает пакеты между сегментами. Граница между подсетями проходит не по кабелю и не по порту коммутатора, а по маске: именно маска говорит узлу, где заканчивается номер сети и начинается номер узла.</p>
+<p>Деление на подсети решает три задачи. Первая ограничивает широковещание: рассылка отдела не выходит за пределы его сегмента. Вторая упрощает поиск неисправности и применение политик: администратор видит отдельные диапазоны бухгалтерии, склада и серверной и может фильтровать трафик между ними. Третья позволяет выделять блоки под разные нужды: большому отделу дать подсеть побольше, паре соединённых маршрутизаторов хватит очень маленькой сети. Отдельно стоит помнить о безопасности: сегментация не заменяет межсетевой экран, но превращает один плоский периметр в несколько управляемых зон.</p>
+<p>Главная мысль занятия: <strong>маска это инструмент планирования</strong>. Один бит, добавленный к маске, удваивает число подсетей и вдвое уменьшает число адресов в каждой. Поэтому выбор маски всегда компромисс между числом сегментов и размером каждого из них. Нельзя одновременно получить много крупных подсетей из одного и того же блока: каждый новый сегмент отнимает адреса у соседей.</p>
+<h2 id="маска-и-префикс"><span class="num">02</span>Маска и префикс</h2>
+<p>IPv4-адрес занимает 32 бита и записывается четырьмя октетами в десятичной форме через точку, например <code>192.168.1.130</code>. Маска подсети имеет ту же длину 32 бита и делит адрес на две части: старшие биты, единицы маски, задают номер сети, младшие биты, нули маски, задают номер узла. Запись <code>255.255.255.192</code> в двоичном виде выглядит так: <code>11111111.11111111.11111111.11000000</code>. В ней 26 единиц подряд, поэтому ту же маску записывают коротко как <code>/26</code>.</p>
+<p><strong>Префикс</strong> это число единичных бит маски от начала адреса. Запись <code>192.168.1.0/26</code> читается так: сеть <code>192.168.1.0</code> с маской <code>/26</code>, где первые 26 бит адреса относятся к сети, а оставшиеся 6 бит к узлам. Префикс <code>/24</code> соответствует маске <code>255.255.255.0</code>, <code>/25</code> даёт <code>255.255.255.128</code>, <code>/27</code> даёт <code>255.255.255.224</code>, <code>/28</code> даёт <code>255.255.255.240</code>. Чем длиннее префикс, тем меньше подсеть и тем больше информации в адресе отдано номеру сети.</p>
+<p>Маска в исправной сети всегда состоит из непрерывной последовательности единиц, за которой идут нули. Запись <code>255.255.255.200</code> недопустима в обычной адресации, хотя в десятичной записи выглядит правдоподобно: в двоичном виде у неё единицы и нули перемешаны, поэтому нельзя однозначно отделить сеть от узла. Допустимы только значения от <code>/0</code> до <code>/32</code>, и на практике для обычных локальных подсетей используют префиксы от <code>/8</code> до <code>/30</code>.</p>
+<p>Чтобы найти адрес сети, узел выполняет поразрядное логическое И между своим IP-адресом и маской. Возьмём <code>192.168.1.130/26</code>. Адрес в двоичном виде оканчивается октетом <code>10000010</code>, маска оканчивается октетом <code>11000000</code>. Поразрядное И даёт <code>10000000</code>, то есть в последнем октете получается 128. Адрес сети равен <code>192.168.1.128</code>. Всё, что правее 26-го бита, в адрес сети не входит: это шесть бит узла, которые в данном примере равны <code>000010</code>, то есть номер узла 2.</p>
+<p>Граница маски не обязана проходить по границе октета. У сети <code>172.16.0.0/20</code> маска равна <code>255.255.240.0</code>: в третьем октете четыре старших бита относятся к сети, а четыре младших остаются узлу, и ещё восемь бит узла находятся в четвёртом октете, поэтому блоки шагают по 16 в третьем октете. Достаточно помнить, что маска отрезает от 32-битного адреса старшие биты сети и оставляет младшие биты узла.</p>
+<h2 id="адрес-сети-широковещательный-и-адреса-узлов"><span class="num">03</span>Адрес сети, широковещательный и адреса узлов</h2>
+<p>В каждой подсети три вида адресов играют особую роль. <strong>Адрес сети</strong> это комбинация, в которой все биты узла равны нулю. Для <code>192.168.1.130/26</code> это <code>192.168.1.128</code>. Такой адрес обозначает саму подсеть, используется в таблицах маршрутизации и не назначается сетевой карте: если выдать его устройству, возникнет конфликт между адресом узла и адресом сети.</p>
+<p><strong>Широковещательный адрес</strong> это комбинация, в которой все биты узла равны единице. Для той же подсети <code>/26</code> последний октет получает шесть единиц в младших разрядах: <code>10111111</code>, то есть 191. Широковещательный адрес <code>192.168.1.191</code> предназначен для отправки кадра сразу всем узлам подсети и тоже не назначается устройству. Между адресом сети и широковещательным адресом находится диапазон адресов узлов: от <code>192.168.1.129</code> до <code>192.168.1.190</code>. В нём 62 адреса, и любой из них можно назначить компьютеру, серверу, принтеру или интерфейсу маршрутизатора.</p>
+<p>Формула для числа узлов следует из устройства адреса. Если под узел отведено <code>h</code> бит, всего комбинаций <code>2^h</code>. Две крайние комбинации, все нули и все единицы, заняты адресом сети и широковещательным адресом, поэтому для обычной подсети остаётся <code>2^h - 2</code> адресов узлов. Для <code>/26</code> имеем <code>h = 6</code>, значит <code>2^6 = 64</code> адреса всего и <code>64 - 2 = 62</code> адреса для узлов. Для <code>/27</code> остаётся 5 бит узла, то есть 32 адреса и 30 узлов; <code>/28</code> даёт 16 адресов и 14 узлов, <code>/29</code> даёт 8 и 6, <code>/30</code> даёт 4 и 2.</p>
+<p>Шлюз по умолчанию обычно назначают первым допустимым адресом подсети, например <code>192.168.1.129</code>, но это соглашение, а не требование стандарта. Маршрутизатор может занимать любой адрес из диапазона узлов, лишь бы он не совпадал с адресами других устройств и принадлежал той же подсети. Адрес шлюза входит в число доступных адресов узлов и расходует один адрес из запаса: в подсети <code>/28</code> с десятью компьютерами и маршрутизатором свободными остаются три адреса, а не четыре.</p>
+<div class="callout pitfall"><span class="label">`/31` и `/32` это особые случаи. В обычной локальной сети для двух узлов берут `/30`, где два адреса узлов и есть широковещательный адрес. Префикс `/31` применяют в соединениях точка-точка по отдельному стандарту, где широковещательный адрес не нужен и оба адреса отдаются интерфейсам. Префикс `/32` обозначает отдельный узел или петлевой адрес и не создаёт подсеть с диапазоном.</span></div>
 
-<h2 id="границы-диапазонов"><span class="num">03</span>Границы диапазонов</h2>
-<p>Подсети идут блоками фиксированного размера. Для <code>/26</code> блоки начинаются с шагом 64:</p>
+<h2 id="расчёт-числа-подсетей-и-хостов"><span class="num">04</span>Расчёт числа подсетей и хостов</h2>
+<p>Пусть из номера узла забрали <code>n</code> бит и отдали их номеру подсети. Если исходная сеть имела префикс <code>/p</code>, новый префикс станет <code>/p + n</code>, а в номере узла останется <code>h = 32 - (p + n)</code> бит. Из <code>n</code> бит получается <code>2^n</code> комбинаций, то есть столько подсетей одинакового размера. Каждая из них содержит <code>2^h</code> адресов, из которых <code>2^h - 2</code> можно раздать узлам. Границы блоков идут с шагом <code>2^h</code>: адрес каждой следующей подсети отличается от предыдущей на число адресов в блоке.</p>
+<p>Для сети <code>192.168.1.0/24</code> в номере узла было 8 бит. Два забранных бита дают <code>/26</code>: четыре подсети по 64 адреса и по 62 узла. Три бита дают <code>/27</code>: восемь подсетей по 32 адреса и по 30 узлов. Шесть бит дают <code>/30</code>: 64 подсети по 4 адреса и по 2 узла. Забрать больше шести бит для обычных подсетей нельзя: при <code>/31</code> остаётся один бит узла, формула <code>2^1 - 2</code> даёт ноль, и такой блок годится только для специального соединения точка-точка.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: right;">Новый префикс</th>
+<th style="text-align: right;">Забрано бит</th>
+<th style="text-align: right;">Подсетей</th>
+<th style="text-align: right;">Адресов в подсети</th>
+<th style="text-align: right;">Узлов в подсети</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: right;">/25</td>
+<td style="text-align: right;">1</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">128</td>
+<td style="text-align: right;">126</td>
+</tr>
+<tr>
+<td style="text-align: right;">/26</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">62</td>
+</tr>
+<tr>
+<td style="text-align: right;">/27</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">30</td>
+</tr>
+<tr>
+<td style="text-align: right;">/28</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">16</td>
+<td style="text-align: right;">14</td>
+</tr>
+<tr>
+<td style="text-align: right;">/29</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">32</td>
+<td style="text-align: right;">8</td>
+<td style="text-align: right;">6</td>
+</tr>
+<tr>
+<td style="text-align: right;">/30</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">4</td>
+<td style="text-align: right;">2</td>
+</tr>
+</tbody>
+</table>
+<p>Таблица составлена для исходной сети <code>/24</code>. Для сети <code>/16</code> или <code>/20</code> действует то же правило, но изначально бит узла больше, поэтому и простор для заимствования шире. В ранних стандартах крайние комбинации номеров подсетей резервировали, и формула давала <code>2^n - 2</code> подсети. Современное оборудование по умолчанию разрешает использовать все комбинации, поэтому в учебных и рабочих расчётах берут <code>2^n</code>.</p>
+<figure class="figure" data-fig="fig-09-subnet-calc" data-one="H4sIAAAAAAAC/61aW4/bxhV+96+YcFtDqiVKorSylittu7bXqIHECeD0oXBdgBJH0nQpkiUp7aqJC19aJEUCtCnyWKAF+tLHbRI3rhMnQH+B9I/6nRledVlt0howJc6cOfc555vRdt+48/btd3/+zgkbRxPn6FqXPphjuaOeFkw1GuCWjY8Jjyw2GFtByKOeNo2G1Y6WDLvWhPe0meBnvhdEGht4bsRdkJ0JOxr3bD4TA16VLxUmXBEJy6mGA8vhvQYxiUTk8KPF3xYXy6fLD5afLJ+xxbeLbxZfLJ8uXiyfLV7KV7a4wMgTjDxdPmdyUL79bvFy8YrGujXF6Fo3jOb0yZgZeF7E3mPVqm/5PDD37h7fbd9tHmJAuKfmnnGn2WgZ9DqZRtw29/Zv7e+36zRgDQawwdy7U28dGx0aCb0h3u+2Thp35LsjXG4Go75Vau1XWgeVdruiN9plmjqzAtfcO242j41bh+wxNPkRtOh759VQ/Ea4I7PvBTYPqhhR0+T2CgjsOegmVjASrgk1+tbgdBR4U9c2o8ByQ98KoNQhPOx4gTmzgpI0BDKH8Hl1aE2EMze1B3zkcfaze1qFhfMw4pPqVOArGFRDHoihkqkPAwSO9MqkKJbSWWCqtDQb/jkLPUfYTE2T4elsNbBsMQ3NhuHDFt+ybbKv0caaRoceLT+2Uedz3g+8s5yFrM4adZon9c12vc4O/PNaQzfYbc+FSCussInnejB8wA+Zw6MIEumNhMDbfHLIIn4eVaV7hl4wMac+lB9YIS+6SQa4HGtCGRp4TghVbBH6jjU3R4GwDxk9q3AYhiJexfrpxA3NiXAn1nmp0YaulYbeGAZllox15NiQ3DWyfOkGRtYfxkYixlHkTUxlp+WIkVsVkBCa3LWTQAju2Nh1fe7kNOo73uB0lU2r4K1GQ7qryQohz8V5qweUSOH60+hhNPexf8mN2iPIlxsV+tZ/+N0yoJNPABn6YmgpE7bHdj2lc2m5NxwOdyhuDr3BNKzORCj6Dq9sIkSKjPgGSj/gqGrFYfjBm0ZyixsrxqvKAAVjgqo3HNJ6I010MBxWVaYnwRw6fCX8xIQHcdbU19du0Bz8iI/ZACepRDXvtVSvjE/fskdkCpJV1V9zX6am3DJSmVSNJHAIEpOR3BL6VMqG4K8VEiqZ5WJs0/UyL25SXuxflheJMfBwuOZPelbPAniQHsqXub2nCkwhLmADLhZqhAWnDrjpei7fmeermVi0/eDgIJ/6+8XUj/foFdI+2aCDaRBi0PeECk1Od3PszXgge4nUYKNntyZFOBut15f8dh9zMRpHpjWNvNSHlP5JmVbF0wrsKxbOgMPPUalZScplXZbKuFZ2MpbccVKjrthv6isZpyKTBOGAgtCQqZDmfj0vDf53152RFav696isxVLdLJrXv0xaK5Z2xdJISTB0vDOV+5Y7PxvzgOek6SruOxJl235dY0O6Kw4S1DRuxzRjIWXEmUI+Q6rUi4m/f/XEVyghCDYhhPXGsiVbCHvtLE97d2+d3Dk5LqoRr1TKG1L51tb4J7o+HAvb5u6jXHRVSSGCn0y4LSxWQuon9deA7mX2HiaLOGTzBsJuUZyyfXfpTjPWd1qyOslBiRQBQ7nZSDP08bVuLQbN3VqM+AmM4sMWMzZA8MKeJvGiRri66ydjMabTjhZ/zRD78mP2ny9zeL2ygtXx/jWB/cWrxYVE8l9g/AIg/2LxJbi87tZ8KSUnO/GUFF+cko0+HseMglGAgj1N+NDrT4kWbPkc7L9aXHRrkiZdITstE7ZcwHKgAhnlTPHSODCANTs6oF+zrqnOPPFszNh8ICaWozEqmQMPQeERhoEINFQYuHww5oNT6Gg5IU90r0H572IGtXJxTi7OOzHz4ctVg3JcEziRMi7YG3NmeZRBCdTTOvi0znsa2YsThA8npO4w2rA3EFZVSu1pW/XKC5X1Nq+UxCZaqsbb00g7qhltJCIoU1Nyvkq+Zl+KdhJC0BiSBCrSNvc3aPkSyr1YPll+lMtOZNxnSWj6U5Rut8g0cY+a05htRVZV+GtpIceVR6WPjgrz0jTF4nvJqut1fV+/eXNVjgE5yVzNMP4nGTdJXx3sjPqaPTjuF+ZrRicvKwtKVhqCQIVXflFl8ijZ2gRF6MbglgfmVOXbHVT6ZisJoJiM8uFzuN2fQ2URhVV5ymfyq83DQRI6NUzyMirsmU8XL7DnXyxeI/YvWNNgi38uXtINQxZ/1KDX9JATSI3s2uFlbjAtHvEtg9ppUCCTqdRBJUSKLT5bfgSB6frFN2D5Gs+nyz9iAE+2eJWKqjA58wxafbb8kFRNKWK5i691+BgCEnNRoBgFBpGCZxrYsLk7gJ62oelqWe3HAgOvwsHGiC89tKPUOXDGvXdmLZOl5RyekIrAl3AARMdajFLjNYR2tEW3ekslgsujNyma31XVVvx6JuFpT2tTesbKq/sZkp5TK1Gg3c5poA497mBMNRWHb6XT2Av//0qpe6UtSiVeMWKvTKzw9HtpsB7BTB7K6Gy01kSBIJRM9U3tLzEDMx8IKuIbuqvEDQoGgr+szfmWGudvXLW7/STOheonS8XRlr5HAlLOf8lgQeEGsMifPKYdGfv7evIfwq4q4h/I8Cfg/YrqPrj/ASKfUWIvP168xp79d1FWH1dJRWsOGlcV9WkR1rDl7+NdDslFKar1Fnx2QLDoG5YXXL+q4D+T3xafFy5N14VGXgToctRuXZXt32UpAh+pGlmCovAtVbUiY9pTKAjtYkw2tAg6P8TbUMj8ou4Q03XDQSB8JHNpOHUHkfDcUplgM7A6E/49iWF6zMalzQS5qY94dOJw+nprfs8uEZQrH8bk1MR2LoixUGHR27uXEG5J19DZ5RJ6aoQprYTzlxDLLZpS338AWm0cRb5Zq52dnelnTd0LRjV04jptde3wGigTT+G0hIv6e34pLKuThjTICnCF0mOhHgViUirrOK2IqKTpSgpjYshKkkh3uDuKxuyNXo+1yizg0TRwmTt1nMOUmwtOdfUKkMpKMixyDB9d1sLHjRuxdMX6jdovf2G/16g0H/+gpkc8jJSwh+JReYMMJWUGjvenkz4PMuLDHM8ZRNXZ+++D8IihEGxkRKq6uIE39tvsBpupYXUsSqjZ0dGRMudx3o3eIAKoLLmxHTH1w5KiN+Cb6yS1wuIRXP+vjHTSAVd9eaT/Cvc6qdcL4vpT4di30ExLubCNLksS2Xljj4x04bo8+Om7b71JuaJtD07TKEaHps8xbdThH0GequeDUMjpQYBzJo+VuP+gdP9BhWkBH0RaGphAB8o8jpBlwIe8pJ3j6Hy+dXaO2aaxdVoem0FCv6xsIVG3VqAxttMEpERz63SIw+UpB0nau3eQVhO9tLre2U4sMTSCBEKREo10un907dtjhLsUFBJaII/r7Pp1hOGHrMN62IH1NE4qHCH3dwaErswyrRitWQ1Kg6LCqsy4nMy4EtmcuBmdy2mIVftyPrk4xJjmCuRZLBp58qKbsTide5xWgML2m/oIF8/vPUGeTmpp3HR0eQouZ5XQz9WopNEUiOI2oRM2u61+G6UNWtOw2/ys9JIwhJsqVxpxdAxdnZywQl4iHOZmVhjKE64CNU+WHxOoybV/E4ccdOt/EcZhyw8krv+IpujlJeDBVwS6cEhB+knggVql6ECz+JIRasHrq+XzijwuyRud+DjNCiddXUt0pBamy3sl3aPf7KI5qak391MKVVHzFblgcRRMY4M3s2poWRgIFGKsVD+/G/9j3S4r4VBTZT46TFrh4/7FyWfk9Oty6RqBBH5EQpTvs9JvpQBJtM5tKIKM+AZrrBE4MTPFtbqBQqIxkLxlRWPd987oLi9WPiOSyIocI4mxK9XU1v5ASLy8kidJU+NRecdqibO3LJc+27FeYectDOTkLg4KF2/hIJ1ehrs1lbG0n+Ip5wq8Ffxd5f0AxcUdleTkLg4K527hICfLu+Ojjn7ltc28ehthsly9uFSlnRzjKwXFsVRIsktzYRvj7NSmahqFxMyHQ20wjOoM56+LxeeJVTiGKUKV0DKUhRNLUky2G0wHh3WVsiNqTg3hx9kia1dO2dztjPTRyu1MngdtG1qSLYZNn8hj0St5ZQTBz1FF6XD8IZmKia+LJuq5qkXIKcy3819PeTB/wB2Me8Gx45S0PQJ5kvBhAiceJX1uE7qTLGMIX8R5cgYQeqWL0iUCARSs9dmPWXqnwhCa+O9dEnlJz8whVZpIWiN+ozmZwYo3Be6MgUVxDKNxMFe9VRJnTfJK5Jd4Jv5RFOGHH06swTg7KvZjo/sbhAwcMTiFkOK5UrbhfIuHR/s6eRwidOEnLWulxxeo1BkyoUzwROw6hfflM5t5XKYnjs/xYRcnZvW7S039QdZ/AR+Lp4mhJQAA"><iframe title="Figure 1: fig-09-subnet-calc" scrolling="no"></iframe><figcaption>Меняйте префикс: карточка показывает сеть, маску и диапазон хостов.</figcaption></figure>
+
+<p>На рисунке адрес <code>192.168.1.130</code> показан при разных префиксах. При <code>/26</code> это сеть <code>192.168.1.128/26</code> с узлами от <code>192.168.1.129</code> до <code>192.168.1.190</code> и широковещательным адресом <code>192.168.1.191</code>. При <code>/25</code> граница сдвигается влево: сеть <code>192.168.1.128/25</code> получает узлы от <code>192.168.1.129</code> до <code>192.168.1.254</code>. При <code>/27</code> адрес попадает в блок <code>192.168.1.128/27</code> из 32 адресов. Карточка пересчитывает маску, широковещательный адрес и число узлов по формулам выше.</p>
+<h2 id="границы-диапазонов"><span class="num">05</span>Границы диапазонов</h2>
+<p>Подсети делят сеть на блоки фиксированного размера, поэтому адреса сетей кратны размеру блока. Для исходной сети <code>/24</code>, разделённой на четыре <code>/26</code>, шаг равен 64, и адреса сетей заканчиваются на 0, 64, 128 и 192. Каждая подсеть занимает свой отрезок из 64 адресов:</p>
 <table>
 <thead>
 <tr>
 <th>Подсеть</th>
-<th>Диапазон</th>
-<th>Узлы</th>
+<th>Диапазон адресов</th>
+<th>Адреса узлов</th>
 <th>Широковещательный</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>192.168.1.0/26</td>
-<td>0-63</td>
-<td>1-62</td>
+<td>0 &hellip; 63</td>
+<td>1 &hellip; 62</td>
 <td>63</td>
 </tr>
 <tr>
 <td>192.168.1.64/26</td>
-<td>64-127</td>
-<td>65-126</td>
+<td>64 &hellip; 127</td>
+<td>65 &hellip; 126</td>
 <td>127</td>
 </tr>
 <tr>
 <td>192.168.1.128/26</td>
-<td>128-191</td>
-<td>129-190</td>
+<td>128 &hellip; 191</td>
+<td>129 &hellip; 190</td>
 <td>191</td>
 </tr>
 <tr>
 <td>192.168.1.192/26</td>
-<td>192-255</td>
-<td>193-254</td>
+<td>192 &hellip; 255</td>
+<td>193 &hellip; 254</td>
 <td>255</td>
 </tr>
 </tbody>
 </table>
-<p>Шаг блока равен числу адресов в подсети. Для <code>/25</code> шаг 128, для <code>/27</code> шаг 32, для <code>/28</code> шаг 16.</p>
-<p>Если блок начинается не с кратного шага, адрес сети определён неверно. Например, <code>192.168.1.70/26</code> относится к подсети <code>.64</code>, а не к отдельной сети.</p>
-<h2 id="маски-и-размеры"><span class="num">04</span>Маски и размеры</h2>
-<table>
-<thead>
-<tr>
-<th>Префикс</th>
-<th style="text-align: right;">Адресов</th>
-<th style="text-align: right;">Узлов</th>
-<th>Маска</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>/24</td>
-<td style="text-align: right;">256</td>
-<td style="text-align: right;">254</td>
-<td>255.255.255.0</td>
-</tr>
-<tr>
-<td>/25</td>
-<td style="text-align: right;">128</td>
-<td style="text-align: right;">126</td>
-<td>255.255.255.128</td>
-</tr>
-<tr>
-<td>/26</td>
-<td style="text-align: right;">64</td>
-<td style="text-align: right;">62</td>
-<td>255.255.255.192</td>
-</tr>
-<tr>
-<td>/27</td>
-<td style="text-align: right;">32</td>
-<td style="text-align: right;">30</td>
-<td>255.255.255.224</td>
-</tr>
-<tr>
-<td>/28</td>
-<td style="text-align: right;">16</td>
-<td style="text-align: right;">14</td>
-<td>255.255.255.240</td>
-</tr>
-<tr>
-<td>/29</td>
-<td style="text-align: right;">8</td>
-<td style="text-align: right;">6</td>
-<td>255.255.255.248</td>
-</tr>
-<tr>
-<td>/30</td>
-<td style="text-align: right;">4</td>
-<td style="text-align: right;">2</td>
-<td>255.255.255.252</td>
-</tr>
-</tbody>
-</table>
-<p>Для соединения двух маршрутизаторов достаточно <code>/30</code>: два адреса узлов. Для отдела из 20 компьютеров нужен <code>/27</code>: 30 адресов. Брать <code>/24</code> на двадцать машин wasteful: остальные адреса пропадут.</p>
+<p>Шаг блока равен числу адресов в подсети: для <code>/25</code> это 128, для <code>/26</code> 64, для <code>/27</code> 32, для <code>/28</code> 16, для <code>/29</code> 8, для <code>/30</code> 4. Если адрес сети не кратен шагу, граница определена неверно. Например, адрес <code>192.168.1.70</code> с маской <code>/26</code> не образует отдельную сеть <code>.70</code>: он лежит между <code>.64</code> и <code>.127</code>, поэтому относится к подсети <code>192.168.1.64/26</code>. Для неё адрес сети равен <code>192.168.1.64</code>, узлы идут от <code>192.168.1.65</code> до <code>192.168.1.126</code>, широковещательный адрес равен <code>192.168.1.127</code>.</p>
+<p>Размеры подсетей удобно помнить в связке с маской. Таблица ниже показывает соответствие префикса, маски, общего числа адресов и числа узлов для обычной подсети:</p>
+<p>| Префикс | Маска | Адресов | Узлов |
+|---|---|---|---:|---:|
+| /24 | 255.255.255.0 | 256 | 254 |
+| /25 | 255.255.255.128 | 128 | 126 |
+| /26 | 255.255.255.192 | 64 | 62 |
+| /27 | 255.255.255.224 | 32 | 30 |
+| /28 | 255.255.255.240 | 16 | 14 |
+| /29 | 255.255.255.248 | 8 | 6 |
+| /30 | 255.255.255.252 | 4 | 2 |</p>
+<p>Для соединения двух маршрутизаторов достаточно <code>/30</code>: в такой подсети два адреса узлов, по одному на каждый интерфейс. Для отдела из 20 компьютеров нужен <code>/27</code>: он даёт 30 адресов узлов, из которых один займёт шлюз, а остальные можно раздать. Брать <code>/24</code> на двадцать машин расточительно: 254 адреса узлов почти целиком пропадут, а соседнему отделу может не хватить места. Обратная ошибка опаснее: <code>/28</code> даёт только 14 адресов узлов, и двадцати машинам его уже не хватит.</p>
 <div class="gate-step" data-gate>
-<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Почему для канала между двумя маршрутизаторами часто берут /30?</span></button></p>
-<div class="gate-content" hidden><h2 id="планирование"><span class="num">05</span>Планирование</h2>
-<p>План адресации начинают с числа устройств в каждом сегменте.</p>
-<ol>
-<li>Посчитайте, сколько узлов нужно каждому отделу.</li>
-<li>Добавьте запас на рост.</li>
-<li>Подберите минимальную маску, которая вмещает это число.</li>
-<li>Выделите блоки по порядку, начиная с большой сети.</li>
-<li>Запишите адрес сети, шлюз, диапазон и широковещательный.</li>
-</ol>
-<p>Пример для <code>192.168.1.0/24</code>:</p>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Как заимствование битов и бесклассовая адресация меняют план сети?</span></button></p>
+<div class="gate-content" hidden><h2 id="заимствование-битов-и-таблица-подсетей"><span class="num">06</span>Заимствование битов и таблица подсетей</h2>
+<p>Заимствование битов это основной приём ручного планирования. Сначала выбирают, сколько подсетей нужно, затем подбирают минимальное <code>n</code>, при котором <code>2^n</code> не меньше требуемого количества. Если нужно пять сегментов, двух бит мало, потому что <code>2^2 = 4</code>, берут три бита и получают восемь подсетей. Часть подсетей останется в резерве. После выбора <code>n</code> новый префикс равен <code>/p + n</code>, а размер каждой подсети вычисляется как <code>2^(32 - p - n)</code>.</p>
+<p>Такой подход, когда все подсети получают одинаковый размер, называют фиксированной длиной маски. Он прост в расчёте и легко проверяется вручную, но плохо расходует адреса, когда сегменты сильно различаются. Представим сеть <code>/24</code> и четыре отдела: бухгалтерии нужно 50 рабочих мест, серверной 20, складу 25, администрации 10. Если разделить сеть поровну на четыре <code>/26</code>, каждый отдел получит по 62 адреса узлов. Бухгалтерии этого хватит с запасом, а администрации с десятью компьютерами достанется 52 лишних адреса. В сумме из 256 адресов значительная часть окажется занята пустыми диапазонами.</p>
+<p>При заимствовании бит важно следить за границей внутри октета. Если префикс кратен восьми, граница проходит ровно между октетами, и считать просто. Если нет, шаг появляется в среднем октете. Рассмотрим сеть <code>172.16.0.0/16</code>, которую делят на подсети <code>/20</code>. Забираем четыре бита у номера узла, получаем <code>2^4 = 16</code> подсетей. В каждой остаётся 12 бит узла, то есть 4096 адресов, а третий октет меняется с шагом 16: <code>172.16.0.0/20</code>, <code>172.16.16.0/20</code>, <code>172.16.32.0/20</code>, <code>172.16.48.0/20</code> и так далее. Четвёртый октет при этом всегда нулевой: адрес сети <code>.32.0</code>, а не <code>.32.1</code>.</p>
+<p>Таблица подсетей составляется по шагам. Сначала записывают адрес исходной сети и размер блока. Потом прибавляют шаг к адресу сети, пока не получат последний блок, и для каждой строки вычисляют адрес сети, первый и последний адреса узлов, широковещательный адрес. Для четырёх <code>/26</code> из <code>192.168.1.0/24</code> получается ровно четыре строки, которые были в предыдущем разделе. Для восьми <code>/27</code> строк будет восемь, и адреса сетей пойдут с шагом 32: <code>0</code>, <code>32</code>, <code>64</code>, <code>96</code>, <code>128</code>, <code>160</code>, <code>192</code>, <code>224</code>. Каждая строка заканчивается адресом, который на единицу меньше начала следующей строки.</p>
+<p>Проверка таблицы спасает от большинства ошибок. Сумма размеров подсетей не должна превышать размер исходной сети, диапазоны не должны пересекаться, адрес сети каждой строки должен делиться на размер блока без остатка, а широковещательный адрес одной подсети не может совпадать с адресом сети или узла другой. Если условие нарушено, план пересобирают, а не подгоняют отдельные строки.</p>
+<h2 id="бесклассовая-адресация-cidr"><span class="num">07</span>Бесклассовая адресация CIDR</h2>
+<p>Исторически IPv4 делили на классы: класс A начинался с адресов от <code>0.0.0.0</code> до <code>127.255.255.255</code> с маской <code>/8</code>, класс B занимал от <code>128.0.0.0</code> до <code>191.255.255.255</code> с маской <code>/16</code>, класс C начинался с <code>192.0.0.0</code> с маской <code>/24</code>. Размер сети был привязан к первому октету: класс B давал 65 534 адреса узлов даже организации с тремя сотнями устройств, а класс C с 254 адресами не вмещал сеть с четырьмя сотнями компьютеров. Промежуточный размер выбрать было нельзя.</p>
+<p><strong>Бесклассовая междоменная маршрутизация CIDR</strong> отказалась от классов и разрешила указывать префикс любой длины в каждом адресе сети и в каждом маршруте. Стандарт CIDR появился в 1993 году и заменил классовую адресацию; современные операционные системы, маршрутизаторы и облачные платформы работают именно с префиксами. Теперь сеть с 300 узлами можно описать блоком <code>/23</code> на 512 адресов, а сеть с 50 узлами блоком <code>/26</code> на 64 адреса. Размер выбирают по потребности, а не по первому числу адреса.</p>
+<p>CIDR даёт ещё одно важное свойство: агрегацию маршрутов. Если одна организация владеет четырьмя соседними сетями <code>192.168.0.0/24</code>, <code>192.168.1.0/24</code>, <code>192.168.2.0/24</code> и <code>192.168.3.0/24</code>, маршрутизатору снаружи не обязательно хранить четыре записи. Он может указать один маршрут <code>192.168.0.0/22</code>, который покрывает все четыре сети, потому что первые 22 бита у них совпадают. Так сокращается таблица маршрутизации и уменьшается объём служебной информации, которую маршрутизаторы обменивают друг с другом. Агрегировать можно только соседние блоки, выровненные по границе: пару <code>/24</code> объединяют в <code>/23</code>, только если первая сеть имеет чётный номер, например <code>192.168.0.0</code> и <code>192.168.1.0</code>, но не <code>192.168.1.0</code> и <code>192.168.2.0</code>.</p>
+<p>Бесклассовая запись префикса встречается повсюду: в настройках сетевой карты, в правилах межсетевого экрана, в таблицах маршрутизации и в облачных списках доступа. Адрес с префиксом <code>10.20.30.0/25</code> однозначно задаёт сеть с маской <code>255.255.255.128</code>. При префиксе <code>/25</code> в последнем октете под узел остаётся 7 бит, поэтому блок занимает половину октета: сеть <code>10.20.30.0/25</code> заканчивается широковещательным адресом <code>10.20.30.127</code>, а диапазон узлов идёт от <code>10.20.30.1</code> до <code>10.20.30.126</code>. Вторая половина <code>10.20.30.128/25</code> имеет диапазон от <code>10.20.30.129</code> до <code>10.20.30.254</code> и широковещательный адрес <code>10.20.30.255</code>. Поэтому адрес <code>10.20.30.200</code> не входит в первую половину.</p>
+<p>При выборе маршрута маршрутизатор сравнивает адрес назначения с сетями в таблице и отдаёт предпочтение самому длинному совпавшему префиксу. Правило самого длинного совпадения подробно разбирается в теме маршрутизации, но его основа видна уже здесь: чем точнее префикс описывает сеть, тем более конкретный маршрут выбирается. Именно поэтому бесклассовая адресация позволила гибко делить адресное пространство без потери управляемости.</p>
+<h2 id="шлюз-по-умолчанию"><span class="num">08</span>Шлюз по умолчанию</h2>
+<p>Когда узел отправляет пакет, он сравнивает адрес назначения со своим адресом и маской. Если получатель находится в той же подсети, пакет уходит напрямую: узел находит MAC-адрес получателя через ARP и отправляет кадр в локальном сегменте. Если получатель вне подсети, узел понимает, что напрямую его не достанет, и передаёт пакет <strong>шлюзу по умолчанию</strong>. Шлюз это интерфейс маршрутизатора в той же подсети, что и отправитель. IP-адрес назначения в пакете не меняется, а кадр на канальном уровне адресуется MAC-адресу шлюза. Маршрутизатор принимает кадр, снимает заголовок канального уровня, смотрит на IP-адрес назначения и выбирает следующий маршрут.</p>
+<p>У шлюза есть три обязательных свойства. Он должен иметь адрес в той же подсети, что и узлы, которые его используют, иначе узел не сможет до него достучаться через ARP. Его адрес не должен совпадать с адресами других устройств. Он должен быть доступен физически или логически: маршрутизатор включён, интерфейс активен, кабель или виртуальный канал к коммутатору исправен. Если администратор указал шлюзом адрес из чужой подсети, узел будет считать, что шлюз достижим напрямую, но не получит на ARP-запрос ответа и не сможет выйти за пределы своей сети.</p>
+<p>Обычно шлюзом назначают первый допустимый адрес подсети, например <code>192.168.1.1</code> для сети <code>192.168.1.0/24</code> или <code>192.168.1.129</code> для подсети <code>192.168.1.128/26</code>. Это удобно для документирования, но не обязательно. Встречаются сети, где шлюз стоит на последнем адресе <code>.254</code> или на <code>.62</code>, если первый адрес занят сервером. Главное, чтобы адрес шлюза принадлежал диапазону узлов той же подсети и был одинаково понятен всем устройствам сегмента.</p>
+<p>В подсети без выхода наружу шлюз может не понадобиться: устройства общаются напрямую. Но если в сегменте есть хотя бы один маршрутизатор, его адрес резервируют в плане и исключают из пула DHCP, чтобы сервер не выдал этот адрес компьютеру. Для соединения двух маршрутизаторов по отдельному каналу типична подсеть <code>/30</code>: адрес сети и широковещательный занимают крайние значения, а два оставшихся адреса достаются интерфейсам маршрутизаторов.</p></div>
+</div>
+
+<div class="gate-step" data-gate>
+<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Как разместить подсети разного размера и проверить план адресации?</span></button></p>
+<div class="gate-content" hidden><h2 id="vlsm-подсети-разного-размера"><span class="num">09</span>VLSM: подсети разного размера</h2>
+<p><strong>VLSM</strong> (Variable Length Subnet Mask, маска подсети переменной длины) это приём, при котором в одном адресном пространстве соседствуют подсети с разными префиксами. Если сеть <code>/24</code> делится на <code>/26</code>, <code>/27</code> и <code>/28</code>, размеры блоков различаются, но все они выровнены по своим границам и не пересекаются. VLSM экономит адреса: большому отделу достаётся большая подсеть, маленькому маленькая, и не приходится тратить целый <code>/26</code> на десять компьютеров.</p>
+<p>Порядок планирования при VLSM важен. Подсети выделяют начиная с самой большой. Большой блок труднее всего разместить: ему нужна граница, кратная его размеру, а маленькие блоки легко укладываются в оставшиеся промежутки. Если сначала выделить маленькие блоки, они займут удобные границы, и большой блок может не поместиться. Сначала сортируют сегменты по числу нужных адресов, затем подбирают для каждого минимальный префикс с учётом шлюза и запаса, затем последовательно отдают блоки от начала сети, каждый раз округляя начало следующего блока до размера этого блока.</p>
+<p>Рассмотрим сеть <code>192.168.10.0/24</code> и четыре сегмента. Бухгалтерии нужно 50 рабочих мест, серверной 20 устройств, складу 25 устройств, администрации 10 мест. В каждом сегменте нужен один адрес шлюза. Подберём минимальные префиксы:</p>
+<ul>
+<li>бухгалтерии на 50 мест плюс шлюз нужно минимум 51 адрес узла, <code>/26</code> даёт 62 адреса узлов, значит подходит;</li>
+<li>серверной на 20 устройств плюс шлюз нужно 21, <code>/27</code> даёт 30 адресов узлов, подходит;</li>
+<li>складу на 25 устройств плюс шлюз нужно 26, <code>/27</code> даёт 30 адресов узлов, подходит;</li>
+<li>администрации на 10 мест плюс шлюз нужно 11, <code>/28</code> даёт 14 адресов узлов, подходит.</li>
+</ul>
+<p>Теперь раскладываем блоки по порядку. <code>192.168.10.0/26</code> занимает адреса от <code>.0</code> до <code>.63</code>, бухгалтерия получает сеть <code>.0</code>, шлюз <code>.1</code>, диапазон узлов от <code>.1</code> до <code>.62</code>, широковещательный <code>.63</code>, свободными остаются 11 адресов. Следующий блок <code>/27</code> начинается с <code>.64</code>: это <code>192.168.10.64/27</code>, серверная со шлюзом <code>.65</code>, диапазоном от <code>.65</code> до <code>.94</code> и широковещательным <code>.95</code>, свободно 9 адресов. Склад получает <code>192.168.10.96/27</code> со шлюзом <code>.97</code>, диапазоном от <code>.97</code> до <code>.126</code>, широковещательным <code>.127</code>, свободно 4 адреса. Администрация получает <code>192.168.10.128/28</code> со шлюзом <code>.129</code>, диапазоном от <code>.129</code> до <code>.142</code>, широковещательным <code>.143</code>, свободно 3 адреса. Адреса от <code>.144</code> до <code>.255</code> остаются свободным пулом из 112 адресов.</p>
 <table>
 <thead>
 <tr>
 <th>Сегмент</th>
-<th style="text-align: right;">Узлов</th>
-<th>Маска</th>
-<th>Адрес сети</th>
+<th>Нужно</th>
+<th>Сеть</th>
 <th>Шлюз</th>
+<th>Узлы</th>
+<th>Широковещательный</th>
+<th>Свободно</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>серверная</td>
-<td style="text-align: right;">20</td>
-<td>/27</td>
-<td>.0</td>
+<td>Бухгалтерия</td>
+<td>50 мест</td>
+<td>192.168.10.0/26</td>
 <td>.1</td>
+<td>.1 &hellip; .62</td>
+<td>.63</td>
+<td>11</td>
 </tr>
 <tr>
-<td>бухгалтерия</td>
-<td style="text-align: right;">50</td>
-<td>/26</td>
-<td>.64</td>
+<td>Серверная</td>
+<td>20 устройств</td>
+<td>192.168.10.64/27</td>
 <td>.65</td>
+<td>.65 &hellip; .94</td>
+<td>.95</td>
+<td>9</td>
 </tr>
 <tr>
-<td>склад</td>
-<td style="text-align: right;">25</td>
-<td>/27</td>
-<td>.128</td>
+<td>Склад</td>
+<td>25 устройств</td>
+<td>192.168.10.96/27</td>
+<td>.97</td>
+<td>.97 &hellip; .126</td>
+<td>.127</td>
+<td>4</td>
+</tr>
+<tr>
+<td>Администрация</td>
+<td>10 мест</td>
+<td>192.168.10.128/28</td>
 <td>.129</td>
-</tr>
-<tr>
-<td>резерв</td>
-<td style="text-align: right;">25</td>
-<td>/27</td>
-<td>.160</td>
-<td>.161</td>
+<td>.129 &hellip; .142</td>
+<td>.143</td>
+<td>3</td>
 </tr>
 </tbody>
 </table>
-<p>Остаток адресов оставляют на развитие. Главное, чтобы блоки не пересекались.</p>
-<h2 id="где-подсети-ломаются"><span class="num">06</span>Где подсети ломаются</h2>
-<p><strong>Пересечение блоков.</strong> Две подсети используют один диапазон. Проверка: границы кратны размеру блока.</p>
-<p><strong>Неверный шлюз.</strong> Шлюз вне подсети узла. Проверка: адрес шлюза входит в диапазон.</p>
-<p><strong>Маска не совпадает.</strong> На двух устройствах разные маски, и они не видят друг друга. Проверка: <code>ipconfig</code> или <code>ip addr</code> на обоих.</p>
-<p><strong>Слишком маленькая подсеть.</strong> В <code>/28</code> помещается 14 узлов, а нужно 20. Проверка: формула <code>2^h - 2</code>.</p>
-<p><strong>Забыли широковещательный.</strong> Узел получил последний адрес блока. Проверка: последний адрес занят широковещанием.</p>
-<p><strong>Адрес сети назначен узлу.</strong> Первый адрес блока нельзя назначать. Проверка: адрес сети.</p>
-<div class="callout pitfall"><span class="label">Маска `/31` и `/32` используются в особых случаях. Для обычных узлов берите `/30` и больше.</span></div>
+<figure class="figure" data-fig="fig-09-vlsm" data-one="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"><iframe title="Figure 2: fig-09-vlsm" scrolling="no"></iframe><figcaption>Выбирайте подсеть: карточка показывает диапазон, шлюз и остаток адресов.</figcaption></figure>
 
-<h2 id="итоги"><span class="num">07</span>Итоги</h2>
+<p>На рисунке показана та же сеть <code>192.168.10.0/24</code>. Кнопки переключают подсети, а карточка выводит адрес сети, маску, шлюз, диапазон узлов, широковещательный адрес и остаток адресов. Остаток считается как число допустимых адресов узлов минус рабочие места и шлюз: у бухгалтерии 62 - 50 - 1 = 11, у серверной 30 - 20 - 1 = 9, у склада 30 - 25 - 1 = 4, у администрации 14 - 10 - 1 = 3. Свободный пул занимает адреса от <code>192.168.10.144</code> до <code>192.168.10.255</code>, это 112 адресов. Его нельзя целиком отдать под <code>/27</code>, потому что <code>.144</code> не кратен 32; зато <code>.144</code> кратно 16 и подходит для <code>/28</code>, а <code>/27</code> можно начать с <code>.160</code>.</p>
+<p>VLSM меняет и представление о количестве подсетей: формула <code>2^n</code> описывает равномерное деление, а при VLSM блоки имеют разные размеры. Сохраняется главное правило: каждый блок начинается с адреса, кратного своему размеру, и ни один адрес не попадает сразу в две подсети. Маршрутизаторы должны знать префиксы всех подсетей, поэтому VLSM обычно сопровождается маршрутизацией с передачей масок, например протоколом OSPF. Старые протоколы классовой маршрутизации без маски с VLSM несовместимы.</p>
+<div class="callout tradeoff"><span class="label">Фиксированные подсети проще считать и проверять, зато VLSM экономит адреса и позволяет подогнать размер под отдел. Плата за экономию это более сложный план, больше строк в таблице маршрутизации и требование аккуратно соблюдать выравнивание блоков.</span></div>
+
+<h2 id="пример-для-учебной-сети"><span class="num">10</span>Пример для учебной сети</h2>
+<p>Соберём полный план для сети <code>172.16.5.0/24</code>, которая относится к частному диапазону <code>172.16.0.0/12</code>. В колледже четыре основных сегмента, гостевая сеть и два транзитных канала между маршрутизаторами. Требования такие: бухгалтерии 50 рабочих мест, серверной 20 устройств, складу 25 устройств, администрации 10 мест, гостевой сети 10 мест, между двумя парами маршрутизаторов нужны два канала точка-точка. В каждом пользовательском сегменте нужен шлюз, в каждом канале два адреса интерфейсов.</p>
+<p>Раскладываем сегменты от большего к меньшему. Бухгалтерия получает <code>172.16.5.0/26</code>, адреса от <code>.0</code> до <code>.63</code>. Серверная получает следующий выровненный блок <code>/27</code> с адреса <code>.64</code>: <code>172.16.5.64/27</code>. Склад получает ещё один <code>/27</code> с адреса <code>.96</code>. Администрация получает <code>/28</code> с адреса <code>.128</code>, гостевая сеть ещё один <code>/28</code> с адреса <code>.144</code>. Два канала точка-точка занимают по <code>/30</code>: первый начинается с <code>.160</code>, второй с <code>.164</code>. После них остаётся свободный пул от <code>.168</code> до <code>.255</code> объёмом 88 адресов.</p>
+<table>
+<thead>
+<tr>
+<th>Сегмент</th>
+<th>Сеть</th>
+<th>Маска</th>
+<th>Шлюз</th>
+<th>Диапазон узлов</th>
+<th>Широковещательный</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Бухгалтерия</td>
+<td>172.16.5.0/26</td>
+<td>255.255.255.192</td>
+<td>172.16.5.1</td>
+<td>172.16.5.1 &hellip; 172.16.5.62</td>
+<td>172.16.5.63</td>
+</tr>
+<tr>
+<td>Серверная</td>
+<td>172.16.5.64/27</td>
+<td>255.255.255.224</td>
+<td>172.16.5.65</td>
+<td>172.16.5.65 &hellip; 172.16.5.94</td>
+<td>172.16.5.95</td>
+</tr>
+<tr>
+<td>Склад</td>
+<td>172.16.5.96/27</td>
+<td>255.255.255.224</td>
+<td>172.16.5.97</td>
+<td>172.16.5.97 &hellip; 172.16.5.126</td>
+<td>172.16.5.127</td>
+</tr>
+<tr>
+<td>Администрация</td>
+<td>172.16.5.128/28</td>
+<td>255.255.255.240</td>
+<td>172.16.5.129</td>
+<td>172.16.5.129 &hellip; 172.16.5.142</td>
+<td>172.16.5.143</td>
+</tr>
+<tr>
+<td>Гостевая</td>
+<td>172.16.5.144/28</td>
+<td>255.255.255.240</td>
+<td>172.16.5.145</td>
+<td>172.16.5.145 &hellip; 172.16.5.158</td>
+<td>172.16.5.159</td>
+</tr>
+<tr>
+<td>Канал 1</td>
+<td>172.16.5.160/30</td>
+<td>255.255.255.252</td>
+<td>.161 и .162</td>
+<td>172.16.5.161 &hellip; 172.16.5.162</td>
+<td>172.16.5.163</td>
+</tr>
+<tr>
+<td>Канал 2</td>
+<td>172.16.5.164/30</td>
+<td>255.255.255.252</td>
+<td>.165 и .166</td>
+<td>172.16.5.165 &hellip; 172.16.5.166</td>
+<td>172.16.5.167</td>
+</tr>
+<tr>
+<td>Резерв</td>
+<td>172.16.5.168 &hellip; 172.16.5.255</td>
+<td></td>
+<td></td>
+<td>88 свободных адресов</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>Проверим сумму: 64 + 32 + 32 + 16 + 16 + 4 + 4 = 168 адресов занято, 256 - 168 = 88 адресов остаётся. Все адреса сетей кратны размерам блоков: <code>.0</code> кратен 64, <code>.64</code> и <code>.96</code> кратны 32, <code>.128</code>, <code>.144</code> и <code>.160</code> кратны 16, <code>.164</code> кратен 4. Ни один диапазон не пересекается с соседним. Свободный пул начинается с <code>.168</code>, и его можно нарезать дальше, например отдать <code>/29</code> на <code>.168</code> и ещё несколько блоков, не трогая занятые сегменты.</p>
+<p>В рабочем плане к такой таблице добавляют столбец с назначением адресов. Серверы, коммутаторы управления, сетевые принтеры получают статические адреса вне пула DHCP, например серверы в сети <code>172.16.5.64/27</code> начинаются с адресов <code>.66</code> и выше, а шлюз <code>.65</code> остаётся за маршрутизатором. Диапазон DHCP для бухгалтерии можно задать от <code>.10</code> до <code>.60</code>, исключив шлюз <code>.1</code>, адрес сети <code>.0</code> и широковещательный <code>.63</code>. Гостевая сеть обычно получает свой DHCP-пул и правила изоляции от рабочих сегментов, чтобы гости не видели бухгалтерские файлы.</p>
+<h2 id="как-проверить-план-и-типичные-ошибки"><span class="num">11</span>Как проверить план и типичные ошибки</h2>
+<p>План адресации проверяют до настройки оборудования: ошибку в таблице дешевле исправить заранее. Сначала сверяют сумму блоков с размером исходной сети. Затем проверяют, что адрес сети кратен размеру блока, маска соответствует префиксу, а диапазон узлов начинается на единицу позже адреса сети и заканчивается на единицу раньше широковещательного адреса. После этого проверяют стыки: без резерва широковещательный адрес одной подсети плюс один равен адресу сети следующей. Наконец, шлюз должен входить в диапазон узлов своей подсети и не совпадать с адресами серверов и DHCP-пула.</p>
+<p><strong>Пересечение блоков.</strong> Две подсети используют один и тот же диапазон или частично накладываются друг на друга. Признак ошибки: адрес сети одной строки попадает внутрь диапазона другой. Проверка простая: границы каждой подсети должны быть кратны размеру её блока, а диапазоны не должны пересекаться.</p>
+<p><strong>Неверный адрес сети.</strong> Адрес <code>192.168.1.70/26</code> записывают как сеть <code>.70</code>, хотя блок начинается с <code>.64</code>. Из-за этого широковещательный адрес вычисляют как <code>.133</code> вместо <code>.127</code>, и в план попадают чужие адреса. Проверка: выполнить поразрядное И с маской или разделить последний октет на размер блока и взять целую часть.</p>
+<p><strong>Шлюз вне подсети.</strong> Узлу <code>192.168.1.130/26</code> указывают шлюз <code>192.168.1.65</code>, который принадлежит подсети <code>192.168.1.64/26</code>. Узел не сможет получить MAC-адрес шлюза через ARP, потому что шлюз находится в другом сегменте, и выход наружу перестанет работать. Проверка: адрес шлюза должен входить в диапазон узлов подсети узла.</p>
+<p><strong>Маска не совпадает на устройствах.</strong> На одном компьютере стоит <code>/24</code>, на другом <code>/26</code>, хотя адреса лежат в одной сети <code>192.168.1.0</code>. Первый считает второго соседом и отправляет кадр напрямую через ARP, второй считает первого из другой подсети и шлёт ответ через шлюз. Связь работает в одну сторону или рвётся через раз. Проверка: сравнить маску и длину префикса на обоих узлах, посмотреть параметры адаптера.</p>
+<p><strong>Слишком маленькая подсеть.</strong> На отдел из 20 компьютеров и шлюза выделяют <code>/28</code>: там всего 14 адресов узлов. Пятнадцатая машина уже не получит адрес, а если адреса раздают вручную, начнутся конфликты. Проверка: считать <code>2^h - 2</code> и помнить, что шлюз, принтер и резерв тоже занимают адреса.</p>
+<p><strong>Служебные адреса розданы узлам.</strong> Адрес сети <code>.0</code> или широковещательный <code>.63</code> назначили компьютеру, либо DHCP-пул включает шлюз и широковещательный адрес. В первых двух случаях устройство не сможет нормально работать в сети, в третьем возможен конфликт с маршрутизатором. Проверка: исключить из пула адрес сети, широковещательный адрес и адрес шлюза.</p>
+<p><strong>Маска записана с ошибкой.</strong> Вместо <code>/26</code> указали <code>/16</code> или ввели недопустимую маску <code>255.255.255.200</code>. В первом случае узел считает всю сеть локальной и не отправляет трафик на шлюз, во втором оборудование откажется применять настройку. Проверка: маска должна быть непрерывной последовательностью единиц, а префикс совпадать с числом единиц.</p>
+<p><strong>Нет маршрута между подсетями.</strong> Подсети созданы, но маршрутизатор не знает о них или узлам не указан шлюз. Устройства в одном коммутаторе, но в разных подсетях, не видят друг друга без маршрутизации на третьем уровне. Проверка: убедиться, что каждая подсеть описана в таблице маршрутизации, а у узлов указан шлюз своей подсети.</p>
+<p><strong>Резерв закончился.</strong> Вся сеть <code>/24</code> раздана под текущие нужды, и для нового отдела нет места. Признак плохого плана: свободные адреса разбросаны мелкими кусками между занятыми блоками. Проверка заранее резервировать в плане свободный пул и не нарезать его без необходимости.</p>
+<div class="callout key"><span class="label">Алгоритм планирования: собрать число устройств по сегментам, добавить шлюз и запас, подобрать минимальную маску, отсортировать сегменты от большего к меньшему, выделить блоки с выравниванием, проверить сумму, границы и шлюзы.</span></div>
+
+<h2 id="итоги"><span class="num">12</span>Итоги</h2>
 <ul>
-<li>Подсеть ограничивает широковещание и упрощает диагностику.</li>
-<li><code>n</code> бит дают <code>2^n</code> подсетей, <code>h</code> бит дают <code>2^h - 2</code> узлов.</li>
-<li>Шаг блока равен числу адресов в подсети.</li>
-<li>Маску выбирают по числу узлов с запасом на рост.</li>
-<li>Адрес сети и широковещательный нельзя назначать узлам.</li>
-</ul></div>
-</div>
-
-<div class="gate-step" data-gate>
-<p class="gate-action"><button type="button" class="gate-btn" aria-expanded="false"><span class="gate-q" aria-hidden="true">?</span><span>Сколько узлов помещается в подсети /27 и почему не 32?</span></button></p>
-<div class="gate-content" hidden><h2 id="тест"><span class="num">08</span>Тест</h2>
-<div class="quiz" data-quiz data-quiz-guard><div class="quiz-who"><label class="quiz-who-label"><span>ФИО</span><input type="text" class="quiz-name" data-quiz-name maxlength="80" autocomplete="off" placeholder="Иванов Иван Иванович"></label><span class="quiz-attempts" data-quiz-attempts>две попытки на лекцию</span><span class="quiz-note" data-who-note hidden></span></div><div class="quiz-q" data-type="single" data-correct="1" data-q="1"><p class="quiz-p"><span class="quiz-no" aria-hidden="true">01</span>Что означает /28?</p><div class="opts"><label class="opt"><input type="radio" name="q108_0" value="1" autocomplete="off"><span>28 узлов</span></label><label class="opt"><input type="radio" name="q108_0" value="0" autocomplete="off" data-ok><span>28 единиц в маске</span></label><label class="opt"><input type="radio" name="q108_0" value="2" autocomplete="off"><span>28 подсетей</span></label><label class="opt"><input type="radio" name="q108_0" value="3" autocomplete="off"><span>28 бит в адресе</span></label></div><p class="quiz-why" hidden>Маска 255.255.255.240.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="2" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">02</span>Сколько узлов в /30?</p><input type="text" class="short-answer" data-answers="[&quot;2&quot;, &quot;два&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Сколько узлов в /30?"><p class="quiz-why" hidden>Четыре адреса минус два служебных.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="3" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">03</span>Какой шаг у подсетей /26?</p><div class="opts"><label class="opt"><input type="radio" name="q108_2" value="1" autocomplete="off"><span>32</span></label><label class="opt"><input type="radio" name="q108_2" value="2" autocomplete="off"><span>128</span></label><label class="opt"><input type="radio" name="q108_2" value="3" autocomplete="off"><span>16</span></label><label class="opt"><input type="radio" name="q108_2" value="0" autocomplete="off" data-ok><span>64</span></label></div><p class="quiz-why" hidden>Блоки начинаются через 64 адреса.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="4" data-q="4" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">04</span>Какие утверждения о подсетях верны?</p><div class="opts"><label class="opt"><input type="checkbox" name="q108_3" value="0" autocomplete="off" data-ok><span>Ограничивают широковещание</span></label><label class="opt"><input type="checkbox" name="q108_3" value="1" autocomplete="off" data-ok><span>Упрощают диагностику</span></label><label class="opt"><input type="checkbox" name="q108_3" value="4" autocomplete="off"><span>Увеличивают число адресов</span></label><label class="opt"><input type="checkbox" name="q108_3" value="5" autocomplete="off"><span>Отменяют IP-адресацию</span></label><label class="opt"><input type="checkbox" name="q108_3" value="3" autocomplete="off" data-ok><span>Маска задаёт границы</span></label><label class="opt"><input type="checkbox" name="q108_3" value="2" autocomplete="off" data-ok><span>Требуют маршрутизатор между подсетями</span></label></div><p class="quiz-why" hidden>Подсети не создают адреса, а делят блок.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="5" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">05</span>Сколько узлов в подсети /26?</p><div class="opts"><label class="opt"><input type="radio" name="q108_4" value="1" autocomplete="off"><span>64</span></label><label class="opt"><input type="radio" name="q108_4" value="2" autocomplete="off"><span>30</span></label><label class="opt"><input type="radio" name="q108_4" value="3" autocomplete="off"><span>126</span></label><label class="opt"><input type="radio" name="q108_4" value="0" autocomplete="off" data-ok><span>62</span></label></div><p class="quiz-why" hidden>64 адреса минус сеть и широковещательный.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="6" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">06</span>Что такое подсеть?</p><div class="opts"><label class="opt"><input type="radio" name="q108_5" value="3" autocomplete="off"><span>Адрес DNS</span></label><label class="opt"><input type="radio" name="q108_5" value="1" autocomplete="off"><span>Отдельный кабель</span></label><label class="opt"><input type="radio" name="q108_5" value="0" autocomplete="off" data-ok><span>Часть сети с собственной маской</span></label><label class="opt"><input type="radio" name="q108_5" value="2" autocomplete="off"><span>Тип маршрутизатора</span></label></div><p class="quiz-why" hidden>Подсеть отделена маской.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="7" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">07</span>Какая маска даёт 30 узлов?</p><input type="text" class="short-answer" data-answers="[&quot;/27&quot;, &quot;255.255.255.224&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Какая маска даёт 30 узлов?"><p class="quiz-why" hidden>32 адреса минус два.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="8" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">08</span>Какая маска подходит для 20 узлов?</p><div class="opts"><label class="opt"><input type="radio" name="q108_7" value="2" autocomplete="off"><span>/29</span></label><label class="opt"><input type="radio" name="q108_7" value="0" autocomplete="off" data-ok><span>/27</span></label><label class="opt"><input type="radio" name="q108_7" value="1" autocomplete="off"><span>/28</span></label><label class="opt"><input type="radio" name="q108_7" value="3" autocomplete="off"><span>/30</span></label></div><p class="quiz-why" hidden><code>/27</code> даёт 30 узлов.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="4" data-q="9" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">09</span>Какие адреса заняты в каждой подсети?</p><div class="opts"><label class="opt"><input type="checkbox" name="q108_8" value="1" autocomplete="off" data-ok><span>Широковещательный</span></label><label class="opt"><input type="checkbox" name="q108_8" value="3" autocomplete="off" data-ok><span>Адреса узлов</span></label><label class="opt"><input type="checkbox" name="q108_8" value="4" autocomplete="off"><span>MAC-адрес коммутатора</span></label><label class="opt"><input type="checkbox" name="q108_8" value="2" autocomplete="off" data-ok><span>Адрес шлюза</span></label><label class="opt"><input type="checkbox" name="q108_8" value="5" autocomplete="off"><span>Адрес DNS в другой сети</span></label><label class="opt"><input type="checkbox" name="q108_8" value="0" autocomplete="off" data-ok><span>Адрес сети</span></label></div><p class="quiz-why" hidden>Шлюз и узлы используют допустимые адреса.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="10" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">10</span>Какая маска нужна для канала между двумя маршрутизаторами?</p><div class="opts"><label class="opt"><input type="radio" name="q108_9" value="1" autocomplete="off"><span>/24</span></label><label class="opt"><input type="radio" name="q108_9" value="3" autocomplete="off"><span>/29</span></label><label class="opt"><input type="radio" name="q108_9" value="2" autocomplete="off"><span>/28</span></label><label class="opt"><input type="radio" name="q108_9" value="0" autocomplete="off" data-ok><span>/30</span></label></div><p class="quiz-why" hidden>Два адреса узлов.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="11" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">11</span>Сколько адресов в подсети /27?</p><div class="opts"><label class="opt"><input type="radio" name="q108_10" value="2" autocomplete="off"><span>64</span></label><label class="opt"><input type="radio" name="q108_10" value="1" autocomplete="off"><span>30</span></label><label class="opt"><input type="radio" name="q108_10" value="0" autocomplete="off" data-ok><span>32</span></label><label class="opt"><input type="radio" name="q108_10" value="3" autocomplete="off"><span>16</span></label></div><p class="quiz-why" hidden><code>2^5 = 32</code>.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="4" data-q="12" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">12</span>Какие ошибки типичны при планировании?</p><div class="opts"><label class="opt"><input type="checkbox" name="q108_11" value="3" autocomplete="off" data-ok><span>Слишком маленькая подсеть</span></label><label class="opt"><input type="checkbox" name="q108_11" value="1" autocomplete="off" data-ok><span>Шлюз вне подсети</span></label><label class="opt"><input type="checkbox" name="q108_11" value="5" autocomplete="off"><span>Использование шлюза</span></label><label class="opt"><input type="checkbox" name="q108_11" value="0" autocomplete="off" data-ok><span>Пересечение блоков</span></label><label class="opt"><input type="checkbox" name="q108_11" value="2" autocomplete="off" data-ok><span>Маска не совпадает на узлах</span></label><label class="opt"><input type="checkbox" name="q108_11" value="4" autocomplete="off"><span>Использование /24</span></label></div><p class="quiz-why" hidden>Остальное нормально.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="13" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">13</span>Сколько подсетей получится при делении /24 на /26?</p><input type="text" class="short-answer" data-answers="[&quot;4&quot;, &quot;четыре&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Сколько подсетей получится при делении /24 на /26?"><p class="quiz-why" hidden>Два бита дают четыре подсети.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="14" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">14</span>Сколько подсетей даёт 2 бита?</p><div class="opts"><label class="opt"><input type="radio" name="q108_13" value="2" autocomplete="off"><span>8</span></label><label class="opt"><input type="radio" name="q108_13" value="3" autocomplete="off"><span>6</span></label><label class="opt"><input type="radio" name="q108_13" value="1" autocomplete="off"><span>2</span></label><label class="opt"><input type="radio" name="q108_13" value="0" autocomplete="off" data-ok><span>4</span></label></div><p class="quiz-why" hidden><code>2^2 = 4</code>.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="15" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">15</span>Какой адрес нельзя назначить узлу?</p><div class="opts"><label class="opt"><input type="radio" name="q108_14" value="3" autocomplete="off"><span>Адрес шлюза</span></label><label class="opt"><input type="radio" name="q108_14" value="1" autocomplete="off"><span>Первый узел</span></label><label class="opt"><input type="radio" name="q108_14" value="0" autocomplete="off" data-ok><span>Адрес сети</span></label><label class="opt"><input type="radio" name="q108_14" value="2" autocomplete="off"><span>Последний узел</span></label></div><p class="quiz-why" hidden>Он обозначает всю сеть.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><p class="quiz-note quiz-submit-note" data-quiz-note hidden></p><div class="quiz-result" data-quiz-result hidden aria-live="polite"><span class="label">Результат теста</span><h3>Тест завершён</h3><p class="modal-name-line">ФИО: <b data-student-name></b></p><p class="modal-result" data-modal-result></p><p class="modal-result" data-modal-wrong></p><dl class="modal-times"><div><dt>Время выполнения теста</dt><dd data-test-time>00:00</dd></div><div><dt>Время просмотра лекции</dt><dd data-view-time>00:00</dd></div></dl></div></div></div>
+<li>Подсеть это часть сети с собственной маской; она ограничивает широковещание, упрощает диагностику и позволяет планировать адреса по отделам.</li>
+<li>Маска задаёт границу между битами сети и битами узла; префикс это число единиц маски, а адрес сети получается поразрядным И адреса и маски.</li>
+<li>Адрес сети и широковещательный адрес нельзя назначать устройствам; число узлов равно <code>2^h - 2</code>, где <code>h</code> это число бит узла.</li>
+<li>Заимствование <code>n</code> бит даёт <code>2^n</code> подсетей одинакового размера, шаг блоков равен числу адресов в подсети.</li>
+<li>CIDR отказался от классов и разрешил префиксы любой длины, а VLSM позволяет сочетать подсети разного размера в одном адресном пространстве.</li>
+<li>Шлюз по умолчанию должен принадлежать подсети узла; его адрес входит в число допустимых адресов узлов.</li>
+<li>План проверяют по сумме, кратности границ, отсутствию пересечений, правильности шлюзов и наличию резерва.</li>
+</ul>
+<h2 id="источники"><span class="num">13</span>Источники</h2>
+<ol>
+<li>Маска подсети. Википедия. https://ru.wikipedia.org/wiki/Маска_подсети</li>
+<li>IPv4. Википедия. https://ru.wikipedia.org/wiki/IPv4</li>
+<li>IP-адрес. Википедия. https://ru.wikipedia.org/wiki/IP-адрес</li>
+<li>Компьютерная сеть. Википедия. https://ru.wikipedia.org/wiki/Компьютерная_сеть</li>
+<li>Руководство по архитектуре приложений Azure. Microsoft Learn. https://learn.microsoft.com/ru-ru/azure/architecture/guide/</li>
+<li>Федеральный закон от 27.12.2002 № 184-ФЗ «О техническом регулировании». https://docs.cntd.ru/document/1200124394</li>
+<li>ISO/IEC 25010:2023. Systems and software engineering. Systems and software Quality Requirements and Evaluation (SQuaRE). Product quality model. https://www.iso.org/standard/78176.html</li>
+<li>Росстандарт. Официальный сайт Федерального агентства по техническому регулированию и метрологии. https://www.rst.gov.ru/</li>
+</ol>
+<h2 id="тест"><span class="num">14</span>Тест</h2>
+<div class="quiz" data-quiz data-quiz-guard><div class="quiz-who"><label class="quiz-who-label"><span>ФИО</span><input type="text" class="quiz-name" data-quiz-name maxlength="80" autocomplete="off" placeholder="Иванов Иван Иванович"></label><span class="quiz-attempts" data-quiz-attempts>две попытки на лекцию</span><span class="quiz-note" data-who-note hidden></span></div><div class="quiz-q" data-type="single" data-correct="1" data-q="1"><p class="quiz-p"><span class="quiz-no" aria-hidden="true">01</span>Какой шаг у подсетей /26?</p><div class="opts"><label class="opt"><input type="radio" name="q204_0" value="1" autocomplete="off"><span>32</span></label><label class="opt"><input type="radio" name="q204_0" value="2" autocomplete="off"><span>128</span></label><label class="opt"><input type="radio" name="q204_0" value="3" autocomplete="off"><span>16</span></label><label class="opt"><input type="radio" name="q204_0" value="0" autocomplete="off" data-ok><span>64</span></label></div><p class="quiz-why" hidden>Блоки начинаются через 64 адреса.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="2" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">02</span>Сколько узлов в подсети /26?</p><div class="opts"><label class="opt"><input type="radio" name="q204_1" value="1" autocomplete="off"><span>64</span></label><label class="opt"><input type="radio" name="q204_1" value="2" autocomplete="off"><span>30</span></label><label class="opt"><input type="radio" name="q204_1" value="3" autocomplete="off"><span>126</span></label><label class="opt"><input type="radio" name="q204_1" value="0" autocomplete="off" data-ok><span>62</span></label></div><p class="quiz-why" hidden>64 адреса минус сеть и широковещательный.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="2" data-q="3" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">03</span>Какие адреса являются служебными в обычной подсети?</p><div class="opts"><label class="opt"><input type="checkbox" name="q204_2" value="1" autocomplete="off" data-ok><span>Широковещательный адрес</span></label><label class="opt"><input type="checkbox" name="q204_2" value="3" autocomplete="off"><span>Первый адрес узла</span></label><label class="opt"><input type="checkbox" name="q204_2" value="2" autocomplete="off"><span>Адрес шлюза</span></label><label class="opt"><input type="checkbox" name="q204_2" value="5" autocomplete="off"><span>Адрес DNS в другой сети</span></label><label class="opt"><input type="checkbox" name="q204_2" value="4" autocomplete="off"><span>Последний адрес узла</span></label><label class="opt"><input type="checkbox" name="q204_2" value="0" autocomplete="off" data-ok><span>Адрес сети</span></label></div><p class="quiz-why" hidden>Шлюз и адреса узлов допустимы, служебных адреса два.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="4" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">04</span>Сколько подсетей получится при делении /24 на /26?</p><input type="text" class="short-answer" data-answers="[&quot;4&quot;, &quot;четыре&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Сколько подсетей получится при делении /24 на /26?"><p class="quiz-why" hidden>Два бита дают четыре подсети.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="5" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">05</span>Какой адрес нельзя назначить узлу?</p><div class="opts"><label class="opt"><input type="radio" name="q204_4" value="3" autocomplete="off"><span>Адрес шлюза</span></label><label class="opt"><input type="radio" name="q204_4" value="1" autocomplete="off"><span>Первый узел</span></label><label class="opt"><input type="radio" name="q204_4" value="0" autocomplete="off" data-ok><span>Адрес сети</span></label><label class="opt"><input type="radio" name="q204_4" value="2" autocomplete="off"><span>Последний узел</span></label></div><p class="quiz-why" hidden>Он обозначает всю сеть.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="6" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">06</span>Что означает /28?</p><div class="opts"><label class="opt"><input type="radio" name="q204_5" value="1" autocomplete="off"><span>28 узлов</span></label><label class="opt"><input type="radio" name="q204_5" value="0" autocomplete="off" data-ok><span>28 единиц в маске</span></label><label class="opt"><input type="radio" name="q204_5" value="2" autocomplete="off"><span>28 подсетей</span></label><label class="opt"><input type="radio" name="q204_5" value="3" autocomplete="off"><span>28 бит в адресе</span></label></div><p class="quiz-why" hidden>Маска 255.255.255.240.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="7" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">07</span>Какая маска даёт 30 узлов?</p><input type="text" class="short-answer" data-answers="[&quot;/27&quot;, &quot;255.255.255.224&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Какая маска даёт 30 узлов?"><p class="quiz-why" hidden>32 адреса минус два.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="8" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">08</span>Какая маска подходит для 20 узлов?</p><div class="opts"><label class="opt"><input type="radio" name="q204_7" value="2" autocomplete="off"><span>/29</span></label><label class="opt"><input type="radio" name="q204_7" value="0" autocomplete="off" data-ok><span>/27</span></label><label class="opt"><input type="radio" name="q204_7" value="1" autocomplete="off"><span>/28</span></label><label class="opt"><input type="radio" name="q204_7" value="3" autocomplete="off"><span>/30</span></label></div><p class="quiz-why" hidden><code>/27</code> даёт 30 узлов.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="4" data-q="9" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">09</span>Какие утверждения о подсетях верны?</p><div class="opts"><label class="opt"><input type="checkbox" name="q204_8" value="0" autocomplete="off" data-ok><span>Ограничивают широковещание</span></label><label class="opt"><input type="checkbox" name="q204_8" value="1" autocomplete="off" data-ok><span>Упрощают диагностику</span></label><label class="opt"><input type="checkbox" name="q204_8" value="4" autocomplete="off"><span>Увеличивают число адресов</span></label><label class="opt"><input type="checkbox" name="q204_8" value="5" autocomplete="off"><span>Отменяют IP-адресацию</span></label><label class="opt"><input type="checkbox" name="q204_8" value="3" autocomplete="off" data-ok><span>Маска задаёт границы</span></label><label class="opt"><input type="checkbox" name="q204_8" value="2" autocomplete="off" data-ok><span>Требуют маршрутизатор между подсетями</span></label></div><p class="quiz-why" hidden>Подсети не создают адреса, а делят блок.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="10" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">10</span>Сколько адресов в подсети /27?</p><div class="opts"><label class="opt"><input type="radio" name="q204_9" value="2" autocomplete="off"><span>64</span></label><label class="opt"><input type="radio" name="q204_9" value="1" autocomplete="off"><span>30</span></label><label class="opt"><input type="radio" name="q204_9" value="0" autocomplete="off" data-ok><span>32</span></label><label class="opt"><input type="radio" name="q204_9" value="3" autocomplete="off"><span>16</span></label></div><p class="quiz-why" hidden><code>2^5 = 32</code>.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="11" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">11</span>Что такое подсеть?</p><div class="opts"><label class="opt"><input type="radio" name="q204_10" value="3" autocomplete="off"><span>Адрес DNS</span></label><label class="opt"><input type="radio" name="q204_10" value="1" autocomplete="off"><span>Отдельный кабель</span></label><label class="opt"><input type="radio" name="q204_10" value="0" autocomplete="off" data-ok><span>Часть сети с собственной маской</span></label><label class="opt"><input type="radio" name="q204_10" value="2" autocomplete="off"><span>Тип маршрутизатора</span></label></div><p class="quiz-why" hidden>Подсеть отделена маской.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="multi" data-correct="4" data-q="12" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">12</span>Какие ошибки типичны при планировании?</p><div class="opts"><label class="opt"><input type="checkbox" name="q204_11" value="3" autocomplete="off" data-ok><span>Слишком маленькая подсеть</span></label><label class="opt"><input type="checkbox" name="q204_11" value="1" autocomplete="off" data-ok><span>Шлюз вне подсети</span></label><label class="opt"><input type="checkbox" name="q204_11" value="5" autocomplete="off"><span>Резервирование адресов под развитие</span></label><label class="opt"><input type="checkbox" name="q204_11" value="0" autocomplete="off" data-ok><span>Пересечение блоков</span></label><label class="opt"><input type="checkbox" name="q204_11" value="2" autocomplete="off" data-ok><span>Маска не совпадает на узлах</span></label><label class="opt"><input type="checkbox" name="q204_11" value="4" autocomplete="off"><span>Использование шлюза по умолчанию</span></label></div><p class="quiz-why" hidden>Шлюз и резерв нормальны, остальное ошибки.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="13" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">13</span>Какая маска нужна для канала между двумя маршрутизаторами?</p><div class="opts"><label class="opt"><input type="radio" name="q204_12" value="1" autocomplete="off"><span>/24</span></label><label class="opt"><input type="radio" name="q204_12" value="3" autocomplete="off"><span>/29</span></label><label class="opt"><input type="radio" name="q204_12" value="2" autocomplete="off"><span>/28</span></label><label class="opt"><input type="radio" name="q204_12" value="0" autocomplete="off" data-ok><span>/30</span></label></div><p class="quiz-why" hidden>Два адреса узлов.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="short" data-q="14" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">14</span>Сколько узлов в /30?</p><input type="text" class="short-answer" data-answers="[&quot;2&quot;, &quot;два&quot;]" placeholder="Введите ответ" autocomplete="off" spellcheck="false" aria-label="Сколько узлов в /30?"><p class="quiz-why" hidden>Четыре адреса минус два служебных.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><div class="quiz-q" data-type="single" data-correct="1" data-q="15" hidden><p class="quiz-p"><span class="quiz-no" aria-hidden="true">15</span>Сколько подсетей даёт 2 бита?</p><div class="opts"><label class="opt"><input type="radio" name="q204_14" value="2" autocomplete="off"><span>8</span></label><label class="opt"><input type="radio" name="q204_14" value="3" autocomplete="off"><span>6</span></label><label class="opt"><input type="radio" name="q204_14" value="1" autocomplete="off"><span>2</span></label><label class="opt"><input type="radio" name="q204_14" value="0" autocomplete="off" data-ok><span>4</span></label></div><p class="quiz-why" hidden><code>2^2 = 4</code>.</p><div class="quiz-actions"><button type="button" class="quiz-answer" data-answer>Ответить</button><span class="quiz-note" data-note hidden></span></div></div><p class="quiz-note quiz-submit-note" data-quiz-note hidden></p><div class="quiz-result" data-quiz-result hidden aria-live="polite"><span class="label">Результат теста</span><h3>Тест завершён</h3><p class="modal-subject">ОП.11 Лекция 9</p><p class="modal-name-line">ФИО: <b data-student-name></b></p><p class="modal-result" data-modal-result></p><p class="modal-result" data-modal-wrong></p><dl class="modal-times"><div><dt>Время выполнения теста</dt><dd data-test-time>00:00</dd></div><div><dt>Время просмотра лекции</dt><dd data-view-time>00:00</dd></div></dl></div></div></div>
 </div></article><nav class="pager"><a class="" href="08-lek-08.html"><span>← Предыдущее занятие</span>Лекция 8. IPv4-адресация</a><a class="next" style="text-align:right;margin-left:auto" href="10-prakt-01.html"><span>Следующее занятие →</span>Практика 1. IP-адресация и маски</a></nav></main></div>
 <div class="modal" data-modal="warn" hidden>
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="warn-title">
@@ -1549,7 +1711,8 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
   if(!bar && !links.length) return;
   var fill=bar?bar.querySelector('[data-progress-fill]'):null;
   var value=bar?bar.querySelector('[data-progress-value]'):null;
-  var ticking=false, maxPct=0, total=heads.length;
+  var ticking=false, maxPct=0, unlocked=-1, total=heads.length;
+  var free=!!document.querySelector('.side-toc[data-free]');
   function setLocks(current){
     links.forEach(function(a,i){
       var locked = i > current;
@@ -1569,6 +1732,22 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
       e.preventDefault();
       e.stopImmediatePropagation();
     }, true);
+  });
+  links.forEach(function(a){
+    a.addEventListener('click', function(){
+      if(!free || a.classList.contains('is-locked')) return;
+      var href=a.getAttribute('href')||'';
+      if(href.charAt(0)!=='#') return;
+      function settle(){
+        var el=document.getElementById(href.slice(1));
+        if(!el) return;
+        var y=el.getBoundingClientRect().top+window.scrollY-topOffset();
+        window.scrollTo(0, Math.max(0, y));
+        active();
+      }
+      setTimeout(settle, 450);
+      setTimeout(settle, 1100);
+    });
   });
   function topOffset(){
     return (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--topbar-h'))||64)+42;
@@ -1612,7 +1791,11 @@ span.linenos.special { color: #e6edf3; background-color: #6e7681; padding-left: 
     if(!links.length) return;
     var st=sectionStats();
     if(st.current<0) return;
-    setLocks(Math.max(st.reached, st.current));
+    if(!free){
+      var target=Math.max(st.reached, st.current);
+      if(target>unlocked) unlocked=target;
+      setLocks(unlocked);
+    }
     links.forEach(function(a,i){ a.classList.toggle('is-active', i===st.current); });
   }
   function onScroll(){ if(ticking) return; ticking=true;

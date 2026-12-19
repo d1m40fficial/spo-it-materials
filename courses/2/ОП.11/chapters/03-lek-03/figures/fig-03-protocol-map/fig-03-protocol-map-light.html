@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Протоколы стека TCP/IP</title>
+<style>
+  :root { --paper:#faf6f3; --card:#fffdfb; --ink:#2d3142; --muted:#5b5560; --accent:#D04A28; --soft:#F4E1D8; --rule:rgba(45,49,66,.14); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,sans-serif; }
+  .demo { background:var(--paper); border:1px solid var(--rule); border-radius:14px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  h3 { margin:0; font-size:20px; line-height:1.2; }
+  .hint { font:11px/1.4 Consolas,monospace; color:var(--muted); white-space:nowrap; }
+  svg { display:block; width:100%; height:auto; margin-top:8px; }
+  .band rect.bg { fill:var(--card); stroke:var(--rule); stroke-width:1; }
+  .band text.layer { font-family:Consolas,monospace; font-size:11px; font-weight:700; fill:var(--ink); }
+  .band text.unit { font-family:Consolas,monospace; font-size:8.5px; fill:var(--muted); }
+  .proto { cursor:pointer; }
+  .proto rect { fill:#ffffff; stroke:#2d3142; stroke-width:1.3; transition:fill .2s, stroke .2s; }
+  .proto text { font-family:Consolas,monospace; font-size:12px; font-weight:700; fill:var(--ink); text-anchor:middle; pointer-events:none; }
+  .proto:hover rect { stroke:var(--accent); stroke-width:2; }
+  .proto.on rect { fill:var(--soft); stroke:var(--accent); stroke-width:2; }
+  .proto.on text { fill:var(--accent); }
+  .proto:focus { outline:none; }
+  .proto:focus-visible rect { stroke:#B45309; stroke-width:2.6; }
+  .panel { margin-top:10px; padding:12px 14px; border:1px solid var(--rule); border-radius:10px; background:var(--card); }
+  .proto-name { font-size:16px; font-weight:700; color:var(--accent); }
+  .rows { display:grid; gap:6px; margin-top:8px; }
+  .row { display:grid; grid-template-columns:112px 1fr; gap:8px; padding:7px 9px; border-radius:8px; background:var(--paper); border:1px solid var(--rule); font-size:12.5px; line-height:1.45; }
+  .row b { color:var(--muted); font:600 10px/1.5 Consolas,monospace; letter-spacing:.06em; text-transform:uppercase; }
+  .controls { display:flex; gap:7px; flex-wrap:wrap; margin-top:10px; }
+  button { font:600 11.5px/1 "Segoe UI",system-ui,sans-serif; padding:8px 10px; border-radius:9px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button:focus-visible { outline:2px solid #B45309; outline-offset:2px; }
+  @media (max-width:560px) {
+    .demo { padding:12px; }
+    .head { align-items:flex-start; flex-direction:column; gap:4px; }
+    .hint { white-space:normal; }
+    .row { grid-template-columns:1fr; gap:2px; }
+  }
+</style>
+</head>
+<body>
+<div class="demo">
+  <div class="head">
+    <div><p class="eyebrow">Стек TCP/IP · протоколы</p><h3>Кто за что отвечает</h3></div>
+    <div class="hint">нажмите протокол</div>
+  </div>
+
+  <svg viewBox="0 0 680 308" role="img" aria-label="Протоколы стека TCP/IP по уровням">
+    <g class="band">
+      <rect class="bg" x="14" y="12" width="652" height="66" rx="9"/>
+      <text class="layer" x="28" y="40">прикладной</text>
+      <text class="unit" x="28" y="55">сообщение</text>
+      <rect class="bg" x="14" y="86" width="652" height="66" rx="9"/>
+      <text class="layer" x="28" y="114">транспортный</text>
+      <text class="unit" x="28" y="129">сегмент</text>
+      <rect class="bg" x="14" y="160" width="652" height="66" rx="9"/>
+      <text class="layer" x="28" y="188">межсетевой</text>
+      <text class="unit" x="28" y="203">пакет</text>
+      <rect class="bg" x="14" y="234" width="652" height="66" rx="9"/>
+      <text class="layer" x="28" y="262">доступ к сети</text>
+      <text class="unit" x="28" y="277">кадр</text>
+    </g>
+
+    <g class="proto on" data-k="http" tabindex="0" role="button" aria-label="HTTP">
+      <rect x="156" y="25" width="232" height="40" rx="8"/>
+      <text x="272" y="50">HTTP</text>
+    </g>
+    <g class="proto" data-k="dns" tabindex="0" role="button" aria-label="DNS">
+      <rect x="404" y="25" width="232" height="40" rx="8"/>
+      <text x="520" y="50">DNS</text>
+    </g>
+    <g class="proto" data-k="tcp" tabindex="0" role="button" aria-label="TCP">
+      <rect x="156" y="99" width="232" height="40" rx="8"/>
+      <text x="272" y="124">TCP</text>
+    </g>
+    <g class="proto" data-k="udp" tabindex="0" role="button" aria-label="UDP">
+      <rect x="404" y="99" width="232" height="40" rx="8"/>
+      <text x="520" y="124">UDP</text>
+    </g>
+    <g class="proto" data-k="ip" tabindex="0" role="button" aria-label="IP">
+      <rect x="156" y="173" width="232" height="40" rx="8"/>
+      <text x="272" y="198">IP</text>
+    </g>
+    <g class="proto" data-k="icmp" tabindex="0" role="button" aria-label="ICMP">
+      <rect x="404" y="173" width="232" height="40" rx="8"/>
+      <text x="520" y="198">ICMP</text>
+    </g>
+    <g class="proto" data-k="eth" tabindex="0" role="button" aria-label="Ethernet">
+      <rect x="156" y="247" width="232" height="40" rx="8"/>
+      <text x="272" y="272">Ethernet</text>
+    </g>
+    <g class="proto" data-k="arp" tabindex="0" role="button" aria-label="ARP">
+      <rect x="404" y="247" width="232" height="40" rx="8"/>
+      <text x="520" y="272">ARP</text>
+    </g>
+  </svg>
+
+  <div class="panel">
+    <div class="proto-name" id="proto-name"></div>
+    <div class="rows">
+      <div class="row"><b>Уровень</b><span id="level"></span></div>
+      <div class="row"><b>Назначение</b><span id="purpose"></span></div>
+      <div class="row"><b>Транспорт</b><span id="carrier"></span></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button data-k="http" class="on">HTTP</button>
+    <button data-k="dns">DNS</button>
+    <button data-k="tcp">TCP</button>
+    <button data-k="udp">UDP</button>
+    <button data-k="ip">IP</button>
+    <button data-k="icmp">ICMP</button>
+    <button data-k="eth">Ethernet</button>
+    <button data-k="arp">ARP</button>
+  </div>
+</div>
+<script>
+(function () {
+  var data = {
+    http: {
+      name: 'HTTP',
+      level: 'Прикладной',
+      purpose: 'Запрос и ответ веб-страницы или API: метод, адрес, заголовки, код состояния и тело ответа. HTTPS добавляет шифрование TLS и проверку сертификата.',
+      carrier: 'TCP в HTTP/1.1 и HTTP/2; HTTP/3 работает через QUIC поверх UDP. Порты 80 для HTTP и 443 для HTTPS.'
+    },
+    dns: {
+      name: 'DNS',
+      level: 'Прикладной',
+      purpose: 'Перевод доменного имени в IP-адрес и другие записи: адреса почтовых серверов, псевдонимы, служебные данные зоны.',
+      carrier: 'Обычно UDP на порту 53; при большом ответе, усечении или передаче зоны используется TCP на порту 53. Защищённые версии работают на портах 853 и 443.'
+    },
+    tcp: {
+      name: 'TCP',
+      level: 'Транспортный',
+      purpose: 'Надёжный поток байт: установка соединения, нумерация, подтверждения, повтор потерянного, порядок доставки и управление скоростью.',
+      carrier: 'Работает поверх IP. Использует порты отправителя и получателя, поэтому доставляет данные конкретному процессу.'
+    },
+    udp: {
+      name: 'UDP',
+      level: 'Транспортный',
+      purpose: 'Быстрая доставка самостоятельных дейтаграмм без соединения и подтверждений. Границы сообщения сохраняются, потери возможны.',
+      carrier: 'Работает поверх IP. Использует порты; подходит для DNS, DHCP, NTP, голоса, видео и игр, а также для QUIC.'
+    },
+    ip: {
+      name: 'IP',
+      level: 'Межсетевой',
+      purpose: 'Логическая адресация и доставка пакета между сетями по маршруту. Гарантий доставки, порядка и защиты от дублей нет.',
+      carrier: 'Работает поверх Ethernet, Wi-Fi, PPP и других технологий доступа к сети. Внутри пакета переносит TCP, UDP или ICMP.'
+    },
+    icmp: {
+      name: 'ICMP',
+      level: 'Межсетевой',
+      purpose: 'Служебные сообщения и диагностика: эхо-запрос для ping, адресат недоступен, истёк TTL, превышен размер пакета, перенаправление.',
+      carrier: 'Передаётся внутри IP-пакетов с номером протокола 1. Портов не использует; в IPv6 от него зависит обнаружение соседей.'
+    },
+    eth: {
+      name: 'Ethernet',
+      level: 'Доступ к сети',
+      purpose: 'Передача кадров в пределах локального сегмента: MAC-адреса отправителя и получателя, тип верхнего протокола, контрольная сумма.',
+      carrier: 'Физическая среда: витая пара, оптика. Кадр несёт IP-пакет; коммутатор пересылает кадр по MAC-адресу.'
+    },
+    arp: {
+      name: 'ARP',
+      level: 'Доступ к сети',
+      purpose: 'Поиск MAC-адреса устройства по известному IPv4-адресу в локальной сети через широковещательный запрос и адресный ответ.',
+      carrier: 'Работает в кадрах Ethernet. Для IPv6 эту задачу решает протокол обнаружения соседей NDP на основе ICMPv6.'
+    }
+  };
+  var groups = document.querySelectorAll('.proto');
+  var buttons = document.querySelectorAll('button[data-k]');
+  var nameEl = document.getElementById('proto-name');
+  var levelEl = document.getElementById('level');
+  var purposeEl = document.getElementById('purpose');
+  var carrierEl = document.getElementById('carrier');
+
+  function apply(key) {
+    var d = data[key];
+    if (!d) return;
+    nameEl.textContent = d.name;
+    levelEl.textContent = d.level;
+    purposeEl.textContent = d.purpose;
+    carrierEl.textContent = d.carrier;
+    groups.forEach(function (g) { g.classList.toggle('on', g.dataset.k === key); });
+    buttons.forEach(function (b) { b.classList.toggle('on', b.dataset.k === key); });
+  }
+
+  groups.forEach(function (g) {
+    g.addEventListener('click', function () { apply(g.dataset.k); });
+    g.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); apply(g.dataset.k); }
+    });
+  });
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.dataset.k); });
+  });
+
+  apply('http');
+})();
+</script>
+</body>
+</html>

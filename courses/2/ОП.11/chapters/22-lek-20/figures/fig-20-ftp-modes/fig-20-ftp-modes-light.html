@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Режимы FTP: активный и пассивный</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F4E1D8; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .modes { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:8px; margin-bottom:14px; }
+  .mode { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 10px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.25 "Segoe UI", sans-serif; }
+  .mode small { display:block; margin-top:3px; font:500 10px/1.3 Consolas, monospace; color:var(--muted); }
+  .mode[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#7A2B16; }
+  .mode:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .diagram { display:grid; grid-template-columns:minmax(74px,86px) minmax(0,1fr) minmax(74px,86px); gap:10px; align-items:center; margin-bottom:14px; }
+  .host { border:1px solid var(--line); border-radius:10px; background:#fff; padding:10px 8px; text-align:center; }
+  .host b { display:block; font:600 12px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .host span { display:block; margin-top:4px; font:10px/1.3 Consolas, monospace; color:var(--muted); }
+  .host.server { border-color:var(--accent); background:#FFF8F5; }
+  .pipes { display:flex; flex-direction:column; gap:8px; }
+  .pipe { position:relative; color:var(--muted); font:600 11px/1.25 Consolas, monospace; }
+  .pipe span { display:block; margin-bottom:5px; text-align:center; }
+  .pipe i { display:block; height:2px; background:currentColor; position:relative; }
+  .pipe.to-right i::after { content:""; position:absolute; right:0; top:-4px; border-left:7px solid currentColor; border-top:5px solid transparent; border-bottom:5px solid transparent; }
+  .pipe.to-left i::before { content:""; position:absolute; left:0; top:-4px; border-right:7px solid currentColor; border-top:5px solid transparent; border-bottom:5px solid transparent; }
+  .pipe.ctrl { color:var(--accent); }
+  #data-pipe { color:var(--ink); }
+  .detail { display:grid; grid-template-columns:1.05fr .95fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 13px; }
+  .panel h3 { margin:0 0 6px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 7px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p:last-child { margin-bottom:0; }
+  .panel b { color:var(--ink); font-weight:600; }
+  .panel .note { color:var(--warn); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:520px) {
+    .detail { grid-template-columns:1fr; }
+    .diagram { grid-template-columns:minmax(68px,78px) minmax(0,1fr) minmax(68px,78px); gap:6px; }
+    .host { padding:8px 5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">FTP · управляющее и информационное соединения</p>
+  <div class="modes" role="group" aria-label="Режим FTP">
+    <button class="mode" type="button" data-mode="0" aria-pressed="true">Активный<small>сервер открывает данные</small></button>
+    <button class="mode" type="button" data-mode="1" aria-pressed="false">Пассивный<small>клиент открывает данные</small></button>
+  </div>
+
+  <div class="diagram" aria-hidden="true">
+    <div class="host"><b>Клиент</b><span id="client-port">ждёт входящее</span></div>
+    <div class="pipes">
+      <div class="pipe ctrl to-right"><span>TCP 21 · команды</span><i></i></div>
+      <div class="pipe to-left" id="data-pipe"><span id="data-label">данные: сервер к клиенту</span><i></i></div>
+    </div>
+    <div class="host server"><b>Сервер</b><span id="server-port">порт 20 для данных</span></div>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">Активный режим</h3>
+      <p><b>Управление:</b> <span id="d-ctrl"></span></p>
+      <p><b>Данные:</b> <span id="d-data"></span></p>
+      <p><b>Кто открывает:</b> <span id="d-who"></span></p>
+    </div>
+    <div class="panel">
+      <p><b>Брандмауэр:</b> <span id="d-fw"></span></p>
+      <p class="note" id="d-verdict"></p>
+    </div>
+  </div>
+  <div class="readout"><span>режим: <b id="d-mode">активный</b></span><span id="d-count">1 из 2</span></div>
+</div>
+
+<script>
+  const modes = [
+    {
+      name: "активный",
+      title: "Активный режим",
+      ctrl: "клиент к серверу, TCP 21",
+      data: "сервер к клиенту, с порта 20 на порт клиента",
+      who: "сервер, после команды PORT или EPRT",
+      fw: "входящее соединение к клиенту часто блокирует фильтр или NAT",
+      verdict: "Подходит для изолированной локальной сети без фильтра входящих подключений.",
+      client: "ждёт входящее",
+      server: "порт 20 для данных",
+      label: "данные: сервер к клиенту",
+      dir: "left"
+    },
+    {
+      name: "пассивный",
+      title: "Пассивный режим",
+      ctrl: "клиент к серверу, TCP 21",
+      data: "клиент к серверу, на выделенный порт сервера",
+      who: "клиент, после ответа на PASV или EPSV",
+      fw: "на сервере открывают диапазон портов, клиентский NAT не мешает",
+      verdict: "Выбор по умолчанию при работе через NAT, VPN и межсетевые экраны.",
+      client: "сам открывает данные",
+      server: "порт 21 и диапазон",
+      label: "данные: клиент к серверу",
+      dir: "right"
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".mode")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const m = modes[i];
+    document.getElementById("d-title").textContent = m.title;
+    document.getElementById("d-ctrl").textContent = m.ctrl;
+    document.getElementById("d-data").textContent = m.data;
+    document.getElementById("d-who").textContent = m.who;
+    document.getElementById("d-fw").textContent = m.fw;
+    document.getElementById("d-verdict").textContent = m.verdict;
+    document.getElementById("client-port").textContent = m.client;
+    document.getElementById("server-port").textContent = m.server;
+    document.getElementById("data-label").textContent = m.label;
+    document.getElementById("d-mode").textContent = m.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из 2";
+    const pipe = document.getElementById("data-pipe");
+    pipe.classList.toggle("to-left", m.dir === "left");
+    pipe.classList.toggle("to-right", m.dir === "right");
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % modes.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + modes.length - 1) % modes.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

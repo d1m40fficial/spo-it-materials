@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сравнение сред передачи</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F4E1D8; --line:rgba(45,49,66,.16); --ok:#0F6B57; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:7px; margin-bottom:11px; }
+  .media { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 9px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.25 "Segoe UI", sans-serif; }
+  .media small { display:block; margin-top:3px; font:500 9.5px/1.3 Consolas, monospace; color:var(--muted); }
+  .media[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#7A2A14; }
+  .media[aria-pressed="true"] small { color:#7A2A14; }
+  .media:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .metrics { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; margin-bottom:11px; }
+  .metric { border:1px solid var(--line); border-radius:10px; background:#fff; padding:10px 11px; min-width:0; }
+  .metric.speed { border-top:3px solid var(--accent); }
+  .metric.range { border-top:3px solid #0F6B57; }
+  .metric.price { border-top:3px solid #6B5A8A; }
+  .lbl { margin:0 0 4px; font:600 8.5px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .val { margin:0; font:600 13px/1.35 "Segoe UI", sans-serif; color:var(--ink); overflow-wrap:anywhere; }
+  .sub { margin:5px 0 0; font:11.5px/1.4 "Segoe UI", sans-serif; color:var(--muted); overflow-wrap:anywhere; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:10px 12px; min-width:0; }
+  .panel.risk { background:#F8F4F1; }
+  .panel p.body { margin:0; font:12.5px/1.45 "Segoe UI", sans-serif; color:#3C4658; overflow-wrap:anywhere; }
+  .head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:6px; }
+  .head h3 { margin:0; font:600 14px/1.3 "Segoe UI", sans-serif; }
+  .num { flex:none; font:600 10px/1 Consolas, monospace; color:var(--accent); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:10px; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:600px) {
+    .metrics { grid-template-columns:1fr; }
+    .detail { grid-template-columns:1fr; }
+  }
+  @media (max-width:460px) {
+    .rail { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .frame { padding:14px 13px 12px; }
+    .media { font-size:11.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Физический уровень · сравнение сред передачи</p>
+  <div class="rail" role="group" aria-label="Выбор среды передачи">
+    <button class="media" type="button" data-k="0" aria-pressed="true">Витая пара<small>Cat 5e, Cat 6, Cat 6a</small></button>
+    <button class="media" type="button" data-k="1" aria-pressed="false">Коаксиальный кабель<small>50 и 75 Ом, общий экран</small></button>
+    <button class="media" type="button" data-k="2" aria-pressed="false">Оптоволокно<small>многомодовое и одномодовое</small></button>
+    <button class="media" type="button" data-k="3" aria-pressed="false">Радиоканал<small>Wi-Fi и радиомосты</small></button>
+  </div>
+
+  <div class="metrics">
+    <div class="metric speed"><p class="lbl">Скорость</p><p class="val" id="d-speed"></p></div>
+    <div class="metric range"><p class="lbl">Дальность</p><p class="val" id="d-range"></p></div>
+    <div class="metric price"><p class="lbl">Цена решения</p><p class="val" id="d-price"></p></div>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <div class="head"><h3 id="d-title">Витая пара</h3><span class="num" id="d-num">01 / 04</span></div>
+      <p class="lbl">Когда выбирать</p>
+      <p class="body" id="d-when"></p>
+    </div>
+    <div class="panel risk">
+      <p class="lbl">Слабое место</p>
+      <p class="body" id="d-risk"></p>
+    </div>
+  </div>
+
+  <div class="readout"><span>среда: <b id="d-name">витая пара</b></span><span id="d-count">1 из 4</span></div>
+</div>
+
+<script>
+(function () {
+  var data = [
+    {
+      name: "витая пара",
+      title: "Витая пара",
+      speed: "до 1 Гбит/с массово, до 10 Гбит/с на Cat 6a",
+      range: "до 100 м канала вместе с патч-кордами",
+      price: "низкая: дешёвый кабель и простой монтаж",
+      when: "Рабочие места в кабинете, компьютерные классы, IP-камеры с PoE, подключения в шкафу и стойке. Поддерживает питание устройств по тому же кабелю.",
+      risk: "Чувствительна к электромагнитным помехам и перекрёстным наводкам, ограничена длиной около 100 м, требует аккуратного обжима и целых пар без длинной расплетки."
+    },
+    {
+      name: "коаксиальный кабель",
+      title: "Коаксиальный кабель",
+      speed: "10 Мбит/с в старых сетях, до 1 Гбит/с и выше в DOCSIS",
+      range: "сотни метров и больше в ТВ и радиотрактах",
+      price: "средняя: кабель и разъёмы дороже витой пары",
+      when: "Кабельное телевидение и широкополосный доступ DOCSIS, видеонаблюдение, антенные тракты и радиосвязь, где нужен хороший экран и высокочастотный сигнал.",
+      risk: "Отражения при несовпадении волнового сопротивления и нагрузки, общая шина в старом Ethernet чувствительна к повреждению в любой точке. В локальных сетях уступил место витой паре и оптике."
+    },
+    {
+      name: "оптоволокно",
+      title: "Оптоволокно",
+      speed: "от 1 до 10 Гбит/с и выше, магистрали 40 и 100 Гбит/с",
+      range: "сотни метров по многомодовому волокну, километры и десятки километров по одномодовому",
+      price: "средняя и высокая: нужны трансиверы, аккуратный монтаж и чистка",
+      when: "Магистрали между зданиями и этажами, центры обработки данных, длинные линии и участки с сильными электромагнитными помехами. Даёт гальваническую развязку.",
+      risk: "Грязь и царапина на торце, резкий изгиб и несовместимый тип волокна или трансивера дают большие потери. Питание по самому волокну не передаётся, нужны отдельное питание или медный участок."
+    },
+    {
+      name: "радиоканал",
+      title: "Радиоканал",
+      speed: "зависит от канала и помех, ниже теоретической скорости стандарта",
+      range: "десятки метров в помещении, сотни метров и километры с направленными антеннами",
+      price: "зависит от оборудования, экономит прокладку кабеля",
+      when: "Ноутбуки, телефоны, планшеты, датчики и труднодоступные точки, где прокладка кабеля невозможна или слишком дорога. Удобен для мобильных устройств.",
+      risk: "Общая среда: клиенты, соседние сети, Bluetooth и бытовые приборы делят диапазон. Стены и металл ослабляют сигнал, отражения дают многолучевые замирания, канал перегружается."
+    }
+  ];
+
+  var buttons = [].slice.call(document.querySelectorAll(".media"));
+  var els = {
+    title: document.getElementById("d-title"),
+    speed: document.getElementById("d-speed"),
+    range: document.getElementById("d-range"),
+    price: document.getElementById("d-price"),
+    when: document.getElementById("d-when"),
+    risk: document.getElementById("d-risk"),
+    num: document.getElementById("d-num"),
+    name: document.getElementById("d-name"),
+    count: document.getElementById("d-count")
+  };
+  var cur = 0;
+
+  function show(i) {
+    cur = (i + data.length) % data.length;
+    var d = data[cur];
+    els.title.textContent = d.title;
+    els.speed.textContent = d.speed;
+    els.range.textContent = d.range;
+    els.price.textContent = d.price;
+    els.when.textContent = d.when;
+    els.risk.textContent = d.risk;
+    els.num.textContent = ("0" + (cur + 1)) + " / 04";
+    els.name.textContent = d.name;
+    els.count.textContent = (cur + 1) + " из 4";
+    buttons.forEach(function (b, k) { b.setAttribute("aria-pressed", k === cur ? "true" : "false"); });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () { show(Number(b.dataset.k)); });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") { show(cur + 1); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { show(cur - 1); e.preventDefault(); }
+  });
+  show(0);
+})();
+</script>
+</body>
+</html>

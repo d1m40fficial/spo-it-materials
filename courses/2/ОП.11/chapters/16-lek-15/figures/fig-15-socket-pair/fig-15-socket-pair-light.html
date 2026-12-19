@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пара сокетов и четвёрка адресов</title>
+<style>
+  :root {
+    --paper:#F7F5EE; --card:#FFFDF8; --ink:#24221D; --muted:#6B6456;
+    --rule:#DED5C1; --accent:#D04A28; --soft:#F4E1D8; --active:#2E2A22;
+    --ok:#1F6B4A; --ok-soft:#DCEFE3;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:18px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 12px; font-size:16px; line-height:1.3; font-weight:700; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px; }
+  .phase { font:600 11px/1.3 Consolas,monospace; color:var(--muted); }
+  .flow { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-bottom:12px; }
+  .node { border:1px solid var(--rule); border-radius:9px; padding:9px 10px; background:var(--card); min-width:0; }
+  .node span { display:block; font:600 9px/1.2 Consolas,monospace; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin-bottom:5px; }
+  .node b { display:block; font:600 11px/1.4 Consolas,monospace; overflow-wrap:anywhere; }
+  .node small { display:block; margin-top:3px; font-size:10.5px; line-height:1.35; color:var(--muted); }
+  .node.client { border-top:3px solid var(--accent); }
+  .node.server { border-top:3px solid var(--ink); }
+  .node.on { background:var(--ok-soft); border-color:var(--ok); }
+  .node.on span { color:var(--ok); }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:14px 15px; margin-bottom:12px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--rule); margin-bottom:2px; }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; font-weight:700; }
+  .badge { margin-left:auto; font:600 10px/1 "Segoe UI",system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  dl { margin:0; }
+  .row { display:grid; grid-template-columns:132px minmax(0,1fr); gap:10px; padding:9px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:2px; }
+  dt { font:600 11px/1.4 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  dd { margin:0; font-size:12.5px; line-height:1.5; overflow-wrap:anywhere; }
+  .conn { font:600 12px/1.45 Consolas,monospace; }
+  .conn.empty { font:400 12px/1.45 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  .connections { display:grid; gap:8px; }
+  .conn-box { border:1px solid var(--rule); border-radius:8px; padding:9px 10px; background:#fff; }
+  .conn-box.active { border-color:var(--ok); background:var(--ok-soft); }
+  .conn-box b { display:block; font:600 11px/1.4 Consolas,monospace; overflow-wrap:anywhere; }
+  .conn-box span { display:block; margin-top:3px; font-size:11px; line-height:1.4; color:var(--muted); }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  button { font:600 12px/1.15 "Segoe UI",system-ui,sans-serif; padding:10px 12px; border-radius:8px; border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer; }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.primary { background:var(--active); border-color:var(--active); color:#FFFDF8; }
+  button.primary:hover { background:#14120E; color:#FFFDF8; }
+  button:disabled { opacity:.42; cursor:default; }
+  button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:13px; }
+    .flow { grid-template-columns:1fr; }
+    .row { grid-template-columns:1fr; gap:3px; }
+    dd { font-size:12px; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <p class="eyebrow">Транспорт · сокеты</p>
+  <h1>Один слушающий сокет и соединения клиентов</h1>
+
+  <div class="top">
+    <span class="phase" id="sp-count">Активных соединений: 0</span>
+    <span class="phase" id="sp-step">Шаг: ожидание клиентов</span>
+  </div>
+
+  <div class="flow">
+    <div class="node client" id="sp-client1"><span>Клиент 1</span><b id="sp-c1">192.168.1.10:51000</b><small id="sp-c1-state">сокет не создан</small></div>
+    <div class="node" id="sp-client2"><span>Клиент 2</span><b id="sp-c2">192.168.1.11:51000</b><small id="sp-c2-state">сокет не создан</small></div>
+    <div class="node server on" id="sp-server"><span>Сервер</span><b>0.0.0.0:443</b><small id="sp-server-state">LISTEN, ждёт подключений</small></div>
+  </div>
+
+  <div class="card" id="sp-card" aria-live="polite">
+    <div class="card-head">
+      <h2>Четвёрка адресов и состояние</h2>
+      <span class="badge" id="sp-badge">TCP</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Слушающий</dt><dd class="conn" id="sp-listen">0.0.0.0:443, TCP, LISTEN</dd></div>
+      <div class="row"><dt>Соединение 1</dt><dd class="conn empty" id="sp-conn1">нет</dd></div>
+      <div class="row"><dt>Соединение 2</dt><dd class="conn empty" id="sp-conn2">нет</dd></div>
+      <div class="row"><dt>Состояние</dt><dd id="sp-result">Нажмите «Клиент 1», чтобы открыть первое соединение.</dd></div>
+    </dl>
+  </div>
+
+  <div class="connections" id="sp-connections" aria-label="Сокеты сервера">
+    <div class="conn-box" id="sp-box1"><b id="sp-sock1">соединённого сокета 1 нет</b><span id="sp-note1">Сервер создаёт сокет на каждое подключение.</span></div>
+    <div class="conn-box" id="sp-box2"><b id="sp-sock2">соединённого сокета 2 нет</b><span id="sp-note2">Два клиента с разными адресами могут использовать порт 51000.</span></div>
+  </div>
+
+  <div class="controls">
+    <button type="button" class="primary" id="sp-add1">Клиент 1</button>
+    <button type="button" id="sp-add2">Клиент 2</button>
+    <button type="button" id="sp-close1">Закрыть 1</button>
+    <button type="button" id="sp-reset">Сброс</button>
+  </div>
+  <p class="note">Слушающий сокет остаётся один, а соединённые сокеты появляются на каждого клиента. После закрытия временный порт клиента некоторое время занят в TIME_WAIT.</p>
+</div>
+
+<script>
+(function () {
+  var state = { c1: false, c2: false, c1Closed: false };
+  var $ = function (id) { return document.getElementById(id); };
+  var btnAdd1 = $('sp-add1'), btnAdd2 = $('sp-add2'), btnClose1 = $('sp-close1'), btnReset = $('sp-reset');
+  var conn1 = '192.168.1.10:51000 → 93.184.216.34:443, TCP';
+  var conn2 = '192.168.1.11:51000 → 93.184.216.34:443, TCP';
+
+  function setText(id, text) { $(id).textContent = text; }
+
+  function render() {
+    var active = (state.c1 && !state.c1Closed ? 1 : 0) + (state.c2 ? 1 : 0);
+    setText('sp-count', 'Активных соединений: ' + active);
+
+    if (!state.c1) {
+      setText('sp-c1-state', 'сокет не создан');
+      $('sp-client1').classList.remove('on');
+    } else if (state.c1Closed) {
+      setText('sp-c1-state', 'TIME_WAIT, порт 51000 ещё занят');
+      $('sp-client1').classList.remove('on');
+    } else {
+      setText('sp-c1-state', 'ESTABLISHED, порт 51000');
+      $('sp-client1').classList.add('on');
+    }
+
+    if (!state.c2) {
+      setText('sp-c2-state', 'сокет не создан');
+      $('sp-client2').classList.remove('on');
+    } else {
+      setText('sp-c2-state', 'ESTABLISHED, порт 51000');
+      $('sp-client2').classList.add('on');
+    }
+
+    setText('sp-server-state', active > 0 ? 'LISTEN и ' + active + ' соединённых сокета' : 'LISTEN, ждёт подключений');
+    $('sp-server').classList.toggle('on', active === 0);
+
+    if (state.c1 && !state.c1Closed) {
+      $('sp-conn1').textContent = conn1 + ', ESTABLISHED';
+      $('sp-conn1').classList.remove('empty');
+      $('sp-box1').classList.add('active');
+      setText('sp-sock1', '93.184.216.34:443 ↔ 192.168.1.10:51000, ESTABLISHED');
+      setText('sp-note1', 'Отдельный сокет для клиента 1, создан из слушающего сокета.');
+    } else if (state.c1Closed) {
+      $('sp-conn1').textContent = 'соединение 1 закрыто, клиент в TIME_WAIT';
+      $('sp-conn1').classList.remove('empty');
+      $('sp-box1').classList.remove('active');
+      setText('sp-sock1', 'сокет соединения 1 удалён из таблицы сервера');
+      setText('sp-note1', 'Слушающий сокет 0.0.0.0:443 по-прежнему в LISTEN.');
+    } else {
+      $('sp-conn1').textContent = 'нет';
+      $('sp-conn1').classList.add('empty');
+      $('sp-box1').classList.remove('active');
+      setText('sp-sock1', 'соединённого сокета 1 нет');
+      setText('sp-note1', 'Сервер создаёт сокет на каждое подключение.');
+    }
+
+    if (state.c2) {
+      $('sp-conn2').textContent = conn2 + ', ESTABLISHED';
+      $('sp-conn2').classList.remove('empty');
+      $('sp-box2').classList.add('active');
+      setText('sp-sock2', '93.184.216.34:443 ↔ 192.168.1.11:51000, ESTABLISHED');
+      setText('sp-note2', 'Второй сокет отличается адресом клиента, хотя порт тот же.');
+    } else {
+      $('sp-conn2').textContent = 'нет';
+      $('sp-conn2').classList.add('empty');
+      $('sp-box2').classList.remove('active');
+      setText('sp-sock2', 'соединённого сокета 2 нет');
+      setText('sp-note2', 'Два клиента с разными адресами могут использовать порт 51000.');
+    }
+
+    if (!state.c1 && !state.c2) {
+      setText('sp-step', 'Шаг: ожидание клиентов');
+      setText('sp-result', 'Нажмите «Клиент 1», чтобы открыть первое соединение.');
+    } else if (state.c1 && !state.c1Closed && state.c2) {
+      setText('sp-step', 'Шаг: два клиента на одном порту');
+      setText('sp-result', 'Оба соединения установлены. Сервер различает их по IP-адресу клиента, а не только по порту 51000.');
+    } else if (state.c1Closed && state.c2) {
+      setText('sp-step', 'Шаг: первое соединение закрыто');
+      setText('sp-result', 'Первое соединение закрыто, порт 51000 у клиента 1 в TIME_WAIT. Второе соединение продолжает работать.');
+    } else if (state.c1Closed) {
+      setText('sp-step', 'Шаг: первое соединение закрыто');
+      setText('sp-result', 'Соединение закрыто, клиентский порт 51000 временно занят в TIME_WAIT. Слушающий сокет готов к новым подключениям.');
+    } else if (state.c1 && !state.c2) {
+      setText('sp-step', 'Шаг: первый клиент подключён');
+      setText('sp-result', 'Сервер создал соединённый сокет для 192.168.1.10:51000, четвёрка адресов заполнена.');
+    } else if (state.c2 && !state.c1) {
+      setText('sp-step', 'Шаг: подключён клиент 2');
+      setText('sp-result', 'Сервер создал соединённый сокет для 192.168.1.11:51000, слушающий сокет остался в LISTEN.');
+    }
+
+    btnAdd1.disabled = state.c1;
+    btnAdd2.disabled = state.c2;
+    btnClose1.disabled = !(state.c1 && !state.c1Closed);
+  }
+
+  btnAdd1.addEventListener('click', function () {
+    if (state.c1) return;
+    state.c1 = true;
+    state.c1Closed = false;
+    render();
+  });
+  btnAdd2.addEventListener('click', function () {
+    if (state.c2) return;
+    state.c2 = true;
+    render();
+  });
+  btnClose1.addEventListener('click', function () {
+    if (!state.c1 || state.c1Closed) return;
+    state.c1Closed = true;
+    render();
+  });
+  btnReset.addEventListener('click', function () {
+    state.c1 = false; state.c2 = false; state.c1Closed = false;
+    render();
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

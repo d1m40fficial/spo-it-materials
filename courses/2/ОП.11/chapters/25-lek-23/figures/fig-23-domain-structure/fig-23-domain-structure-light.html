@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Структура домена: объекты и связи</title>
+<style>
+  :root {
+    --paper:#F7F5EE; --card:#FFFDF8; --ink:#24221D; --muted:#6B6456;
+    --rule:#DED5C1; --accent:#D04A28; --soft:#F4E1D8; --active:#2E2A22; --link:#2E7D5B;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:18px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 6px; font-size:15px; line-height:1.3; font-weight:700; }
+  .hint { margin:0 0 12px; font-size:11.5px; line-height:1.45; color:var(--muted); }
+
+  .map { display:grid; gap:8px; margin-bottom:12px; }
+  .row { display:grid; gap:6px; }
+  .row.three { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .row.four { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .node {
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+    min-height:48px; padding:8px 7px; border:1px solid var(--rule); border-radius:8px;
+    background:var(--card); color:var(--ink); font:600 12px/1.25 "Segoe UI",system-ui,sans-serif;
+    text-align:center; cursor:pointer;
+  }
+  .node small { font:400 10px/1.25 "Segoe UI",system-ui,sans-serif; color:var(--muted); }
+  .node:hover { border-color:var(--accent); color:var(--accent); }
+  .node:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .node[aria-pressed="true"] { background:var(--active); border-color:var(--active); color:#FFFDF8; }
+  .node[aria-pressed="true"] small { color:#E7DFD0; }
+  .node.rel { border-color:var(--link); box-shadow:inset 0 0 0 1px var(--link); }
+  .node.dc { background:var(--soft); border-color:var(--accent); color:var(--accent); }
+  .node.dc[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#FFFDF8; }
+  .node.dc[aria-pressed="true"] small { color:#FFF1EA; }
+
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:14px 15px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; font-weight:700; }
+  .badge { margin-left:auto; font:600 10px/1 "Segoe UI",system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  .row-info { display:grid; grid-template-columns:122px minmax(0,1fr); gap:10px; padding:10px 0; border-bottom:1px dashed var(--rule); }
+  .row-info:last-child { border-bottom:0; padding-bottom:2px; }
+  .lbl { font:600 10.5px/1.4 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  .row-info p { margin:0; font-size:12.5px; line-height:1.5; }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:13px; }
+    .row.three, .row.four { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    .node { min-height:44px; font-size:11.5px; }
+    .row-info { grid-template-columns:1fr; gap:3px; }
+    .row-info p { font-size:12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Сетевые ОС · домен</p>
+  <h1>Структура домена: выберите объект</h1>
+  <p class="hint">Нажимайте объект на карте: карточка показывает его роль, связи в домене, пример и типичную ошибку.</p>
+
+  <div class="map" role="group" aria-label="Объекты домена">
+    <div class="row">
+      <button type="button" class="node dc" data-k="dc" aria-pressed="true">Контроллер домена<small>каталог, Kerberos, DNS</small></button>
+    </div>
+    <div class="row three">
+      <button type="button" class="node" data-k="ou-users" aria-pressed="false">OU Пользователи<small>контейнер</small></button>
+      <button type="button" class="node" data-k="ou-computers" aria-pressed="false">OU Компьютеры<small>контейнер</small></button>
+      <button type="button" class="node" data-k="gpo" aria-pressed="false">GPO<small>политика</small></button>
+    </div>
+    <div class="row four">
+      <button type="button" class="node" data-k="user" aria-pressed="false">Учётная запись<small>пользователь</small></button>
+      <button type="button" class="node" data-k="group" aria-pressed="false">Группа<small>права</small></button>
+      <button type="button" class="node" data-k="share" aria-pressed="false">Общая папка<small>SMB и NTFS</small></button>
+      <button type="button" class="node" data-k="printer" aria-pressed="false">Принтер<small>очередь</small></button>
+    </div>
+  </div>
+
+  <div class="card" id="dc-card" aria-live="polite">
+    <div class="card-head">
+      <h2 id="dc-name">Контроллер домена</h2>
+      <span class="badge" id="dc-badge">каталог и вход</span>
+    </div>
+    <div class="row-info"><div class="lbl">Роль</div><p id="dc-role"></p></div>
+    <div class="row-info"><div class="lbl">Связи</div><p id="dc-links"></p></div>
+    <div class="row-info"><div class="lbl">Пример</div><p id="dc-example"></p></div>
+    <div class="row-info"><div class="lbl">Ошибка</div><p id="dc-fail"></p></div>
+  </div>
+
+  <p class="note">Подразделение организует управление и область политик, а группа выдаёт права на общую папку или принтер.</p>
+</div>
+
+<script>
+(function () {
+  var data = {
+    dc: {
+      name: 'Контроллер домена', badge: 'каталог и вход',
+      role: 'Хранит каталог Active Directory, проверяет вход пользователей и компьютеров, обслуживает LDAP и Kerberos, публикует записи SRV через DNS и раздаёт политики из SYSVOL.',
+      links: 'Связан с DNS, подразделениями OU, группами, рабочими станциями и файловыми серверами. Клиенты находят его по служебным записям SRV.',
+      example: 'dc01.college.local хранит учётные записи кабинета и выдаёт билеты Kerberos при входе.',
+      fail: 'Если клиент смотрит на публичный DNS, интернет работает, а контроллер не находится.'
+    },
+    'ou-users': {
+      name: 'Подразделение OU Пользователи', badge: 'контейнер',
+      role: 'Организует учётные записи по отделам и кабинетам, задаёт область действия групповых политик и точку делегирования прав.',
+      links: 'Вложено в корень домена, содержит учётные записи и дочерние подразделения. На него ссылаются GPO.',
+      example: 'OU Пользователи, внутри OU Кабинет 101 и OU Библиотека.',
+      fail: 'Пользователь лежит в соседнем OU, поэтому политика кабинета к нему не применяется.'
+    },
+    'ou-computers': {
+      name: 'Подразделение OU Компьютеры', badge: 'контейнер',
+      role: 'Группирует рабочие станции и серверы, чтобы к ним применялись компьютерные политики и делегированное администрирование.',
+      links: 'Содержит учётные записи компьютеров, связано с GPO и контроллером домена.',
+      example: 'OU Компьютеры, внутри OU Кабинет 101 с рабочими станциями ПК 1 и ПК 2.',
+      fail: 'Компьютер перенесли в OU вручную, но политика принтера осталась привязана к старому OU.'
+    },
+    gpo: {
+      name: 'Объект групповой политики GPO', badge: 'политика',
+      role: 'Описывает настройки компьютеров и пользователей: пароли, запреты программ, брандмауэр, сетевые диски и принтеры.',
+      links: 'Связывается с сайтом, доменом или OU и применяется к объектам внутри них. Шаблонная часть хранится в SYSVOL.',
+      example: 'GPO_Кабинет_Принтер автоматически добавляет сетевой принтер в подразделении кабинета.',
+      fail: 'Политика связана с родительским OU, но не проходит фильтр безопасности или не обновилась на клиенте.'
+    },
+    user: {
+      name: 'Учётная запись пользователя', badge: 'пользователь',
+      role: 'Хранит имя входа, пароль, SID и свойства сотрудника. Используется для входа в домен и формирования маркера доступа.',
+      links: 'Лежит в OU, входит в группы безопасности, получает билеты Kerberos и применяет пользовательские GPO.',
+      example: 'ivanov входит под college\\ivanov и получает доступ к папке через свою группу.',
+      fail: 'Учётная запись заблокирована после серии неудачных попыток или пользователь не входит в нужную группу.'
+    },
+    group: {
+      name: 'Группа безопасности', badge: 'права',
+      role: 'Объединяет учётные записи и другие группы, чтобы назначить им общие права на папку, принтер или службу.',
+      links: 'Включает пользователей и вложенные группы, получает права на общие ресурсы, попадает в маркер входа.',
+      example: 'DL_Материалы_Чтение даёт группе чтение общей папки, а GG_Читатели_Материалов вложена в неё.',
+      fail: 'Право выдано напрямую одному пользователю, поэтому новый сотрудник не получает доступ.'
+    },
+    share: {
+      name: 'Общая папка', badge: 'ресурс',
+      role: 'Отдаёт файлы по протоколу SMB. Доступ определяется одновременно правами общего доступа и правами NTFS на файловой системе.',
+      links: 'Расположена на файловом сервере, права выдаются группам безопасности, подключается через GPO или вручную.',
+      example: '\\\\dc01\\Материалы открывается на чтение группе DL_Материалы_Чтение.',
+      fail: 'Общий доступ разрешает изменение, а NTFS только чтение, поэтому файл не сохраняется.'
+    },
+    printer: {
+      name: 'Сетевой принтер', badge: 'ресурс',
+      role: 'Очередь печати на сервере печати с драйверами и правами доступа. Клиенты подключаются к ней как к общему ресурсу.',
+      links: 'Подключён к серверу печати, права выдаются группе, установка на рабочие места выполняется через GPO.',
+      example: 'Принтер кабинета доступен группе DL_Кабинет_Принтер и добавляется политикой в OU Кабинета 101.',
+      fail: 'Драйвер не установлен или служба печати недоступна, а группа пользователей не входит в список доступа.'
+    }
+  };
+
+  var buttons = [].slice.call(document.querySelectorAll('.node'));
+  var out = {
+    name: document.getElementById('dc-name'),
+    badge: document.getElementById('dc-badge'),
+    role: document.getElementById('dc-role'),
+    links: document.getElementById('dc-links'),
+    example: document.getElementById('dc-example'),
+    fail: document.getElementById('dc-fail')
+  };
+
+  function apply(key) {
+    var d = data[key];
+    buttons.forEach(function (b) {
+      var on = b.dataset.k === key;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.classList.toggle('rel', !on && (key === 'dc' || b.dataset.k === 'dc' || b.dataset.k === 'group' && (key === 'share' || key === 'user') || b.dataset.k === 'share' && (key === 'group' || key === 'user')));
+    });
+    out.name.textContent = d.name;
+    out.badge.textContent = d.badge;
+    out.role.textContent = d.role;
+    out.links.textContent = d.links;
+    out.example.textContent = d.example;
+    out.fail.textContent = d.fail;
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.dataset.k); });
+  });
+  apply('dc');
+})();
+</script>
+</body>
+</html>

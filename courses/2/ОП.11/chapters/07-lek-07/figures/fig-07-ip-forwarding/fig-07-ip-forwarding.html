@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Путь пакета через три сети</title>
+<style>
+  :root {
+    --paper:#F7F5EE; --card:#FFFDF8; --ink:#24221D; --muted:#6B6456;
+    --rule:#DED5C1; --accent:#D04A28; --soft:#F4E1D8; --active:#2E2A22;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:18px; }
+  .head { display:flex; justify-content:space-between; align-items:flex-end; gap:14px; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0; font-size:15px; line-height:1.3; font-weight:700; }
+  .counter { font:11px/1.4 Consolas,monospace; color:var(--muted); white-space:nowrap; }
+  .route { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:14px; }
+  .node {
+    border:1px solid var(--rule); background:var(--card); border-radius:9px;
+    padding:8px 5px 9px; text-align:center; min-width:0; transition:background .15s, border-color .15s;
+  }
+  .node .pkt {
+    display:inline-block; min-width:24px; padding:2px 5px; margin-bottom:4px; border-radius:5px;
+    font:600 8px/1 Consolas,monospace; color:transparent; background:transparent;
+  }
+  .node.active { background:var(--soft); border-color:var(--accent); }
+  .node.active .pkt { color:#FFFDF8; background:var(--accent); }
+  .node b { display:block; font-size:11px; line-height:1.25; }
+  .node small { display:block; margin-top:3px; font:8px/1.35 Consolas,monospace; color:var(--muted); overflow-wrap:anywhere; }
+  .node.active b { color:var(--accent); }
+  .lanes { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; margin-top:4px; }
+  .lanes span { font:8px/1.3 Consolas,monospace; color:var(--muted); text-align:center; overflow-wrap:anywhere; }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:14px 15px; margin-top:10px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .num { font:600 11px/1 Consolas,monospace; color:var(--accent); letter-spacing:.08em; }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; font-weight:700; }
+  dl { margin:0; }
+  .card-row { display:grid; grid-template-columns:122px minmax(0,1fr); gap:10px; padding:10px 0; border-bottom:1px dashed var(--rule); }
+  .card-row:last-child { border-bottom:0; padding-bottom:2px; }
+  dt { font:600 11px/1.4 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  dd { margin:0; font-size:12.5px; line-height:1.5; }
+  .controls { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  button {
+    font:600 12px/1.15 "Segoe UI",system-ui,sans-serif; padding:9px 12px; border-radius:8px;
+    border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer;
+  }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#FFFDF8; }
+  button.primary:hover { background:#A83A1F; color:#FFFDF8; }
+  button:disabled { opacity:.45; cursor:default; }
+  button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .route { gap:5px; }
+    .node { padding:7px 3px 8px; }
+    .node b { font-size:9.5px; }
+    .node small { font-size:7px; }
+    .lanes { gap:5px; }
+    .lanes span { font-size:6.5px; }
+    .card-row { grid-template-columns:1fr; gap:4px; }
+    dt { font-size:10px; }
+    dd { font-size:12px; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <div class="head">
+    <div>
+      <p class="eyebrow">IPv4 · маршрутизация</p>
+      <h1>Путь пакета через три сети</h1>
+    </div>
+    <div class="counter" id="counter">шаг 1 из 4</div>
+  </div>
+
+  <div class="route" role="group" aria-label="Схема сети: клиент, два маршрутизатора и сервер">
+    <div class="node active" data-node="client">
+      <span class="pkt">IP</span>
+      <b>Клиент</b>
+      <small>192.168.10.10/24<br>шлюз 192.168.10.1</small>
+    </div>
+    <div class="node" data-node="r1">
+      <span class="pkt">IP</span>
+      <b>R1</b>
+      <small>192.168.10.1<br>10.0.12.1</small>
+    </div>
+    <div class="node" data-node="r2">
+      <span class="pkt">IP</span>
+      <b>R2</b>
+      <small>10.0.12.2<br>192.168.20.1</small>
+    </div>
+    <div class="node" data-node="server">
+      <span class="pkt">IP</span>
+      <b>Сервер</b>
+      <small>192.168.20.20/24<br>шлюз 192.168.20.1</small>
+    </div>
+  </div>
+  <div class="lanes" aria-hidden="true">
+    <span>192.168.10.0/24</span>
+    <span>10.0.12.0/30</span>
+    <span>10.0.12.0/30</span>
+    <span>192.168.20.0/24</span>
+  </div>
+
+  <div class="card" id="card" aria-live="polite">
+    <div class="card-head">
+      <span class="num" id="num">01</span>
+      <h2 id="title">Клиент 192.168.10.10</h2>
+    </div>
+    <dl>
+      <div class="card-row"><dt>Решение</dt><dd id="decision"></dd></div>
+      <div class="card-row"><dt>IP-адреса</dt><dd id="ips"></dd></div>
+      <div class="card-row"><dt>TTL</dt><dd id="ttl"></dd></div>
+      <div class="card-row"><dt>Кадр на участке</dt><dd id="frame"></dd></div>
+    </dl>
+  </div>
+
+  <div class="controls">
+    <button type="button" id="prev">Назад</button>
+    <button type="button" class="primary" id="next">Следующий шаг</button>
+    <button type="button" id="reset">Сброс</button>
+  </div>
+  <p class="note">Пройдите пакет: карточка показывает адреса, TTL и решение на каждом узле.</p>
+</div>
+
+<script>
+(function () {
+  var steps = [
+    {
+      node: 'client',
+      title: 'Клиент 192.168.10.10',
+      decision: 'Адрес 192.168.20.20 не входит в сеть 192.168.10.0/24. Клиент отправляет пакет шлюзу по умолчанию 192.168.10.1.',
+      ips: 'отправитель 192.168.10.10, получатель 192.168.20.20',
+      ttl: '64, пакет только что создан',
+      frame: 'src MAC клиента, dst MAC маршрутизатора R1'
+    },
+    {
+      node: 'r1',
+      title: 'Маршрутизатор R1',
+      decision: 'Принимает кадр, уменьшает TTL и по таблице находит сеть 192.168.20.0/24 через соседа 10.0.12.2. Пакет уходит в транзитную сеть.',
+      ips: 'отправитель 192.168.10.10, получатель 192.168.20.20',
+      ttl: '63, уменьшилось на единицу',
+      frame: 'src MAC R1, dst MAC маршрутизатора R2'
+    },
+    {
+      node: 'r2',
+      title: 'Маршрутизатор R2',
+      decision: 'Уменьшает TTL и видит, что сеть 192.168.20.0/24 подключена к его интерфейсу. Находит MAC сервера через ARP и отправляет кадр в серверный сегмент.',
+      ips: 'отправитель 192.168.10.10, получатель 192.168.20.20',
+      ttl: '62, уменьшилось на единицу',
+      frame: 'src MAC R2, dst MAC сервера'
+    },
+    {
+      node: 'server',
+      title: 'Сервер 192.168.20.20',
+      decision: 'Адрес назначения совпадает с адресом сервера. Сервер проверяет контрольную сумму, снимает IP-заголовок и по номеру протокола 6 передаёт данные TCP.',
+      ips: 'отправитель 192.168.10.10, получатель 192.168.20.20',
+      ttl: '62, адреса на всём пути не менялись',
+      frame: 'кадр снят, IP-пакет доставлен получателю'
+    }
+  ];
+
+  var pos = 0;
+  var nodes = document.querySelectorAll('.node');
+  var counter = document.getElementById('counter');
+  var num = document.getElementById('num');
+  var title = document.getElementById('title');
+  var decision = document.getElementById('decision');
+  var ips = document.getElementById('ips');
+  var ttl = document.getElementById('ttl');
+  var frame = document.getElementById('frame');
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+  var reset = document.getElementById('reset');
+
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+  function render() {
+    var s = steps[pos];
+    nodes.forEach(function (n) {
+      n.classList.toggle('active', n.dataset.node === s.node);
+    });
+    counter.textContent = 'шаг ' + (pos + 1) + ' из ' + steps.length;
+    num.textContent = pad(pos + 1);
+    title.textContent = s.title;
+    decision.textContent = s.decision;
+    ips.textContent = s.ips;
+    ttl.textContent = s.ttl;
+    frame.textContent = s.frame;
+    prev.disabled = pos === 0;
+    next.disabled = pos === steps.length - 1;
+    next.textContent = pos === steps.length - 1 ? 'Пакет доставлен' : 'Следующий шаг';
+  }
+
+  prev.addEventListener('click', function () { if (pos > 0) { pos -= 1; render(); } });
+  next.addEventListener('click', function () { if (pos < steps.length - 1) { pos += 1; render(); } });
+  reset.addEventListener('click', function () { pos = 0; render(); });
+  render();
+})();
+</script>
+</body>
+</html>

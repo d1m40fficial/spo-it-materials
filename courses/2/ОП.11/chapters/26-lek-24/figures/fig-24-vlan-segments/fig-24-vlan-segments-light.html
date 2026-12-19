@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сегменты VLAN и транк</title>
+<style>
+  :root {
+    --paper:#F7F5EE; --card:#FFFDF8; --ink:#24221D; --muted:#6B6456;
+    --rule:#DED5C1; --accent:#D04A28; --soft:#F4E1D8; --active:#2E2A22;
+    --teal:#1D9E75; --teal-soft:#E1F5EE; --blue:#2F5D8A; --blue-soft:#E3EDF7;
+    --orange:#B8451F; --orange-soft:#F9E3D8;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:18px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 12px; font-size:15px; line-height:1.3; font-weight:700; }
+  .controls { display:flex; flex-wrap:wrap; gap:10px 14px; margin-bottom:12px; }
+  .group { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .group-label { font:600 10px/1.2 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-right:2px; }
+  .tabs button {
+    font:600 12px/1.15 "Segoe UI",system-ui,sans-serif; padding:8px 10px; border-radius:8px;
+    border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer;
+  }
+  .tabs button:hover { border-color:var(--accent); color:var(--accent); }
+  .tabs button[aria-pressed="true"] { background:var(--active); border-color:var(--active); color:#FFFDF8; }
+  .tabs button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .scheme-box { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:8px 8px 4px; margin-bottom:12px; }
+  .scheme-box svg { display:block; width:100%; height:auto; }
+  .item { transition:opacity .15s ease; }
+  .item.dim { opacity:.32; }
+  .item.on .box { stroke-width:2.2; }
+  .item.on .wire { stroke-width:2.6; }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:14px 15px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .num { font:600 11px/1 Consolas,monospace; color:var(--accent); letter-spacing:.08em; }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; font-weight:700; }
+  .badge { margin-left:auto; font:600 10px/1 "Segoe UI",system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  dl { margin:0; }
+  .row { display:grid; grid-template-columns:112px minmax(0,1fr); gap:10px; padding:10px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:2px; }
+  dt { font:600 11px/1.4 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  dd { margin:0; font-size:12.5px; line-height:1.5; overflow-wrap:anywhere; }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:13px; }
+    .row { grid-template-columns:1fr; gap:4px; }
+    dt { font-size:10px; }
+    dd { font-size:12px; }
+    .group { width:100%; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <p class="eyebrow">VLAN &middot; коммутатор, доступ и транк</p>
+  <h1>Выберите порт или VLAN: сегмент и тег кадра</h1>
+
+  <div class="controls tabs">
+    <div class="group" role="group" aria-label="Порты коммутатора">
+      <span class="group-label">Порты</span>
+      <button type="button" data-k="p1" aria-pressed="true">Порт 1</button>
+      <button type="button" data-k="p2" aria-pressed="false">Порт 2</button>
+      <button type="button" data-k="p3" aria-pressed="false">Порт 3</button>
+      <button type="button" data-k="p4" aria-pressed="false">Порт 4</button>
+      <button type="button" data-k="p5" aria-pressed="false">Транк P5</button>
+    </div>
+    <div class="group" role="group" aria-label="Сегменты VLAN">
+      <span class="group-label">VLAN</span>
+      <button type="button" data-k="vlan10" aria-pressed="false">VLAN 10</button>
+      <button type="button" data-k="vlan20" aria-pressed="false">VLAN 20</button>
+      <button type="button" data-k="vlan30" aria-pressed="false">VLAN 30</button>
+    </div>
+  </div>
+
+  <div class="scheme-box">
+    <svg viewBox="0 0 680 290" role="img" aria-label="Схема коммутатора с тремя VLAN, access-портами и транком">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="#6B6456" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+
+      <!-- Коммутатор -->
+      <rect x="228" y="26" width="224" height="232" rx="12" fill="#FFFDF8" stroke="#2E2A22"/>
+      <text x="340" y="45" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="12.5" font-weight="700" fill="#24221D">Коммутатор</text>
+
+      <!-- ПК-1, VLAN 10 -->
+      <g class="item" data-keys="p1 vlan10">
+        <rect class="box" x="12" y="52" width="176" height="44" rx="8" fill="#E1F5EE" stroke="#1D9E75"/>
+        <text x="100" y="70" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="12.5" font-weight="600" fill="#24221D">ПК-1</text>
+        <text x="100" y="86" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" fill="#6B6456">VLAN 10 &middot; 10.0.10.11</text>
+        <line class="wire" x1="188" y1="74" x2="232" y2="74" stroke="#1D9E75" stroke-width="1.5"/>
+        <rect class="box" x="232" y="58" width="50" height="32" rx="6" fill="#FFFDF8" stroke="#1D9E75"/>
+        <text x="257" y="78" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="600" fill="#24221D">P1</text>
+      </g>
+
+      <!-- ПК-2, VLAN 10 -->
+      <g class="item" data-keys="p2 vlan10">
+        <rect class="box" x="12" y="104" width="176" height="44" rx="8" fill="#E1F5EE" stroke="#1D9E75"/>
+        <text x="100" y="122" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="12.5" font-weight="600" fill="#24221D">ПК-2</text>
+        <text x="100" y="138" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" fill="#6B6456">VLAN 10 &middot; 10.0.10.12</text>
+        <line class="wire" x1="188" y1="126" x2="232" y2="126" stroke="#1D9E75" stroke-width="1.5"/>
+        <rect class="box" x="232" y="110" width="50" height="32" rx="6" fill="#FFFDF8" stroke="#1D9E75"/>
+        <text x="257" y="130" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="600" fill="#24221D">P2</text>
+      </g>
+
+      <!-- ПК-3, VLAN 20 -->
+      <g class="item" data-keys="p3 vlan20">
+        <rect class="box" x="12" y="158" width="176" height="44" rx="8" fill="#F9E3D8" stroke="#B8451F"/>
+        <text x="100" y="176" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="12.5" font-weight="600" fill="#24221D">ПК-3</text>
+        <text x="100" y="192" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" fill="#6B6456">VLAN 20 &middot; 10.0.20.21</text>
+        <line class="wire" x1="188" y1="180" x2="232" y2="180" stroke="#B8451F" stroke-width="1.5"/>
+        <rect class="box" x="232" y="164" width="50" height="32" rx="6" fill="#FFFDF8" stroke="#B8451F"/>
+        <text x="257" y="184" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="600" fill="#24221D">P3</text>
+      </g>
+
+      <!-- Сервер, VLAN 30 -->
+      <g class="item" data-keys="p4 vlan30">
+        <rect class="box" x="12" y="212" width="176" height="44" rx="8" fill="#E3EDF7" stroke="#2F5D8A"/>
+        <text x="100" y="230" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="12.5" font-weight="600" fill="#24221D">Сервер</text>
+        <text x="100" y="246" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" fill="#6B6456">VLAN 30 &middot; 10.0.30.5</text>
+        <line class="wire" x1="188" y1="234" x2="232" y2="234" stroke="#2F5D8A" stroke-width="1.5"/>
+        <rect class="box" x="232" y="218" width="50" height="32" rx="6" fill="#FFFDF8" stroke="#2F5D8A"/>
+        <text x="257" y="238" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="600" fill="#24221D">P4</text>
+      </g>
+
+      <!-- Внутренние сегменты VLAN -->
+      <g class="item" data-keys="vlan10">
+        <rect class="box" x="292" y="54" width="146" height="68" rx="8" fill="#E1F5EE" stroke="#1D9E75"/>
+        <text x="365" y="80" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="12" font-weight="700" fill="#0F6E56">VLAN 10</text>
+        <text x="365" y="97" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" fill="#6B6456">10.0.10.0/24</text>
+      </g>
+      <g class="item" data-keys="vlan20">
+        <rect class="box" x="292" y="130" width="146" height="52" rx="8" fill="#F9E3D8" stroke="#B8451F"/>
+        <text x="365" y="152" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="12" font-weight="700" fill="#A83A1F">VLAN 20</text>
+        <text x="365" y="169" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" fill="#6B6456">10.0.20.0/24</text>
+      </g>
+      <g class="item" data-keys="vlan30">
+        <rect class="box" x="292" y="192" width="146" height="54" rx="8" fill="#E3EDF7" stroke="#2F5D8A"/>
+        <text x="365" y="214" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="12" font-weight="700" fill="#2F5D8A">VLAN 30</text>
+        <text x="365" y="231" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" fill="#6B6456">10.0.30.0/24</text>
+      </g>
+
+      <!-- Транк -->
+      <g class="item" data-keys="p5">
+        <rect class="box" x="394" y="120" width="50" height="34" rx="6" fill="#FFFDF8" stroke="#D04A28"/>
+        <text x="419" y="141" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="600" fill="#24221D">P5</text>
+        <line class="wire" x1="446" y1="137" x2="544" y2="137" stroke="#D04A28" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ar)"/>
+        <rect class="box" x="546" y="94" width="122" height="90" rx="9" fill="#F4E1D8" stroke="#D04A28"/>
+        <text x="607" y="120" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="11.5" font-weight="600" fill="#A83A1F">Другой</text>
+        <text x="607" y="136" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="11.5" font-weight="600" fill="#A83A1F">коммутатор</text>
+        <text x="607" y="152" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="11" fill="#6B6456">или шлюз</text>
+        <text x="607" y="170" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="#6B6456">транк 802.1Q</text>
+      </g>
+      <text x="494" y="172" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="9.5" fill="#6B6456">кадры с тегами VLAN</text>
+
+      <!-- Теги на транке -->
+      <g class="item" data-keys="p5 vlan10">
+        <rect class="box" x="456" y="106" width="22" height="18" rx="4" fill="#E1F5EE" stroke="#1D9E75"/>
+        <text x="467" y="118" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" font-weight="600" fill="#0F6E56">10</text>
+      </g>
+      <g class="item" data-keys="p5 vlan20">
+        <rect class="box" x="482" y="106" width="22" height="18" rx="4" fill="#F9E3D8" stroke="#B8451F"/>
+        <text x="493" y="118" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" font-weight="600" fill="#A83A1F">20</text>
+      </g>
+      <g class="item" data-keys="p5 vlan30">
+        <rect class="box" x="508" y="106" width="22" height="18" rx="4" fill="#E3EDF7" stroke="#2F5D8A"/>
+        <text x="519" y="118" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" font-weight="600" fill="#2F5D8A">30</text>
+      </g>
+
+      <text x="340" y="280" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10.5" fill="#6B6456">Access-порт отдаёт кадр без тега, внутри коммутатора и на транке кадр помечен тегом 802.1Q</text>
+    </svg>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <span class="num" id="num">Порт 1 из 5</span>
+      <h2 id="title">Порт 1: access, VLAN 10</h2>
+      <span class="badge" id="badge">access-порт</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Сегмент</dt><dd id="segment">VLAN 10, сеть 10.0.10.0/24. В него входят ПК-1 и ПК-2.</dd></div>
+      <div class="row"><dt>Кадр</dt><dd id="frame">От ПК-1 кадр приходит без тега. Коммутатор помечает его тегом 10 внутри и снимает тег перед отправкой ПК-2.</dd></div>
+      <div class="row"><dt>Правило</dt><dd id="rule">Access-порт принадлежит одной VLAN. Кадры из VLAN 20 и VLAN 30 на него не попадут.</dd></div>
+    </dl>
+  </div>
+  <p class="note">Переключайте порты и VLAN. Схема и карточка меняются вместе, а тег показывает номер сегмента.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    p1: {
+      num: 'Порт 1 из 5', title: 'Порт 1: access, VLAN 10', badge: 'access-порт',
+      segment: 'VLAN 10, сеть 10.0.10.0/24. В него входят ПК-1 и ПК-2.',
+      frame: 'От ПК-1 кадр приходит без тега. Коммутатор помечает его тегом 10 внутри и снимает тег перед отправкой ПК-2.',
+      rule: 'Access-порт принадлежит одной VLAN. Кадры из VLAN 20 и VLAN 30 на него не попадут.'
+    },
+    p2: {
+      num: 'Порт 2 из 5', title: 'Порт 2: access, VLAN 10', badge: 'access-порт',
+      segment: 'VLAN 10, сеть 10.0.10.0/24. ПК-2 видит ПК-1 напрямую, широковещание остаётся в сегменте.',
+      frame: 'Кадр к ПК-2 уходит без тега. Внутри коммутатора он был помечен тегом 10, поэтому попал именно в порт VLAN 10.',
+      rule: 'Порты одной VLAN находятся в одном широковещательном домене, но между VLAN связи нет.'
+    },
+    p3: {
+      num: 'Порт 3 из 5', title: 'Порт 3: access, VLAN 20', badge: 'access-порт',
+      segment: 'VLAN 20, сеть 10.0.20.0/24. В сегменте только ПК-3, он не видит VLAN 10 и VLAN 30.',
+      frame: 'От ПК-3 кадр приходит без тега, внутри коммутатора получает тег 20, на транке идёт с тегом 20.',
+      rule: 'Чтобы ПК-3 открыл сервер из VLAN 30, нужен маршрутизатор между VLAN и правила доступа.'
+    },
+    p4: {
+      num: 'Порт 4 из 5', title: 'Порт 4: access, VLAN 30', badge: 'access-порт',
+      segment: 'VLAN 30, сеть 10.0.30.0/24. В сегменте сервер 10.0.30.5.',
+      frame: 'Сервер получает кадры без тега. Коммутатор снимает тег 30 на выходе и добавляет его на входе.',
+      rule: 'Доступ к серверу из других VLAN открывает маршрутизатор, а лишние порты закрывает фильтр.'
+    },
+    p5: {
+      num: 'Порт 5 из 5', title: 'Порт 5: транк 802.1Q', badge: 'магистраль',
+      segment: 'Транк несёт кадры VLAN 10, 20 и 30 к другому коммутатору или шлюзу. Сам по себе он сегменты не соединяет.',
+      frame: 'На транке каждый кадр несёт тег 802.1Q с номером VLAN: 10, 20 или 30. Native VLAN на схеме не назначена.',
+      rule: 'На транке разрешают только нужные VLAN, а access-порты компьютеров в режим транка не переводят.'
+    },
+    vlan10: {
+      num: 'VLAN 1 из 3', title: 'VLAN 10: учебный сегмент', badge: '10.0.10.0/24',
+      segment: 'ПК-1 и ПК-2, сеть 10.0.10.0/24. Они видят друг друга напрямую, широковещательный ARP остаётся внутри VLAN 10.',
+      frame: 'На access-портах кадры без тега. Внутри коммутатора и на транке кадр идёт с тегом 802.1Q и номером 10.',
+      rule: 'VLAN не шифрует трафик. Связь с другими VLAN возможна только через маршрутизатор или коммутатор третьего уровня.'
+    },
+    vlan20: {
+      num: 'VLAN 2 из 3', title: 'VLAN 20: отдельный сегмент', badge: '10.0.20.0/24',
+      segment: 'Только ПК-3, сеть 10.0.20.0/24. Сегмент изолирован от VLAN 10 и VLAN 30 на втором уровне.',
+      frame: 'Access-порт отдаёт кадр без тега, внутри коммутатора и на транке у кадра тег 20.',
+      rule: 'Для связи с сервером VLAN 30 нужен шлюз с IP-адресом и разрешающее правило.'
+    },
+    vlan30: {
+      num: 'VLAN 3 из 3', title: 'VLAN 30: серверный сегмент', badge: '10.0.30.0/24',
+      segment: 'Сервер 10.0.30.5, сеть 10.0.30.0/24. Обычные компьютеры его не видят без маршрутизации.',
+      frame: 'На access-порту сервера кадр без тега, внутри коммутатора и на транке тег 30.',
+      rule: 'Доступ из учебной VLAN открывает маршрутизатор, а фильтр пропускает только нужные порты.'
+    }
+  };
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tabs button'));
+  var items = Array.prototype.slice.call(document.querySelectorAll('[data-keys]'));
+  var fields = ['num', 'title', 'badge', 'segment', 'frame', 'rule'];
+
+  function apply(key) {
+    var d = data[key];
+    if (!d) return;
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.k === key ? 'true' : 'false');
+    });
+    items.forEach(function (el) {
+      var active = el.dataset.keys.split(' ').indexOf(key) >= 0;
+      el.classList.toggle('on', active);
+      el.classList.toggle('dim', !active);
+    });
+    fields.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = d[id];
+    });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.dataset.k); });
+  });
+  apply('p1');
+})();
+</script>
+</body>
+</html>

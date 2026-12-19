@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Режимы сетевого адаптера виртуальной машины</title>
+<style>
+  :root {
+    --paper:#F7F5EE; --card:#FFFDF8; --ink:#24221D; --muted:#6B6456;
+    --rule:#DED5C1; --accent:#D04A28; --soft:#F4E1D8; --active:#2E2A22;
+    --teal:#1D9E75; --teal-soft:#E1F5EE; --red:#A32D2D; --red-soft:#FCEBEB;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:18px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 12px; font-size:15px; line-height:1.3; font-weight:700; }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .tabs button {
+    font:600 12px/1.15 "Segoe UI",system-ui,sans-serif; padding:8px 10px; border-radius:8px;
+    border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer;
+  }
+  .tabs button:hover { border-color:var(--accent); color:var(--accent); }
+  .tabs button[aria-pressed="true"] { background:var(--active); border-color:var(--active); color:#FFFDF8; }
+  .tabs button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .scheme-box { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:8px 8px 4px; margin-bottom:12px; }
+  .scheme-box svg { display:block; width:100%; height:auto; }
+  .panel { display:none; }
+  .panel.on { display:inline; }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:14px 15px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .num { font:600 11px/1 Consolas,monospace; color:var(--accent); letter-spacing:.08em; }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; font-weight:700; }
+  .badge { margin-left:auto; font:600 10px/1 "Segoe UI",system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  dl { margin:0; }
+  .row { display:grid; grid-template-columns:110px minmax(0,1fr); gap:10px; padding:10px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:2px; }
+  dt { font:600 11px/1.4 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  dd { margin:0; font-size:12.5px; line-height:1.5; overflow-wrap:anywhere; }
+  .risk { color:var(--red); }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:13px; }
+    .row { grid-template-columns:1fr; gap:4px; }
+    dt { font-size:10px; }
+    dd { font-size:12px; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <p class="eyebrow">Виртуализация &middot; сетевые адаптеры</p>
+  <h1>Выберите режим: карточка показывает доступ, адреса и риск</h1>
+
+  <div class="tabs" role="group" aria-label="Режимы сетевого адаптера">
+    <button type="button" data-k="nat" aria-pressed="true">NAT</button>
+    <button type="button" data-k="natnet" aria-pressed="false">NAT Network</button>
+    <button type="button" data-k="bridge" aria-pressed="false">Мост</button>
+    <button type="button" data-k="internal" aria-pressed="false">Внутренняя</button>
+    <button type="button" data-k="host" aria-pressed="false">Только хост</button>
+  </div>
+
+  <div class="scheme-box">
+    <svg viewBox="0 0 680 230" role="img" aria-label="Схема связей виртуальной машины, виртуального коммутатора, хоста, локальной сети и интернета">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="#6B6456" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+        <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="#D04A28" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+
+      <!-- Контур хоста -->
+      <rect x="8" y="10" width="412" height="202" rx="12" fill="#FFFDF8" stroke="#DED5C1" stroke-dasharray="5 4"/>
+      <text x="22" y="30" font-family="Consolas,monospace" font-size="10" fill="#6B6456">ХОСТ</text>
+
+      <!-- ВМ -->
+      <rect x="24" y="82" width="108" height="66" rx="8" fill="#FFFDF8" stroke="#2E2A22"/>
+      <text x="78" y="108" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="13" font-weight="700" fill="#24221D">ВМ</text>
+      <text x="78" y="125" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10" fill="#6B6456">сетевой адаптер</text>
+
+      <!-- Виртуальный коммутатор -->
+      <rect x="170" y="82" width="118" height="66" rx="8" fill="#FFFDF8" stroke="#2E2A22"/>
+      <text x="229" y="108" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="11.5" font-weight="600" fill="#24221D">Виртуальный</text>
+      <text x="229" y="124" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="11.5" font-weight="600" fill="#24221D">коммутатор</text>
+
+      <!-- Стек хоста -->
+      <rect x="322" y="82" width="82" height="66" rx="8" fill="#FFFDF8" stroke="#2E2A22"/>
+      <text x="363" y="108" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="12.5" font-weight="600" fill="#24221D">Хост</text>
+      <text x="363" y="124" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10" fill="#6B6456">стек сети</text>
+
+      <!-- Базовые линии внутри хоста -->
+      <line x1="132" y1="115" x2="170" y2="115" stroke="#6B6456" stroke-width="1.5"/>
+      <line x1="288" y1="115" x2="322" y2="115" stroke="#6B6456" stroke-width="1.5"/>
+
+      <!-- Внешние сети -->
+      <rect x="468" y="28" width="196" height="64" rx="9" fill="#FFFDF8" stroke="#2E2A22"/>
+      <text x="566" y="55" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="12.5" font-weight="600" fill="#24221D">Локальная сеть</text>
+      <text x="566" y="72" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" fill="#6B6456">DHCP, соседи, серверы</text>
+
+      <rect x="468" y="150" width="196" height="64" rx="22" fill="#FFFDF8" stroke="#2E2A22"/>
+      <text x="566" y="177" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="12.5" font-weight="600" fill="#24221D">Интернет</text>
+      <text x="566" y="194" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" fill="#6B6456">внешние сервисы</text>
+
+      <!-- NAT -->
+      <g class="panel on" data-panel="nat">
+        <path d="M404 115 C438 115 442 182 468 182" fill="none" stroke="#D04A28" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#ar2)"/>
+        <text x="446" y="134" text-anchor="middle" font-family="Consolas,monospace" font-size="10" font-weight="600" fill="#D04A28">NAT</text>
+        <text x="455" y="150" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="9.5" fill="#6B6456">исходящие</text>
+        <text x="566" y="118" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10" fill="#A32D2D">LAN и входящие закрыты</text>
+        <rect x="24" y="162" width="108" height="34" rx="6" fill="#F4E1D8" stroke="#D04A28"/>
+        <text x="78" y="177" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" fill="#6B6456">10.0.2.15</text>
+        <text x="78" y="190" text-anchor="middle" font-family="Consolas,monospace" font-size="9" fill="#6B6456">шлюз 10.0.2.2</text>
+      </g>
+
+      <!-- NAT Network -->
+      <g class="panel" data-panel="natnet">
+        <path d="M404 115 C438 115 442 182 468 182" fill="none" stroke="#D04A28" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#ar2)"/>
+        <text x="446" y="132" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" font-weight="600" fill="#D04A28">NAT</text>
+        <path d="M229 148 V178 H134" fill="none" stroke="#1D9E75" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+        <rect x="24" y="162" width="108" height="34" rx="6" fill="#E1F5EE" stroke="#1D9E75"/>
+        <text x="78" y="177" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10" font-weight="600" fill="#0F6E56">другая ВМ</text>
+        <text x="78" y="190" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="9" fill="#6B6456">той же сети</text>
+        <text x="566" y="118" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10" fill="#A32D2D">из LAN не видна</text>
+      </g>
+
+      <!-- Мост -->
+      <g class="panel" data-panel="bridge">
+        <path d="M288 96 C366 96 398 60 468 60" fill="none" stroke="#D04A28" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#ar2)"/>
+        <path d="M634 92 Q646 121 634 150" fill="none" stroke="#D04A28" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#ar2)"/>
+        <text x="386" y="84" text-anchor="middle" font-family="Consolas,monospace" font-size="10" font-weight="600" fill="#D04A28">мост</text>
+        <text x="566" y="118" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10" fill="#A83A1F">адрес от DHCP локальной сети</text>
+        <text x="363" y="170" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="9.5" fill="#6B6456">видна соседям</text>
+      </g>
+
+      <!-- Внутренняя сеть -->
+      <g class="panel" data-panel="internal">
+        <path d="M229 148 V178 H134" fill="none" stroke="#1D9E75" stroke-width="1.7" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+        <path d="M134 178 H229" fill="none" stroke="#1D9E75" stroke-width="0" />
+        <rect x="24" y="162" width="108" height="34" rx="6" fill="#E1F5EE" stroke="#1D9E75"/>
+        <text x="78" y="177" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10" font-weight="600" fill="#0F6E56">другая ВМ</text>
+        <text x="78" y="190" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="9" fill="#6B6456">то же имя сети</text>
+        <text x="363" y="164" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="9.5" fill="#6B6456">хост не подключён</text>
+        <text x="566" y="118" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10" fill="#A32D2D">LAN и интернет недоступны</text>
+      </g>
+
+      <!-- Только хост -->
+      <g class="panel" data-panel="host">
+        <line x1="132" y1="115" x2="170" y2="115" stroke="#D04A28" stroke-width="2.2"/>
+        <line x1="288" y1="115" x2="322" y2="115" stroke="#D04A28" stroke-width="2.2"/>
+        <text x="363" y="164" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="9.5" fill="#A83A1F">хост видит ВМ</text>
+        <text x="566" y="118" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10" fill="#A32D2D">LAN и интернет недоступны</text>
+        <rect x="24" y="162" width="108" height="34" rx="6" fill="#F4E1D8" stroke="#D04A28"/>
+        <text x="78" y="177" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" fill="#6B6456">192.168.56.0/24</text>
+        <text x="78" y="190" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="9" fill="#6B6456">адаптер хоста</text>
+      </g>
+
+      <text x="340" y="224" text-anchor="middle" font-family="Segoe UI,system-ui,sans-serif" font-size="10" fill="#6B6456">В учебной ВМ настройки хоста не меняют: для выхода используют NAT и проброс портов</text>
+    </svg>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <span class="num" id="num">Режим 1 из 5</span>
+      <h2 id="title">NAT</h2>
+      <span class="badge" id="badge">выход через хост</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Доступ</dt><dd id="access">Исходящие соединения в интернет через хост. Снаружи и из локальной сети машина не видна, входящие возможны только через проброс порта.</dd></div>
+      <div class="row"><dt>Адреса</dt><dd id="addr">DHCP гипервизора: обычно 10.0.2.15/24, шлюз 10.0.2.2, DNS 10.0.2.3. Внешний адрес подменяется адресом хоста.</dd></div>
+      <div class="row"><dt>Риск</dt><dd id="risk" class="risk">Обычные NAT-машины не видят друг друга напрямую. Проброс порта открывает сервис на хосте, а после смены режима адрес может измениться.</dd></div>
+    </dl>
+  </div>
+  <p class="note">Переключайте режимы кнопками. Схема и карточка меняются вместе, а в учебной ВМ настройки основной системы не трогают.</p>
+</div>
+<script>
+(function () {
+  var data = {
+    nat: {
+      num: 'Режим 1 из 5', title: 'NAT', badge: 'выход через хост',
+      access: 'Исходящие соединения в интернет через хост. Снаружи и из локальной сети машина не видна, входящие возможны только через проброс порта.',
+      addr: 'DHCP гипервизора: обычно 10.0.2.15/24, шлюз 10.0.2.2, DNS 10.0.2.3. Внешний адрес подменяется адресом хоста.',
+      risk: 'Обычные NAT-машины не видят друг друга напрямую. Проброс порта открывает сервис на хосте, а после смены режима адрес может измениться.'
+    },
+    natnet: {
+      num: 'Режим 2 из 5', title: 'NAT Network', badge: 'общий сегмент',
+      access: 'Исходящий интернет через хост и связь с другими машинами той же NAT Network. Из физической локальной сети машина не видна без проброса порта.',
+      addr: 'Адреса из подсети, заданной администратором, обычно шлюз 10.20.0.1. DHCP выдаёт гипервизор.',
+      risk: 'Все участники в одном широковещательном домене. Проброс на шлюзе открывает выбранную машину, а пересечение подсети с офисной ломает маршруты.'
+    },
+    bridge: {
+      num: 'Режим 3 из 5', title: 'Мост', badge: 'участник LAN',
+      access: 'Полноценный участник физической локальной сети: видна соседям, принимает входящие и сама предоставляет службы. Выход в интернет как у обычного компьютера LAN.',
+      addr: 'Адрес, маска, шлюз и DNS от внешнего DHCP локальной сети либо задаются вручную. В сегменте у машины свой MAC-адрес.',
+      risk: 'Машина появляется в рабочей сети и доступна другим. Возможны конфликт адресов, два DHCP, отказ моста через Wi-Fi и нарушение изоляции стенда.'
+    },
+    internal: {
+      num: 'Режим 4 из 5', title: 'Внутренняя сеть', badge: 'изолированный сегмент',
+      access: 'Только другие машины с тем же именем внутренней сети. Хост, локальная сеть и интернет недоступны, DHCP гипервизора нет.',
+      addr: 'Статические адреса, например 192.168.100.10/24, или собственный DHCP и DNS на одной из машин.',
+      risk: 'Без своего DHCP адрес не выдаётся. Изоляцию нарушает второй адаптер с мостом, общие папки или буфер обмена.'
+    },
+    host: {
+      num: 'Режим 5 из 5', title: 'Только хост', badge: 'связь с хостом',
+      access: 'Только хост и другие машины на том же адаптере хоста. Физическая локальная сеть и интернет недоступны.',
+      addr: 'Обычно 192.168.56.0/24, адрес хоста 192.168.56.1 и DHCP гипервизора. На учебных компьютерах адаптер хоста не создают.',
+      risk: 'На хосте меняются виртуальный адаптер и маршруты, что требует прав. Пересечение с офисной подсетью путает маршруты, поэтому в учебной ВМ режим не используют.'
+    }
+  };
+  var buttons = Array.prototype.slice.call(document.querySelectorAll('.tabs button'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[data-panel]'));
+  var fields = ['num', 'title', 'badge', 'access', 'addr', 'risk'];
+
+  function apply(key) {
+    var d = data[key];
+    if (!d) return;
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.k === key ? 'true' : 'false');
+    });
+    panels.forEach(function (p) {
+      p.classList.toggle('on', p.dataset.panel === key);
+    });
+    fields.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.textContent = d[id];
+    });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.dataset.k); });
+  });
+  apply('nat');
+})();
+</script>
+</body>
+</html>

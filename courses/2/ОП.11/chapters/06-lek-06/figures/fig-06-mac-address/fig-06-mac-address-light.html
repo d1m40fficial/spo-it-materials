@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Структура MAC-адреса</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F4E1D8; --line:rgba(45,49,66,.16); --ok:#0F6B57; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:15px 17px 13px; }
+  .eyebrow { margin:0 0 3px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; margin-bottom:10px; }
+  h3 { margin:0; font:600 16px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .count { flex:none; font:10px/1.3 Consolas, monospace; color:var(--muted); }
+  .address { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:6px; margin-bottom:10px; }
+  .byte { appearance:none; border:1px solid var(--line); border-radius:8px; background:#fff; padding:7px 4px 6px; color:var(--ink); cursor:pointer; text-align:center; min-width:0; }
+  .byte .ix { display:block; font:600 8px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin-bottom:3px; }
+  .byte .val { display:block; font:600 17px/1.2 Consolas, monospace; color:var(--ink); }
+  .byte .part { display:block; margin-top:3px; font:9px/1.2 Consolas, monospace; color:var(--muted); }
+  .byte[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); }
+  .byte[aria-pressed="true"] .ix, .byte[aria-pressed="true"] .part { color:#7A2A14; }
+  .byte[aria-pressed="true"] .val { color:#7A2A14; }
+  .byte:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .bits { display:grid; grid-template-columns:repeat(8, minmax(0,1fr)); gap:4px; margin-bottom:10px; }
+  .bit { border:1px solid var(--line); border-radius:5px; background:#fff; padding:4px 1px; text-align:center; font:600 12px/1.2 Consolas, monospace; color:var(--muted); }
+  .bit small { display:block; font:8px/1.2 Consolas, monospace; color:var(--muted); margin-top:2px; }
+  .bit.on { border-color:var(--accent); background:var(--soft); color:#7A2A14; }
+  .bit.on small { color:#7A2A14; }
+  .card { border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 12px; }
+  .card h4 { margin:0 0 8px; font:600 13px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .fields { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+  .field { min-width:0; }
+  .lbl { margin:0 0 3px; font:600 8px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .txt { margin:0; font:12px/1.45 "Segoe UI", sans-serif; color:#3C4658; overflow-wrap:anywhere; }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:9px; font:10px/1.35 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .address { grid-template-columns:repeat(3, minmax(0,1fr)); }
+    .fields { grid-template-columns:1fr; }
+    .frame { padding:12px 11px 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Канальный уровень · MAC-адрес</p>
+  <div class="head">
+    <h3>Из чего состоит адрес 02:1A:2B:3C:4D:5E</h3>
+    <span class="count">6 байт · 48 бит</span>
+  </div>
+
+  <div class="address" role="group" aria-label="Байты MAC-адреса">
+    <button class="byte" type="button" data-i="0" aria-pressed="true"><span class="ix">байт 1</span><span class="val">02</span><span class="part">OUI и биты</span></button>
+    <button class="byte" type="button" data-i="1" aria-pressed="false"><span class="ix">байт 2</span><span class="val">1A</span><span class="part">OUI</span></button>
+    <button class="byte" type="button" data-i="2" aria-pressed="false"><span class="ix">байт 3</span><span class="val">2B</span><span class="part">OUI</span></button>
+    <button class="byte" type="button" data-i="3" aria-pressed="false"><span class="ix">байт 4</span><span class="val">3C</span><span class="part">устройство</span></button>
+    <button class="byte" type="button" data-i="4" aria-pressed="false"><span class="ix">байт 5</span><span class="val">4D</span><span class="part">устройство</span></button>
+    <button class="byte" type="button" data-i="5" aria-pressed="false"><span class="ix">байт 6</span><span class="val">5E</span><span class="part">устройство</span></button>
+  </div>
+
+  <div class="bits" id="bits" aria-label="Двоичная запись выбранного байта"></div>
+
+  <div class="card">
+    <h4 id="card-title">Байт 1: префикс и признаки</h4>
+    <div class="fields">
+      <div class="field"><p class="lbl">Назначение части</p><p class="txt" id="role"></p></div>
+      <div class="field"><p class="lbl">Признак</p><p class="txt" id="sign"></p></div>
+    </div>
+  </div>
+
+  <div class="readout"><span>выбран байт <b id="name">1</b> из 6</span><span id="hex">02</span></div>
+</div>
+
+<script>
+(function () {
+  var data = [
+    {
+      title: "Байт 1: префикс и признаки",
+      role: "Первый байт начинает 24-битный OUI. В нём же находятся два служебных бита, которые меняют смысл всего адреса.",
+      sign: "I/G равен 0, значит адрес индивидуальный. U/L равен 1, значит адрес локально администрируемый. Двоичная запись 0000 0010 подтверждает оба значения.",
+      bits: "00000010",
+      marks: [1, 0],
+      markNote: ["U/L", "I/G"]
+    },
+    {
+      title: "Байт 2: идентификатор организации",
+      role: "Входит в OUI вместе с первым и третьим байтами. В учебном примере выбран локальный префикс 02:1A:2B, поэтому совпадение с производителем не гарантируется.",
+      sign: "Служебные биты находятся только в первом байте. Остальные биты второго байта участвуют в идентификаторе организации.",
+      bits: "00011010",
+      marks: [],
+      markNote: []
+    },
+    {
+      title: "Байт 3: конец OUI",
+      role: "Завершает трёхбайтовый идентификатор организации. Следующие три байта уже относятся к конкретному интерфейсу.",
+      sign: "Граница между OUI и частью устройства проходит после третьего байта. Все восемь бит этого байта входят в префикс.",
+      bits: "00101011",
+      marks: [],
+      markNote: []
+    },
+    {
+      title: "Байт 4: часть устройства",
+      role: "Первый байт младших 24 бит, которые производитель или администратор назначает конкретному интерфейсу.",
+      sign: "Уникальность адреса обеспечивается сочетанием OUI и этой части. Если два адаптера получили одинаковые шесть байт, коммутатор увидит дубликат.",
+      bits: "00111100",
+      marks: [],
+      markNote: []
+    },
+    {
+      title: "Байт 5: часть устройства",
+      role: "Продолжает адрес конкретного интерфейса. Виртуальные машины и контейнеры часто получают такие байты программно.",
+      sign: "При смене сетевой карты или клонировании виртуального адаптера адрес нужно проверить, чтобы он не совпал с чужим.",
+      bits: "01001101",
+      marks: [],
+      markNote: []
+    },
+    {
+      title: "Байт 6: часть устройства",
+      role: "Последний байт MAC-адреса. В кадре Ethernet за ним сразу идут служебные поля и адрес отправителя.",
+      sign: "Локально администрируемый адрес обязан быть уникальным внутри одного домена канального уровня, а не во всём мире.",
+      bits: "01011110",
+      marks: [],
+      markNote: []
+    }
+  ];
+  var bytes = ["02", "1A", "2B", "3C", "4D", "5E"];
+  var buttons = [].slice.call(document.querySelectorAll(".byte"));
+  var bitsBox = document.getElementById("bits");
+  var elTitle = document.getElementById("card-title");
+  var elRole = document.getElementById("role");
+  var elSign = document.getElementById("sign");
+  var elName = document.getElementById("name");
+  var elHex = document.getElementById("hex");
+  var cur = 0;
+
+  function renderBits(bits, marks, notes) {
+    bitsBox.innerHTML = "";
+    for (var i = 0; i < 8; i++) {
+      var cell = document.createElement("div");
+      cell.className = "bit";
+      cell.textContent = bits.charAt(i);
+      var pos = 7 - i;
+      var markIndex = marks.indexOf(pos);
+      if (markIndex !== -1) {
+        cell.className += " on";
+        var small = document.createElement("small");
+        small.textContent = notes[markIndex];
+        cell.appendChild(small);
+      }
+      bitsBox.appendChild(cell);
+    }
+  }
+
+  function show(i) {
+    cur = (i + data.length) % data.length;
+    var d = data[cur];
+    elTitle.textContent = d.title;
+    elRole.textContent = d.role;
+    elSign.textContent = d.sign;
+    elName.textContent = String(cur + 1);
+    elHex.textContent = "0x" + bytes[cur];
+    renderBits(d.bits, d.marks, d.markNote);
+    buttons.forEach(function (b, k) {
+      b.setAttribute("aria-pressed", k === cur ? "true" : "false");
+    });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () { show(Number(b.dataset.i)); });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") { show(cur + 1); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { show(cur - 1); e.preventDefault(); }
+  });
+  show(0);
+})();
+</script>
+</body>
+</html>

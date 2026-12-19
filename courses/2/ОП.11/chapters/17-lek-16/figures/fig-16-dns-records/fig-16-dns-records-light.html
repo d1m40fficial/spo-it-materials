@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Типы DNS-записей</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFDFB; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F6E3DA; --line:rgba(45,49,66,.16); --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); }
+  .tabs { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .type { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:10px 8px 9px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.25 "Segoe UI", sans-serif; }
+  .type small { display:block; margin-top:4px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .type[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#7A2914; }
+  .type:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1.05fr .95fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:12px 14px; min-height:164px; }
+  .panel h3 { margin:0 0 6px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel b { color:var(--ink); font-weight:600; }
+  .code { margin:0 0 8px; padding:8px 10px; border-radius:8px; background:var(--paper); font:12px/1.45 Consolas, monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .fail { color:var(--warn); }
+  .tag { display:inline-block; margin:0 4px 4px 0; padding:2px 7px; border:1px solid var(--line); border-radius:999px; font:11px/1.4 Consolas, monospace; color:var(--muted); background:var(--paper); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .tabs { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">DNS · типы записей: назначение и пример</p>
+  <div class="tabs" role="group" aria-label="Типы DNS-записей">
+    <button class="type" data-type="A" aria-pressed="true">A<small>IPv4-адрес</small></button>
+    <button class="type" data-type="AAAA" aria-pressed="false">AAAA<small>IPv6-адрес</small></button>
+    <button class="type" data-type="CNAME" aria-pressed="false">CNAME<small>псевдоним</small></button>
+    <button class="type" data-type="MX" aria-pressed="false">MX<small>почта</small></button>
+    <button class="type" data-type="NS" aria-pressed="false">NS<small>серверы зоны</small></button>
+    <button class="type" data-type="PTR" aria-pressed="false">PTR<small>обратное имя</small></button>
+    <button class="type" data-type="TXT" aria-pressed="false">TXT<small>текст</small></button>
+    <button class="type" data-type="SRV" aria-pressed="false">SRV<small>служба и порт</small></button>
+  </div>
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">A: IPv4-адрес</h3>
+      <p id="d-purpose"></p>
+      <p><b>Пример для stud.test:</b></p>
+      <p class="code" id="d-example"></p>
+    </div>
+    <div class="panel">
+      <p><b>Ответ на вопрос:</b> <span id="d-question"></span></p>
+      <p><b>Частая ошибка:</b> <span class="fail" id="d-fail"></span></p>
+      <p><b>Теги:</b> <span id="d-tags"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>Выбрано: <b id="d-current">A</b></span><span id="d-count">1 из 8</span></div>
+</div>
+
+<script>
+(function () {
+  var types = [
+    {
+      code: "A",
+      title: "A: IPv4-адрес",
+      purpose: "Связывает имя с 32-битным адресом IPv4. У одного имени может быть несколько записей A: так делают простую балансировку и переключение между серверами.",
+      example: "pc1.stud.test. 300 IN A 192.168.10.21",
+      question: "Какой IPv4-адрес соответствует имени?",
+      fail: "указать адрес из чужой подсети или забыть обновить запись после переноса узла.",
+      tags: ["адрес", "IPv4", "узел"]
+    },
+    {
+      code: "AAAA",
+      title: "AAAA: IPv6-адрес",
+      purpose: "Связывает имя со 128-битным адресом IPv6. Клиент с поддержкой IPv6 запрашивает A и AAAA и выбирает адрес по правилам своей операционной системы.",
+      example: "pc1.stud.test. 300 IN AAAA 2001:db8::21",
+      question: "Какой IPv6-адрес соответствует имени?",
+      fail: "опубликовать только AAAA и ожидать подключения клиентов, у которых нет IPv6.",
+      tags: ["адрес", "IPv6", "узел"]
+    },
+    {
+      code: "CNAME",
+      title: "CNAME: псевдоним имени",
+      purpose: "Объявляет имя псевдонимом другого имени. Резолвер продолжает поиск для целевого имени. Удобно при переезде службы: меняется одна целевая запись, а псевдонимы продолжают работать.",
+      example: "www.stud.test. 300 IN CNAME pc1.stud.test.",
+      question: "На какое каноническое имя указывает псевдоним?",
+      fail: "поставить CNAME рядом с A, MX или TXT либо сделать псевдонимом корень зоны.",
+      tags: ["псевдоним", "имя", "цель"]
+    },
+    {
+      code: "MX",
+      title: "MX: почтовый сервер",
+      purpose: "Указывает почтовые серверы домена и их приоритет. Чем меньше число приоритета, тем предпочтительнее сервер; если он недоступен, отправитель пробует следующий.",
+      example: "stud.test. 3600 IN MX 10 mail.stud.test.",
+      question: "На какой сервер доставлять почту домена и с каким приоритетом?",
+      fail: "оставить MX без рабочей записи A или AAAA для целевого имени mail.stud.test.",
+      tags: ["почта", "приоритет", "домен"]
+    },
+    {
+      code: "NS",
+      title: "NS: серверы зоны",
+      purpose: "Перечисляет авторитетные серверы зоны и оформляет делегирование от родительской зоны к дочерней. Минимальная надёжная схема включает два независимых сервера зоны.",
+      example: "stud.test. 3600 IN NS ns1.stud.test.",
+      question: "Какие серверы уполномочены отвечать за зону?",
+      fail: "указать один сервер имён или не добавить склеенную A-запись для ns1.stud.test.",
+      tags: ["делегирование", "зона", "сервер"]
+    },
+    {
+      code: "PTR",
+      title: "PTR: обратное имя",
+      purpose: "Находит имя по IP-адресу в обратной зоне in-addr.arpa для IPv4 или ip6.arpa для IPv6. Нужен журналам, диагностике и почтовым проверкам, но не заменяет прямую запись.",
+      example: "21.10.168.192.in-addr.arpa. 300 IN PTR pc1.stud.test.",
+      question: "Какое имя соответствует адресу 192.168.10.21?",
+      fail: "перепутать порядок октетов обратного имени или не совместить PTR с прямым именем.",
+      tags: ["обратная зона", "in-addr.arpa", "адрес"]
+    },
+    {
+      code: "TXT",
+      title: "TXT: произвольный текст",
+      purpose: "Хранит служебный текст для конкретных служб: подтверждение владения доменом, политики SPF, ключи DKIM, данные DMARC. Длинные значения разбивают на несколько строк.",
+      example: "stud.test. 3600 IN TXT \"v=spf1 mx -all\"",
+      question: "Какой служебный текст опубликован для домена?",
+      fail: "ожидать, что TXT сам защищает почту: его читает только служба, которая знает формат записи.",
+      tags: ["текст", "проверка", "политики"]
+    },
+    {
+      code: "SRV",
+      title: "SRV: служба и порт",
+      purpose: "Указывает хост, порт, приоритет и вес для конкретной службы. Применяется в каталогах, VoIP, игровых и внутренних сервисах, когда клиенту нужен не только адрес, но и порт.",
+      example: "_http._tcp.stud.test. 300 IN SRV 10 5 8080 web.stud.test.",
+      question: "Какой хост и порт обслуживают службу _http._tcp?",
+      fail: "считать, что SRV содержит IP-адрес: целевое имя web.stud.test нужно разрешить отдельным запросом.",
+      tags: ["служба", "порт", "приоритет", "вес"]
+    }
+  ];
+  var buttons = [].slice.call(document.querySelectorAll(".type"));
+  var current = 0;
+  var byCode = {};
+  var order = [];
+  types.forEach(function (t, i) {
+    byCode[t.code] = t;
+    order.push(t.code);
+  });
+
+  function render(i) {
+    current = i;
+    var t = types[i];
+    document.getElementById("d-title").textContent = t.title;
+    document.getElementById("d-purpose").textContent = t.purpose;
+    document.getElementById("d-example").textContent = t.example;
+    document.getElementById("d-question").textContent = t.question;
+    document.getElementById("d-fail").textContent = t.fail;
+    document.getElementById("d-tags").innerHTML = t.tags.map(function (g) {
+      return '<span class="tag">' + g + "</span>";
+    }).join("");
+    document.getElementById("d-current").textContent = t.code;
+    document.getElementById("d-count").textContent = (i + 1) + " из " + types.length;
+    buttons.forEach(function (b, j) {
+      b.setAttribute("aria-pressed", j === i ? "true" : "false");
+    });
+  }
+
+  buttons.forEach(function (b, i) {
+    b.addEventListener("click", function () { render(i); });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      e.preventDefault();
+      render((current + 1) % types.length);
+    }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      e.preventDefault();
+      render((current + types.length - 1) % types.length);
+    }
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

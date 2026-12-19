@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Типы адресов IPv6</title>
+<style>
+  :root {
+    --paper:#F7F5EE; --card:#FFFDF8; --ink:#24221D; --muted:#6B6456;
+    --rule:#DED5C1; --accent:#D04A28; --soft:#F4E1D8; --active:#2E2A22;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:18px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 12px; font-size:15px; line-height:1.3; font-weight:700; }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .tabs button {
+    font:600 12px/1.15 "Segoe UI",system-ui,sans-serif; padding:8px 10px; border-radius:8px;
+    border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer;
+  }
+  .tabs button:hover { border-color:var(--accent); color:var(--accent); }
+  .tabs button[aria-pressed="true"] { background:var(--active); border-color:var(--active); color:#FFFDF8; }
+  .tabs button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .card { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:14px 15px; }
+  .card-head { display:flex; align-items:baseline; gap:9px; flex-wrap:wrap; padding-bottom:10px; border-bottom:1px solid var(--rule); }
+  .num { font:600 11px/1 Consolas,monospace; color:var(--accent); letter-spacing:.08em; }
+  .card-head h2 { margin:0; font-size:14px; line-height:1.3; font-weight:700; }
+  .badge { margin-left:auto; font:600 10px/1 "Segoe UI",system-ui,sans-serif; letter-spacing:.04em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:999px; padding:5px 9px; }
+  dl { margin:0; }
+  .row { display:grid; grid-template-columns:132px minmax(0,1fr); gap:10px; padding:10px 0; border-bottom:1px dashed var(--rule); }
+  .row:last-child { border-bottom:0; padding-bottom:2px; }
+  dt { font:600 11px/1.4 Consolas,monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); }
+  dd { margin:0; font-size:12.5px; line-height:1.5; overflow-wrap:anywhere; }
+  .mono { font-family:Consolas,monospace; font-weight:600; }
+  .example { font-family:Consolas,monospace; }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:13px; }
+    .row { grid-template-columns:1fr; gap:4px; }
+    dt { font-size:10px; }
+    dd { font-size:12px; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <p class="eyebrow">IPv6 · типы адресов</p>
+  <h1>Выбирайте тип: карточка показывает диапазон, назначение и пример</h1>
+
+  <div class="tabs" role="group" aria-label="Выбор типа адреса IPv6">
+    <button type="button" data-k="global" aria-pressed="true">Глобальный</button>
+    <button type="button" data-k="ula" aria-pressed="false">ULA</button>
+    <button type="button" data-k="ll" aria-pressed="false">Link-local</button>
+    <button type="button" data-k="loop" aria-pressed="false">Петля</button>
+    <button type="button" data-k="multi" aria-pressed="false">Multicast</button>
+    <button type="button" data-k="anycast" aria-pressed="false">Anycast</button>
+    <button type="button" data-k="unspec" aria-pressed="false">Неопределённый</button>
+  </div>
+
+  <div class="card" id="ty-card" aria-live="polite">
+    <div class="card-head">
+      <span class="num" id="ty-num">01</span>
+      <h2 id="ty-name">Глобальный unicast</h2>
+      <span class="badge" id="ty-badge">маршрутизируемый</span>
+    </div>
+    <dl>
+      <div class="row"><dt>Диапазон</dt><dd class="mono" id="ty-range"></dd></div>
+      <div class="row"><dt>Назначение</dt><dd id="ty-purpose"></dd></div>
+      <div class="row"><dt>Пример</dt><dd class="example" id="ty-example"></dd></div>
+    </dl>
+  </div>
+
+  <p class="note">Глобальные адреса начинаются с 2000::/3, link-local всегда создаётся на интерфейсе, а anycast использует обычный unicast адрес на нескольких узлах. Широковещательного адреса в IPv6 нет.</p>
+</div>
+
+<script>
+(function () {
+  var data = {
+    global: {
+      num: '01', name: 'Глобальный unicast', badge: 'маршрутизируемый',
+      range: '2000::/3',
+      purpose: 'Адрес в интернете и крупных сетях. Блоки распределяются иерархически регистраторами и провайдерами, маршрутизаторы передают пакеты по таблицам маршрутизации.',
+      example: '2001:db8:cafe:10::10 (учебный блок из 2001:db8::/32)'
+    },
+    ula: {
+      num: '02', name: 'Уникальный локальный ULA', badge: 'только внутри',
+      range: 'fc00::/7 (на практике fd00::/8)',
+      purpose: 'Внутренняя адресация организации. В интернете ULA не маршрутизируется, но не скрывает узел, если у него одновременно есть глобальный адрес.',
+      example: 'fd12:3456:789a::10'
+    },
+    ll: {
+      num: '03', name: 'Link-local', badge: 'только сегмент',
+      range: 'fe80::/10',
+      purpose: 'Автоматический адрес каждого интерфейса для служебных протоколов: обнаружения соседей, Router Advertisement, DHCPv6 и связи с шлюзом в пределах сегмента.',
+      example: 'fe80::1%12 (зона указывает интерфейс)'
+    },
+    loop: {
+      num: '04', name: 'Петля', badge: 'сам узел',
+      range: '::1/128',
+      purpose: 'Обращение узла к самому себе, аналог 127.0.0.1 в IPv4. Используется для проверки локальных служб и не выходит за пределы узла.',
+      example: '::1'
+    },
+    multi: {
+      num: '05', name: 'Multicast', badge: 'группа по подписке',
+      range: 'ff00::/8',
+      purpose: 'Групповая рассылка: сообщение получают только узлы, подписавшиеся на группу через MLD. Второй полубайт задаёт область действия, например ff02:: для сегмента.',
+      example: 'ff02::1 (все узлы сегмента), ff02::2 (все маршрутизаторы)'
+    },
+    anycast: {
+      num: '06', name: 'Anycast', badge: 'один адрес, несколько узлов',
+      range: 'из пространства unicast, отдельного префикса нет',
+      purpose: 'Один и тот же unicast адрес назначается нескольким интерфейсам на разных узлах. Сеть доставляет пакет одному из них, обычно ближайшему по маршруту.',
+      example: 'корневые DNS серверы и сети доставки контента'
+    },
+    unspec: {
+      num: '07', name: 'Неопределённый', badge: 'адрес не назначен',
+      range: '::/128',
+      purpose: 'Служебный адрес, который не назначается интерфейсу как рабочий. Применяется, когда источник ещё неизвестен, например при первоначальном обращении за настройкой.',
+      example: '::'
+    }
+  };
+
+  var buttons = document.querySelectorAll('.tabs button');
+  var out = {
+    num: document.getElementById('ty-num'),
+    name: document.getElementById('ty-name'),
+    badge: document.getElementById('ty-badge'),
+    range: document.getElementById('ty-range'),
+    purpose: document.getElementById('ty-purpose'),
+    example: document.getElementById('ty-example')
+  };
+
+  function apply(key) {
+    var d = data[key];
+    buttons.forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.k === key ? 'true' : 'false'); });
+    out.num.textContent = d.num;
+    out.name.textContent = d.name;
+    out.badge.textContent = d.badge;
+    out.range.textContent = d.range;
+    out.purpose.textContent = d.purpose;
+    out.example.textContent = d.example;
+  }
+
+  buttons.forEach(function (b) { b.addEventListener('click', function () { apply(b.dataset.k); }); });
+  apply('global');
+})();
+</script>
+</body>
+</html>

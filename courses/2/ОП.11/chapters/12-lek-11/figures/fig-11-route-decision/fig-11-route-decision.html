@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Выбор маршрута по таблице</title>
+<style>
+  :root {
+    --paper:#F7F5EE; --card:#FFFDF8; --ink:#24221D; --muted:#6B6456;
+    --rule:#DED5C1; --accent:#D04A28; --soft:#F4E1D8; --active:#2E2A22;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI",system-ui,-apple-system,sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--rule); border-radius:12px; padding:18px; }
+  .eyebrow { margin:0 0 4px; font:600 10px/1.2 Consolas,monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); }
+  h1 { margin:0 0 8px; font-size:16px; line-height:1.3; font-weight:700; }
+  .lead { margin:0 0 12px; font-size:12.5px; line-height:1.5; color:var(--muted); }
+  .targets { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:12px; }
+  button {
+    font:600 12px/1.15 "Segoe UI",system-ui,sans-serif; padding:8px 11px; border-radius:8px;
+    border:1px solid var(--rule); background:var(--card); color:var(--ink); cursor:pointer;
+  }
+  button:hover { border-color:var(--accent); color:var(--accent); }
+  button[aria-pressed="true"] { background:var(--active); border-color:var(--active); color:#FFFDF8; }
+  button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .table-wrap { background:var(--card); border:1px solid var(--rule); border-radius:10px; overflow:hidden; }
+  table { width:100%; border-collapse:collapse; table-layout:fixed; font:12px/1.45 Consolas,"Segoe UI",monospace; }
+  th, td { padding:8px 8px; border-bottom:1px solid var(--rule); text-align:left; vertical-align:middle; overflow-wrap:anywhere; }
+  th:last-child, td:last-child, th:nth-child(4), td:nth-child(4) { text-align:right; }
+  tr:last-child td { border-bottom:0; }
+  th { font:600 8.5px/1.25 Consolas,monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); background:#F3EFE4; }
+  tr.match td { background:#FBEFE8; }
+  tr.win td { background:var(--soft); font-weight:700; }
+  tr.dim td { color:#9A9282; }
+  tr.win td:first-child { box-shadow:inset 4px 0 0 var(--accent); }
+  .rules { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:12px; }
+  .rule { background:var(--card); border:1px solid var(--rule); border-radius:10px; padding:10px 11px; }
+  .rule b { display:flex; align-items:center; gap:7px; font-size:12px; line-height:1.3; margin-bottom:5px; }
+  .rule b span { display:inline-flex; align-items:center; justify-content:center; min-width:19px; height:19px; border-radius:999px; background:var(--soft); color:var(--accent); font:700 10px/1 Consolas,monospace; }
+  .rule p { margin:0; font-size:11.5px; line-height:1.45; color:var(--muted); }
+  .rule.is-first p { color:var(--ink); }
+  .status { min-height:46px; margin-top:12px; padding:10px 12px; border-radius:9px; background:var(--soft); font-size:12.5px; line-height:1.5; }
+  .status b { color:var(--accent); }
+  .note { margin:10px 2px 0; font-size:11.5px; line-height:1.5; color:var(--muted); }
+  @media (max-width:560px) {
+    .frame { padding:13px; }
+    h1 { font-size:15px; }
+    table { font-size:10.5px; }
+    th { font-size:7.5px; letter-spacing:.04em; }
+    th, td { padding:7px 5px; }
+    .rules { grid-template-columns:1fr; }
+    .rule { padding:9px 10px; }
+  }
+</style>
+</head>
+<body data-theme="light">
+<div class="frame">
+  <p class="eyebrow">Таблица маршрутов</p>
+  <h1>Самый длинный совпавший префикс</h1>
+  <p class="lead">Выберите адрес назначения. Совпавшие строки подсвечиваются, а победитель отмечается слева и в карточке правил.</p>
+
+  <div class="targets" role="group" aria-label="Адрес назначения">
+    <button type="button" data-ip="10.1.2.55" aria-pressed="true">10.1.2.55</button>
+    <button type="button" data-ip="10.1.5.7" aria-pressed="false">10.1.5.7</button>
+    <button type="button" data-ip="10.2.3.4" aria-pressed="false">10.2.3.4</button>
+    <button type="button" data-ip="8.8.8.8" aria-pressed="false">8.8.8.8</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>Сеть</th><th>Следующий узел</th><th>Интерфейс</th><th>AD</th><th>Метрика</th></tr>
+      </thead>
+      <tbody id="rows">
+        <tr data-net="10.0.0.0" data-prefix="8" data-hop="R1" data-iface="eth0" data-ad="110" data-metric="30">
+          <td>10.0.0.0/8</td><td>R1</td><td>eth0</td><td>110</td><td>30</td>
+        </tr>
+        <tr data-net="10.1.0.0" data-prefix="16" data-hop="R2" data-iface="eth1" data-ad="110" data-metric="20">
+          <td>10.1.0.0/16</td><td>R2</td><td>eth1</td><td>110</td><td>20</td>
+        </tr>
+        <tr data-net="10.1.2.0" data-prefix="24" data-hop="R3" data-iface="eth2" data-ad="110" data-metric="10">
+          <td>10.1.2.0/24</td><td>R3</td><td>eth2</td><td>110</td><td>10</td>
+        </tr>
+        <tr data-net="0.0.0.0" data-prefix="0" data-hop="R4" data-iface="eth3" data-ad="1" data-metric="0">
+          <td>0.0.0.0/0</td><td>R4</td><td>eth3</td><td>1</td><td>0</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="rules">
+    <div class="rule is-first" id="rule-1">
+      <b><span>1</span>Самый длинный префикс</b>
+      <p id="rule-prefix"></p>
+    </div>
+    <div class="rule" id="rule-2">
+      <b><span>2</span>Административное расстояние</b>
+      <p id="rule-ad"></p>
+    </div>
+    <div class="rule" id="rule-3">
+      <b><span>3</span>Метрика</b>
+      <p id="rule-metric"></p>
+    </div>
+  </div>
+
+  <div class="status" id="status" aria-live="polite"></div>
+  <p class="note">Маршрут 0.0.0.0/0 совпадает с любым адресом, но имеет нулевую длину префикса и используется, когда других совпадений нет.</p>
+</div>
+
+<script>
+(function () {
+  var status = document.getElementById('status');
+  var rows = [].slice.call(document.querySelectorAll('#rows tr'));
+  var buttons = [].slice.call(document.querySelectorAll('.targets button'));
+  var outPrefix = document.getElementById('rule-prefix');
+  var outAd = document.getElementById('rule-ad');
+  var outMetric = document.getElementById('rule-metric');
+
+  function ipToInt(ip) {
+    return ip.split('.').reduce(function (acc, part) {
+      return ((acc << 8) + (Number(part) || 0)) >>> 0;
+    }, 0);
+  }
+  function maskFor(prefix) {
+    return prefix === 0 ? 0 : (0xFFFFFFFF << (32 - prefix)) >>> 0;
+  }
+  function rowData(tr) {
+    return {
+      net: tr.dataset.net,
+      prefix: Number(tr.dataset.prefix),
+      hop: tr.dataset.hop,
+      iface: tr.dataset.iface,
+      ad: Number(tr.dataset.ad),
+      metric: Number(tr.dataset.metric),
+      tr: tr
+    };
+  }
+  function matches(row, ipInt) {
+    var mask = maskFor(row.prefix);
+    return ((ipInt & mask) >>> 0) === ((ipToInt(row.net) & mask) >>> 0);
+  }
+  function better(a, b) {
+    if (!b) return true;
+    if (a.prefix !== b.prefix) return a.prefix > b.prefix;
+    if (a.ad !== b.ad) return a.ad < b.ad;
+    if (a.metric !== b.metric) return a.metric < b.metric;
+    return false;
+  }
+
+  function apply(ip) {
+    var ipInt = ipToInt(ip);
+    var found = rows.map(rowData).filter(function (row) { return matches(row, ipInt); });
+    var winner = null;
+    found.forEach(function (row) { if (better(row, winner)) winner = row; });
+
+    rows.forEach(function (tr) {
+      tr.classList.remove('match', 'win', 'dim');
+    });
+    found.forEach(function (row) { row.tr.classList.add('match'); });
+    rows.forEach(function (tr) {
+      if (tr.classList.contains('match') === false) tr.classList.add('dim');
+    });
+    if (winner) winner.tr.classList.add('win');
+
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.ip === ip ? 'true' : 'false');
+    });
+
+    if (!winner) {
+      status.textContent = 'Для ' + ip + ' подходящих маршрутов нет.';
+      return;
+    }
+
+    var prefixes = found.map(function (r) { return '/' + r.prefix; });
+    var prefixList = prefixes.join(', ');
+    var countText = found.length === 1 ? 'подходит 1 маршрут' : 'подходят ' + found.length + ' маршрута';
+    status.innerHTML = 'Для <b>' + ip + '</b> ' + countText + ' (' + prefixList + '). Выбран <b>' +
+      winner.net + '/' + winner.prefix + '</b> через ' + winner.hop + ' (' + winner.iface + ').';
+
+    if (found.length === 1) {
+      outPrefix.textContent = 'Побеждает 0.0.0.0/0: это единственный подходящий маршрут, он используется по умолчанию.';
+    } else {
+      outPrefix.textContent = 'Побеждает ' + winner.net + '/' + winner.prefix +
+        ': префикс /' + winner.prefix + ' длиннее, чем ' +
+        found.filter(function (r) { return r !== winner; }).map(function (r) { return '/' + r.prefix; }).join(', ') + '.';
+    }
+    outAd.textContent = 'Сравнивается только при равной длине префикса. У победителя AD ' + winner.ad + '.';
+    outMetric.textContent = 'Сравнивает пути одного протокола. У победителя метрика ' + winner.metric + '.';
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { apply(b.dataset.ip); });
+  });
+  apply('10.1.2.55');
+})();
+</script>
+</body>
+</html>

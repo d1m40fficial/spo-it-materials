@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сегменты сети и правила доступа</title>
+<style>
+  :root {
+    --paper:#FAF6F3; --surface:#FFFFFF; --ink:#2D3142; --muted:#5B5560;
+    --accent:#D04A28; --soft:#F4E1D8; --line:rgba(45,49,66,.16);
+    --warn:#A32D2D; --warn-soft:#FCEBEB; --ok:#1D6E56; --ok-soft:#E1F5EE;
+  }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 11px/1.3 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .flow { display:grid; grid-template-columns:1fr 42px 1fr 42px 1fr; gap:6px; align-items:stretch; }
+  .zone { appearance:none; width:100%; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--ink); padding:10px 10px 9px; text-align:left; cursor:pointer; font-family:inherit; }
+  .zone:hover { border-color:rgba(45,49,66,.34); }
+  .zone[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); }
+  .zone:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .zone b { display:block; font:600 13px/1.25 "Segoe UI", sans-serif; }
+  .zone small { display:block; margin-top:2px; font:500 11px/1.3 Consolas, monospace; color:var(--muted); }
+  .zone[aria-pressed="true"] small { color:#712B13; }
+  .chips { display:flex; flex-wrap:wrap; gap:4px; margin-top:7px; }
+  .chip { display:inline-block; padding:2px 6px; border:1px solid var(--line); border-radius:999px; background:var(--paper); font:500 11px/1.35 Consolas, monospace; color:var(--muted); }
+  .zone[aria-pressed="true"] .chip { background:var(--surface); color:#712B13; }
+  .arrow { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; color:var(--muted); font:600 11px/1.2 Consolas, monospace; text-align:center; }
+  .arrow span { font-size:18px; line-height:1; color:var(--accent); }
+  .mgmt-wrap { margin-top:10px; display:grid; grid-template-columns:1fr 42px 1fr; gap:6px; align-items:stretch; }
+  .spacer { display:flex; align-items:center; justify-content:center; color:var(--muted); font:600 11px/1.2 Consolas, monospace; }
+  .card { margin-top:12px; border:1px solid var(--line); border-radius:10px; background:var(--surface); padding:12px 14px; }
+  .card-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:6px 12px; }
+  .card h3 { margin:0; font:600 16px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .badge { display:inline-block; padding:2px 8px; border:1px solid var(--line); border-radius:999px; font:600 11px/1.5 Consolas, monospace; color:var(--muted); background:var(--paper); }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:10px; }
+  .col h4 { margin:0 0 5px; font:600 11px/1.3 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+  .col ul { margin:0; padding-left:17px; }
+  .col li { margin:0 0 4px; font:13px/1.4 "Segoe UI", sans-serif; color:var(--ink); }
+  .risk { margin-top:10px; border-top:1px solid var(--line); padding-top:9px; display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .risk p { margin:0; font:13px/1.4 "Segoe UI", sans-serif; }
+  .risk b { font:600 11px/1.3 Consolas, monospace; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; display:block; margin-bottom:3px; }
+  .risk .r b { color:var(--warn); }
+  .risk .m b { color:var(--ok); }
+  .readout { display:flex; justify-content:space-between; gap:10px; margin-top:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:600px) {
+    .frame { padding:14px 12px 12px; }
+    .flow { grid-template-columns:1fr; }
+    .arrow { flex-direction:row; padding:1px 0; }
+    .arrow span { transform:rotate(90deg); }
+    .mgmt-wrap { grid-template-columns:1fr; }
+    .spacer { display:none; }
+    .cols, .risk { grid-template-columns:1fr; gap:9px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Сегменты сети и правила доступа</p>
+  <div class="flow" role="group" aria-label="Схема сегментов сети">
+    <button class="zone" data-zone="ext" aria-pressed="false">
+      <b>Внешний контур</b>
+      <small>Интернет и пользователи</small>
+      <span class="chips"><span class="chip">браузер</span><span class="chip">DNS</span></span>
+    </button>
+    <div class="arrow"><span>→</span>443</div>
+    <button class="zone" data-zone="dmz" aria-pressed="true">
+      <b>DMZ</b>
+      <small>Публичные службы</small>
+      <span class="chips"><span class="chip">прокси</span><span class="chip">веб-сервер</span></span>
+    </button>
+    <div class="arrow"><span>→</span>8080</div>
+    <button class="zone" data-zone="int" aria-pressed="false">
+      <b>Внутренняя сеть</b>
+      <small>Приложение и данные</small>
+      <span class="chips"><span class="chip">приложение</span><span class="chip">БД</span><span class="chip">каталог</span></span>
+    </button>
+  </div>
+  <div class="mgmt-wrap">
+    <div></div>
+    <div class="spacer">доступ<br>управления</div>
+    <button class="zone" data-zone="mgmt" aria-pressed="false">
+      <b>Сеть управления</b>
+      <small>Администраторы, мониторинг, копии</small>
+      <span class="chips"><span class="chip">SSH</span><span class="chip">RDP</span><span class="chip">мониторинг</span></span>
+    </button>
+  </div>
+
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <h3 id="c-title">DMZ</h3>
+      <span class="badge" id="c-role">Публичные службы</span>
+    </div>
+    <div class="cols">
+      <div class="col"><h4>Доступные службы</h4><ul id="c-services"></ul></div>
+      <div class="col"><h4>Правила</h4><ul id="c-rules"></ul></div>
+    </div>
+    <div class="risk">
+      <p class="r"><b>Главный риск</b><span id="c-risk"></span></p>
+      <p class="m"><b>Меры защиты</b><span id="c-mit"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>Зона: <b id="c-name">DMZ</b></span><span id="c-count">2 из 4</span></div>
+</div>
+
+<script>
+  const zones = {
+    ext: {
+      name:"Внешний контур", role:"Интернет и пользователи",
+      services:[
+        "Клиенты обращаются только по имени сайта и порту 443.",
+        "Прямого доступа к базе данных, каталогу и файлам нет.",
+        "Публичный DNS отвечает только на внешние записи зоны."
+      ],
+      rules:[
+        "Входящий TCP 443 разрешён только к обратному прокси в DMZ.",
+        "Прочие порты к внутренним сетям закрыты.",
+        "Исходящие соединения ограничены правилами и не дают доступа к служебным портам."
+      ],
+      risk:"Сканирование портов, подбор паролей, фишинг и атаки на TLS. Ошибка публикации лишнего порта сразу открывает службу интернету.",
+      mit:"Публиковать только 443, обновлять TLS и прокси, ограничивать частоту запросов, вести журналы входа и проверять правила из внешнего сегмента."
+    },
+    dmz: {
+      name:"DMZ", role:"Публичные службы",
+      services:[
+        "Обратный прокси: порт 443, завершение TLS и маршрутизация запросов.",
+        "Веб-сервер: отдача интерфейса и статики, внутренний канал к приложению.",
+        "Доменных учётных записей администратора и файлов базы данных здесь нет."
+      ],
+      rules:[
+        "Из интернета разрешён только TCP 443 к обратному прокси.",
+        "От прокси к серверу приложений открыт один внутренний порт, например 8080.",
+        "Запрещены подключения к базе 3306 или 5432, каталогу 389 и 636, SMB 445.",
+        "Серверам разрешены только согласованные обновления и необходимые внешние API."
+      ],
+      risk:"Компрометация веб-службы или прокси. Атакующий получает плацдарм в DMZ и пытается перейти к внутренним данным.",
+      mit:"Минимум служб в DMZ, быстрые обновления, отдельные учётные записи без прав администратора, запрет исходящих соединений по умолчанию, подробные журналы."
+    },
+    int: {
+      name:"Внутренняя сеть", role:"Приложение и данные",
+      services:[
+        "Сервер приложений: бизнес-логика, обращения к данным и каталогу.",
+        "База данных: MySQL или MariaDB на 3306 либо PostgreSQL на 5432.",
+        "Файловая служба SMB 445 и каталог LDAP 389 или 636.",
+        "Прямого доступа из интернета к этим службам нет."
+      ],
+      rules:[
+        "Сервер приложений подключается к базе только по порту СУБД.",
+        "Приложение обращается к каталогу и файловой службе по нужным портам.",
+        "Сеть управления администрирует серверы через промежуточный хост.",
+        "Пользовательские сети не имеют прямого доступа к базе и служебным портам."
+      ],
+      risk:"Перемещение атакующего внутри плоской сети после взлома одного узла. Особенно опасна компрометация базы или каталога с широкими правами.",
+      mit:"Сегментировать приложение, данные и рабочие станции, применять минимальные права, шифровать резервные копии и хранить их отдельно, ограничивать исходящий трафик."
+    },
+    mgmt: {
+      name:"Сеть управления", role:"Администраторы и мониторинг",
+      services:[
+        "Промежуточный хост для входа на серверы по SSH или RDP.",
+        "Служба мониторинга, сбор журналов и проверка доступности.",
+        "Хранилище резервных копий с ограниченным доступом на запись."
+      ],
+      rules:[
+        "Администратор входит в сеть управления через VPN и многофакторную проверку.",
+        "Серверы инфраструктуры доступны для администрирования только из этой сети.",
+        "Мониторинг забирает метрики и не публикует панель во внешний интернет.",
+        "Резервные копии недоступны для записи учётным записям пользователей."
+      ],
+      risk:"Кража административной учётной записи или ключа открывает доступ ко всем сегментам. Панель мониторинга может раскрыть внутреннюю топологию.",
+      mit:"Отдельные учётные записи с многофакторной аутентификацией, журналирование действий, ограничение по адресам, регулярная ревизия прав и проверка восстановления копий."
+    }
+  };
+  const buttons = [...document.querySelectorAll(".zone")];
+  const order = ["ext", "dmz", "int", "mgmt"];
+  function fillList(id, items) {
+    const ul = document.getElementById(id);
+    ul.textContent = "";
+    items.forEach(item => {
+      const li = document.createElement("li");
+      li.textContent = item;
+      ul.appendChild(li);
+    });
+  }
+  function render(id) {
+    const z = zones[id];
+    document.getElementById("c-title").textContent = z.name;
+    document.getElementById("c-role").textContent = z.role;
+    fillList("c-services", z.services);
+    fillList("c-rules", z.rules);
+    document.getElementById("c-risk").textContent = z.risk;
+    document.getElementById("c-mit").textContent = z.mit;
+    document.getElementById("c-name").textContent = z.name;
+    document.getElementById("c-count").textContent = (order.indexOf(id) + 1) + " из " + order.length;
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.zone === id ? "true" : "false"));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.zone)));
+  render("dmz");
+</script>
+</body>
+</html>

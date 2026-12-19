@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Иерархия доменных имён</title>
+<style>
+  :root { --paper:#FAF6F3; --card:#FFFDFB; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F6E3DA; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--accent); }
+  .tree { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:12px; }
+  .level { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:10px 8px 9px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.25 "Segoe UI", sans-serif; }
+  .level small { display:block; margin-top:4px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .level[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#7A2914; }
+  .level:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .path { margin:0 0 12px; font:12px/1.5 Consolas, monospace; color:var(--muted); }
+  .path b { color:var(--accent); font-weight:600; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:12px 14px; min-height:168px; }
+  .panel h3 { margin:0 0 6px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel b { color:var(--ink); font-weight:600; }
+  .query { margin:0; padding:8px 10px; border-radius:8px; background:var(--paper); font:12px/1.45 Consolas, monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .answer { margin:0; padding:8px 10px; border-radius:8px; background:var(--soft); font:12px/1.45 Consolas, monospace; color:#7A2914; overflow-wrap:anywhere; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .tree { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">DNS · иерархия зон и запрос резолвера</p>
+  <div class="tree" role="group" aria-label="Уровни доменной иерархии">
+    <button class="level" data-level="0" aria-pressed="true">Корень<small>.</small></button>
+    <button class="level" data-level="1" aria-pressed="false">Зона верхнего уровня<small>.test</small></button>
+    <button class="level" data-level="2" aria-pressed="false">Авторитетная зона<small>example.test</small></button>
+    <button class="level" data-level="3" aria-pressed="false">Узел<small>www.example.test</small></button>
+  </div>
+  <p class="path" id="path">Имя читается справа налево: <b>www</b> &lt; <b>example</b> &lt; <b>test</b> &lt; <b>.</b></p>
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">Корневая зона</h3>
+      <p><b>Зона:</b> <span id="d-zone"></span></p>
+      <p id="d-role"></p>
+      <p><b>Запрос резолвера:</b></p>
+      <p class="query" id="d-query"></p>
+    </div>
+    <div class="panel">
+      <h3 id="d-answer-title">Ответ или ссылка</h3>
+      <p class="answer" id="d-answer"></p>
+      <p id="d-note"></p>
+    </div>
+  </div>
+  <div class="readout"><span>Уровень: <b id="d-name">Корень</b></span><span id="d-count">1 из 4</span></div>
+</div>
+
+<script>
+(function () {
+  var levels = [
+    {
+      name: "Корень",
+      title: "Корневая зона",
+      zone: "корень \".\"",
+      role: "Корневая зона не хранит адреса сайтов. В ней есть только делегирование зон верхнего уровня и служебные записи. Тринадцать именованных корневых серверов работают как наборы anycast-серверов.",
+      query: "www.example.test. IN A",
+      answer: "Ссылка на зону .test: перечислите NS-серверы и склеенные A-записи",
+      answerTitle: "Ссылка на следующую зону",
+      note: "Резолвер узнаёт, кто обслуживает зону .test, но ещё не знает адрес узла www.example.test."
+    },
+    {
+      name: "Зона верхнего уровня",
+      title: "Зона верхнего уровня .test",
+      zone: ".test",
+      role: "Зона верхнего уровня ведёт делегирование зарегистрированных доменов внутри .test. Она не содержит записей сайта, но знает, какие серверы имён отвечают за example.test.",
+      query: "www.example.test. IN A",
+      answer: "Ссылка на зону example.test: NS-серверы и склеенные A-записи",
+      answerTitle: "Ссылка на дочернюю зону",
+      note: "Делегирование оформляется записями NS. Склеенные записи нужны, чтобы резолвер мог найти адрес сервера имён новой зоны."
+    },
+    {
+      name: "Авторитетная зона",
+      title: "Авторитетная зона example.test",
+      zone: "example.test",
+      role: "Авторитетный сервер хранит полные записи своей зоны и даёт окончательный ответ с признаком авторитетности. Здесь лежат записи NS, SOA, A, AAAA, MX и другие записи домена.",
+      query: "www.example.test. IN A",
+      answer: "Ответ с признаком AA: в зоне есть запись www.example.test, но далее сработает псевдоним или имя узла",
+      answerTitle: "Авторитетный ответ зоны",
+      note: "Имя www.example.test принадлежит зоне example.test. Запись именно этого типа ищется в файле зоны."
+    },
+    {
+      name: "Узел",
+      title: "Узел www.example.test",
+      zone: "имя внутри зоны example.test",
+      role: "Узел это конкретное имя в зоне. Для него может существовать запись A или AAAA, псевдоним CNAME либо отсутствие записи запрошенного типа. У одного узла не должно быть CNAME и других типов записей одновременно.",
+      query: "www.example.test. IN A",
+      answer: "www.example.test. 300 IN A 192.168.10.21 (или CNAME на имя узла)",
+      answerTitle: "Готовая запись или псевдоним",
+      note: "Резолвер возвращает клиенту значение и TTL. Клиент дальше подключается к адресу по нужному протоколу и порту."
+    }
+  ];
+  var buttons = [].slice.call(document.querySelectorAll(".level"));
+  var current = 0;
+
+  function render(i) {
+    current = i;
+    var s = levels[i];
+    document.getElementById("d-title").textContent = s.title;
+    document.getElementById("d-zone").textContent = s.zone;
+    document.getElementById("d-role").textContent = s.role;
+    document.getElementById("d-query").textContent = s.query;
+    document.getElementById("d-answer-title").textContent = s.answerTitle;
+    document.getElementById("d-answer").textContent = s.answer;
+    document.getElementById("d-note").textContent = s.note;
+    document.getElementById("d-name").textContent = s.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из " + levels.length;
+    buttons.forEach(function (b, j) {
+      b.setAttribute("aria-pressed", j === i ? "true" : "false");
+    });
+  }
+
+  buttons.forEach(function (b, i) {
+    b.addEventListener("click", function () { render(i); });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      e.preventDefault();
+      render((current + 1) % levels.length);
+    }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      e.preventDefault();
+      render((current + levels.length - 1) % levels.length);
+    }
+  });
+  render(0);
+})();
+</script>
+</body>
+</html>

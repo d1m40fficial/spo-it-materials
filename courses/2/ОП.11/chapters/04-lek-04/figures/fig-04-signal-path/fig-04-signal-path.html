@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Путь сигнала от порта до порта</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F4E1D8; --line:rgba(45,49,66,.16); --ok:#0F6B57; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:6px; margin-bottom:10px; }
+  .step { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 7px; text-align:left; cursor:pointer; color:var(--ink); font:600 11.5px/1.25 "Segoe UI", sans-serif; }
+  .step small { display:block; margin-bottom:3px; font:600 9px/1.2 Consolas, monospace; color:var(--muted); }
+  .step[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#7A2A14; }
+  .step[aria-pressed="true"] small { color:#7A2A14; }
+  .step:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .flow { margin:0 0 11px; font:10px/1.4 Consolas, monospace; color:var(--muted); letter-spacing:.01em; }
+  .flow b { color:var(--accent); font-weight:600; }
+  .detail { display:grid; grid-template-columns:1.15fr .85fr; gap:10px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:11px 13px; min-width:0; }
+  .panel.risk { background:#F8F4F1; }
+  .head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:5px; }
+  .panel h3 { margin:0; font:600 14px/1.3 "Segoe UI", sans-serif; }
+  .num { flex:none; font:600 10px/1 Consolas, monospace; color:var(--accent); }
+  .lbl { margin:9px 0 3px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .lbl:first-of-type { margin-top:0; }
+  .panel p.body { margin:0; font:12.5px/1.45 "Segoe UI", sans-serif; color:#3C4658; }
+  .panel p.body b { color:var(--ink); font-weight:600; }
+  .risk .panel p.body, .panel p.body { overflow-wrap:anywhere; }
+  .check { color:var(--ok) !important; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; align-items:center; gap:10px; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:600px) {
+    .rail { grid-template-columns:repeat(3, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .step { font-size:11px; }
+  }
+  @media (max-width:400px) {
+    .rail { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .frame { padding:14px 13px 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Физический уровень · путь сигнала от порта до порта</p>
+  <div class="rail" role="group" aria-label="Этапы пути сигнала">
+    <button class="step" type="button" data-k="0" aria-pressed="true"><small>01</small>Порт источника</button>
+    <button class="step" type="button" data-k="1" aria-pressed="false"><small>02</small>Кодирование</button>
+    <button class="step" type="button" data-k="2" aria-pressed="false"><small>03</small>Передатчик</button>
+    <button class="step" type="button" data-k="3" aria-pressed="false"><small>04</small>Среда</button>
+    <button class="step" type="button" data-k="4" aria-pressed="false"><small>05</small>Приёмник</button>
+    <button class="step" type="button" data-k="5" aria-pressed="false"><small>06</small>Порт получателя</button>
+  </div>
+  <p class="flow">порт A <b>→</b> кодирование <b>→</b> передатчик <b>→</b> среда <b>→</b> приёмник <b>→</b> декодирование <b>→</b> порт B</p>
+
+  <div class="detail">
+    <div class="panel">
+      <div class="head"><h3 id="d-title">Порт источника</h3><span class="num" id="d-num">01 / 06</span></div>
+      <p class="lbl">Что происходит</p>
+      <p class="body" id="d-what"></p>
+      <p class="lbl">Преобразование</p>
+      <p class="body" id="d-conv"></p>
+    </div>
+    <div class="panel risk">
+      <p class="lbl">Риск на этом шаге</p>
+      <p class="body" id="d-risk"></p>
+      <p class="lbl">Как заметить и проверить</p>
+      <p class="body check" id="d-check"></p>
+    </div>
+  </div>
+
+  <div class="readout"><span>шаг <b id="d-count">1 из 6</b> · <span id="d-name">порт источника</span></span><span>стрелки ← → переключают</span></div>
+</div>
+
+<script>
+(function () {
+  var data = [
+    {
+      name: "порт источника",
+      title: "Порт источника",
+      what: "Сетевой адаптер получает готовый кадр от канального уровня и выдаёт последовательность битов через интерфейс физического уровня. Физический уровень не смотрит на MAC-адреса и IP-адреса: для него это поток нулей и единиц.",
+      conv: "Кадр и служебные поля выше превращаются в поток битов. Порт согласует скорость и дуплекс с удалённой стороной.",
+      risk: "Несогласованный дуплекс или скорость: одна сторона ждёт полный дуплекс, другая работает в полудуплексе. Появляются коллизии и ошибки при формально поднятом линке.",
+      check: "Сверить скорость и дуплекс на обоих концах, оставить автоматическое согласование включённым. Ошибки CRC и коллизии видны в счётчиках порта."
+    },
+    {
+      name: "кодирование",
+      title: "Кодирование битов",
+      what: "Кодер превращает биты в символы линейного кода. В простом NRZ высокий уровень означает 1, низкий 0; в манчестерском коде каждый бит задаёт переход в середине такта. В 1000BASE-T по четырём парам одновременно идёт многоуровневый сигнал PAM-5.",
+      conv: "Биты становятся символами: один символ может нести несколько битов. Код добавляет переходы для синхронизации приёмника.",
+      risk: "Длинная серия одинаковых битов без переходов теряет синхронизацию. Код с большой избыточностью требует более широкой полосы и снижает полезную скорость.",
+      check: "Проверить соответствие кодировки и стандарта на обоих концах. Ошибки синхронизации обычно дают рост числа ошибок кадров и потерю линка."
+    },
+    {
+      name: "передатчик",
+      title: "Передатчик физического уровня",
+      what: "Передатчик формирует физический сигнал: изменяет напряжение на витой паре, включает лазер или светодиод в оптике либо модулирует несущую радиоканала. Уровни, фронты импульсов и мощность должны попадать в допуск приёмника.",
+      conv: "Электрические импульсы или символы превращаются в напряжение на паре, импульсы света или радиоволну. Информация остаётся той же, меняется только физический носитель.",
+      risk: "Слишком слабый сигнал не дойдёт до приёмника, слишком мощный перегружает его вход. Неверный трансивер или длина волны несовместимы с волокном и соседним портом.",
+      check: "Сверить тип трансивера, длину волны, скорость и допустимую мощность. Для меди проверить обжим и контакты, для оптики чистоту торцов и тип волокна."
+    },
+    {
+      name: "среда",
+      title: "Среда передачи",
+      what: "Сигнал проходит по витой паре, коаксиальному кабелю, оптоволокну или радиоканалу. В меди работает дифференциальная пара, в оптике свет удерживается в сердцевине, в радио волна идёт через пространство и отражается от препятствий.",
+      conv: "Сигнал ослабевает с расстоянием, частотой и потерями на разъёмах. Оптика не проводит ток и не ловит электромагнитные помехи, но боится грязи и резких изгибов.",
+      risk: "Затухание сверх бюджета, помехи и перекрёстные наводки, длина больше 100 м для витой пары, загрязнённый торец оптики, загромождённый радиоканал.",
+      check: "Измерить длину и затухание, проверить категорию или тип волокна, осмотреть трассы. Для радио посмотреть занятость канала и уровень сигнала."
+    },
+    {
+      name: "приёмник",
+      title: "Приёмник физического уровня",
+      what: "Приёмник усиливает и фильтрует входящий сигнал, восстанавливает тактовую частоту и через равные интервалы измеряет уровень. Сравнение с порогом между нулём и единицей даёт поток символов.",
+      conv: "Напряжение, свет или радиоволна снова превращаются в символы и биты. Помеха, сложившаяся с сигналом, может сдвинуть уровень через порог решения.",
+      risk: "Шум рядом с порогом, многолучевые задержки в радио, перегрузка входа, нехватка запаса по шуму. Чем хуже отношение сигнал/шум, тем выше доля ошибок.",
+      check: "Проверить уровень сигнала и ошибки на порту. Для радиоканала сменить канал или уменьшить мощность и переставить точку доступа."
+    },
+    {
+      name: "порт получателя",
+      title: "Декодирование и порт получателя",
+      what: "Декодер преобразует символы обратно в биты, проверяет целостность потока и передаёт кадр канальному уровню. Если кадр искажён, канальный уровень обнаружит ошибку по контрольной сумме и отбросит его.",
+      conv: "Символы снова становятся битами, затем порт собирает кадр. Физический уровень заканчивается здесь, дальше работают MAC-адреса и пакеты.",
+      risk: "Ошибки на физике доходят наверх как потерянные кадры и падение скорости. Программы видят обрыв, хотя причина в кабеле, разъёме, оптике или помехе.",
+      check: "Начать с физики: длина, категория, разъём, чистка оптики, помехи и дуплекс. Счётчики ошибок порта показывают, где искать."
+    }
+  ];
+
+  var buttons = [].slice.call(document.querySelectorAll(".step"));
+  var els = {
+    title: document.getElementById("d-title"),
+    num: document.getElementById("d-num"),
+    what: document.getElementById("d-what"),
+    conv: document.getElementById("d-conv"),
+    risk: document.getElementById("d-risk"),
+    check: document.getElementById("d-check"),
+    count: document.getElementById("d-count"),
+    name: document.getElementById("d-name")
+  };
+  var cur = 0;
+
+  function show(i) {
+    cur = (i + data.length) % data.length;
+    var d = data[cur];
+    els.title.textContent = d.title;
+    els.what.textContent = d.what;
+    els.conv.textContent = d.conv;
+    els.risk.textContent = d.risk;
+    els.check.textContent = d.check;
+    els.num.textContent = ("0" + (cur + 1)) + " / 06";
+    els.count.textContent = (cur + 1) + " из 6";
+    els.name.textContent = d.name;
+    buttons.forEach(function (b, k) { b.setAttribute("aria-pressed", k === cur ? "true" : "false"); });
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener("click", function () { show(Number(b.dataset.k)); });
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowRight") { show(cur + 1); e.preventDefault(); }
+    if (e.key === "ArrowLeft") { show(cur - 1); e.preventDefault(); }
+  });
+  show(0);
+})();
+</script>
+</body>
+</html>

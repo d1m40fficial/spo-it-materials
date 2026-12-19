@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Режимы защиты Wi-Fi</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#B4472A; --soft:#F6E2DA; --line:rgba(45,49,66,.16); --blue:#2C5D8A; --bluebg:#E4EEF7; --green:#0F7A58; --greenbg:#E1F3EC; --amber:#8A5A12; --amberbg:#F8EEDB; --red:#A32D2D; --redbg:#FCEBEB; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 11px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .modes { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:6px; margin-bottom:10px; }
+  .mode { border:1px solid var(--line); border-radius:8px; background:#fff; padding:8px 6px 7px; text-align:center; cursor:pointer; font:600 12px/1.25 "Segoe UI", sans-serif; color:var(--muted); transition:border-color .15s, background .15s, color .15s; }
+  .mode small { display:block; margin-top:3px; font:400 11px/1.2 "Segoe UI", sans-serif; color:var(--muted); }
+  .mode:hover { border-color:var(--accent); color:var(--ink); }
+  .mode:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .mode[aria-pressed="true"] { background:var(--soft); border-color:var(--accent); color:#7A2C16; }
+  .mode[aria-pressed="true"] small { color:#7A2C16; }
+  .card { border:1px solid var(--line); border-radius:9px; background:#fff; padding:12px 13px 11px; }
+  .card-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:8px; }
+  .card-title { margin:0; font:700 16px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .status { font:600 11px/1.2 Consolas, monospace; border-radius:999px; padding:4px 8px; background:var(--bluebg); color:var(--blue); }
+  .status.bad { background:var(--redbg); color:var(--red); }
+  .status.warn { background:var(--amberbg); color:var(--amber); }
+  .status.ok { background:var(--greenbg); color:var(--green); }
+  .row { display:grid; grid-template-columns:104px minmax(0,1fr); gap:8px; padding:7px 0; border-top:1px solid var(--line); font:12px/1.45 "Segoe UI", sans-serif; }
+  .row:first-of-type { border-top:0; }
+  .row b { font:600 12px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .box { margin-top:8px; border-radius:8px; padding:8px 10px; font:12px/1.45 "Segoe UI", sans-serif; }
+  .box b { display:block; margin-bottom:2px; font:600 11px/1.2 Consolas, monospace; letter-spacing:.06em; text-transform:uppercase; }
+  .box.pros { background:var(--greenbg); color:#173E30; }
+  .box.pros b { color:var(--green); }
+  .box.risks { background:var(--redbg); color:#5A1B1B; }
+  .box.risks b { color:var(--red); }
+  .advice { margin:9px 0 0; padding-top:8px; border-top:1px solid var(--line); font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .advice b { color:var(--ink); font-weight:600; }
+  .foot { margin-top:8px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  @media (max-width:560px) {
+    .modes { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .row { grid-template-columns:1fr; gap:2px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Wi-Fi · защита и аутентификация</p>
+  <div class="modes" role="group" aria-label="Режим защиты Wi-Fi">
+    <button type="button" class="mode" data-mode="open" aria-pressed="false">Открытая<small>без шифрования</small></button>
+    <button type="button" class="mode" data-mode="wep" aria-pressed="false">WEP<small>устарела</small></button>
+    <button type="button" class="mode" data-mode="wpa2-psk" aria-pressed="true">WPA2 Personal<small>общий пароль</small></button>
+    <button type="button" class="mode" data-mode="wpa2-ent" aria-pressed="false">WPA2 Enterprise<small>сервер RADIUS</small></button>
+    <button type="button" class="mode" data-mode="wpa3-psk" aria-pressed="false">WPA3 Personal<small>SAE и PMF</small></button>
+    <button type="button" class="mode" data-mode="wpa3-ent" aria-pressed="false">WPA3 Enterprise<small>192-битный набор</small></button>
+  </div>
+  <div class="card" aria-live="polite">
+    <div class="card-head">
+      <h3 class="card-title" id="title">WPA2 Personal</h3>
+      <span class="status ok" id="status">допустимо дома</span>
+    </div>
+    <div class="row"><b>Шифрование</b><span id="enc"></span></div>
+    <div class="row"><b>Аутентификация</b><span id="auth"></span></div>
+    <div class="box pros"><b>Плюсы</b><span id="pros"></span></div>
+    <div class="box risks"><b>Риски</b><span id="risks"></span></div>
+    <p class="advice" id="advice"></p>
+  </div>
+  <div class="foot"><span id="readout">нажимайте режим защиты</span><span>выбор зависит от устройств и требований сети</span></div>
+</div>
+<script>
+const data = {
+  "open": {
+    title: "Открытая сеть",
+    status: "не использовать для данных",
+    statusClass: "bad",
+    enc: "нет: кадры идут открытым текстом",
+    auth: "нет; страница портала не шифрует трафик",
+    pros: "просто подключиться; годится только для гостей вместе с VPN и HTTPS",
+    risks: "трафик перехватывают в радиусе приёма; поддельная точка доступа; нельзя доверять сети",
+    advice: "Только для гостевого доступа с VPN; банк и почту без защиты не открывать."
+  },
+  "wep": {
+    title: "WEP",
+    status: "устарела",
+    statusClass: "bad",
+    enc: "RC4 с коротким вектором инициализации (24 бита)",
+    auth: "общий статический ключ",
+    pros: "совместимость со старым оборудованием",
+    risks: "взламывается быстро; ключ подбирают по перехваченному трафику; фактической защиты нет",
+    advice: "Отключайте WEP; старое оборудование заменяйте или изолируйте в отдельную сеть."
+  },
+  "wpa2-psk": {
+    title: "WPA2 Personal",
+    status: "допустимо дома",
+    statusClass: "ok",
+    enc: "AES-CCMP (128 бит)",
+    auth: "общий пароль PSK и четырёхэтапное рукопожатие",
+    pros: "стойкое шифрование, широкая поддержка устройств, простая настройка",
+    risks: "один пароль на всех; слабый пароль подбирают по записанному рукопожатию; нет учёта пользователей",
+    advice: "Длинный случайный пароль, обновление прошивки, WPS выключен."
+  },
+  "wpa2-ent": {
+    title: "WPA2 Enterprise",
+    status: "для организации",
+    statusClass: "ok",
+    enc: "AES-CCMP (128 бит)",
+    auth: "802.1X и EAP через сервер RADIUS, у каждого свой вход",
+    pros: "личные учётные записи, отзыв доступа, журнал подключений",
+    risks: "сложная настройка; без проверки сертификата сервера возможна поддельная точка доступа",
+    advice: "Проверяйте сертификат сервера на клиентах, выбирайте EAP-TLS или PEAP с проверкой."
+  },
+  "wpa3-psk": {
+    title: "WPA3 Personal",
+    status: "современный выбор",
+    statusClass: "ok",
+    enc: "AES-CCMP или GCMP-128",
+    auth: "SAE вместо PSK; стойкость к перехвату рукопожатия",
+    pros: "прямая секретность, защита от офлайн-подбора пароля по рукопожатию, PMF по умолчанию",
+    risks: "старые устройства не подключаются; слабый пароль уязвим к онлайн-подбору; режим совместимости снижает защиту",
+    advice: "Для домашней и малой офисной сети с современными устройствами."
+  },
+  "wpa3-ent": {
+    title: "WPA3 Enterprise",
+    status: "максимальная защита",
+    statusClass: "ok",
+    enc: "GCMP-256 в 192-битном наборе и AES-CCMP",
+    auth: "802.1X и EAP с современными методами",
+    pros: "высокая стойкость для организаций, личные учётные записи и отзыв доступа",
+    risks: "нужны современные точки доступа, сервер и клиенты; дороже в администрировании",
+    advice: "Для организаций с чувствительными данными и современным парком устройств."
+  }
+};
+let active = "wpa2-psk";
+const buttons = [...document.querySelectorAll(".mode")];
+const title = document.getElementById("title");
+const status = document.getElementById("status");
+const enc = document.getElementById("enc");
+const auth = document.getElementById("auth");
+const pros = document.getElementById("pros");
+const risks = document.getElementById("risks");
+const advice = document.getElementById("advice");
+const readout = document.getElementById("readout");
+
+function render() {
+  const d = data[active];
+  buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === active ? "true" : "false"));
+  title.textContent = d.title;
+  status.textContent = d.status;
+  status.className = "status " + d.statusClass;
+  enc.textContent = d.enc;
+  auth.textContent = d.auth;
+  pros.textContent = d.pros;
+  risks.textContent = d.risks;
+  advice.innerHTML = "<b>Когда выбирать:</b> " + d.advice;
+  readout.textContent = d.title;
+}
+
+buttons.forEach(b => b.addEventListener("click", () => { active = b.dataset.mode; render(); }));
+render();
+</script>
+</body>
+</html>

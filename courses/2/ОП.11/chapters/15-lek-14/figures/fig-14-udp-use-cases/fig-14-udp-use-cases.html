@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Приложения на UDP</title>
+<style>
+  :root { color-scheme:light; --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#D04A28; --soft:#F4E1D8; --line:rgba(45,49,66,.16); --ok:#0F8A63; --oksoft:#E1F5EE; --warn:#A33A2B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .apps { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:6px; margin-bottom:14px; }
+  .app { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:10px 7px 9px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .app small { display:block; margin-top:4px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .app[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#8A2F17; }
+  .app:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:164px; }
+  .panel h3 { margin:0 0 6px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 9px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel b { color:var(--ink); font-weight:600; }
+  .tag { display:inline-block; margin:0 4px 4px 0; padding:2px 7px; border:1px solid var(--line); border-radius:999px; font:11px/1.4 Consolas, monospace; color:var(--muted); background:var(--paper); }
+  .loss { color:var(--warn); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .apps { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Приложения на UDP · задержка, потери и реакция</p>
+
+  <div class="apps" role="group" aria-label="Приложения на UDP">
+    <button class="app" data-app="0" aria-pressed="true">DNS<small>порт 53</small></button>
+    <button class="app" data-app="1" aria-pressed="false">Голос<small>RTP</small></button>
+    <button class="app" data-app="2" aria-pressed="false">Видеопоток<small>RTP / QUIC</small></button>
+    <button class="app" data-app="3" aria-pressed="false">Игры<small>снимки состояния</small></button>
+    <button class="app" data-app="4" aria-pressed="false">DHCP<small>порты 67 и 68</small></button>
+    <button class="app" data-app="5" aria-pressed="false">Мониторинг<small>SNMP / syslog</small></button>
+    <button class="app" data-app="6" aria-pressed="false">QUIC<small>порт 443</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">DNS</h3>
+      <p id="d-why"></p>
+      <p><b>Требование к задержке:</b> <span id="d-delay"></span></p>
+      <p><b>Допустимые потери:</b> <span id="d-loss"></span></p>
+    </div>
+    <div class="panel">
+      <p><b>Реакция на потери:</b> <span id="d-react"></span></p>
+      <p><b>Транспорт и пример:</b> <span id="d-proto"></span></p>
+      <p class="loss" id="d-risk"></p>
+    </div>
+  </div>
+  <div class="readout"><span>приложение: <b id="d-name">DNS</b></span><span id="d-count">1 из 7</span></div>
+</div>
+
+<script>
+  const apps = [
+    {
+      name:"DNS", title:"DNS", proto:"UDP, порт 53",
+      why:"Запрос и ответ обычно короткие и помещаются в одну дейтаграмму. Запрос идемпотентный, его легко повторить по тайм-ауту.",
+      delay:"один круг обмена до сервера имён; рукопожатие TCP не нужно",
+      loss:"редкие потери, клиент не ждёт бесконечно",
+      react:"тайм-аут и повтор запроса; при флаге усечения TC клиент переходит на TCP",
+      risk:"Большой ответ DNSSEC или длинная цепочка записей не помещается в датаграмму."
+    },
+    {
+      name:"Голос", title:"Голос и VoIP", proto:"RTP поверх UDP",
+      why:"Кадр голоса устаревает за десятки миллисекунд. Повтор потерянного кадра пришёл бы слишком поздно и только задержал бы следующие.",
+      delay:"критична: опоздание на двести миллисекунд уже воспринимается как помеха",
+      loss:"допустимы единичные кадры",
+      react:"буфер джиттера, подавление пропусков по соседним кадрам, отчёты RTCP без повтора",
+      risk:"Длинная серия потерь слышна как обрыв или металлический голос."
+    },
+    {
+      name:"Видеопоток", title:"Потоковое видео", proto:"RTP или QUIC; запись часто по TCP и HTTP",
+      why:"Для живого видео важна свежесть картинки. Записанный фильм с большим буфером, наоборот, выгоднее доставлять надёжно через TCP или QUIC.",
+      delay:"для трансляции критична, для записи зритель готов ждать буфер",
+      loss:"в реальном времени допустимы и маскируются, в записи недопустимы",
+      react:"живое видео пропускает или сглаживает кадры; запись повторяет потерянное на надёжном транспорте",
+      risk:"Выбор зависит от задержки: один протокол не подходит всем видеосценариям."
+    },
+    {
+      name:"Игры", title:"Сетевые игры", proto:"собственный UDP-протокол",
+      why:"Игроку нужно текущее положение объектов, а не устаревший снимок. Потерянный снимок состояния быстро теряет ценность.",
+      delay:"очень низкая: десятки обновлений в секунду",
+      loss:"допустимы для снимков состояния, недопустимы для покупок и чата",
+      react:"интерполяция, предсказание, номера последовательностей; для важных событий отдельный надёжный канал",
+      risk:"Без защиты от дубликатов и повторов важное действие может выполниться дважды."
+    },
+    {
+      name:"DHCP", title:"DHCP", proto:"UDP, порты 67 и 68",
+      why:"Клиент ещё не имеет IP-адреса и не знает сервера, поэтому отправляет широковещательный запрос. TCP в такой ситуации начать соединение не может.",
+      delay:"не критична, важна доставка до получения адреса",
+      loss:"запрос повторяется по таймеру",
+      react:"повтор широковещательного запроса, затем запрос предложенного адреса и подтверждение",
+      risk:"Широковещание не выходит за пределы сегмента без специальной настройки."
+    },
+    {
+      name:"Мониторинг", title:"Мониторинг и журналы", proto:"SNMP, syslog, NTP",
+      why:"Короткие частые сообщения телеметрии не требуют соединения на каждую метрику. Потеря одной точки не разрушает общую картину.",
+      delay:"умеренная, важен регулярный поток измерений",
+      loss:"отдельная метрика или запись журнала может пропасть",
+      react:"следующий опрос или следующая запись; для критичных событий используют TCP и TLS",
+      risk:"По поддельному адресу источника можно засорить журнал или вызвать усиление ответов."
+    },
+    {
+      name:"QUIC", title:"QUIC поверх UDP", proto:"UDP, порт 443",
+      why:"UDP служит простым контейнером, который проходит через сети и NAT. Надёжность, порядок и шифрование QUIC обеспечивает сам.",
+      delay:"низкая: быстрый старт и несколько независимых потоков",
+      loss:"восстанавливаются внутри QUIC, не блокируя другие потоки",
+      react:"подтверждения, повторные передачи, управление перегрузкой и TLS 1.3 внутри QUIC",
+      risk:"Это не отказ от надёжности, а перенос её на уровень приложения."
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".app")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const a = apps[i];
+    document.getElementById("d-title").textContent = a.title;
+    document.getElementById("d-why").textContent = a.why;
+    document.getElementById("d-delay").textContent = a.delay;
+    document.getElementById("d-loss").textContent = a.loss;
+    document.getElementById("d-react").textContent = a.react;
+    document.getElementById("d-proto").textContent = a.proto;
+    document.getElementById("d-risk").textContent = a.risk;
+    document.getElementById("d-name").textContent = a.name;
+    document.getElementById("d-count").textContent = `${i + 1} из 7`;
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % apps.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + apps.length - 1) % apps.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>
