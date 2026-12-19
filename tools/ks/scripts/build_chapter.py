@@ -365,6 +365,22 @@ CHECKLIST_SCRIPT = r"""
 })();
 """
 
+RECAP_SCRIPT = r"""
+(function(){
+  window.addEventListener('message', function(ev){
+    var d = ev.data;
+    if(!d || d.source !== 'lecture-recap' || d.type !== 'expanded') return;
+    var frames = document.querySelectorAll('.recap-figure iframe');
+    for(var i = 0; i < frames.length; i++){
+      if(frames[i].contentWindow !== ev.source) continue;
+      var fig = frames[i].closest('.recap-figure');
+      if(fig) fig.classList.toggle('is-expanded', !!d.value);
+      break;
+    }
+  });
+})();
+"""
+
 REVEAL_SCRIPT = r"""
 (function(){
   if(!('IntersectionObserver' in window)) return;
@@ -1217,7 +1233,8 @@ def main():
                 + "\n.codehilite,.codehilite pre{background:var(--code-bg)!important}")
 
     fig_script = FIG_SCRIPT.replace("__FIX__", json.dumps(IFRAME_FIX).replace("</", "<\\/"))
-    script = (SHADER_JS + (GATE_SCRIPT if has_gate else "") + READ_SCRIPT + REVEAL_SCRIPT + PDF_SCRIPT + CHECKLIST_SCRIPT
+    script = (SHADER_JS + (GATE_SCRIPT if has_gate else "") + READ_SCRIPT + REVEAL_SCRIPT + RECAP_SCRIPT
+              + PDF_SCRIPT + CHECKLIST_SCRIPT
               + (fig_script if any(f["status"] == "built" for f in figures) else "")
               + (QUIZ_SCRIPT if has_quiz else ""))
     modals = QUIZ_MODALS_HTML if has_quiz else ""
