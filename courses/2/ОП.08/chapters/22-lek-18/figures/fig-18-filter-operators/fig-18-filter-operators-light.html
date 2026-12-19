@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Операторы фильтрации: пример и результат</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --blue:#4A6FA5; --blue-soft:#E8F0FA; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .ops { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .ops button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:6px 10px; font:600 11px/1.2 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .ops button:hover { border-color:var(--accent); }
+  .ops button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .ops button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .cards { display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:10px; align-items:start; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 11px; min-width:0; }
+  .card.example { border-top:3px solid var(--accent); }
+  .card.result { border-top:3px solid var(--blue); }
+  .card h3 { margin:0 0 6px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .sql { margin:0; padding:9px 10px; border-radius:6px; background:#F4F1EC; font:11px/1.5 Consolas, monospace; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink); }
+  .note { margin:8px 0 0; font:11.5px/1.5 "Segoe UI", system-ui, sans-serif; color:var(--muted); }
+  .count { margin:0 0 7px; font:700 22px/1 "Segoe UI", system-ui, sans-serif; color:var(--blue); }
+  .count small { font:600 10px/1 Consolas, monospace; letter-spacing:.04em; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font:11px/1.35 Consolas, monospace; }
+  th { text-align:left; padding:5px 6px; background:#F1ECE4; color:var(--muted); font-weight:600; }
+  td { padding:5px 6px; border-top:1px solid var(--line); vertical-align:top; overflow-wrap:anywhere; }
+  td.null { color:#A33A2B; }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) { .cards { grid-template-columns:1fr; } .readout { flex-direction:column; gap:3px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">WHERE · операторы фильтрации</p>
+  <div class="ops" role="group" aria-label="Оператор условия WHERE">
+    <button type="button" data-op="eq" aria-pressed="true">=</button>
+    <button type="button" data-op="ne" aria-pressed="false">&lt;&gt;</button>
+    <button type="button" data-op="gt" aria-pressed="false">&gt;</button>
+    <button type="button" data-op="between" aria-pressed="false">BETWEEN</button>
+    <button type="button" data-op="in" aria-pressed="false">IN</button>
+    <button type="button" data-op="like" aria-pressed="false">LIKE</button>
+    <button type="button" data-op="null" aria-pressed="false">IS NULL</button>
+  </div>
+  <div class="cards">
+    <div class="card example">
+      <h3>Условие WHERE</h3>
+      <pre class="sql" id="sql"></pre>
+      <p class="note" id="note"></p>
+    </div>
+    <div class="card result">
+      <h3>Результат выборки</h3>
+      <p class="count"><span id="count">0</span><small> строк найдено</small></p>
+      <table>
+        <thead><tr><th>код_категории</th><th>название</th><th>код_родителя</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="readout"><span>таблица: <b>категория</b></span><span>условие проверяется для каждой строки до сортировки</span></div>
+</div>
+
+<script>
+  const rows = [
+    { id: 1, name: "Художественная литература", parent: null },
+    { id: 2, name: "Детская литература", parent: null },
+    { id: 3, name: "Учебная литература", parent: null },
+    { id: 4, name: "Справочная литература", parent: null },
+    { id: 5, name: "Компьютерная литература", parent: null },
+    { id: 6, name: "Деловая литература", parent: 1 },
+    { id: 8, name: "История", parent: null },
+    { id: 11, name: "Иностранная литература", parent: 1 },
+    { id: 12, name: "Подарочные издания", parent: 1 }
+  ];
+  const ops = {
+    eq: {
+      where: "код_категории = 6",
+      test: r => r.id === 6,
+      note: "Равенство оставляет только точное совпадение. Если значение в столбце равно NULL, условие не станет истинным."
+    },
+    ne: {
+      where: "код_категории <> 6",
+      test: r => r.id !== 6,
+      note: "Не равно отбирает все строки, кроме указанного значения. Пустые значения в столбце под это условие не попадут."
+    },
+    gt: {
+      where: "код_категории > 5",
+      test: r => r.id > 5,
+      note: "Строгое сравнение не включает границу. Чтобы граница вошла, пишут >= 5."
+    },
+    between: {
+      where: "код_категории BETWEEN 5 AND 10",
+      test: r => r.id >= 5 && r.id <= 10,
+      note: "BETWEEN включает обе границы и работает как >= 5 AND <= 10. Границы записывают по возрастанию."
+    },
+    in: {
+      where: "название IN ('История', 'Деловая литература')",
+      test: r => r.name === "История" || r.name === "Деловая литература",
+      note: "IN проверяет совпадение с одним из значений списка и заменяет длинную цепочку условий через OR."
+    },
+    like: {
+      where: "название LIKE 'И%'",
+      test: r => r.name.startsWith("И"),
+      note: "LIKE сравнивает строку с шаблоном: % заменяет любое число символов, _ заменяет ровно один символ."
+    },
+    null: {
+      where: "код_родителя IS NULL",
+      test: r => r.parent === null,
+      note: "Пустое значение проверяют через IS NULL. Запись = NULL не находит строки, потому что сравнение с NULL даёт неизвестность."
+    }
+  };
+  let current = "eq";
+  const sqlEl = document.getElementById("sql");
+  const noteEl = document.getElementById("note");
+  const countEl = document.getElementById("count");
+  const tbody = document.getElementById("rows");
+  const buttons = [...document.querySelectorAll(".ops button")];
+
+  function render() {
+    const op = ops[current];
+    sqlEl.textContent = "SELECT код_категории, название, код_родителя\nFROM категория\nWHERE " + op.where + "\nORDER BY код_категории;";
+    noteEl.textContent = op.note;
+    const picked = rows.filter(op.test);
+    countEl.textContent = String(picked.length);
+    tbody.textContent = "";
+    picked.forEach(r => {
+      const tr = document.createElement("tr");
+      const cells = [String(r.id), r.name, r.parent === null ? "NULL" : String(r.parent)];
+      cells.forEach((value, i) => {
+        const td = document.createElement("td");
+        td.textContent = value;
+        if (i === 2 && r.parent === null) td.className = "null";
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    buttons.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.op === current)));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => {
+    current = b.dataset.op;
+    render();
+  }));
+  render();
+</script>
+</body>
+</html>

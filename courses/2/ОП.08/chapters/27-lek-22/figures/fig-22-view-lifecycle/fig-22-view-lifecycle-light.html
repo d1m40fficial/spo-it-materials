@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Жизненный цикл представления</title>
+<style>
+  :root { --paper:#FAF7FB; --ink:#2B2733; --muted:#625A6E; --accent:#7A4BB3; --deep:#54307E; --soft:#EFE4F7; --line:rgba(43,39,51,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 11px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; margin-bottom:14px; }
+  .stop { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:10px 8px 9px; text-align:left; cursor:pointer; color:var(--ink); font:600 13px/1.2 "Segoe UI", sans-serif; }
+  .stop small { display:block; margin-top:4px; font:500 11px/1.2 Consolas, monospace; color:var(--muted); }
+  .stop[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); }
+  .stop:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1.05fr .95fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:176px; }
+  .panel h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 9px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p:last-child { margin-bottom:0; }
+  .panel b { color:var(--ink); font-weight:600; }
+  .label { display:block; margin-bottom:2px; font:600 11px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); }
+  .example { display:block; padding:7px 9px; border:1px solid var(--line); border-radius:7px; background:var(--paper); font:12px/1.45 Consolas, monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .question { color:var(--ink); }
+  .risk { color:var(--ink); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:12px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; overflow-wrap:anywhere; }
+  @media (max-width:620px) {
+    .rail { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+  @media (max-width:380px) {
+    .rail { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Запрос · создание · чтение · правка · удаление</p>
+  <div class="rail" role="group" aria-label="Шаги жизненного цикла представления">
+    <button class="stop" type="button" data-step="0" aria-pressed="true">Запрос<small>шаг 1</small></button>
+    <button class="stop" type="button" data-step="1" aria-pressed="false">Создание<small>шаг 2</small></button>
+    <button class="stop" type="button" data-step="2" aria-pressed="false">Чтение<small>шаг 3</small></button>
+    <button class="stop" type="button" data-step="3" aria-pressed="false">Правка<small>шаг 4</small></button>
+    <button class="stop" type="button" data-step="4" aria-pressed="false">Удаление<small>шаг 5</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="l-title">Запрос</h3>
+      <p><span class="label">Действие</span><span id="l-action"></span></p>
+      <p><span class="label">Результат</span><span class="example" id="l-result"></span></p>
+    </div>
+    <div class="panel">
+      <p><span class="label">Вопрос</span><span class="question" id="l-question"></span></p>
+      <p><span class="label">Риск</span><span class="risk" id="l-risk"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>шаг: <b id="l-step">Запрос</b></span><span id="l-count">1 из 5</span></div>
+</div>
+
+<script>
+  const steps = [
+    {
+      name: "Запрос",
+      title: "Запрос: проверить расчёт",
+      action: "Пишем SELECT с WITH или подзапросом, смотрим строки и EXPLAIN QUERY PLAN, перечисляем нужные снаружи столбцы.",
+      result: "Проверенный текст запроса и понятный набор столбцов",
+      question: "Какой вопрос отчёта закрывает запрос и какие столбцы нужны снаружи?",
+      risk: "Запрос дублирует другой отчёт или содержит лишнее соединение, которое не нужно снаружи."
+    },
+    {
+      name: "Создание",
+      title: "Создание: сохранить определение",
+      action: "Выполняем CREATE VIEW с явным списком имён столбцов и проверяем запись в sqlite_master.",
+      result: "В каталоге сохранён текст SELECT, строки не копируются",
+      question: "Стабильны ли имена столбцов для всех отчётов и приложений?",
+      risk: "SELECT * или выражение без псевдонима дают неудобные имена, а CREATE VIEW IF NOT EXISTS не обновляет старое определение."
+    },
+    {
+      name: "Чтение",
+      title: "Чтение: использовать как таблицу",
+      action: "Обращаемся к представлению в SELECT, JOIN и WHERE, сортировку и ограничение строк пишем во внешнем запросе.",
+      result: "Отчёты получают актуальные строки при каждом обращении",
+      question: "Понимают ли авторы отчётов, что результат вычисляется заново, а не хранится?",
+      risk: "Представление считают кэшем или снимком и не смотрят план тяжёлого запроса."
+    },
+    {
+      name: "Правка",
+      title: "Правка: пересоздать и сверить",
+      action: "Правим определение через DROP VIEW и CREATE VIEW, проверяем план и сравниваем контрольные суммы на тех же данных.",
+      result: "Все отчёты получают новое правило расчёта автоматически",
+      question: "Не сломает ли правка имена столбцов, смысл значений и ожидания приложения?",
+      risk: "Забытый DROP VIEW оставляет старую версию, а смена единицы измерения превращает цену в сумму."
+    },
+    {
+      name: "Удаление",
+      title: "Удаление: проверить зависимости",
+      action: "Ищем представления и отчёты, которые ссылаются на объект, затем выполняем DROP VIEW и проверяем оставшиеся запросы.",
+      result: "Объект удалён из схемы, зависимости проверены",
+      question: "Кто ещё ссылается на представление и что сломается без него?",
+      risk: "Удаление нижнего представления ломает верхнее, а SQLite не проверяет зависимости при DROP VIEW."
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".stop")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const s = steps[i];
+    document.getElementById("l-title").textContent = s.title;
+    document.getElementById("l-action").textContent = s.action;
+    document.getElementById("l-result").textContent = s.result;
+    document.getElementById("l-question").textContent = s.question;
+    document.getElementById("l-risk").textContent = s.risk;
+    document.getElementById("l-step").textContent = s.name;
+    document.getElementById("l-count").textContent = (i + 1) + " из 5";
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % steps.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + steps.length - 1) % steps.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Порядок безопасной миграции</title>
+<style>
+  :root { --paper:#FAF7FB; --ink:#2B2733; --muted:#625A6E; --accent:#7A4BB3; --deep:#54307E; --soft:#EFE4F7; --warn:#A04418; --warn-soft:#FBEBDD; --line:rgba(43,39,51,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .lead { margin:0 0 12px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .group-label { display:block; margin:0 0 6px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .steps { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:7px; margin-bottom:12px; }
+  .pick { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 11.5px/1.2 "Segoe UI", sans-serif; min-width:0; }
+  .pick .num { display:block; margin-bottom:2px; font:700 10px/1 Consolas, monospace; color:var(--accent); letter-spacing:.06em; }
+  .pick[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); }
+  .pick[aria-pressed="true"] .num { color:var(--deep); }
+  .pick:focus-visible, .step:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .bar { height:5px; border-radius:3px; background:var(--soft); overflow:hidden; margin-bottom:11px; }
+  .bar span { display:block; height:100%; width:11%; background:var(--accent); border-radius:3px; transition:width .18s ease; }
+  .detail { display:grid; grid-template-columns:1.15fr .85fr; gap:10px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 13px; min-width:0; }
+  .tag { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .panel h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); overflow-wrap:anywhere; }
+  .row { margin:0 0 8px; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); overflow-wrap:anywhere; }
+  .row:last-child { margin-bottom:0; }
+  .row b { display:block; margin-bottom:2px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .val { color:var(--ink); }
+  code { display:block; padding:7px 8px; border:1px solid var(--line); border-radius:7px; background:var(--paper); color:var(--deep); font:600 11px/1.45 Consolas, monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .verdict { margin-top:8px; padding:8px 10px; border-radius:7px; background:var(--paper); border:1px solid var(--line); font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .verdict.warn { background:var(--warn-soft); border-color:rgba(160,68,24,.28); color:var(--warn); }
+  .nav { display:flex; justify-content:space-between; gap:8px; margin-top:11px; }
+  .step { appearance:none; border:1px solid var(--line); background:#fff; border-radius:7px; padding:6px 12px; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .step:disabled { opacity:.45; cursor:default; }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:540px) {
+    .frame { padding:14px 12px 12px; }
+    .steps { grid-template-columns:repeat(3, minmax(0,1fr)); gap:5px; }
+    .pick { padding:6px 6px; font-size:10.5px; }
+    .detail { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">ОП.08 · Пересборка таблицы</p>
+  <p class="lead">Девять шагов безопасной миграции для таблицы книга: усилить CHECK (цена_коп > 0), сохранив 4800 строк и связи.</p>
+
+  <span class="group-label">Шаги миграции</span>
+  <div class="steps" role="group" aria-label="Шаги миграции">
+    <button type="button" class="pick" data-step="deps" aria-pressed="false"><span class="num">01</span>Зависимости</button>
+    <button type="button" class="pick" data-step="copy" aria-pressed="false"><span class="num">02</span>Копия</button>
+    <button type="button" class="pick" data-step="violations" aria-pressed="false"><span class="num">03</span>Нарушения</button>
+    <button type="button" class="pick" data-step="dry" aria-pressed="false"><span class="num">04</span>Прогон</button>
+    <button type="button" class="pick" data-step="begin" aria-pressed="false"><span class="num">05</span>Ключи и старт</button>
+    <button type="button" class="pick" data-step="transfer" aria-pressed="false"><span class="num">06</span>Перенос</button>
+    <button type="button" class="pick" data-step="replace" aria-pressed="false"><span class="num">07</span>Замена</button>
+    <button type="button" class="pick" data-step="verify" aria-pressed="false"><span class="num">08</span>Проверка</button>
+    <button type="button" class="pick" data-step="app" aria-pressed="false"><span class="num">09</span>Код и отчёт</button>
+  </div>
+
+  <div class="bar" aria-hidden="true"><span id="c-bar"></span></div>
+
+  <div class="detail">
+    <div class="panel">
+      <p class="tag" id="c-tag">Шаг 1 из 9</p>
+      <h3 id="c-title">Найти зависимости</h3>
+      <p class="row"><b>Вопрос</b><span class="val" id="c-question">Кто ссылается на книгу и что придётся пересоздать после DROP TABLE?</span></p>
+      <p class="row"><b>Проверка</b><span class="val" id="c-check">Запрос к sqlite_master показывает индексы, триггеры и представления; PRAGMA foreign_key_list перечисляет дочерние ссылки.</span></p>
+    </div>
+    <div class="panel">
+      <p class="tag">Средство и критерий</p>
+      <p class="row"><b>Команда или инструмент</b><span class="val" id="c-tool">sqlite_master, PRAGMA foreign_key_list, вкладка «Структура» phpMyAdmin</span></p>
+      <p class="row"><b>Критерий готовности</b><span class="val" id="c-done">Выписан список индексов, триггеров и представлений таблицы книга.</span></p>
+      <div class="verdict" id="c-why">Без описи индексы и триггеры исчезнут при удалении старой таблицы.</div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button type="button" class="step" id="prev">Назад</button>
+    <button type="button" class="step" id="next">Далее</button>
+  </div>
+  <div class="readout"><span>шаг: <b id="c-picked">Зависимости</b></span><span id="c-state">1 из 9</span></div>
+</div>
+
+<script>
+  const steps = {
+    deps: {
+      title: "Найти зависимости",
+      question: "Кто ссылается на книгу и что придётся пересоздать после DROP TABLE?",
+      check: "Запрос к sqlite_master показывает индексы, триггеры и представления; PRAGMA foreign_key_list перечисляет дочерние ссылки.",
+      tool: "sqlite_master, PRAGMA foreign_key_list, вкладка «Структура» phpMyAdmin",
+      done: "Выписан список индексов, триггеров и представлений таблицы книга.",
+      why: "Без описи индексы и триггеры исчезнут при удалении старой таблицы.",
+      warn: false,
+      picked: "Зависимости"
+    },
+    copy: {
+      title: "Сделать копию",
+      question: "Что вернёт базу, если миграция испортит данные?",
+      check: "Экспорт файла базы или SQL-дампа открывается отдельно, содержит те же 4800 строк и проходит контрольный SELECT.",
+      tool: "Экспорт в sqliteonline.com или вкладка «Экспорт» phpMyAdmin; копия таблицы книга_backup",
+      done: "Копия проверена открытием и счётом строк до начала изменения.",
+      why: "DDL в MySQL фиксируется неявно, а DROP TABLE в SQLite вне транзакции не откатывается.",
+      warn: true,
+      picked: "Копия"
+    },
+    violations: {
+      title: "Проверить нарушения",
+      question: "Какие строки не пройдут новое ограничение?",
+      check: "Запрос SELECT COUNT(*) FROM книга WHERE цена_коп <= 0 возвращает 0; год издания лежит между 1500 и 2100; дублей isbn нет.",
+      tool: "SELECT до ALTER TABLE, исправление цен по прайсу",
+      done: "Нарушающих строк нет, решение по каждой спорной записи записано.",
+      why: "Пересборка остановится на переносе, если старая строка нарушает CHECK.",
+      warn: true,
+      picked: "Нарушения"
+    },
+    dry: {
+      title: "Прогнать на копии",
+      question: "Скрипт целиком выполняется на отдельной копии без ошибок?",
+      check: "Скрипт из sqliteonline.com или phpMyAdmin проходит на копии, число строк совпадает, план отката проверен.",
+      tool: "Отдельная вкладка sqliteonline.com или копия таблицы в phpMyAdmin",
+      done: "Результат на копии совпадает с ожидаемым, порядок шагов и блокировки оценены.",
+      why: "Ошибка на копии не задевает рабочую базу и не требует срочного восстановления.",
+      warn: false,
+      picked: "Прогон"
+    },
+    begin: {
+      title: "Снять ключи и открыть транзакцию",
+      question: "В каком порядке выключают внешние ключи и начинают транзакцию?",
+      check: "PRAGMA foreign_keys = OFF выполнен до BEGIN; транзакция открыта; настройку внешних ключей не меняют внутри транзакции.",
+      tool: "PRAGMA foreign_keys = OFF; BEGIN;",
+      done: "SQLite подтверждает отключённую проверку ключей до начала переноса.",
+      why: "DROP TABLE при включённых ключах падает на 185 позициях заказов.",
+      warn: true,
+      picked: "Ключи и старт"
+    },
+    transfer: {
+      title: "Создать новую и перенести строки",
+      question: "Как не перепутать столбцы при переносе?",
+      check: "Создана таблица книга_new с новым CHECK; INSERT перечисляет все десять столбцов явно; SELECT COUNT(*) даёт 4800.",
+      tool: "CREATE TABLE книга_new ...; INSERT INTO ... SELECT ...",
+      done: "Число строк 4800, суммы и контрольные записи совпадают со старой таблицей.",
+      why: "SELECT * при отличающемся порядке столбцов молча сдвигает цену и страницы.",
+      warn: false,
+      picked: "Перенос"
+    },
+    replace: {
+      title: "Заменить таблицу и вернуть объекты",
+      question: "Что исчезает вместе со старой таблицей и что нужно пересоздать?",
+      check: "DROP TABLE книга; ALTER TABLE книга_new RENAME TO книга; создан индекс idx_книга_название; триггеры и представления восстановлены.",
+      tool: "DROP TABLE, RENAME TO, CREATE INDEX, CREATE TRIGGER",
+      done: "Все объекты из описи первого шага снова существуют и разбираются без ошибок.",
+      why: "Индексы и триггеры удаляются вместе со старой таблицей.",
+      warn: false,
+      picked: "Замена"
+    },
+    verify: {
+      title: "Проверить связи и зафиксировать",
+      question: "Как убедиться, что ссылки и ограничения целы до фиксации?",
+      check: "PRAGMA foreign_key_check пуст; INSERT с ценой 0 отклонён как CHECK constraint failed; после COMMIT выполнен PRAGMA foreign_keys = ON.",
+      tool: "PRAGMA foreign_key_check; COMMIT; PRAGMA foreign_keys = ON;",
+      done: "Проверки пройдены, ключи включены, счётчик строк 4800.",
+      why: "Ошибка до COMMIT откатывается, после COMMIT её исправляют только копией.",
+      warn: true,
+      picked: "Проверка"
+    },
+    app: {
+      title: "Обновить код и отчёт",
+      question: "Какие запросы и отчёты зависят от изменённой схемы?",
+      check: "Запросы приложения, сохранённые SQL-файлы и отчёты обновлены; новое ограничение проверено вставкой; изменение описано в журнале миграций.",
+      tool: "Файл запросов, форма отчёта, журнал миграций",
+      done: "Приложение и отчёты работают с новой схемой, пользователи знают о новых правилах.",
+      why: "Схема и код, выпущенные по отдельности, ломают часть функций.",
+      warn: false,
+      picked: "Код и отчёт"
+    }
+  };
+  const keys = Object.keys(steps);
+  const buttons = [...document.querySelectorAll("[data-step]")];
+  let current = 0;
+  function show(key) {
+    current = keys.indexOf(key);
+    const item = steps[key];
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.step === key ? "true" : "false"));
+    document.getElementById("c-tag").textContent = "Шаг " + (current + 1) + " из " + keys.length;
+    document.getElementById("c-title").textContent = item.title;
+    document.getElementById("c-question").textContent = item.question;
+    document.getElementById("c-check").textContent = item.check;
+    document.getElementById("c-tool").textContent = item.tool;
+    document.getElementById("c-done").textContent = item.done;
+    const verdict = document.getElementById("c-why");
+    verdict.textContent = item.why;
+    verdict.className = "verdict" + (item.warn ? " warn" : "");
+    document.getElementById("c-picked").textContent = item.picked;
+    document.getElementById("c-state").textContent = (current + 1) + " из " + keys.length;
+    document.getElementById("c-bar").style.width = ((current + 1) / keys.length * 100) + "%";
+    document.getElementById("prev").disabled = current === 0;
+    document.getElementById("next").disabled = current === keys.length - 1;
+  }
+  function move(delta) {
+    const next = current + delta;
+    if (next >= 0 && next < keys.length) show(keys[next]);
+  }
+  buttons.forEach(b => b.addEventListener("click", () => show(b.dataset.step)));
+  document.getElementById("prev").addEventListener("click", () => move(-1));
+  document.getElementById("next").addEventListener("click", () => move(1));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); move(-1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); move(1); }
+  });
+  show("deps");
+</script>
+</body>
+</html>

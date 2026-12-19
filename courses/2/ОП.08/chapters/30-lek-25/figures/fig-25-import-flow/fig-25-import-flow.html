@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Поток импорта файла в таблицу</title>
+<style>
+  :root { --paper:#FAF7FB; --ink:#2B2733; --muted:#625A6E; --accent:#7A4BB3; --deep:#54307E; --soft:#EFE4F7; --danger:#993C1D; --danger-bg:#FAECE7; --line:rgba(43,39,51,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:6px; margin-bottom:10px; }
+  .stop { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 7px 8px; text-align:left; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .stop small { display:block; margin-top:4px; font:500 9px/1.2 Consolas, monospace; color:var(--muted); }
+  .stop[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); }
+  .stop:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .flow { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; margin:0 0 12px; font:600 10px/1.3 Consolas, monospace; letter-spacing:.03em; color:var(--muted); }
+  .flow span { white-space:nowrap; }
+  .flow i { font-style:normal; color:var(--accent); }
+  .detail { display:grid; grid-template-columns:1.05fr .95fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:172px; }
+  .panel h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 9px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p:last-child { margin-bottom:0; }
+  .panel b { color:var(--ink); font-weight:600; }
+  .label { display:block; margin-bottom:2px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .label.err { color:var(--danger); }
+  .error { margin:0 0 9px; padding:8px 10px; border:1px solid rgba(153,60,29,.25); border-radius:7px; background:var(--danger-bg); font:12px/1.45 "Segoe UI", sans-serif; color:#712B13; }
+  .tool { padding:6px 8px; border:1px solid var(--line); border-radius:7px; background:var(--paper); font:11px/1.45 Consolas, monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:620px) {
+    .rail { grid-template-columns:repeat(3, minmax(0,1fr)); }
+  }
+  @media (max-width:520px) {
+    .rail { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Файл · схема · TEXT · импорт · проверки · сверка</p>
+  <div class="rail" role="group" aria-label="Шаги импорта">
+    <button class="stop" data-step="0" aria-pressed="true">Файл<small>кодировка</small></button>
+    <button class="stop" data-step="1" aria-pressed="false">Схема<small>соответствие</small></button>
+    <button class="stop" data-step="2" aria-pressed="false">Таблица<small>все TEXT</small></button>
+    <button class="stop" data-step="3" aria-pressed="false">Импорт<small>phpMyAdmin</small></button>
+    <button class="stop" data-step="4" aria-pressed="false">Проверка<small>SQL</small></button>
+    <button class="stop" data-step="5" aria-pressed="false">Сверка<small>цель</small></button>
+  </div>
+
+  <div class="flow" aria-hidden="true">
+    <span>Файл</span><i>→</i><span>Схема</span><i>→</i><span>Промежуточная таблица TEXT</span><i>→</i><span>Импорт</span><i>→</i><span>Проверки</span><i>→</i><span>Целевая таблица</span>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">Подготовка файла</h3>
+      <p><span class="label">Что сделать и проверить</span><span id="d-check"></span></p>
+      <span class="label">Инструмент</span>
+      <div class="tool" id="d-tool"></div>
+    </div>
+    <div class="panel">
+      <span class="label err">Возможная ошибка</span>
+      <p class="error" id="d-error"></p>
+      <p><b>Что делать:</b> <span id="d-fix"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>шаг: <b id="d-name">файл</b></span><span id="d-count">1 из 6</span></div>
+</div>
+
+<script>
+  const steps = [
+    {
+      name:"файл",
+      title:"Подготовка файла",
+      check:"Открыть файл в VS Code, посмотреть первые строки, BOM, разделитель и число полей. Сохранить копию в UTF-8 без BOM в нужной кодировке.",
+      tool:"VS Code, текстовый редактор; Excel открывать только на копии",
+      error:"Windows-1251 или смешанная кодировка, BOM в имени первого столбца, неверный разделитель.",
+      fix:"Определить кодировку и разделитель по заголовку и первой строке до загрузки в базу."
+    },
+    {
+      name:"схема",
+      title:"Схема соответствия",
+      check:"Выписать поле файла, столбец таблицы, тип, обязательность, преобразование и правило пустого значения. Имена сравнивать по названиям, а не по порядку.",
+      tool:"Таблица соответствия полей в отчёте или рабочем файле",
+      error:"Столбцы переставлены, обязательное поле отсутствует, пустая строка и NULL не различены.",
+      fix:"Зафиксировать правило для каждого столбца и отклонять строки с неверным числом полей."
+    },
+    {
+      name:"таблица",
+      title:"Промежуточная таблица TEXT",
+      check:"Создать таблицу со всеми столбцами TEXT и сверить её имена и порядок со схемой соответствия.",
+      tool:"CREATE TABLE customers_import (... TEXT ...)",
+      error:"Загрузка сразу в INTEGER: CAST('abc' AS INTEGER) даёт 0, а дата 02.09.2026 не сравнивается с ISO.",
+      fix:"Сначала сохранить исходные строки без преобразования, затем проверить и перенести осознанно."
+    },
+    {
+      name:"импорт",
+      title:"Загрузка через инструмент",
+      check:"В sqliteonline или phpMyAdmin указать разделитель, кодировку, кавычки и заголовок. Проверить предпросмотр, число столбцов и строк.",
+      tool:"Вкладка «Импорт» в phpMyAdmin или меню импорта sqliteonline",
+      error:"Точка с запятой попала в один столбец, появилась лишняя пустая строка или дубль, файл больше лимита.",
+      fix:"Разбить файл на части, проверить параметры и не включать вставку в чужие таблицы."
+    },
+    {
+      name:"проверка",
+      title:"Проверки после загрузки",
+      check:"COUNT и COUNT(DISTINCT), GLOB для дат, проверка чисел, typeof столбцов, json_valid для JSON, поиск дублей через GROUP BY.",
+      tool:"SELECT с COUNT, GLOB, TRIM, COALESCE, json_valid",
+      error:"Пропущена строка, дата с пробелом в конце, текст вместо числа, NULL и пустая строка смешаны.",
+      fix:"Найти проблемные строки SQL-запросом, исправить файл и загрузить его заново в чистую таблицу."
+    },
+    {
+      name:"сверка",
+      title:"Перенос в целевую таблицу",
+      check:"Вставить данные из промежуточной таблицы в целевую с преобразованиями в транзакции. Сверить EXCEPT, суммы и внешние ключи, затем COMMIT.",
+      tool:"INSERT INTO ... SELECT, CAST, REPLACE, BEGIN и COMMIT",
+      error:"Дубли при повторном импорте, ссылка на несуществующий город, сумма расходится на копейки.",
+      fix:"Задать уникальный ключ, проверить справочник через LEFT JOIN и сравнить итоги до фиксации."
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".stop")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const s = steps[i];
+    document.getElementById("d-title").textContent = s.title;
+    document.getElementById("d-check").textContent = s.check;
+    document.getElementById("d-tool").textContent = s.tool;
+    document.getElementById("d-error").textContent = s.error;
+    document.getElementById("d-fix").textContent = s.fix;
+    document.getElementById("d-name").textContent = s.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из 6";
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % steps.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + steps.length - 1) % steps.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

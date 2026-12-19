@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Виды подзапросов</title>
+<style>
+  :root { --paper:#FAF7FB; --ink:#2B2733; --muted:#625A6E; --accent:#7A4BB3; --deep:#54307E; --soft:#EFE4F7; --line:rgba(43,39,51,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px; }
+  .tab { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 10px; cursor:pointer; color:var(--ink); font:12px/1.25 Consolas, monospace; }
+  .tab[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); font-weight:600; }
+  .tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-width:0; }
+  .panel h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .label { display:block; margin:9px 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .label:first-of-type { margin-top:0; }
+  p { margin:0; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  p b { color:var(--ink); font-weight:600; }
+  .code { display:block; padding:8px 9px; border:1px solid var(--line); border-radius:7px; background:var(--paper); font:12px/1.5 Consolas, monospace; color:var(--ink); overflow-wrap:anywhere; white-space:pre-wrap; }
+  .shape { display:inline-block; margin-bottom:8px; padding:3px 7px; border-radius:999px; background:var(--soft); color:var(--deep); font:600 10px/1.3 Consolas, monospace; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; font-size:12px; }
+  th, td { border-bottom:1px solid var(--line); padding:5px 6px; text-align:left; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:10px; letter-spacing:.05em; text-transform:uppercase; }
+  td.num { text-align:right; white-space:nowrap; font-family:Consolas, monospace; }
+  tbody tr:last-child td { border-bottom:none; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .detail { grid-template-columns:1fr; }
+    .frame { padding:14px 12px 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Виды подзапросов · выберите вид</p>
+  <div class="tabs" role="group" aria-label="Вид подзапроса">
+    <button class="tab" data-kind="scalar" aria-pressed="true">скалярный</button>
+    <button class="tab" data-kind="list" aria-pressed="false">IN / NOT IN</button>
+    <button class="tab" data-kind="exists" aria-pressed="false">EXISTS</button>
+    <button class="tab" data-kind="from" aria-pressed="false">FROM</button>
+    <button class="tab" data-kind="select" aria-pressed="false">SELECT</button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <span class="shape" id="d-shape">WHERE со сравнением</span>
+      <h3 id="d-title">Скалярный подзапрос</h3>
+      <span class="label">Смысл</span>
+      <p id="d-meaning"></p>
+      <span class="label">Пример</span>
+      <code class="code" id="d-example"></code>
+    </div>
+    <div class="panel">
+      <h3>Результат на учебной ИС</h3>
+      <p id="d-result"></p>
+      <table id="d-table" aria-label="Результат примера">
+        <thead><tr id="d-head"></tr></thead>
+        <tbody id="d-body"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="readout"><span>вид: <b id="r-kind">скалярный</b></span><span>возвращает: <b id="r-return">одно значение</b></span><span id="r-count">1 из 5</span></div>
+</div>
+
+<script>
+  const kinds = [
+    {
+      id: "scalar",
+      tab: "скалярный",
+      shape: "WHERE, SELECT, HAVING",
+      title: "Скалярный подзапрос",
+      returns: "одно значение",
+      meaning: "Возвращает ровно одну строку и один столбец. Его сравнивают с числом или датой, подставляют в SELECT или HAVING. Если строк две, MySQL и PostgreSQL сообщают об ошибке, а SQLite молча берёт первую.",
+      example: "SELECT title, price\nFROM books\nWHERE price > (SELECT AVG(price) FROM books)\nORDER BY price DESC;",
+      result: "Средняя цена по 24 книгам фрагмента равна 903.75. Условию отвечают 10 книг, в таблице показаны первые 5.",
+      head: ["title", "price"],
+      rows: [["Искусство видеть", "1500"], ["Базы данных с нуля", "1400"], ["Python для начинающих", "1350"], ["История России в датах", "1300"], ["Основы алгоритмов", "1250"]]
+    },
+    {
+      id: "list",
+      tab: "IN / NOT IN",
+      shape: "WHERE с IN",
+      title: "Список значений",
+      returns: "один столбец, много строк",
+      meaning: "IN сравнивает внешнее значение со списком из одного столбца. Подзапрос может вернуть любое число строк, но ровно один столбец. NOT IN опасен, если внутри есть NULL: одно пустое значение делает результат пустым.",
+      example: "SELECT title, price\nFROM books\nWHERE category_id IN (\n  SELECT id FROM categories\n  WHERE name IN ('Компьютеры', 'Бизнес')\n)\nORDER BY price DESC;",
+      result: "Подзапрос вернул два идентификатора категорий, внешний запрос отобрал 4 книги.",
+      head: ["title", "price"],
+      rows: [["Python для начинающих", "1350"], ["SQL за 30 дней", "1190"], ["Управление проектами", "1100"], ["Продажи без давления", "820"]]
+    },
+    {
+      id: "exists",
+      tab: "EXISTS",
+      shape: "WHERE с EXISTS",
+      title: "Проверка существования",
+      returns: "да или нет",
+      meaning: "EXISTS проверяет, есть ли хотя бы одна подходящая строка. Он останавливается на первой найденной строке, не размножает результат и не зависит от NULL. NOT EXISTS ищет объекты без связанных записей.",
+      example: "SELECT c.name, c.city\nFROM customers c\nWHERE NOT EXISTS (\n  SELECT 1 FROM orders o\n  WHERE o.customer_id = c.id\n);",
+      result: "NOT EXISTS оставляет 2 клиентов из 12: у них ещё нет ни одного заказа.",
+      head: ["name", "city"],
+      rows: [["Никитин Павел", "Калуга"], ["ООО «Книжный клуб»", "Тверь"]]
+    },
+    {
+      id: "from",
+      tab: "FROM",
+      shape: "FROM, производная таблица",
+      title: "Подзапрос как таблица",
+      returns: "таблицу",
+      meaning: "Подзапрос в FROM даёт производную таблицу с обязательным псевдонимом. Он меняет уровень детализации: строки заказов сворачиваются в выручку по площадкам, а внешний запрос сравнивает эти итоги между собой.",
+      example: "SELECT s.name, t.revenue\nFROM stores s\nJOIN (\n  SELECT o.store_id,\n         SUM(i.quantity * i.unit_price) AS revenue\n  FROM orders o\n  JOIN order_items i ON i.order_id = o.id\n  WHERE o.status <> 'отменён'\n  GROUP BY o.store_id\n) t ON t.store_id = s.id\nWHERE t.revenue > (\n  SELECT AVG(revenue)\n  FROM (\n    SELECT SUM(i.quantity * i.unit_price) AS revenue\n    FROM orders o\n    JOIN order_items i ON i.order_id = o.id\n    WHERE o.status <> 'отменён'\n    GROUP BY o.store_id\n  )\n)\nORDER BY t.revenue DESC;",
+      result: "Средняя выручка по четырём площадкам равна 17090. Выше средней две площадки.",
+      head: ["name", "revenue"],
+      rows: [["Страница на Арбате", "27680"], ["Страница в Туле", "18090"]]
+    },
+    {
+      id: "select",
+      tab: "SELECT",
+      shape: "SELECT, скалярный на строку",
+      title: "Подзапрос в списке столбцов",
+      returns: "значение в каждой строке",
+      meaning: "Подзапрос в SELECT вычисляет одно значение для каждой строки результата. Удобно добавить сумму или количество, которого нет в исходной таблице. Если позиций нет, SUM вернёт NULL, поэтому применяют COALESCE.",
+      example: "SELECT o.id, o.order_date,\n       (SELECT SUM(i.quantity * i.unit_price)\n        FROM order_items i\n        WHERE i.order_id = o.id) AS total\nFROM orders o\nORDER BY o.id;",
+      result: "Для каждого заказа подзапрос считает сумму позиций по текущему o.id. У заказа 8 сумма равна 7530.",
+      head: ["id", "order_date", "total"],
+      rows: [["1", "2026-09-02", "3330"], ["2", "2026-09-03", "2390"], ["3", "2026-09-04", "3310"], ["8", "2026-09-10", "7530"], ["19", "2026-09-23", "5690"]]
+    }
+  ];
+  let current = 0;
+  function render() {
+    const k = kinds[current];
+    document.getElementById("d-shape").textContent = k.shape;
+    document.getElementById("d-title").textContent = k.title;
+    document.getElementById("d-meaning").textContent = k.meaning;
+    document.getElementById("d-example").textContent = k.example;
+    document.getElementById("d-result").textContent = k.result;
+    const head = document.getElementById("d-head");
+    const body = document.getElementById("d-body");
+    head.innerHTML = "";
+    body.innerHTML = "";
+    k.head.forEach((h, i) => {
+      const th = document.createElement("th");
+      th.textContent = h;
+      if (i > 0 && k.id !== "exists") th.style.textAlign = "right";
+      head.appendChild(th);
+    });
+    k.rows.forEach(row => {
+      const tr = document.createElement("tr");
+      row.forEach((val, i) => {
+        const td = document.createElement("td");
+        td.textContent = val;
+        if (i > 0 && k.id !== "exists") td.className = "num";
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    document.getElementById("r-kind").textContent = k.tab;
+    document.getElementById("r-return").textContent = k.returns;
+    document.getElementById("r-count").textContent = (current + 1) + " из " + kinds.length;
+    document.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-pressed", b.dataset.kind === k.id ? "true" : "false"));
+  }
+  document.querySelectorAll(".tab").forEach((b, i) => {
+    b.addEventListener("click", () => { current = i; render(); });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") { current = (current + 1) % kinds.length; render(); }
+    if (e.key === "ArrowLeft") { current = (current + kinds.length - 1) % kinds.length; render(); }
+  });
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Условие WHERE и число затронутых строк</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warn-soft:#FBE9E5; --amber:#8A5A00; --amber-soft:#FFF1D6; --blue:#4A6FA5; --blue-soft:#E8F0FA; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; }
+  .actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .actions button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:6px 9px; font:600 11px/1.2 Consolas, monospace; color:var(--muted); cursor:pointer; text-align:left; }
+  .actions button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .check { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .check input { width:78px; padding:5px 7px; border:1px solid var(--line); border-radius:6px; font:600 12px/1.2 Consolas, monospace; color:var(--ink); background:#fff; }
+  .cards { display:grid; grid-template-columns:1.15fr 1fr; gap:8px; margin-top:10px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px 10px; min-width:0; }
+  .card h3 { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .card p { margin:0; font-size:11px/1.5 "Segoe UI", system-ui, sans-serif; }
+  .card code { font:11px/1.4 Consolas, monospace; overflow-wrap:anywhere; }
+  .card.danger { border-top:3px solid var(--warn); }
+  .card.verdict { border-top:3px solid var(--blue); }
+  .verdict b.ok { color:#0B5C44; }
+  .verdict b.bad { color:var(--warn); }
+  .readout { margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) { .cards { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">UPDATE · условие и затронутые строки</p>
+  <svg viewBox="0 0 680 200" role="img" aria-label="Полоса показывает долю затронутых строк таблицы книга">
+    <rect x="16" y="14" width="648" height="172" rx="10" fill="#fff" stroke="#D8D2C8"/>
+    <text x="32" y="40" font-family="Consolas, monospace" font-size="11" fill="#5B5560">UPDATE книга SET ...</text>
+    <text id="svgSql" x="32" y="64" font-family="Consolas, monospace" font-size="12" font-weight="600" fill="#2D3142">WHERE код_книги = 707</text>
+    <text x="32" y="96" font-family="Consolas, monospace" font-size="10" fill="#5B5560">затронуто строк из 4800</text>
+    <text id="svgCount" x="32" y="132" font-family="Consolas, monospace" font-size="30" font-weight="700" fill="#0F8A63">1</text>
+    <rect x="150" y="112" width="486" height="22" rx="11" fill="#F1ECE4"/>
+    <rect id="bar" x="150" y="112" width="6" height="22" rx="11" fill="#0F8A63"/>
+    <text id="svgRisk" x="150" y="158" font-family="Consolas, monospace" font-size="11" fill="#0F8A63">точечная правка</text>
+    <text x="32" y="172" font-family="Consolas, monospace" font-size="10" fill="#5B5560">Перед UPDATE: SELECT COUNT(*) с тем же WHERE, затем BEGIN и проверка changes().</text>
+  </svg>
+  <div class="actions" role="group" aria-label="Условие WHERE">
+    <button data-key="none" aria-pressed="false">без WHERE</button>
+    <button data-key="id" aria-pressed="true">WHERE код_книги = 707</button>
+    <button data-key="cat" aria-pressed="false">WHERE код_категории = 5</button>
+    <button data-key="typo" aria-pressed="false">WHERE код_категории = 99</button>
+  </div>
+  <div class="check">
+    <label for="expected">Ожидается строк:</label>
+    <input id="expected" type="number" min="0" max="4800" step="1" value="1">
+    <span id="match"></span>
+  </div>
+  <div class="cards">
+    <div class="card danger">
+      <h3>Опасность массового изменения</h3>
+      <p id="danger"></p>
+    </div>
+    <div class="card verdict">
+      <h3>Проверка запроса</h3>
+      <p id="verdict"></p>
+    </div>
+  </div>
+  <div class="readout">после UPDATE: <b id="readout"></b></div>
+</div>
+
+<script>
+  const cases = {
+    none: {
+      sql: "без WHERE",
+      count: 4800,
+      label: "опасно: все строки",
+      color: "#A33A2B",
+      danger: "Критично. WHERE отсутствует: команда пройдет по всем 4800 строкам. Цена вырастет у всего каталога. Если транзакция уже открыта, спасает ROLLBACK.",
+      verdict: "Условия нет, поэтому SELECT COUNT(*) без WHERE покажет 4800. Это допустимо только для осознанного заполнения нового столбца, но не для правки цен.",
+      readout: "changes() = 4800, затронута вся таблица"
+    },
+    id: {
+      sql: "WHERE код_книги = 707",
+      count: 1,
+      label: "точечная правка",
+      color: "#0F8A63",
+      danger: "Точечная правка одной строки. Даже здесь проверяйте, что выбранный код есть в таблице и что новое значение проходит CHECK.",
+      verdict: "Первичный ключ задаёт одну строку. SELECT до UPDATE должен вернуть ровно одну запись с кодом 707, а changes() после UPDATE должен быть равен 1.",
+      readout: "changes() = 1, изменена одна строка"
+    },
+    cat: {
+      sql: "WHERE код_категории = 5",
+      count: 406,
+      label: "массовая правка: 406 строк",
+      color: "#8A5A00",
+      danger: "Массовая правка. Изменится 406 строк категории 5. Нужны транзакция, COUNT(*) до UPDATE, просмотр образца через SELECT с LIMIT и сверка changes() после команды.",
+      verdict: "Условие по неключевому столбцу затрагивает много строк. Перед выполнением убедитесь, что 406 совпадает с ожидаемым числом, а не получилось из-за слишком широкого или забытого условия.",
+      readout: "changes() = 406, затронута категория 5"
+    },
+    typo: {
+      sql: "WHERE код_категории = 99",
+      count: 0,
+      label: "ноль строк",
+      color: "#4A6FA5",
+      danger: "Ноль строк. Условие не нашло совпадений: возможно, опечатка в коде категории или неверный столбец. UPDATE завершится без изменений и не сообщит об ошибке.",
+      verdict: "SELECT COUNT(*) с тем же WHERE вернет 0. Если вы ожидали строки, остановитесь и проверьте справочник категорий: отсутствие результата здесь сигнал ошибки условия.",
+      readout: "changes() = 0, строки не изменились"
+    }
+  };
+  const buttons = [...document.querySelectorAll(".actions button")];
+  const expected = document.getElementById("expected");
+  const match = document.getElementById("match");
+  const danger = document.getElementById("danger");
+  const verdict = document.getElementById("verdict");
+  const readout = document.getElementById("readout");
+  const svgSql = document.getElementById("svgSql");
+  const svgCount = document.getElementById("svgCount");
+  const svgRisk = document.getElementById("svgRisk");
+  const bar = document.getElementById("bar");
+  let current = "id";
+  function render(key) {
+    current = key;
+    const c = cases[key];
+    svgSql.textContent = c.sql;
+    svgCount.textContent = String(c.count);
+    svgCount.setAttribute("fill", c.color);
+    svgRisk.textContent = c.label;
+    svgRisk.setAttribute("fill", c.color);
+    bar.setAttribute("fill", c.color);
+    bar.setAttribute("width", String(Math.max(6, Math.round(486 * c.count / 4800))));
+    danger.textContent = c.danger;
+    verdict.textContent = c.verdict;
+    readout.textContent = c.readout;
+    const exp = Number(expected.value);
+    if (expected.value === "" || Number.isNaN(exp)) {
+      match.innerHTML = "введите ожидаемое число строк";
+      match.style.color = "#5B5560";
+    } else if (exp === c.count) {
+      match.innerHTML = "<b>ожидание совпадает: " + c.count + "</b>";
+      match.style.color = "#0B5C44";
+    } else {
+      match.innerHTML = "<b>расхождение: ожидали " + exp + ", получится " + c.count + "</b>";
+      match.style.color = "#A33A2B";
+    }
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.key === key ? "true" : "false"));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.key)));
+  expected.addEventListener("input", () => render(current));
+  render("id");
+</script>
+</body>
+</html>

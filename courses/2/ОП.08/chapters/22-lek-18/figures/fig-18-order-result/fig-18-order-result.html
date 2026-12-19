@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Условие, сортировка и план выборки</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --blue:#4A6FA5; --blue-soft:#E8F0FA; --warn:#A33A2B; --warn-soft:#FBE9E5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .controls { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+  .group h4 { margin:0 0 5px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .buttons { display:flex; gap:5px; flex-wrap:wrap; }
+  .buttons button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:5px 8px; font:600 10.5px/1.25 Consolas, monospace; color:var(--muted); cursor:pointer; text-align:left; }
+  .buttons button:hover { border-color:var(--accent); }
+  .buttons button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .buttons button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .layout { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:10px; align-items:start; }
+  .side { display:grid; gap:10px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:10px 11px; min-width:0; }
+  .card.result { border-top:3px solid var(--blue); }
+  .card.sql-card { border-top:3px solid var(--accent); }
+  .card.plan { border-top:3px solid #8A5A12; }
+  .card h3 { margin:0 0 6px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .count { margin:0 0 7px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .count b { font:700 20px/1 "Segoe UI", system-ui, sans-serif; color:var(--blue); }
+  table { width:100%; border-collapse:collapse; font:11px/1.35 Consolas, monospace; }
+  th { text-align:left; padding:5px 6px; background:#F1ECE4; color:var(--muted); font-weight:600; }
+  td { padding:5px 6px; border-top:1px solid var(--line); vertical-align:top; }
+  tr.hidden-row { display:none; }
+  .sql { margin:0; padding:9px 10px; border-radius:6px; background:#F4F1EC; font:10.5px/1.5 Consolas, monospace; white-space:pre-wrap; overflow-wrap:anywhere; color:var(--ink); }
+  .plan-line { margin:0 0 6px; font:11px/1.45 Consolas, monospace; overflow-wrap:anywhere; }
+  .plan-line:last-child { margin-bottom:0; }
+  .plan-line span { color:var(--muted); }
+  .plan-note { margin-top:7px; padding-top:6px; border-top:1px solid var(--line); font:10.5px/1.45 "Segoe UI", system-ui, sans-serif; color:var(--muted); }
+  .plan-note.warn { color:var(--warn); }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:8px; flex-wrap:wrap; font:10.5px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:620px) { .controls { grid-template-columns:1fr; } .layout { grid-template-columns:1fr; } .readout { flex-direction:column; gap:3px; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">WHERE · ORDER BY · LIMIT</p>
+  <div class="controls">
+    <div class="group">
+      <h4>Условие WHERE</h4>
+      <div class="buttons" id="condButtons" role="group" aria-label="Условие фильтрации"></div>
+    </div>
+    <div class="group">
+      <h4>Сортировка ORDER BY</h4>
+      <div class="buttons" id="sortButtons" role="group" aria-label="Ключи сортировки"></div>
+    </div>
+  </div>
+  <div class="layout">
+    <div class="card result">
+      <h3>Результат выборки</h3>
+      <p class="count">найдено <b id="found">0</b>, показано до 8 строк</p>
+      <table>
+        <thead><tr><th>номер_заказа</th><th>дата_заказа</th><th>статус</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="side">
+      <div class="card sql-card">
+        <h3>Запрос</h3>
+        <pre class="sql" id="sql"></pre>
+      </div>
+      <div class="card plan">
+        <h3>План (учебная схема)</h3>
+        <p class="plan-line" id="access"></p>
+        <p class="plan-line" id="ordering"></p>
+        <p class="plan-note" id="planNote"></p>
+      </div>
+    </div>
+  </div>
+  <div class="readout"><span>таблица: <b>заказ</b>, 14 строк</span><span>WHERE решает, какие строки, ORDER BY решает, в каком порядке</span></div>
+</div>
+
+<script>
+  const orders = [
+    { num: 1002, date: "2026-09-03", status: "оплачен" },
+    { num: 1003, date: "2026-09-05", status: "собран" },
+    { num: 1005, date: "2026-09-01", status: "отменён" },
+    { num: 1007, date: "2026-08-15", status: "оплачен" },
+    { num: 1008, date: "2026-09-08", status: "собран" },
+    { num: 1012, date: "2026-09-02", status: "оплачен" },
+    { num: 1017, date: "2026-09-01", status: "оплачен" },
+    { num: 1022, date: "2026-08-08", status: "оплачен" },
+    { num: 1029, date: "2026-09-01", status: "выдан" },
+    { num: 1037, date: "2026-08-01", status: "оплачен" },
+    { num: 1041, date: "2026-09-01", status: "новый" },
+    { num: 1052, date: "2026-08-22", status: "оплачен" },
+    { num: 1053, date: "2026-09-01", status: "собран" },
+    { num: 2010, date: "2026-10-01", status: "новый" }
+  ];
+  const conds = {
+    all: {
+      label: "все заказы",
+      where: "",
+      sqlWhere: "",
+      test: () => true,
+      access: "SCAN заказ",
+      accessNote: "полный перебор 14 строк"
+    },
+    paid: {
+      label: "статус = оплачен",
+      where: "статус = 'оплачен'",
+      sqlWhere: "\nWHERE статус = 'оплачен'",
+      test: r => r.status === "оплачен",
+      access: "SEARCH заказ USING INDEX ix_заказ_статус (статус=?)",
+      accessNote: "поиск по индексу статуса"
+    },
+    active: {
+      label: "статус IN (оплачен, собран)",
+      where: "статус IN ('оплачен', 'собран')",
+      sqlWhere: "\nWHERE статус IN ('оплачен', 'собран')",
+      test: r => r.status === "оплачен" || r.status === "собран",
+      access: "SEARCH заказ USING INDEX ix_заказ_статус (статус=?)",
+      accessNote: "IN заменяет цепочку OR и ищет по индексу статуса"
+    },
+    sep: {
+      label: "только сентябрь",
+      where: "дата_заказа >= '2026-09-01' AND дата_заказа < '2026-10-01'",
+      sqlWhere: "\nWHERE дата_заказа >= '2026-09-01'\n  AND дата_заказа < '2026-10-01'",
+      test: r => r.date >= "2026-09-01" && r.date < "2026-10-01",
+      access: "SEARCH заказ USING INDEX ix_заказ_дата (дата_заказа>? AND дата_заказа<?)",
+      accessNote: "диапазон дат берётся по индексу, границы полуоткрытые"
+    },
+    paidSep: {
+      label: "оплаченные за сентябрь",
+      where: "статус = 'оплачен' AND дата_заказа >= '2026-09-01' AND дата_заказа < '2026-10-01'",
+      sqlWhere: "\nWHERE статус = 'оплачен'\n  AND дата_заказа >= '2026-09-01'\n  AND дата_заказа < '2026-10-01'",
+      test: r => r.status === "оплачен" && r.date >= "2026-09-01" && r.date < "2026-10-01",
+      access: "SEARCH заказ USING INDEX ix_заказ_дата (дата_заказа>? AND дата_заказа<?)",
+      accessNote: "идёт по индексу дат, статус проверяется фильтром строк"
+    }
+  };
+  const sorts = {
+    number: {
+      label: "номер_заказа ASC",
+      sqlOrder: "номер_заказа ASC",
+      compare: (a, b) => a.num - b.num,
+      unique: true
+    },
+    dateOnly: {
+      label: "дата_заказа DESC",
+      sqlOrder: "дата_заказа DESC",
+      compare: (a, b) => b.date.localeCompare(a.date) || a.num - b.num,
+      unique: false
+    },
+    dateTie: {
+      label: "дата_заказа DESC, номер_заказа ASC",
+      sqlOrder: "дата_заказа DESC, номер_заказа ASC",
+      compare: (a, b) => b.date.localeCompare(a.date) || a.num - b.num,
+      unique: true
+    },
+    status: {
+      label: "статус ASC, дата_заказа DESC",
+      sqlOrder: "статус ASC, дата_заказа DESC",
+      compare: (a, b) => a.status.localeCompare(b.status, "ru") || b.date.localeCompare(a.date) || a.num - b.num,
+      unique: false
+    }
+  };
+
+  let condKey = "all";
+  let sortKey = "dateTie";
+  const condButtons = document.getElementById("condButtons");
+  const sortButtons = document.getElementById("sortButtons");
+  const sqlEl = document.getElementById("sql");
+  const rowsEl = document.getElementById("rows");
+  const foundEl = document.getElementById("found");
+  const accessEl = document.getElementById("access");
+  const orderingEl = document.getElementById("ordering");
+  const planNote = document.getElementById("planNote");
+
+  Object.keys(conds).forEach(key => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.key = key;
+    b.textContent = conds[key].label;
+    b.addEventListener("click", () => { condKey = key; render(); });
+    condButtons.appendChild(b);
+  });
+  Object.keys(sorts).forEach(key => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.key = key;
+    b.textContent = sorts[key].label;
+    b.addEventListener("click", () => { sortKey = key; render(); });
+    sortButtons.appendChild(b);
+  });
+
+  function planFor(condKey, sortKey) {
+    const c = conds[condKey];
+    const s = sorts[sortKey];
+    let ordering = "";
+    let temp = false;
+    if (sortKey === "number") {
+      if (condKey === "all") {
+        ordering = "порядок первичного ключа, временная сортировка не нужна";
+      } else {
+        temp = true;
+        ordering = "USE TEMP B-TREE FOR ORDER BY";
+      }
+    } else if (sortKey === "dateOnly") {
+      if (condKey === "sep" || condKey === "paidSep") {
+        ordering = "обратное чтение индекса по дате, временная сортировка не нужна";
+      } else {
+        temp = true;
+        ordering = "USE TEMP B-TREE FOR ORDER BY";
+      }
+    } else if (sortKey === "dateTie") {
+      temp = true;
+      ordering = "USE TEMP B-TREE FOR ORDER BY";
+    } else {
+      temp = true;
+      ordering = "USE TEMP B-TREE FOR ORDER BY";
+    }
+    let note = c.accessNote + ". ";
+    if (sortKey === "dateOnly") {
+      note += "Ключ один, поэтому совпадающие даты могут меняться местами от запуска к запуску.";
+    } else if (temp) {
+      note += "База отбирает строки, затем сортирует их во временной структуре по всем ключам.";
+    } else {
+      note += "Порядок строк совпал с порядком чтения, отдельной сортировки нет.";
+    }
+    if (sortKey === "dateTie") {
+      note += " Второй ключ номер_заказа разводит заказы одного дня.";
+    }
+    return { ordering, note, temp };
+  }
+
+  function render() {
+    const c = conds[condKey];
+    const s = sorts[sortKey];
+    const picked = orders.filter(c.test).slice().sort(s.compare);
+    const shown = picked.slice(0, 8);
+    sqlEl.textContent = "SELECT номер_заказа, дата_заказа, статус\nFROM заказ" + c.sqlWhere + "\nORDER BY " + s.sqlOrder + "\nLIMIT 8;";
+    foundEl.textContent = String(picked.length);
+    rowsEl.textContent = "";
+    shown.forEach(r => {
+      const tr = document.createElement("tr");
+      [String(r.num), r.date, r.status].forEach(value => {
+        const td = document.createElement("td");
+        td.textContent = value;
+        tr.appendChild(td);
+      });
+      rowsEl.appendChild(tr);
+    });
+    if (!shown.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 3;
+      td.textContent = "условие не нашло ни одной строки";
+      tr.appendChild(td);
+      rowsEl.appendChild(tr);
+    }
+    const p = planFor(condKey, sortKey);
+    accessEl.innerHTML = "<span>доступ:</span> " + c.access;
+    orderingEl.innerHTML = "<span>порядок:</span> " + p.ordering;
+    planNote.textContent = p.note;
+    planNote.className = "plan-note" + (p.temp ? " warn" : "");
+    [...condButtons.children].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.key === condKey)));
+    [...sortButtons.children].forEach(b => b.setAttribute("aria-pressed", String(b.dataset.key === sortKey)));
+  }
+  render();
+</script>
+</body>
+</html>

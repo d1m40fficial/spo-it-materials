@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Агрегатные функции и NULL</title>
+<style>
+  :root { --paper:#FAF7F2; --ink:#2D3142; --muted:#5B5560; --accent:#0F7C66; --deep:#0A5848; --soft:#E1F3EE; --line:rgba(45,49,66,.16); --amber:#8A5A00; --amber-soft:#FFF1D6; --blue:#3E5F8A; --blue-soft:#E8F0FA; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; }
+  .actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .actions button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:7px 11px; font:600 11px/1.2 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .actions button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); }
+  .cards { display:grid; grid-template-columns:1.1fr .9fr; gap:8px; margin-top:10px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:9px 11px; min-width:0; }
+  .card h3 { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .card p { margin:0 0 5px; font-size:11px/1.5 "Segoe UI", system-ui, sans-serif; color:var(--muted); }
+  .card p:last-child { margin-bottom:0; }
+  .card code { font:11px/1.4 Consolas, monospace; overflow-wrap:anywhere; color:var(--ink); }
+  .card.meaning { border-top:3px solid var(--accent); }
+  .card.nulls { border-top:3px solid var(--amber); }
+  .card .sample { display:block; padding:6px 8px; border:1px solid var(--line); border-radius:6px; background:var(--paper); margin-top:5px; }
+  .readout { margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) { .cards { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Агрегатная функция · нажмите кнопку</p>
+  <svg viewBox="0 0 680 188" role="img" aria-label="Таблица из четырёх строк с ценами 180, 690, NULL и 2890 и выбранным агрегатом">
+    <rect x="16" y="12" width="648" height="164" rx="10" fill="#fff" stroke="#D8D2C8"/>
+    <text x="32" y="35" font-family="Consolas, monospace" font-size="10" fill="#5B5560">строка</text>
+    <text x="98" y="35" font-family="Consolas, monospace" font-size="10" fill="#5B5560">цена, руб.</text>
+    <rect id="row1" x="30" y="44" width="250" height="24" rx="6" fill="#E1F3EE" stroke="#0F7C66"/>
+    <text x="44" y="60" font-family="Consolas, monospace" font-size="11" fill="#2D3142">1</text>
+    <text id="v1" x="110" y="60" font-family="Consolas, monospace" font-size="11" fill="#2D3142">180</text>
+    <rect id="row2" x="30" y="72" width="250" height="24" rx="6" fill="#E1F3EE" stroke="#0F7C66"/>
+    <text x="44" y="88" font-family="Consolas, monospace" font-size="11" fill="#2D3142">2</text>
+    <text id="v2" x="110" y="88" font-family="Consolas, monospace" font-size="11" fill="#2D3142">690</text>
+    <rect id="row3" x="30" y="100" width="250" height="24" rx="6" fill="#FFF1D6" stroke="#8A5A00"/>
+    <text x="44" y="116" font-family="Consolas, monospace" font-size="11" fill="#2D3142">3</text>
+    <text x="110" y="116" font-family="Consolas, monospace" font-size="11" fill="#8A5A00">NULL</text>
+    <rect id="row4" x="30" y="128" width="250" height="24" rx="6" fill="#E1F3EE" stroke="#0F7C66"/>
+    <text x="44" y="144" font-family="Consolas, monospace" font-size="11" fill="#2D3142">4</text>
+    <text id="v4" x="110" y="144" font-family="Consolas, monospace" font-size="11" fill="#2D3142">2890</text>
+    <text x="310" y="35" font-family="Consolas, monospace" font-size="10" fill="#5B5560">результат</text>
+    <text id="svgName" x="310" y="72" font-family="Consolas, monospace" font-size="18" font-weight="700" fill="#0A5848">COUNT</text>
+    <text id="svgValue" x="310" y="108" font-family="Consolas, monospace" font-size="26" font-weight="700" fill="#0F7C66">4</text>
+    <text id="svgFormula" x="310" y="136" font-family="Consolas, monospace" font-size="11" fill="#5B5560">4 строки, 3 значения</text>
+    <text id="svgNull" x="310" y="158" font-family="Consolas, monospace" font-size="10" fill="#8A5A00">NULL пропускается в COUNT(цена)</text>
+  </svg>
+  <div class="actions" role="group" aria-label="Агрегатные функции">
+    <button data-key="count" aria-pressed="true">COUNT</button>
+    <button data-key="sum" aria-pressed="false">SUM</button>
+    <button data-key="avg" aria-pressed="false">AVG</button>
+    <button data-key="min" aria-pressed="false">MIN</button>
+    <button data-key="max" aria-pressed="false">MAX</button>
+  </div>
+  <div class="cards">
+    <div class="card meaning">
+      <h3>Смысл</h3>
+      <p id="meaning"></p>
+      <h3>Пример</h3>
+      <code class="sample" id="example"></code>
+    </div>
+    <div class="card nulls">
+      <h3>Поведение с NULL</h3>
+      <p id="nulls"></p>
+      <h3>Пустой набор</h3>
+      <p id="empty"></p>
+    </div>
+  </div>
+  <div class="readout">выбрано: <b id="readout"></b></div>
+</div>
+
+<script>
+  const funcs = {
+    count: {
+      name: "COUNT",
+      value: "4",
+      formula: "4 строки, 3 значения",
+      svgNull: "COUNT(*) считает строку 3, COUNT(цена) нет",
+      meaning: "Считает строки результата. COUNT(*) учитывает каждую строку, а COUNT(цена) считает только строки, где цена не NULL.",
+      example: "SELECT COUNT(*) AS всего,\n       COUNT(цена) AS с_ценой\nFROM книга;",
+      nulls: "COUNT(*) считает строку даже с NULL. COUNT(цена) пропускает NULL, поэтому в примере получится 4 и 3.",
+      empty: "COUNT(*) и COUNT(цена) возвращают 0. Это целое число, а не NULL.",
+      active: [1,2,4]
+    },
+    sum: {
+      name: "SUM",
+      value: "3760",
+      formula: "180 + 690 + 2890 = 3760",
+      svgNull: "строка 3 с NULL не входит в сумму",
+      meaning: "Складывает числовые значения столбца или выражения. Перед суммированием выражение вычисляется для каждой строки.",
+      example: "SELECT SUM(цена) AS сумма\nFROM книга;",
+      nulls: "NULL пропускается. Если все значения NULL или строк нет, SUM возвращает NULL, а TOTAL в SQLite возвращает 0.0.",
+      empty: "SUM(цена) вернёт NULL. Для отчёта с нулём используют TOTAL или COALESCE(SUM(цена), 0).",
+      active: [1,2,4]
+    },
+    avg: {
+      name: "AVG",
+      value: "1253.33",
+      formula: "3760 / 3 = 1253.33",
+      svgNull: "делим на 3 значения, а не на 4 строки",
+      meaning: "Находит среднее арифметическое: сумму непустых значений делит на их количество. Результат вещественный.",
+      example: "SELECT ROUND(AVG(цена), 2) AS средняя\nFROM книга;",
+      nulls: "NULL пропускается и не попадает в знаменатель. В примере три значения, поэтому сумма делится на 3, а не на 4.",
+      empty: "AVG возвращает NULL. Делить на ноль не нужно, потому что непустых значений нет.",
+      active: [1,2,4]
+    },
+    min: {
+      name: "MIN",
+      value: "180",
+      formula: "min(180, 690, 2890) = 180",
+      svgNull: "NULL не участвует в сравнении",
+      meaning: "Выбирает наименьшее значение среди непустых. Работает с числами, датами и текстом по правилам сравнения типа.",
+      example: "SELECT MIN(цена) AS минимум\nFROM книга;",
+      nulls: "NULL пропускается. Если все значения NULL, результатом будет NULL.",
+      empty: "MIN возвращает NULL: сравнивать нечего.",
+      active: [1,2,4]
+    },
+    max: {
+      name: "MAX",
+      value: "2890",
+      formula: "max(180, 690, 2890) = 2890",
+      svgNull: "NULL не участвует в сравнении",
+      meaning: "Выбирает наибольшее значение среди непустых. По датам MAX даёт последнюю дату, по тексту последнее значение в порядке сортировки.",
+      example: "SELECT MAX(цена) AS максимум\nFROM книга;",
+      nulls: "NULL пропускается. Если все значения NULL, результатом будет NULL.",
+      empty: "MAX возвращает NULL: в наборе нет значений.",
+      active: [1,2,4]
+    }
+  };
+  const buttons = [...document.querySelectorAll(".actions button")];
+  const rows = [null, document.getElementById("row1"), document.getElementById("row2"), document.getElementById("row3"), document.getElementById("row4")];
+  function render(key) {
+    const f = funcs[key];
+    document.getElementById("svgName").textContent = f.name;
+    document.getElementById("svgValue").textContent = f.value;
+    document.getElementById("svgFormula").textContent = f.formula;
+    document.getElementById("svgNull").textContent = f.svgNull;
+    document.getElementById("meaning").textContent = f.meaning;
+    document.getElementById("example").textContent = f.example;
+    document.getElementById("nulls").textContent = f.nulls;
+    document.getElementById("empty").textContent = f.empty;
+    document.getElementById("readout").textContent = f.name + " = " + f.value;
+    rows.forEach((r, i) => {
+      if (!r || i === 3) return;
+      const on = f.active.includes(i);
+      r.setAttribute("fill", on ? "#E1F3EE" : "#F1EFE8");
+      r.setAttribute("stroke", on ? "#0F7C66" : "#B4B2A9");
+    });
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.key === key ? "true" : "false"));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.key)));
+  render("count");
+</script>
+</body>
+</html>

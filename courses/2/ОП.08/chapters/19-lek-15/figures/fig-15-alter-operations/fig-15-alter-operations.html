@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Операции ALTER TABLE</title>
+<style>
+  :root { --paper:#FAF7FB; --ink:#2B2733; --muted:#625A6E; --accent:#7A4BB3; --deep:#54307E; --soft:#EFE4F7; --warn:#A04418; --warn-soft:#FBEBDD; --line:rgba(43,39,51,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { max-width:680px; margin:0 auto; background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .lead { margin:0 0 12px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .group-label { display:block; margin:0 0 6px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .ops { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:7px; margin-bottom:12px; }
+  .pick { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 9px; text-align:left; cursor:pointer; color:var(--ink); font:600 12.5px/1.2 "Segoe UI", sans-serif; min-width:0; }
+  .pick small { display:block; margin-top:3px; font:500 10px/1.25 Consolas, monospace; color:var(--muted); }
+  .pick[data-sqlite="no"] small { color:var(--warn); }
+  .pick[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); }
+  .pick[data-sqlite="no"][aria-pressed="true"] { border-color:var(--warn); background:var(--warn-soft); color:var(--warn); }
+  .pick:focus-visible, .step:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1.15fr .85fr; gap:10px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 13px; min-width:0; }
+  .tag { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .panel h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); overflow-wrap:anywhere; }
+  .row { margin:0 0 8px; font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--muted); overflow-wrap:anywhere; }
+  .row:last-child { margin-bottom:0; }
+  .row b { display:block; margin-bottom:2px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .val { color:var(--ink); }
+  code { display:block; padding:7px 8px; border:1px solid var(--line); border-radius:7px; background:var(--paper); color:var(--deep); font:600 11.5px/1.45 Consolas, monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:2px 0 9px; }
+  .chip { padding:4px 8px; border:1px solid var(--line); border-radius:6px; background:var(--paper); font:600 11px/1.2 Consolas, monospace; color:var(--deep); }
+  .chip.no { border-color:rgba(160,68,24,.3); background:var(--warn-soft); color:var(--warn); }
+  .verdict { margin-top:8px; padding:8px 10px; border-radius:7px; background:var(--paper); border:1px solid var(--line); font:12.5px/1.45 "Segoe UI", sans-serif; color:var(--ink); }
+  .verdict.warn { background:var(--warn-soft); border-color:rgba(160,68,24,.28); color:var(--warn); }
+  .nav { display:flex; justify-content:space-between; gap:8px; margin-top:11px; }
+  .step { appearance:none; border:1px solid var(--line); background:#fff; border-radius:7px; padding:6px 12px; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .step:disabled { opacity:.45; cursor:default; }
+  .readout { margin-top:9px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:540px) {
+    .frame { padding:14px 12px 12px; }
+    .ops { grid-template-columns:repeat(2, minmax(0,1fr)); }
+    .detail { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">ОП.08 · Изменение структуры</p>
+  <p class="lead">Операции ALTER TABLE в SQLite и их аналоги в MySQL и MariaDB. Карточка показывает синтаксис, результат и риск.</p>
+
+  <span class="group-label">Операция</span>
+  <div class="ops" role="group" aria-label="Операции ALTER TABLE">
+    <button type="button" class="pick" data-op="add" data-sqlite="yes" aria-pressed="false">ADD COLUMN<small>добавить столбец</small></button>
+    <button type="button" class="pick" data-op="drop" data-sqlite="yes" aria-pressed="false">DROP COLUMN<small>удалить столбец</small></button>
+    <button type="button" class="pick" data-op="rename_column" data-sqlite="yes" aria-pressed="false">RENAME COLUMN<small>переименовать столбец</small></button>
+    <button type="button" class="pick" data-op="rename_table" data-sqlite="yes" aria-pressed="false">RENAME TO<small>переименовать таблицу</small></button>
+    <button type="button" class="pick" data-op="modify" data-sqlite="no" aria-pressed="false">MODIFY COLUMN<small>MySQL: сменить тип</small></button>
+    <button type="button" class="pick" data-op="constraint" data-sqlite="no" aria-pressed="false">ADD CONSTRAINT<small>MySQL: ограничение</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <p class="tag" id="c-tag">SQLite · ADD COLUMN</p>
+      <h3 id="c-title">Добавление столбца</h3>
+      <p class="row"><b>Синтаксис</b><code id="c-syntax">ALTER TABLE книга ADD COLUMN вес_грамм INTEGER NOT NULL DEFAULT 0;</code></p>
+      <p class="row"><b>Результат</b><span class="val" id="c-result">Описание таблицы пополняется столбцом; старые строки читают значение по умолчанию без перезаписи данных.</span></p>
+      <p class="row"><b>Риск</b><span class="val" id="c-risk">NOT NULL без DEFAULT, UNIQUE, PRIMARY KEY и CURRENT_TIMESTAMP отклоняются. Ссылка с NOT NULL требует DEFAULT NULL.</span></p>
+    </div>
+    <div class="panel">
+      <p class="tag">Доступность и проверка</p>
+      <div class="chips" aria-label="Поддержка операции">
+        <span class="chip" id="c-sqlite">SQLite: есть</span>
+        <span class="chip" id="c-mysql">MySQL: есть</span>
+      </div>
+      <p class="row"><b>Что проверить после</b><span class="val" id="c-check">PRAGMA table_info(книга);</span></p>
+      <div class="verdict" id="c-verdict">Меняется описание схемы, строки не переписываются.</div>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button type="button" class="step" id="prev">Назад</button>
+    <button type="button" class="step" id="next">Далее</button>
+  </div>
+  <div class="readout"><span>выбрано: <b id="c-picked">ADD COLUMN</b></span><span id="c-state">операция 1 из 6</span></div>
+</div>
+
+<script>
+  const ops = {
+    add: {
+      tag: "SQLite · ADD COLUMN",
+      title: "Добавление столбца",
+      syntax: "ALTER TABLE книга ADD COLUMN вес_грамм INTEGER NOT NULL DEFAULT 0;",
+      result: "Описание таблицы пополняется столбцом; старые строки читают значение по умолчанию без перезаписи данных.",
+      risk: "NOT NULL без DEFAULT, UNIQUE, PRIMARY KEY и CURRENT_TIMESTAMP отклоняются. Ссылка с NOT NULL требует DEFAULT NULL.",
+      sqlite: "SQLite: есть",
+      sqliteNo: false,
+      mysql: "MySQL: есть, можно указать AFTER",
+      check: "PRAGMA table_info(книга);",
+      verdict: "Быстро: меняется только описание схемы. Значение по умолчанию не равно настоящему значению для старых книг.",
+      warn: false,
+      picked: "ADD COLUMN"
+    },
+    drop: {
+      tag: "SQLite · DROP COLUMN",
+      title: "Удаление столбца",
+      syntax: "ALTER TABLE книга DROP COLUMN код_1с;",
+      result: "Столбец исчезает, SQLite переписывает строки без него. Значения удалённого столбца безвозвратно теряются.",
+      risk: "Нельзя удалить ключ, UNIQUE, столбец индекса, CHECK или внешнего ключа: сначала снимают зависимость. Перед удалением делают копию.",
+      sqlite: "SQLite: есть с 3.35",
+      sqliteNo: false,
+      mysql: "MySQL: есть, внешний ключ снимают отдельно",
+      check: "PRAGMA index_list(книга); PRAGMA table_info(книга);",
+      verdict: "Настоящая работа с данными: проверьте резервную копию, зависимости и архив служебных значений.",
+      warn: true,
+      picked: "DROP COLUMN"
+    },
+    rename_column: {
+      tag: "SQLite · RENAME COLUMN",
+      title: "Переименование столбца",
+      syntax: "ALTER TABLE книга RENAME COLUMN цена_коп TO цена_продажи_коп;",
+      result: "Имя меняется в схеме, значения остаются на месте. Ссылки в ограничениях, индексах, триггерах и представлениях обновляются.",
+      risk: "Запросы приложения и отчёты со старым именем падают: no such column. Внешний код обновляют вместе со схемой.",
+      sqlite: "SQLite: есть с 3.25",
+      sqliteNo: false,
+      mysql: "MySQL: есть, в старых версиях CHANGE COLUMN",
+      check: "PRAGMA table_info(книга); SELECT по новому имени;",
+      verdict: "Схема обновляется автоматически, внешний код нет. На время перехода помогает представление с псевдонимом.",
+      warn: false,
+      picked: "RENAME COLUMN"
+    },
+    rename_table: {
+      tag: "SQLite · RENAME TO",
+      title: "Переименование таблицы",
+      syntax: "ALTER TABLE книга RENAME TO каталог;",
+      result: "Таблица получает новое имя. SQLite обновляет ссылки на неё во внешних ключах, представлениях и триггерах.",
+      risk: "Приложение, миграции и отчёты, обращающиеся к книге, ломаются. В MySQL определения представлений проверяют отдельно.",
+      sqlite: "SQLite: есть",
+      sqliteNo: false,
+      mysql: "MySQL: есть, также RENAME TABLE",
+      check: "PRAGMA foreign_key_list(позиция_заказа);",
+      verdict: "Имя меняют вместе с кодом и документацией. Старое имя ищут по всему проекту.",
+      warn: false,
+      picked: "RENAME TO"
+    },
+    modify: {
+      tag: "MySQL · MODIFY COLUMN",
+      title: "Смена типа столбца",
+      syntax: "ALTER TABLE книга MODIFY COLUMN цена_коп BIGINT NOT NULL DEFAULT 0;",
+      result: "В MySQL и MariaDB тип и описание меняются напрямую. В SQLite такой команды нет: таблицу пересобирают и переносят строки.",
+      risk: "Преобразование может обрезать значение или упасть в строгом режиме. DDL фиксируется неявно, поэтому проверяют данные на копии.",
+      sqlite: "SQLite: нет, пересборка",
+      sqliteNo: true,
+      mysql: "MySQL: есть",
+      check: "SHOW CREATE TABLE книга; сравнить суммы и typeof;",
+      verdict: "Только после проверки несовместимых значений на копии и резервной копии базы.",
+      warn: true,
+      picked: "MODIFY COLUMN"
+    },
+    constraint: {
+      tag: "MySQL · ADD CONSTRAINT",
+      title: "Добавление ограничения",
+      syntax: "ALTER TABLE книга ADD CONSTRAINT chk_цена CHECK (цена_коп > 0);",
+      result: "В MySQL 8.0.16+ и MariaDB 10.2.1+ добавляет проверку. SQLite так не умеет: новую таблицу создают с CHECK и переносят строки.",
+      risk: "Существующие строки проверяются сразу: нулевая цена вызовет ошибку. Сначала находят и исправляют нарушения.",
+      sqlite: "SQLite: нет, пересборка",
+      sqliteNo: true,
+      mysql: "MySQL: есть",
+      check: "SELECT COUNT(*) FROM книга WHERE цена_коп <= 0;",
+      verdict: "Новое ограничение вступает в силу на старых данных. Сначала проверяют нарушения и делают копию.",
+      warn: true,
+      picked: "ADD CONSTRAINT"
+    }
+  };
+  const keys = Object.keys(ops);
+  const buttons = [...document.querySelectorAll("[data-op]")];
+  let current = 0;
+  function show(key) {
+    current = keys.indexOf(key);
+    const item = ops[key];
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.op === key ? "true" : "false"));
+    document.getElementById("c-tag").textContent = item.tag;
+    document.getElementById("c-title").textContent = item.title;
+    document.getElementById("c-syntax").textContent = item.syntax;
+    document.getElementById("c-result").textContent = item.result;
+    document.getElementById("c-risk").textContent = item.risk;
+    document.getElementById("c-check").textContent = item.check;
+    const sqlite = document.getElementById("c-sqlite");
+    sqlite.textContent = item.sqlite;
+    sqlite.className = "chip" + (item.sqliteNo ? " no" : "");
+    document.getElementById("c-mysql").textContent = item.mysql;
+    const verdict = document.getElementById("c-verdict");
+    verdict.textContent = item.verdict;
+    verdict.className = "verdict" + (item.warn ? " warn" : "");
+    document.getElementById("c-picked").textContent = item.picked;
+    document.getElementById("c-state").textContent = "операция " + (current + 1) + " из " + keys.length;
+    document.getElementById("prev").disabled = current === 0;
+    document.getElementById("next").disabled = current === keys.length - 1;
+  }
+  function move(delta) {
+    const next = current + delta;
+    if (next >= 0 && next < keys.length) show(keys[next]);
+  }
+  buttons.forEach(b => b.addEventListener("click", () => show(b.dataset.op)));
+  document.getElementById("prev").addEventListener("click", () => move(-1));
+  document.getElementById("next").addEventListener("click", () => move(1));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); move(-1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); move(1); }
+  });
+  show("add");
+</script>
+</body>
+</html>

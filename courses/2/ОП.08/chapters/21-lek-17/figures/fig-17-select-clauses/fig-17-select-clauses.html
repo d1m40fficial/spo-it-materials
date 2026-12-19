@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Части запроса SELECT</title>
+<style>
+  :root { --paper:#FAF7FB; --ink:#2B2733; --muted:#625A6E; --accent:#7A4BB3; --deep:#54307E; --soft:#EFE4F7; --line:rgba(43,39,51,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .query { display:grid; gap:6px; margin-bottom:12px; }
+  .clause { appearance:none; width:100%; border:1px solid var(--line); background:#fff; border-radius:8px; padding:9px 11px; text-align:left; cursor:pointer; color:var(--ink); font:12px/1.45 Consolas, monospace; overflow-wrap:anywhere; }
+  .clause b { display:inline-block; min-width:76px; color:var(--accent); font-weight:600; }
+  .clause[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); }
+  .clause[aria-pressed="true"] b { color:var(--deep); }
+  .clause:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1.05fr .95fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:152px; }
+  .panel h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 9px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p:last-child { margin-bottom:0; }
+  .panel b { color:var(--ink); font-weight:600; }
+  .label { display:block; margin-bottom:3px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .example { display:block; padding:7px 9px; border:1px solid var(--line); border-radius:7px; background:var(--paper); font:12px/1.45 Consolas, monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:520px) {
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+    .clause b { display:block; min-width:0; margin-bottom:2px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Части запроса · нажмите блок</p>
+  <div class="query" role="group" aria-label="Части запроса SELECT">
+    <button class="clause" data-part="0" aria-pressed="true"><b>SELECT</b> название, цена_коп / 100.0 AS цена</button>
+    <button class="clause" data-part="1" aria-pressed="false"><b>FROM</b> книга</button>
+    <button class="clause" data-part="2" aria-pressed="false"><b>WHERE</b> код_категории = 2</button>
+    <button class="clause" data-part="3" aria-pressed="false"><b>ORDER BY</b> цена DESC, код_книги</button>
+    <button class="clause" data-part="4" aria-pressed="false"><b>LIMIT</b> 3 OFFSET 0;</button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">SELECT · список столбцов</h3>
+      <p><span class="label">Назначение</span><span id="d-purpose"></span></p>
+      <p><span class="label">Пример</span><span class="example" id="d-example"></span></p>
+    </div>
+    <div class="panel">
+      <p><b>Что важно:</b> <span id="d-note"></span></p>
+      <p><b>Этап выполнения:</b> <span id="d-stage"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>часть: <b id="d-name">SELECT</b></span><span id="d-count">1 из 5</span></div>
+</div>
+
+<script>
+  const parts = [
+    {
+      name: "SELECT",
+      title: "SELECT · список столбцов",
+      purpose: "Перечисляет столбцы, литералы, выражения и псевдонимы, которые попадут в результат. Здесь же пишут DISTINCT, если нужны уникальные строки.",
+      example: "SELECT название, цена_коп / 100.0 AS цена",
+      note: "Псевдоним из этого списка виден в ORDER BY, но в WHERE по стандарту недоступен.",
+      stage: "5-й логический этап: вычисление списка столбцов"
+    },
+    {
+      name: "FROM",
+      title: "FROM · источник строк",
+      purpose: "Называет таблицу или соединение, из которого берутся строки. Таблице можно дать короткий псевдоним, чтобы не повторять длинное имя.",
+      example: "FROM книга AS к",
+      note: "FROM выполняется первым и задаёт исходный набор строк до любых условий.",
+      stage: "1-й логический этап: выбор источника строк"
+    },
+    {
+      name: "WHERE",
+      title: "WHERE · фильтр строк",
+      purpose: "Оставляет строки, для которых условие истинно. Условие проверяется до вычисления списка SELECT, поэтому отбрасывает лишние строки как можно раньше.",
+      example: "WHERE код_категории = 2",
+      note: "Агрегатные функции и псевдонимы SELECT здесь по стандарту не работают.",
+      stage: "2-й логический этап: отбор строк"
+    },
+    {
+      name: "ORDER BY",
+      title: "ORDER BY · сортировка",
+      purpose: "Задаёт порядок строк результата. Направление указывают словами ASC или DESC, по умолчанию действует ASC; при равных значениях ключа порядок не определён.",
+      example: "ORDER BY цена DESC, код_книги",
+      note: "Сортировка идёт после SELECT, поэтому здесь доступен псевдоним результата.",
+      stage: "7-й логический этап: сортировка результата"
+    },
+    {
+      name: "LIMIT",
+      title: "LIMIT · ограничение строк",
+      purpose: "Оставляет указанное число строк и при необходимости пропускает первые через OFFSET. Без ORDER BY выбор строк произволен.",
+      example: "LIMIT 3 OFFSET 0;",
+      note: "LIMIT не ускоряет поиск: СУБД всё равно находит и обрабатывает подходящие строки.",
+      stage: "8-й логический этап: обрезка результата"
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".clause")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const p = parts[i];
+    document.getElementById("d-title").textContent = p.title;
+    document.getElementById("d-purpose").textContent = p.purpose;
+    document.getElementById("d-example").textContent = p.example;
+    document.getElementById("d-note").textContent = p.note;
+    document.getElementById("d-stage").textContent = p.stage;
+    document.getElementById("d-name").textContent = p.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из " + parts.length;
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % parts.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + parts.length - 1) % parts.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

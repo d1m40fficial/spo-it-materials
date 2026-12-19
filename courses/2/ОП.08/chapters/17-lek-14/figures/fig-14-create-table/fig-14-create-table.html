@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Части оператора CREATE TABLE</title>
+<style>
+  :root { --paper:#FAF7FB; --ink:#2B2733; --muted:#625A6E; --accent:#7A4BB3; --deep:#54307E; --soft:#EFE4F7; --line:rgba(43,39,51,.16); --err:#9C3B3B; --err-soft:#FBECEC; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .syntax { display:flex; flex-wrap:wrap; align-items:center; gap:4px 3px; padding:12px 12px 10px; margin-bottom:12px; border:1px solid var(--line); border-radius:10px; background:#fff; font:12px/1.5 Consolas, monospace; }
+  .pun { color:var(--muted); padding:0 1px; }
+  .part { appearance:none; border:1px solid var(--line); background:var(--paper); border-radius:7px; padding:5px 7px; cursor:pointer; color:var(--ink); font:600 12px/1.35 Consolas, monospace; white-space:normal; text-align:left; }
+  .part:hover { border-color:var(--accent); }
+  .part[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); }
+  .part:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .card { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; }
+  .card-head { display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:8px; }
+  .card h3 { margin:0; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .tag { flex:none; font:600 9px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); background:var(--soft); border-radius:5px; padding:4px 6px; }
+  .row { margin:0 0 8px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .row:last-child { margin-bottom:0; }
+  .row b { color:var(--ink); font-weight:600; }
+  .label { display:block; margin-bottom:2px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .errbox { margin-top:8px; padding:8px 10px; border:1px solid rgba(156,59,59,.25); border-radius:8px; background:var(--err-soft); }
+  .errbox .label { color:var(--err); }
+  .errbox .row { color:var(--err); }
+  .errbox .row b { color:var(--err); }
+  .code { padding:6px 8px; border:1px solid var(--line); border-radius:7px; background:var(--paper); font:12px/1.45 Consolas, monospace; color:var(--ink); display:block; margin-bottom:8px; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:520px) {
+    .frame { padding:14px 12px 12px; }
+    .card-head { flex-direction:column; gap:4px; }
+    .part { font-size:11.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Оператор · имя · столбцы · ограничения</p>
+  <div class="syntax" role="group" aria-label="Части оператора CREATE TABLE">
+    <button class="part" data-part="command" aria-pressed="true">CREATE TABLE</button>
+    <button class="part" data-part="guard" aria-pressed="false">IF NOT EXISTS</button>
+    <button class="part" data-part="table" aria-pressed="false">площадка</button>
+    <span class="pun">(</span>
+    <button class="part" data-part="key" aria-pressed="false">код_площадки INTEGER PRIMARY KEY</button>
+    <span class="pun">,</span>
+    <button class="part" data-part="name" aria-pressed="false">название TEXT</button>
+    <button class="part" data-part="notnull" aria-pressed="false">NOT NULL</button>
+    <button class="part" data-part="unique" aria-pressed="false">UNIQUE</button>
+    <span class="pun">);</span>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <h3 id="d-title">CREATE TABLE</h3>
+      <span class="tag" id="d-tag">команда</span>
+    </div>
+    <p class="row"><span class="label">Назначение</span><span id="d-purpose"></span></p>
+    <span class="label">В учебной схеме</span>
+    <code class="code" id="d-example"></code>
+    <div class="errbox">
+      <span class="label">Типичная ошибка</span>
+      <p class="row" id="d-error"></p>
+    </div>
+  </div>
+  <div class="readout"><span>часть оператора: <b id="d-name">CREATE TABLE</b></span><span id="d-count">1 из 7</span></div>
+</div>
+
+<script>
+  const parts = {
+    command: {
+      name: "CREATE TABLE",
+      title: "CREATE TABLE",
+      tag: "команда",
+      purpose: "Создаёт постоянную таблицу: СУБД запоминает её имя, столбцы, типы и ограничения в системном каталоге.",
+      example: "CREATE TABLE IF NOT EXISTS площадка (...);",
+      error: "Сразу выполнить INSERT в таблицу, которой ещё нет: СУБД ответит no such table."
+    },
+    guard: {
+      name: "IF NOT EXISTS",
+      title: "IF NOT EXISTS",
+      tag: "защита повтора",
+      purpose: "Повторный запуск скрипта не завершается ошибкой, если таблица с таким именем уже существует. Команда ничего не меняет.",
+      example: "CREATE TABLE IF NOT EXISTS издательство (...);",
+      error: "Считать эту строку обновлением схемы: старая таблица останется с прежним набором столбцов и ограничений."
+    },
+    table: {
+      name: "имя таблицы",
+      title: "Имя таблицы: площадка",
+      tag: "идентификатор",
+      purpose: "Задаёт имя таблицы. В учебной схеме это существительное в единственном числе, записанное кириллицей в одном стиле со всеми столбцами.",
+      example: "площадка, издательство, покупатель, заказ",
+      error: "Смешать в одной схеме код_книги и book_id или взять зарезервированное слово без кавычек: запросы становятся хрупкими."
+    },
+    key: {
+      name: "первичный ключ",
+      title: "Столбец PRIMARY KEY",
+      tag: "столбец и ключ",
+      purpose: "Объявляет имя, тип и первичный ключ. В SQLite INTEGER PRIMARY KEY получает значение автоматически, если оно не указано.",
+      example: "код_площадки INTEGER PRIMARY KEY",
+      error: "Объявить PRIMARY KEY у двух разных столбцов одной таблицы: для составного ключа нужна отдельная строка PRIMARY KEY (а, б)."
+    },
+    name: {
+      name: "имя и тип",
+      title: "Столбец название TEXT",
+      tag: "столбец",
+      purpose: "Задаёт имя столбца и его тип. После имени через пробел идёт тип, а затем ограничения столбца или ссылка REFERENCES.",
+      example: "название TEXT NOT NULL UNIQUE",
+      error: "Поставить запятую после последнего определения в скобках: перед закрывающей скобкой запятая не нужна."
+    },
+    notnull: {
+      name: "NOT NULL",
+      title: "NOT NULL",
+      tag: "ограничение",
+      purpose: "Запрещает NULL в столбце название. Пустая строка остаётся допустимым значением, если её отдельно не запретить через CHECK.",
+      example: "INSERT INTO площадка (код_площадки, город) VALUES (1, 'Москва');",
+      error: "Полагаться на DEFAULT вместо NOT NULL: значение по умолчанию не подставляется при явном NULL."
+    },
+    unique: {
+      name: "UNIQUE",
+      title: "UNIQUE",
+      tag: "ограничение",
+      purpose: "Запрещает две строки с одинаковым названием площадки. В SQLite несколько значений NULL в таком столбце допустимы.",
+      example: "CREATE TABLE площадка (название TEXT NOT NULL UNIQUE);",
+      error: "Ждать, что UNIQUE сам запретит NULL: он запрещает повтор непустых значений, а не отсутствие значения."
+    }
+  };
+  const order = ["command", "guard", "table", "key", "name", "notnull", "unique"];
+  const buttons = [...document.querySelectorAll(".part")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const key = order[i], s = parts[key];
+    document.getElementById("d-title").textContent = s.title;
+    document.getElementById("d-tag").textContent = s.tag;
+    document.getElementById("d-purpose").textContent = s.purpose;
+    document.getElementById("d-example").textContent = s.example;
+    document.getElementById("d-error").textContent = s.error;
+    document.getElementById("d-name").textContent = s.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из " + order.length;
+    buttons.forEach((b) => b.setAttribute("aria-pressed", b.dataset.part === key ? "true" : "false"));
+  }
+  buttons.forEach((b) => b.addEventListener("click", () => render(order.indexOf(b.dataset.part))));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % order.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + order.length - 1) % order.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

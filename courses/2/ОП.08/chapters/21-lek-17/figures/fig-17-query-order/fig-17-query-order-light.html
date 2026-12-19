@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Порядок выполнения и результат запроса</title>
+<style>
+  :root { --paper:#FAF7FB; --ink:#2B2733; --muted:#625A6E; --accent:#7A4BB3; --deep:#54307E; --soft:#EFE4F7; --line:rgba(43,39,51,.16); --warn:#8A4B16; --warn-soft:#FBEFE2; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .query { border:1px solid var(--line); border-radius:10px; background:#fff; padding:10px 12px; margin-bottom:12px; font:12px/1.55 Consolas, monospace; overflow-wrap:anywhere; }
+  .query span { display:block; }
+  .query .omitted { color:var(--warn); }
+  .controls { display:grid; grid-template-columns:1.15fr .85fr; gap:12px; margin-bottom:12px; }
+  .group { border:1px solid var(--line); border-radius:10px; background:#fff; padding:9px 10px; }
+  .group-label { margin:0 0 7px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .buttons { display:flex; flex-wrap:wrap; gap:5px; }
+  .opt { appearance:none; border:1px solid var(--line); background:#fff; border-radius:7px; padding:6px 9px; cursor:pointer; color:var(--ink); font:12px/1.25 Consolas, monospace; }
+  .opt[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); font-weight:600; }
+  .opt:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1.05fr .95fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; }
+  .panel h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th, td { border-bottom:1px solid var(--line); padding:5px 6px; text-align:left; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:10px; letter-spacing:.06em; text-transform:uppercase; }
+  td.num { text-align:right; white-space:nowrap; font-family:Consolas, monospace; }
+  tbody tr:last-child td { border-bottom:none; }
+  .summary { margin:8px 0 0; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .summary b { color:var(--ink); }
+  ol.stages { list-style:none; margin:0; padding:0; display:grid; gap:5px; }
+  ol.stages li { display:grid; grid-template-columns:78px 1fr; gap:7px; align-items:baseline; padding:4px 6px; border:1px solid transparent; border-radius:6px; font:12px/1.35 "Segoe UI", sans-serif; color:var(--muted); }
+  ol.stages li b { font:600 11px/1.3 Consolas, monospace; color:var(--accent); }
+  ol.stages li.active { border-color:var(--line); background:var(--paper); color:var(--ink); }
+  ol.stages li.active b { color:var(--deep); }
+  .note { margin:9px 0 0; padding:7px 9px; border-radius:7px; background:var(--paper); border:1px solid var(--line); font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .note.warn { background:var(--warn-soft); border-color:rgba(138,75,22,.28); color:var(--warn); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .controls, .detail { grid-template-columns:1fr; }
+    ol.stages li { grid-template-columns:70px 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Порядок выполнения · измените запрос</p>
+  <div class="query" aria-label="Текст запроса">
+    <span>SELECT название, цена_коп / 100.0 AS цена</span>
+    <span>FROM книга</span>
+    <span>WHERE код_книги IN (204, 205, 318, 405, 512)</span>
+    <span id="q-order">ORDER BY код_книги</span>
+    <span id="q-limit">LIMIT 3;</span>
+  </div>
+
+  <div class="controls">
+    <div class="group">
+      <p class="group-label">Порядок</p>
+      <div class="buttons" role="group" aria-label="Порядок сортировки">
+        <button class="opt" data-order="none" aria-pressed="false">без ORDER BY</button>
+        <button class="opt" data-order="code" aria-pressed="true">код_книги</button>
+        <button class="opt" data-order="price" aria-pressed="false">цена DESC</button>
+      </div>
+    </div>
+    <div class="group">
+      <p class="group-label">Лимит</p>
+      <div class="buttons" role="group" aria-label="Ограничение строк">
+        <button class="opt" data-limit="3" aria-pressed="true">LIMIT 3</button>
+        <button class="opt" data-limit="5" aria-pressed="false">LIMIT 5</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3>Результат запроса</h3>
+      <table>
+        <thead><tr><th>название</th><th>цена</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <p class="summary" id="summary"></p>
+    </div>
+    <div class="panel">
+      <h3>Порядок выполнения и результат</h3>
+      <ol class="stages">
+        <li data-stage="from"><b>1. FROM</b><span>источник: таблица книга, в ней 5 выбранных строк</span></li>
+        <li data-stage="where"><b>2. WHERE</b><span>условие пропускает все 5 строк с кодами 204, 205, 318, 405, 512</span></li>
+        <li data-stage="select"><b>3. SELECT</b><span>вычисляется цена: цена_коп / 100.0, строк остаётся 5</span></li>
+        <li data-stage="order"><b>4. ORDER BY</b><span id="stage-order"></span></li>
+        <li data-stage="limit"><b>5. LIMIT</b><span id="stage-limit"></span></li>
+      </ol>
+      <p class="note" id="note"></p>
+    </div>
+  </div>
+  <div class="readout"><span>порядок: <b id="r-order">код_книги</b></span><span>лимит: <b id="r-limit">3</b></span><span id="r-count">строк: 3 из 5</span></div>
+</div>
+
+<script>
+  const books = [
+    { code: 204, name: "Война и мир. Том 1", kop: 129000 },
+    { code: 205, name: "Война и мир. Том 2", kop: 129000 },
+    { code: 318, name: "Преступление и наказание", kop: 89000 },
+    { code: 405, name: "Вишнёвый сад", kop: 54000 },
+    { code: 512, name: "Евгений Онегин", kop: 62000 }
+  ];
+  const orderLabels = { none: "не указан", code: "код_книги", price: "цена DESC" };
+  const orderQuery = { none: "ORDER BY не указан", code: "ORDER BY код_книги", price: "ORDER BY цена DESC" };
+  const orderStage = {
+    none: "сортировка не задана, порядок строк не гарантирован",
+    code: "сортировка по коду книги: 204, 205, 318, 405, 512",
+    price: "сортировка по цене по убыванию: 1290.0, 1290.0, 890.0, 620.0, 540.0"
+  };
+  const orderNote = {
+    none: "Без ORDER BY СУБД не обязана сохранять этот порядок: сегодня строки идут по rowid, после индекса или пересборки таблицы он может измениться.",
+    code: "Код_книги уникален, поэтому порядок строк и границы страниц устойчивы. Это и есть второй ключ для пагинации.",
+    price: "У книг 204 и 205 одинаковая цена 1290.0, поэтому их взаимный порядок не гарантирован без второго ключа сортировки, например код_книги."
+  };
+  let order = "code";
+  let limit = 3;
+  function sortBooks(key) {
+    const copy = books.slice();
+    if (key === "code") copy.sort((a, b) => a.code - b.code);
+    if (key === "price") copy.sort((a, b) => b.kop - a.kop || a.code - b.code);
+    return copy;
+  }
+  function render() {
+    const sorted = sortBooks(order);
+    const shown = sorted.slice(0, limit);
+    const tbody = document.getElementById("rows");
+    tbody.innerHTML = "";
+    shown.forEach(b => {
+      const tr = document.createElement("tr");
+      const td1 = document.createElement("td");
+      td1.textContent = b.name;
+      const td2 = document.createElement("td");
+      td2.className = "num";
+      td2.textContent = (b.kop / 100).toFixed(1);
+      tr.append(td1, td2);
+      tbody.appendChild(tr);
+    });
+    document.getElementById("q-order").textContent = orderQuery[order];
+    document.getElementById("q-order").className = order === "none" ? "omitted" : "";
+    document.getElementById("q-limit").textContent = "LIMIT " + limit + ";";
+    document.getElementById("summary").innerHTML = "Вернётся строк: <b>" + shown.length + "</b> из 5. Столбцы: <b>название</b> и <b>цена</b>.";
+    document.getElementById("stage-order").textContent = orderStage[order];
+    document.getElementById("stage-limit").textContent = "из 5 отсортированных строк остаются первые " + limit + ", в результате " + shown.length + " строк";
+    const note = document.getElementById("note");
+    note.textContent = orderNote[order];
+    note.className = order === "none" || order === "price" ? "note warn" : "note";
+    document.querySelectorAll("ol.stages li").forEach(li => {
+      const st = li.dataset.stage;
+      li.classList.toggle("active", (st === "order" && order !== "none") || st === "limit" || (order === "none" && st === "select"));
+    });
+    document.getElementById("r-order").textContent = orderLabels[order];
+    document.getElementById("r-limit").textContent = String(limit);
+    document.getElementById("r-count").textContent = "строк: " + shown.length + " из 5";
+    document.querySelectorAll("[data-order]").forEach(b => b.setAttribute("aria-pressed", b.dataset.order === order ? "true" : "false"));
+    document.querySelectorAll("[data-limit]").forEach(b => b.setAttribute("aria-pressed", Number(b.dataset.limit) === limit ? "true" : "false"));
+  }
+  document.querySelectorAll("[data-order]").forEach(b => b.addEventListener("click", () => { order = b.dataset.order; render(); }));
+  document.querySelectorAll("[data-limit]").forEach(b => b.addEventListener("click", () => { limit = Number(b.dataset.limit); render(); }));
+  render();
+</script>
+</body>
+</html>

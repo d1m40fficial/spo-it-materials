@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Цена индекса: чтение, запись и план</title>
+<style>
+  :root { --paper:#FAF7F2; --ink:#2D3142; --muted:#5B5560; --accent:#0F7C66; --deep:#0A5848; --soft:#E1F3EE; --line:rgba(45,49,66,.16); --amber:#8A5A00; --amber-soft:#FFF1D6; --blue:#3E5F8A; --blue-soft:#E8F0FA; --warn:#A33A2B; --warn-soft:#FBE9E5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .label { display:block; margin:8px 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .controls { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .controls button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:6px 9px; font:600 10px/1.3 Consolas, monospace; color:var(--muted); cursor:pointer; text-align:left; }
+  .controls button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); }
+  .layout { display:grid; grid-template-columns:.95fr 1.05fr; gap:10px; margin-top:10px; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:9px 10px; min-width:0; }
+  .panel h3, .card h3 { margin:0 0 5px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  code.sql { display:block; padding:7px 8px; border:1px solid var(--line); border-radius:6px; background:var(--paper); font:10px/1.5 Consolas, monospace; color:var(--ink); white-space:pre-wrap; overflow-wrap:anywhere; }
+  .time { margin-top:8px; padding:6px 8px; border-radius:6px; background:var(--amber-soft); color:var(--amber); font:600 10px/1.4 Consolas, monospace; }
+  .cards { display:grid; gap:7px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:7px 9px; min-width:0; }
+  .card p { margin:0; font-size:11px/1.45 "Segoe UI", system-ui, sans-serif; color:var(--muted); }
+  .card b { color:var(--ink); }
+  .card.read { border-left:3px solid var(--blue); }
+  .card.write { border-left:3px solid var(--amber); }
+  .card.plan { border-left:3px solid var(--accent); }
+  .card code { font:10px/1.45 Consolas, monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .note { margin-top:8px; padding:6px 8px; border-radius:6px; background:var(--paper); color:var(--muted); font:10px/1.45 Consolas, monospace; }
+  @media (max-width:560px) { .layout { grid-template-columns:1fr; } .controls { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Индекс · переключите сценарий</p>
+
+  <span class="label">Сценарий</span>
+  <div class="controls" role="group" aria-label="Выберите сценарий запроса">
+    <button data-scenario="scan" aria-pressed="true">Поиск книги без индекса</button>
+    <button data-scenario="index" aria-pressed="false">Поиск книги с индексом</button>
+    <button data-scenario="insert0" aria-pressed="false">Вставка 50 000 позиций без индексов</button>
+    <button data-scenario="insert2" aria-pressed="false">Вставка 50 000 позиций с двумя индексами</button>
+  </div>
+
+  <div class="layout">
+    <div class="panel">
+      <h3 id="sqlTitle">Запрос к учебной ИС</h3>
+      <code class="sql" id="sql"></code>
+      <div class="time" id="time"></div>
+      <div class="note" id="note"></div>
+    </div>
+    <div class="cards">
+      <div class="card read">
+        <h3>Чтение</h3>
+        <p id="read"></p>
+      </div>
+      <div class="card write">
+        <h3>Запись</h3>
+        <p id="write"></p>
+      </div>
+      <div class="card plan">
+        <h3>План</h3>
+        <p><code id="plan"></code></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const scenarios = {
+    scan: {
+      title: "Поиск без индекса",
+      sql: "SELECT id, title\nFROM books\nWHERE title = 'Книга номер 3187';",
+      time: "Замер: около 0,15 мс на учебном наборе",
+      note: "План читает таблицу подряд, пока не найдёт нужное название. В худшем случае просматриваются все 4800 строк.",
+      read: "<b>4800 строк таблицы</b> в худшем случае. Индекс не используется, путь к строке неизвестен.",
+      write: "<b>0 изменений</b>. Запрос только читает данные.",
+      plan: "SCAN books"
+    },
+    index: {
+      title: "Поиск с индексом idx_books_title",
+      sql: "SELECT id, title\nFROM books\nWHERE title = 'Книга номер 3187';",
+      time: "Замер: около 0,002 мс на учебном наборе",
+      note: "Все нужные столбцы есть в индексе: id является псевдонимом rowid. Планировщик выбирает покрывающий индекс.",
+      read: "<b>3 узла дерева</b> и одна запись индекса. К таблице обращаться не нужно, потому что индекс покрывает запрос.",
+      write: "<b>0 изменений</b>. Индекс только читается.",
+      plan: "SEARCH books USING COVERING INDEX idx_books_title (title=?)"
+    },
+    insert0: {
+      title: "Массовая вставка без индексов",
+      sql: "INSERT INTO order_items(book_id, order_id, quantity)\nVALUES (...);\n-- 50 000 строк подряд",
+      time: "Замер: около 32 мс на 50 000 строк",
+      note: "База записывает только строки таблицы. Новые страницы заполняются по мере поступления данных.",
+      read: "<b>Не требуется</b>. Вставка не ищет строки по индексу.",
+      write: "<b>50 000 строк таблицы</b> и <b>0 ключей индексов</b>. Каждая строка добавляется один раз.",
+      plan: "Запись строк таблицы"
+    },
+    insert2: {
+      title: "Массовая вставка с двумя индексами",
+      sql: "INSERT INTO order_items(book_id, order_id, quantity)\nVALUES (...);\n-- 50 000 строк подряд",
+      time: "Замер: около 70 мс на 50 000 строк",
+      note: "Кроме строк таблицы обновляются два дерева индексов. При заполнении листа база расщепляет страницу и поднимает разделитель.",
+      read: "<b>Не требуется</b>. Вставка только обновляет структуры.",
+      write: "<b>50 000 строк таблицы</b> и <b>100 000 ключей индексов</b>: по 50 000 записей в каждом из двух деревьев.",
+      plan: "Запись строк таблицы и двух деревьев индексов"
+    }
+  };
+  const state = { scenario: "scan" };
+  const buttons = [...document.querySelectorAll("button[data-scenario]")];
+
+  function render() {
+    const s = scenarios[state.scenario];
+    document.getElementById("sqlTitle").textContent = s.title;
+    document.getElementById("sql").textContent = s.sql;
+    document.getElementById("time").textContent = s.time;
+    document.getElementById("note").textContent = s.note;
+    document.getElementById("read").innerHTML = s.read;
+    document.getElementById("write").innerHTML = s.write;
+    document.getElementById("plan").textContent = s.plan;
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.scenario === state.scenario ? "true" : "false"));
+  }
+
+  buttons.forEach(b => b.addEventListener("click", () => { state.scenario = b.dataset.scenario; render(); }));
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Поиск по B-дереву индекса</title>
+<style>
+  :root { --paper:#FAF7F2; --ink:#2D3142; --muted:#5B5560; --accent:#0F7C66; --deep:#0A5848; --soft:#E1F3EE; --line:rgba(45,49,66,.16); --amber:#8A5A00; --amber-soft:#FFF1D6; --blue:#3E5F8A; --blue-soft:#E8F0FA; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .label { display:block; margin:8px 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .controls { display:flex; gap:6px; flex-wrap:wrap; }
+  .controls button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:6px 9px; font:600 10px/1.25 Consolas, monospace; color:var(--muted); cursor:pointer; text-align:left; }
+  .controls button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); }
+  .layout { display:grid; grid-template-columns:1.05fr .95fr; gap:10px; margin-top:10px; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:9px 10px; min-width:0; }
+  .panel h3 { margin:0 0 7px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .tree { display:grid; gap:6px; }
+  .node { border:1px solid var(--line); border-radius:7px; padding:6px 7px; background:var(--paper); min-width:0; transition:border-color .15s, background .15s; }
+  .node .tag { display:block; margin-bottom:4px; font:600 8px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .keys { display:flex; gap:4px; flex-wrap:wrap; }
+  .key { border:1px solid var(--line); border-radius:4px; background:#fff; padding:2px 5px; font:10px/1.3 Consolas, monospace; overflow-wrap:anywhere; }
+  .node.root { border-color:var(--blue); background:var(--blue-soft); }
+  .node.root .tag { color:var(--blue); }
+  .leaves { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+  .node.active { border-color:var(--accent); background:var(--soft); box-shadow:0 0 0 2px rgba(15,124,102,.18); }
+  .node.active .tag { color:var(--deep); }
+  .node.visited { border-color:var(--blue); }
+  .leaf .key { display:block; margin-bottom:3px; }
+  .leaf .key:last-child { margin-bottom:0; }
+  .leaf .rowid { color:var(--muted); font-size:8px; }
+  .leaf .key.match { border-color:var(--accent); background:var(--soft); color:var(--deep); }
+  .readout { background:var(--paper); border:1px solid var(--line); border-radius:7px; padding:7px 8px; }
+  .steps { font:600 11px/1.4 Consolas, monospace; color:var(--deep); }
+  .readout p { margin:5px 0 0; font-size:11px/1.5 "Segoe UI", system-ui, sans-serif; color:var(--muted); }
+  .readout b { color:var(--ink); }
+  .nodecard { margin-top:8px; border:1px solid var(--line); border-radius:7px; background:#fff; padding:7px 8px; }
+  .nodecard .tag { display:block; margin-bottom:4px; font:600 8px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .nodecard .name { font:600 11px/1.4 Consolas, monospace; color:var(--ink); }
+  .nodecard .keys { margin-top:5px; }
+  .result { margin-top:8px; padding:7px 8px; border-radius:7px; background:var(--amber-soft); color:var(--amber); font:10px/1.5 Consolas, monospace; min-height:42px; }
+  .result.found { background:var(--soft); color:var(--deep); }
+  .buttons { display:flex; gap:6px; flex-wrap:wrap; margin-top:9px; }
+  .buttons button { border:1px solid var(--accent); border-radius:6px; background:#fff; padding:6px 10px; font:600 10px/1.25 Consolas, monospace; color:var(--deep); cursor:pointer; }
+  .buttons button:disabled { opacity:.45; cursor:default; }
+  .buttons button.secondary { border-color:var(--line); color:var(--muted); }
+  @media (max-width:560px) { .layout { grid-template-columns:1fr; } .leaves { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">B-дерево · поиск книги по названию</p>
+
+  <span class="label">Искомая книга</span>
+  <div class="controls" role="group" aria-label="Выберите название книги">
+    <button data-q="info" aria-pressed="false">Информатика</button>
+    <button data-q="net" aria-pressed="true">Компьютерные сети</button>
+    <button data-q="sql" aria-pressed="false">Язык SQL</button>
+    <button data-q="physics" aria-pressed="false">Физика (нет в каталоге)</button>
+  </div>
+
+  <div class="layout">
+    <div class="panel">
+      <h3>Дерево индекса idx_books_title</h3>
+      <div class="tree">
+        <div class="node root" id="rootBox">
+          <span class="tag">Корень · разделители</span>
+          <div class="keys" id="rootKeys"></div>
+        </div>
+        <div class="leaves" id="leaves"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Карточка поиска</h3>
+      <div class="readout">
+        <div class="steps">Шагов: <span id="stepCount">1 из 3</span></div>
+        <p id="explain"></p>
+      </div>
+      <div class="nodecard">
+        <span class="tag" id="nodeTag">Текущий узел</span>
+        <div class="name" id="nodeName"></div>
+        <div class="keys" id="nodeKeys"></div>
+      </div>
+      <div class="result" id="result" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="buttons">
+    <button id="next">Следующий шаг</button>
+    <button id="reset" class="secondary">Сначала</button>
+  </div>
+</div>
+
+<script>
+  const separators = ["История SQL", "Структуры данных"];
+  const leaves = [
+    [
+      { title: "Алгоритмы", row: 412 },
+      { title: "Базы данных", row: 87 },
+      { title: "Информатика", row: 203 }
+    ],
+    [
+      { title: "История SQL", row: 655 },
+      { title: "Компьютерные сети", row: 318 },
+      { title: "Программирование", row: 501 }
+    ],
+    [
+      { title: "Структуры данных", row: 129 },
+      { title: "Язык SQL", row: 274 }
+    ]
+  ];
+  const queries = {
+    info: { title: "Информатика", leaf: 0, row: 203 },
+    net: { title: "Компьютерные сети", leaf: 1, row: 318 },
+    sql: { title: "Язык SQL", leaf: 2, row: 274 },
+    physics: { title: "Физика", leaf: 2, row: null }
+  };
+  const totalSteps = 3;
+  const state = { q: "net", step: 1 };
+  const qButtons = [...document.querySelectorAll("button[data-q]")];
+  const leavesBox = document.getElementById("leaves");
+
+  function renderTree() {
+    document.getElementById("rootKeys").innerHTML = separators.map(k => '<span class="key">' + k + '</span>').join("");
+    leavesBox.innerHTML = leaves.map((leaf, li) => {
+      const items = leaf.map(item => '<span class="key" data-leaf="' + li + '" data-title="' + item.title + '">' + item.title + ' <span class="rowid">строка ' + item.row + '</span></span>').join("");
+      return '<div class="node leaf" id="leaf-' + li + '"><span class="tag">Лист ' + (li + 1) + '</span><div class="keys">' + items + '</div></div>';
+    }).join("");
+  }
+
+  function highlight() {
+    const q = queries[state.q];
+    const root = document.getElementById("rootBox");
+    root.classList.toggle("active", state.step === 1);
+    root.classList.toggle("visited", state.step > 1);
+    for (let i = 0; i < leaves.length; i += 1) {
+      const leaf = document.getElementById("leaf-" + i);
+      leaf.classList.toggle("active", state.step >= 2 && i === q.leaf);
+      leaf.classList.toggle("visited", false);
+      [...leaf.querySelectorAll(".key")].forEach(el => {
+        el.classList.toggle("match", state.step >= 2 && state.step === 3 && q.row !== null && el.dataset.title === q.title);
+      });
+    }
+    qButtons.forEach(b => b.setAttribute("aria-pressed", b.dataset.q === state.q ? "true" : "false"));
+  }
+
+  function render() {
+    const q = queries[state.q];
+    document.getElementById("stepCount").textContent = state.step + " из " + totalSteps;
+    const nextBtn = document.getElementById("next");
+    nextBtn.disabled = state.step >= totalSteps;
+    nextBtn.textContent = state.step >= totalSteps ? "Поиск завершён" : "Следующий шаг";
+
+    if (state.step === 1) {
+      document.getElementById("explain").innerHTML =
+        "Сравниваем <b>«" + q.title + "»</b> с разделителями корня. Выбираем ветвь, в которой ключ может находиться.";
+      document.getElementById("nodeTag").textContent = "Текущий узел";
+      document.getElementById("nodeName").textContent = "Корень дерева";
+      document.getElementById("nodeKeys").innerHTML = separators.map(k => '<span class="key">' + k + '</span>').join("");
+      document.getElementById("result").className = "result";
+      document.getElementById("result").textContent = "Шаг 1: прочитан корень. До листа ещё один шаг.";
+    } else if (state.step === 2) {
+      document.getElementById("explain").innerHTML =
+        "Корень указал на <b>лист " + (q.leaf + 1) + "</b>. В листе ключи лежат по порядку, ищем точное совпадение.";
+      document.getElementById("nodeTag").textContent = "Текущий узел";
+      document.getElementById("nodeName").textContent = "Лист " + (q.leaf + 1);
+      document.getElementById("nodeKeys").innerHTML = leaves[q.leaf].map(item => '<span class="key">' + item.title + '</span>').join("");
+      document.getElementById("result").className = "result";
+      document.getElementById("result").textContent = "Шаг 2: прочитан лист. Проверяем, есть ли в нём нужный ключ.";
+    } else {
+      const found = q.row !== null;
+      document.getElementById("explain").innerHTML = found
+        ? "Ключ найден в листе. Ссылка из листа ведёт к строке таблицы с номером <b>" + q.row + "</b>."
+        : "В листе нет ключа <b>«" + q.title + "»</b>. Значит, строка не читается: индекс сразу сообщает, что книги нет.";
+      document.getElementById("nodeTag").textContent = "Результат";
+      document.getElementById("nodeName").textContent = found ? "Строка таблицы " + q.row : "Совпадений нет";
+      document.getElementById("nodeKeys").innerHTML = found
+        ? '<span class="key">' + q.title + '</span>'
+        : '<span class="key">ключ отсутствует</span>';
+      const res = document.getElementById("result");
+      res.className = found ? "result found" : "result";
+      res.textContent = found
+        ? "Шаг 3: строка " + q.row + " содержит книгу «" + q.title + "». Всего шагов поиска: 3."
+        : "Шаг 3: ключ не найден, обращений к таблице нет. Всего шагов поиска: 3.";
+    }
+    highlight();
+  }
+
+  qButtons.forEach(b => b.addEventListener("click", () => { state.q = b.dataset.q; state.step = 1; render(); }));
+  document.getElementById("next").addEventListener("click", () => {
+    if (state.step < totalSteps) { state.step += 1; render(); }
+  });
+  document.getElementById("reset").addEventListener("click", () => { state.step = 1; render(); });
+  renderTree();
+  render();
+</script>
+</body>
+</html>

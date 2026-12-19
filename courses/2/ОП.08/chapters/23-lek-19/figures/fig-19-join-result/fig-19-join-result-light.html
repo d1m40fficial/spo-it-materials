@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пары строк и результат JOIN</title>
+<style>
+  :root { --paper:#FAF7FB; --ink:#2B2733; --muted:#625A6E; --accent:#7A4BB3; --deep:#54307E; --soft:#EFE4F7; --line:rgba(43,39,51,.16); --okbg:#E1F5EE; --ok:#0F6E56; --null:#854F0B; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .kinds { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+  .kind { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 10px; cursor:pointer; color:var(--ink); font:600 12px/1.2 Consolas, monospace; }
+  .kind[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); }
+  .kind:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .tables { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+  .tbl { border:1px solid var(--line); border-radius:9px; background:#fff; overflow:hidden; min-width:0; }
+  .tbl h4 { margin:0; padding:6px 9px; background:var(--soft); color:var(--deep); font:600 11px/1.3 Consolas, monospace; }
+  .tbl table { width:100%; border-collapse:collapse; font:11px/1.35 Consolas, monospace; }
+  .tbl th, .tbl td { padding:4px 6px; text-align:left; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+  .tbl th { color:var(--muted); font-weight:600; background:var(--paper); }
+  .tbl tr.hit td { background:var(--okbg); color:var(--ok); font-weight:600; }
+  .tbl tr.dim td { color:#9A91A6; }
+  .detail { display:grid; grid-template-columns:.95fr 1.05fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-width:0; }
+  .panel h3 { margin:0 0 8px; font:600 14px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 8px; font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .label { display:block; margin-bottom:5px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .pairs { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
+  .pair { padding:4px 7px; border-radius:6px; font:11px/1.3 Consolas, monospace; background:var(--okbg); color:var(--ok); }
+  .pair.null { background:#FAEEDA; color:var(--null); }
+  .res-wrap { overflow-x:auto; }
+  .res { width:100%; border-collapse:collapse; font:11px/1.35 Consolas, monospace; }
+  .res th, .res td { padding:4px 6px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .res th { color:var(--muted); font-weight:600; background:var(--paper); }
+  .res td.n { color:var(--null); font-style:italic; }
+  .stat { margin-top:8px; padding:7px 9px; border-left:3px solid var(--accent); background:var(--paper); border-radius:0 7px 7px 0; font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:520px) {
+    .frame { padding:13px 12px 12px; }
+    .detail { grid-template-columns:1fr; }
+    .panel { padding:11px 12px; }
+    .tables { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Соединение двух таблиц · выберите вид</p>
+  <div class="kinds" role="group" aria-label="Вид соединения">
+    <button class="kind" data-kind="0" aria-pressed="true">INNER JOIN</button>
+    <button class="kind" data-kind="1" aria-pressed="false">LEFT JOIN</button>
+    <button class="kind" data-kind="2" aria-pressed="false">RIGHT JOIN</button>
+    <button class="kind" data-kind="3" aria-pressed="false">FULL JOIN</button>
+    <button class="kind" data-kind="4" aria-pressed="false">CROSS JOIN</button>
+  </div>
+
+  <div class="tables">
+    <div class="tbl">
+      <h4>книга (левая)</h4>
+      <table>
+        <thead><tr><th>код_книги</th><th>название</th></tr></thead>
+        <tbody id="left-body"></tbody>
+      </table>
+    </div>
+    <div class="tbl">
+      <h4>позиция_заказа (правая)</h4>
+      <table>
+        <thead><tr><th>номер_заказа</th><th>код_книги</th></tr></thead>
+        <tbody id="right-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">INNER JOIN · только совпавшие пары</h3>
+      <p><span class="label">Пары строк</span></p>
+      <div class="pairs" id="pair-list"></div>
+      <div class="stat" id="d-stat"></div>
+    </div>
+    <div class="panel">
+      <p><span class="label">Итоговая выборка</span></p>
+      <div class="res-wrap">
+        <table class="res">
+          <thead><tr><th>код_книги</th><th>название</th><th>номер_заказа</th></tr></thead>
+          <tbody id="res-body"></tbody>
+        </table>
+      </div>
+      <p id="d-note" style="margin-top:8px"></p>
+    </div>
+  </div>
+  <div class="readout"><span>вид: <b id="d-name">INNER JOIN</b></span><span id="d-count">1 из 5</span></div>
+</div>
+
+<script>
+  const books = [
+    { code: 1, title: "Издание 1" },
+    { code: 2, title: "Издание 2" },
+    { code: 3, title: "Издание 3" }
+  ];
+  const orders = [
+    { num: 1009, code: 1 },
+    { num: 1010, code: 1 },
+    { num: 1007, code: 3 },
+    { num: 1011, code: 4 }
+  ];
+  const kinds = [
+    {
+      name: "INNER JOIN",
+      title: "INNER JOIN · только совпавшие пары",
+      mode: "inner",
+      note: "Позиция 1011 не нашла книгу и исчезла, книга 2 не имеет заказов и тоже не попала в результат. Книга 1 встретилась дважды, потому что у неё две позиции."
+    },
+    {
+      name: "LEFT JOIN",
+      title: "LEFT JOIN · все книги и их заказы",
+      mode: "left",
+      note: "Книга 2 сохранилась с NULL в столбце номера заказа. Позиция 1011 с кодом 4 осталась вне результата, потому что она из правой таблицы."
+    },
+    {
+      name: "RIGHT JOIN",
+      title: "RIGHT JOIN · все позиции и их книги",
+      mode: "right",
+      note: "Позиция 1011 сохранилась с NULL в столбцах книги. Книга 2 исчезла, потому что она из левой таблицы и заказов у неё нет."
+    },
+    {
+      name: "FULL JOIN",
+      title: "FULL JOIN · строки обеих таблиц",
+      mode: "full",
+      note: "Сохранены и книга 2 без заказов, и позиция 1011 без книги. Строк стало 5: три совпавшие пары и по одной строке без пары с каждой стороны."
+    },
+    {
+      name: "CROSS JOIN",
+      title: "CROSS JOIN · все возможные пары",
+      mode: "cross",
+      note: "Условие ON не задано, поэтому 3 книги умножились на 4 позиции и дали 12 строк. В обычной выборке такое соединение почти всегда ошибка."
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".kind")];
+  let current = 0;
+
+  function renderKind(k) {
+    document.getElementById("d-title").textContent = k.title;
+    document.getElementById("d-name").textContent = k.name;
+    document.getElementById("d-note").textContent = k.note;
+    const pairs = [];
+    const push = (b, o) => pairs.push({ b: b, o: o });
+    if (k.mode === "inner") {
+      for (const b of books) for (const o of orders) if (b.code === o.code) push(b, o);
+    } else if (k.mode === "left") {
+      for (const b of books) {
+        const matches = orders.filter((o) => o.code === b.code);
+        if (matches.length) matches.forEach((o) => push(b, o));
+        else push(b, null);
+      }
+    } else if (k.mode === "right") {
+      for (const o of orders) {
+        const match = books.find((b) => b.code === o.code);
+        if (match) push(match, o);
+        else push(null, o);
+      }
+    } else if (k.mode === "full") {
+      const usedB = new Set();
+      const usedO = new Set();
+      for (const b of books) for (const o of orders) {
+        if (b.code === o.code) { push(b, o); usedB.add(b.code); usedO.add(o.num); }
+      }
+      for (const b of books) if (!usedB.has(b.code)) push(b, null);
+      for (const o of orders) if (!usedO.has(o.num)) push(null, o);
+    } else {
+      for (const b of books) for (const o of orders) push(b, o);
+    }
+    let matched = 0;
+    for (const b of books) for (const o of orders) if (b.code === o.code) matched++;
+    const pairBox = document.getElementById("pair-list");
+    pairBox.innerHTML = "";
+    pairs.forEach((r) => {
+      const el = document.createElement("span");
+      const nullish = !r.b || !r.o;
+      el.className = "pair" + (nullish ? " null" : "");
+      el.textContent = "(" + (r.b ? r.b.code : "NULL") + ", " + (r.o ? r.o.num : "NULL") + ")";
+      pairBox.appendChild(el);
+    });
+    const resBody = document.getElementById("res-body");
+    resBody.innerHTML = "";
+    pairs.forEach((r) => {
+      const tr = document.createElement("tr");
+      const code = r.b ? String(r.b.code) : "NULL";
+      const title = r.b ? r.b.title : "NULL";
+      const num = r.o ? String(r.o.num) : "NULL";
+      tr.innerHTML = "<td" + (r.b ? "" : " class='n'") + ">" + code + "</td>"
+        + "<td" + (r.b ? "" : " class='n'") + ">" + title + "</td>"
+        + "<td" + (r.o ? "" : " class='n'") + ">" + num + "</td>";
+      resBody.appendChild(tr);
+    });
+    const total = books.length * orders.length;
+    document.getElementById("d-stat").textContent =
+      k.mode === "cross"
+        ? "Проверено пар: " + total + ", условие ON не задано, строк в результате: " + pairs.length + "."
+        : "Всего возможных пар: " + total + ", совпало по ключу: " + matched + ", строк в результате: " + pairs.length + ".";
+    const hitBooks = new Set();
+    const hitOrders = new Set();
+    pairs.forEach((r) => { if (r.b) hitBooks.add(r.b.code); if (r.o) hitOrders.add(r.o.num); });
+    document.querySelectorAll("#left-body tr").forEach((tr) => {
+      tr.className = hitBooks.has(Number(tr.dataset.code)) ? "hit" : "dim";
+    });
+    document.querySelectorAll("#right-body tr").forEach((tr) => {
+      tr.className = hitOrders.has(Number(tr.dataset.num)) ? "hit" : "dim";
+    });
+  }
+  function fillTables() {
+    const lb = document.getElementById("left-body");
+    books.forEach((b) => {
+      const tr = document.createElement("tr");
+      tr.dataset.code = b.code;
+      tr.innerHTML = "<td>" + b.code + "</td><td>" + b.title + "</td>";
+      lb.appendChild(tr);
+    });
+    const rb = document.getElementById("right-body");
+    orders.forEach((o) => {
+      const tr = document.createElement("tr");
+      tr.dataset.num = o.num;
+      tr.innerHTML = "<td>" + o.num + "</td><td>" + o.code + "</td>";
+      rb.appendChild(tr);
+    });
+  }
+  function render(i) {
+    current = i;
+    renderKind(kinds[i]);
+    document.getElementById("d-count").textContent = (i + 1) + " из " + kinds.length;
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % kinds.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + kinds.length - 1) % kinds.length); }
+  });
+  fillTables();
+  render(0);
+</script>
+</body>
+</html>

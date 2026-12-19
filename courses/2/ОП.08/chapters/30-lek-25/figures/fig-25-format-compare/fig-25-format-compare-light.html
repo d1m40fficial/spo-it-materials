@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сравнение форматов CSV и JSON</title>
+<style>
+  :root { --paper:#FAF7FB; --ink:#2B2733; --muted:#625A6E; --accent:#7A4BB3; --deep:#54307E; --soft:#EFE4F7; --line:rgba(43,39,51,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .rail { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:6px; margin-bottom:14px; }
+  .stop { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:10px 10px 9px; text-align:left; cursor:pointer; color:var(--ink); font:600 13px/1.2 "Segoe UI", sans-serif; }
+  .stop small { display:block; margin-top:4px; font:500 10px/1.2 Consolas, monospace; color:var(--muted); }
+  .stop[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); }
+  .stop:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1.05fr .95fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-height:176px; }
+  .panel h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel p { margin:0 0 9px; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .panel p:last-child { margin-bottom:0; }
+  .panel b { color:var(--ink); font-weight:600; }
+  .label { display:block; margin-bottom:2px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .example { margin:0 0 9px; padding:7px 9px; border:1px solid var(--line); border-radius:7px; background:var(--paper); font:11px/1.45 Consolas, monospace; color:var(--ink); white-space:pre-wrap; overflow-wrap:anywhere; }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:520px) {
+    .rail { grid-template-columns:1fr; }
+    .detail { grid-template-columns:1fr; }
+    .panel { min-height:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Структура · применение · ограничения</p>
+  <div class="rail" role="group" aria-label="Формат файла">
+    <button class="stop" data-format="0" aria-pressed="true">CSV<small>плоская таблица</small></button>
+    <button class="stop" data-format="1" aria-pressed="false">JSON<small>дерево объектов</small></button>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h3 id="d-title">CSV</h3>
+      <p><span class="label">Структура</span><span id="d-structure"></span></p>
+      <p><span class="label">Пример</span></p>
+      <pre class="example" id="d-example"></pre>
+    </div>
+    <div class="panel">
+      <p><b>Применение</b></p>
+      <p id="d-use"></p>
+      <p><b>Ограничения</b></p>
+      <p id="d-limit"></p>
+      <p><b>Проверка:</b> <span id="d-check"></span></p>
+    </div>
+  </div>
+  <div class="readout"><span>формат: <b id="d-name">CSV</b></span><span id="d-count">1 из 2</span></div>
+</div>
+
+<script>
+  const formats = [
+    {
+      name:"CSV",
+      title:"CSV",
+      structure:"Плоская таблица: строка файла это запись, поля разделены разделителем, первая строка обычно содержит заголовки. Все значения текст.",
+      example:"id,name,city\n101,ООО «Читатель»,Москва\n103,\"ООО «Книга, свет»\",Калуга",
+      use:"Справочники, выгрузка из Excel, прайс-листы поставщиков, простые таблицы и отчёты.",
+      limit:"Нет вложенности и типов; риск разделителя, кавычек, BOM и кодировки; значение с переводом строки занимает несколько физических строк.",
+      check:"разделитель, кодировка, заголовок, число полей в каждой строке"
+    },
+    {
+      name:"JSON",
+      title:"JSON",
+      structure:"Дерево: массив объектов, ключи соответствуют столбцам, внутри допустимы вложенные объекты и массивы. Типы сохраняются.",
+      example:"[{\"id\":101,\"name\":\"ООО «Читатель»\",\"email\":null},\n {\"id\":102,\"name\":\"Петров Пётр\",\"email\":\"petrov@mail.ru\"}]",
+      use:"Обмен с приложением и API, заказы с массивом позиций, данные со вложенной структурой.",
+      limit:"Вложенность требует нескольких таблиц; строгий синтаксис без комментариев и висячих запятых; дата остаётся строкой; большой документ читается целиком.",
+      check:"json_valid, типы значений, разложение вложенных массивов через json_each"
+    }
+  ];
+  const buttons = [...document.querySelectorAll(".stop")];
+  let current = 0;
+  function render(i) {
+    current = i;
+    const s = formats[i];
+    document.getElementById("d-title").textContent = s.title;
+    document.getElementById("d-structure").textContent = s.structure;
+    document.getElementById("d-example").textContent = s.example;
+    document.getElementById("d-use").textContent = s.use;
+    document.getElementById("d-limit").textContent = s.limit;
+    document.getElementById("d-check").textContent = s.check;
+    document.getElementById("d-name").textContent = s.name;
+    document.getElementById("d-count").textContent = (i + 1) + " из 2";
+    buttons.forEach((b, j) => b.setAttribute("aria-pressed", j === i ? "true" : "false"));
+  }
+  buttons.forEach((b, i) => b.addEventListener("click", () => render(i)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); render((current + 1) % formats.length); }
+    if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); render((current + formats.length - 1) % formats.length); }
+  });
+  render(0);
+</script>
+</body>
+</html>

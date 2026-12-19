@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Пошаговое выполнение подзапроса</title>
+<style>
+  :root { --paper:#FAF7FB; --ink:#2B2733; --muted:#625A6E; --accent:#7A4BB3; --deep:#54307E; --soft:#EFE4F7; --line:rgba(43,39,51,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .query { border:1px solid var(--line); border-radius:10px; background:#fff; padding:10px 12px; margin-bottom:10px; font:12px/1.55 Consolas, monospace; overflow-wrap:anywhere; }
+  .query span { display:block; padding:1px 5px; border-radius:5px; }
+  .query span.active { background:var(--soft); color:var(--deep); font-weight:600; }
+  .controls { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-bottom:12px; }
+  .btn { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:7px 10px; cursor:pointer; color:var(--ink); font:600 12px/1.2 "Segoe UI", sans-serif; }
+  .btn:hover { border-color:var(--accent); }
+  .btn:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .btn.primary { border-color:var(--accent); background:var(--soft); color:var(--deep); }
+  .btn:disabled { opacity:.45; cursor:default; }
+  .dots { display:flex; gap:5px; margin-left:auto; }
+  .dot { appearance:none; width:24px; height:24px; border:1px solid var(--line); background:#fff; border-radius:50%; cursor:pointer; color:var(--muted); font:10px/1 Consolas, monospace; }
+  .dot[aria-current="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); font-weight:600; }
+  .dot:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-width:0; }
+  .panel h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .panel h4 { margin:0 0 6px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  p { margin:0; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  p b { color:var(--ink); font-weight:600; }
+  .final { margin-top:12px; }
+  .final .panel { min-height:70px; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; font-size:12px; }
+  th, td { border-bottom:1px solid var(--line); padding:5px 6px; text-align:left; vertical-align:top; }
+  th { color:var(--muted); font-weight:600; font-size:10px; letter-spacing:.05em; text-transform:uppercase; }
+  td.num { text-align:right; white-space:nowrap; font-family:Consolas, monospace; }
+  tbody tr:last-child td { border-bottom:none; }
+  .muted-note { margin-top:8px; padding:7px 9px; border-radius:7px; background:var(--paper); border:1px solid var(--line); font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:560px) {
+    .detail { grid-template-columns:1fr; }
+    .frame { padding:14px 12px 12px; }
+    .dots { margin-left:0; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Пошаговое выполнение · нажимайте «Следующий шаг»</p>
+  <div class="query" aria-label="Текст запроса">
+    <span data-line="1">SELECT title, price</span>
+    <span data-line="2">FROM books</span>
+    <span data-line="3">WHERE price &gt; (</span>
+    <span data-line="4">  SELECT AVG(price) FROM books</span>
+    <span data-line="5">)</span>
+    <span data-line="6">ORDER BY price DESC;</span>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="prev">Назад</button>
+    <button class="btn primary" id="next">Следующий шаг</button>
+    <button class="btn" id="reset">Сначала</button>
+    <div class="dots" role="group" aria-label="Шаги выполнения" id="dots"></div>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <h4 id="step-label">Шаг 1 из 6</h4>
+      <h3 id="step-title">Запрос целиком</h3>
+      <p id="step-text"></p>
+    </div>
+    <div class="panel">
+      <h4>Промежуточный результат</h4>
+      <p id="mid-text"></p>
+      <table id="mid-table" aria-label="Промежуточный результат">
+        <thead><tr id="mid-head"></tr></thead>
+        <tbody id="mid-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="final">
+    <div class="panel">
+      <h4>Итоговый результат</h4>
+      <p id="final-text"></p>
+      <table id="final-table" aria-label="Итоговый результат">
+        <thead><tr><th>title</th><th style="text-align:right">price</th></tr></thead>
+        <tbody id="final-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="readout"><span>шаг: <b id="r-step">1 из 6</b></span><span>подзапрос: <b id="r-sub">ждут вычисления</b></span><span>строк в итоге: <b id="r-rows">0</b></span></div>
+</div>
+
+<script>
+  const topRows = [
+    ["Искусство видеть", "1500"],
+    ["Базы данных с нуля", "1400"],
+    ["Python для начинающих", "1350"],
+    ["История России в датах", "1300"],
+    ["Основы алгоритмов", "1250"]
+  ];
+  const steps = [
+    {
+      lines: [1, 2, 3, 4, 5, 6],
+      title: "Запрос целиком",
+      text: "Внешний запрос ищет книги дороже средней цены. Подзапрос в скобках должен вернуть одно число, а ORDER BY упорядочит найденные строки по убыванию цены.",
+      mid: "Исходная таблица books содержит 24 строки. Подзапрос ещё не вычислялся.",
+      midHead: ["этап", "состояние"],
+      midRows: [["books", "24 строки"]],
+      final: "Итог ещё не сформирован: сначала внешний запрос получает среднюю цену.",
+      finalRows: [],
+      finalText: "ждёт вычисления",
+      rows: 0
+    },
+    {
+      lines: [2],
+      title: "FROM books: чтение каталога",
+      text: "Внешний запрос обращается к таблице books. На этом шаге известны все 24 строки каталога с названиями и ценами, фильтр ещё не применялся.",
+      mid: "Прочитаны 24 строки. Для сравнения понадобятся столбцы title и price.",
+      midHead: ["таблица", "строк"],
+      midRows: [["books", "24"]],
+      final: "Итог пока не сформирован: нужно вычислить среднюю цену.",
+      finalRows: [],
+      finalText: "ждёт вычисления",
+      rows: 0
+    },
+    {
+      lines: [4],
+      title: "Подзапрос: AVG(price)",
+      text: "Внутренний запрос сворачивает 24 цены в одно среднее значение. Агрегат AVG всегда возвращает одну строку, поэтому скалярное сравнение корректно даже на пустом каталоге, где получится NULL.",
+      mid: "Подзапрос вернул одно число: средняя цена 903.75.",
+      midHead: ["AVG(price)"],
+      midRows: [["903.75"]],
+      final: "Итог пока не сформирован: число 903.75 будет подставлено в условие WHERE.",
+      finalRows: [],
+      finalText: "число получено",
+      rows: 0
+    },
+    {
+      lines: [3, 5],
+      title: "WHERE price > 903.75",
+      text: "Внешний запрос сравнивает цену каждой книги с числом из подзапроса. Условие истинно для 10 строк из 24, остальные отбрасываются.",
+      mid: "Подходят 10 книг. В таблице показаны 5 книг с наибольшей ценой, остальные 5 проходят условие с меньшими ценами.",
+      midHead: ["title", "price"],
+      midRows: topRows,
+      final: "Строки отобраны, но ещё не упорядочены.",
+      finalRows: [],
+      finalText: "10 строк отобраны",
+      rows: 10
+    },
+    {
+      lines: [6],
+      title: "ORDER BY price DESC",
+      text: "Отобранные 10 строк сортируются по цене от большей к меньшей. Порядок результата определён, но список столбцов ещё не сформирован окончательно.",
+      mid: "10 строк упорядочены по убыванию price. Верхние пять строк готовы к выводу.",
+      midHead: ["title", "price"],
+      midRows: topRows,
+      final: "Упорядоченный набор строк готов, осталось выбрать столбцы title и price.",
+      finalRows: topRows,
+      finalText: "10 строк упорядочены",
+      rows: 10
+    },
+    {
+      lines: [1],
+      title: "SELECT title, price",
+      text: "Внешний SELECT оставляет два столбца и формирует итоговую таблицу. В результате 10 строк, на экране показаны первые 5.",
+      mid: "Готовый результат: 10 строк и 2 столбца. Верхние пять книг перечислены в таблице.",
+      midHead: ["столбцов", "строк"],
+      midRows: [["2", "10"]],
+      final: "Итог: 10 книг дороже средней цены 903.75. Показаны первые 5 строк после сортировки по убыванию цены.",
+      finalRows: topRows,
+      finalText: "10 строк, 2 столбца",
+      rows: 10
+    }
+  ];
+  let current = 0;
+
+  function renderTable(headEl, bodyEl, head, rows, numericFrom) {
+    headEl.innerHTML = "";
+    bodyEl.innerHTML = "";
+    head.forEach((h, i) => {
+      const th = document.createElement("th");
+      th.textContent = h;
+      if (i >= numericFrom) th.style.textAlign = "right";
+      headEl.appendChild(th);
+    });
+    rows.forEach(row => {
+      const tr = document.createElement("tr");
+      row.forEach((val, i) => {
+        const td = document.createElement("td");
+        td.textContent = val;
+        if (i >= numericFrom) td.className = "num";
+        tr.appendChild(td);
+      });
+      bodyEl.appendChild(tr);
+    });
+  }
+
+  function render() {
+    const s = steps[current];
+    document.querySelectorAll(".query span").forEach(el => {
+      el.classList.toggle("active", s.lines.includes(Number(el.dataset.line)));
+    });
+    document.getElementById("step-label").textContent = "Шаг " + (current + 1) + " из " + steps.length;
+    document.getElementById("step-title").textContent = s.title;
+    document.getElementById("step-text").textContent = s.text;
+    document.getElementById("mid-text").textContent = s.mid;
+    renderTable(document.getElementById("mid-head"), document.getElementById("mid-body"), s.midHead, s.midRows, s.midHead.length > 1 ? 1 : 0);
+    document.getElementById("final-text").textContent = s.final;
+    renderTable(document.querySelector("#final-table thead tr"), document.getElementById("final-body"), ["title", "price"], s.finalRows, 1);
+    document.getElementById("prev").disabled = current === 0;
+    document.getElementById("next").disabled = current === steps.length - 1;
+    document.getElementById("r-step").textContent = (current + 1) + " из " + steps.length;
+    document.getElementById("r-sub").textContent = current >= 2 ? "903.75" : "ждут вычисления";
+    document.getElementById("r-rows").textContent = String(s.rows);
+    document.querySelectorAll(".dot").forEach((d, i) => d.setAttribute("aria-current", i === current ? "true" : "false"));
+  }
+
+  const dots = document.getElementById("dots");
+  steps.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.className = "dot";
+    b.type = "button";
+    b.textContent = String(i + 1);
+    b.setAttribute("aria-label", "Шаг " + (i + 1) + ": " + s.title);
+    b.addEventListener("click", () => { current = i; render(); });
+    dots.appendChild(b);
+  });
+  document.getElementById("prev").addEventListener("click", () => { if (current > 0) { current -= 1; render(); } });
+  document.getElementById("next").addEventListener("click", () => { if (current < steps.length - 1) { current += 1; render(); } });
+  document.getElementById("reset").addEventListener("click", () => { current = 0; render(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" && current < steps.length - 1) { current += 1; render(); }
+    if (e.key === "ArrowLeft" && current > 0) { current -= 1; render(); }
+  });
+  render();
+</script>
+</body>
+</html>

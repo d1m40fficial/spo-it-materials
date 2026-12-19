@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Подбор типа данных</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#6B47A8; --soft:#EBE0EC; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 11px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .cases { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:5px; margin-bottom:9px; }
+  .case { border:1px solid var(--line); border-radius:6px; background:#fff; padding:7px 7px; text-align:left; font:600 11.5px/1.25 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .case:hover { border-color:var(--accent); }
+  .case:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .case[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#4A2C7A; }
+  .card { border:1px solid var(--line); border-radius:9px; background:#fff; padding:11px 13px; }
+  .top { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:7px; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:999px; font:600 11px/1.4 Consolas, monospace; background:var(--soft); color:#4A2C7A; }
+  h2 { margin:0; font:600 15px/1.3 "Segoe UI", sans-serif; color:var(--ink); }
+  .row { border-top:1px solid var(--line); padding-top:8px; margin-top:8px; }
+  .label { display:block; margin-bottom:2px; font:600 11px/1.3 Consolas, monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--accent); }
+  .row p { margin:0; font-size:13px; line-height:1.5; color:var(--muted); }
+  .code { padding:5px 7px; border-radius:6px; background:var(--paper); font:12px/1.45 Consolas, monospace; color:var(--ink); overflow-wrap:anywhere; }
+  .readout { margin:9px 0 0; font:12px/1.45 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .cases { grid-template-columns:1fr 1fr; }
+    .row p { font-size:12.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Подбор типа · данные · обоснование</p>
+  <div class="cases" role="group" aria-label="Примеры данных">
+    <button type="button" class="case" data-k="price" aria-pressed="true">Цена 19,99 руб.</button>
+    <button type="button" class="case" data-k="qty" aria-pressed="false">Количество 3 экз.</button>
+    <button type="button" class="case" data-k="isbn" aria-pressed="false">ISBN 978-5-17-118245-7</button>
+    <button type="button" class="case" data-k="phone" aria-pressed="false">Телефон +7 (4822) 34-56-78</button>
+    <button type="button" class="case" data-k="date" aria-pressed="false">Дата поставки 05.11.2026</button>
+    <button type="button" class="case" data-k="flag" aria-pressed="false">В продаже: да</button>
+    <button type="button" class="case" data-k="weight" aria-pressed="false">Вес 2,35 кг</button>
+    <button type="button" class="case" data-k="json" aria-pressed="false">Настройки профиля JSON</button>
+    <button type="button" class="case" data-k="file" aria-pressed="false">Обложка книги, PDF</button>
+  </div>
+  <div class="card" aria-live="polite">
+    <div class="top">
+      <span class="badge" id="storage"></span>
+      <h2 id="type"></h2>
+    </div>
+    <div class="row"><span class="label">Данные</span><p id="sample"></p></div>
+    <div class="row"><span class="label">Обоснование</span><p id="why"></p></div>
+    <div class="row"><span class="label">Объявление</span><p class="code" id="ddl"></p></div>
+    <div class="row"><span class="label">Если ошибиться</span><p id="risk"></p></div>
+  </div>
+  <p class="readout">выбранные данные: <b id="pick"></b></p>
+</div>
+
+<script>
+  const data = {
+    price: {
+      sample: "Цена книги 19,99 рубля, при выводе нужна точная сумма в рублях и копейках",
+      type: "INTEGER, хранение в копейках",
+      storage: "класс INTEGER",
+      why: "Деньги суммируют и сравнивают, поэтому хранят целое число минимальных единиц: 1999 копеек. REAL даёт двоичное приближение, а DECIMAL в SQLite не создаёт точной десятичной дроби.",
+      ddl: "цена_коп INTEGER NOT NULL CHECK (цена_коп > 0)",
+      risk: "В REAL сумма трёх позиций даст 25.099999999999998, а в столбце с NUMERIC сродством число с запятой может остаться текстом или стать нечислом."
+    },
+    qty: {
+      sample: "Количество экземпляров книги 3, дробное количество не имеет смысла",
+      type: "INTEGER",
+      storage: "класс INTEGER",
+      why: "Целое по смыслу значения. Количество участвует в умножении на цену и не может быть отрицательным или нулевым в строке заказа.",
+      ddl: "количество INTEGER NOT NULL CHECK (количество > 0)",
+      risk: "REAL пропустит 2.5 книги, а без CHECK ноль или минус исказят сумму заказа и остаток на складе."
+    },
+    isbn: {
+      sample: "ISBN 978-5-17-118245-7, встречается ведущий ноль и контрольная цифра X",
+      type: "TEXT",
+      storage: "класс TEXT",
+      why: "Код содержит дефисы и ведущие нули, его не складывают и не сравнивают по величине. Уникальность задаёт ограничение UNIQUE, а не числовой тип.",
+      ddl: "isbn TEXT NOT NULL UNIQUE CHECK (length(isbn) BETWEEN 10 AND 17)",
+      risk: "INTEGER или NUMERIC потеряют ведущие нули и дефисы, а поиск по исходной записи перестанет находить книгу."
+    },
+    phone: {
+      sample: "Телефон +7 (4822) 34-56-78, плюс, скобки и пробелы входят в запись",
+      type: "TEXT",
+      storage: "класс TEXT",
+      why: "Телефон это последовательность знаков по формату. Арифметика над ним не выполняется, а длина и знак плюс не помещаются в целое предсказуемо.",
+      ddl: "телефон TEXT NOT NULL",
+      risk: "В INTEGER знак плюс и ведущий ноль теряются, а длинный международный номер может выйти за границу точного представления."
+    },
+    date: {
+      sample: "Дата поставки пришла как 05.11.2026, нужны сортировка и фильтр по месяцу",
+      type: "TEXT в формате ISO 8601, хранить '2026-11-05'",
+      storage: "класс TEXT",
+      why: "Строка YYYY-MM-DD сравнивается и сортируется как дата, а функции date и julianday понимают этот формат. Исходную запись преобразуют при вставке.",
+      ddl: "дата_поставки TEXT NOT NULL CHECK (дата_поставки GLOB '????-??-??')",
+      risk: "Формат ДД.ММ.ГГГГ поставит май раньше января, а INTEGER вида 05112026 не даст вычесть дни стандартной функцией."
+    },
+    flag: {
+      sample: "Признак «в продаже» принимает значения да или нет",
+      type: "INTEGER со значениями 0 или 1",
+      storage: "класс INTEGER",
+      why: "В SQLite нет отдельного логического класса: TRUE и FALSE это 1 и 0. Ограничение CHECK пропускает только два допустимых значения, а DEFAULT задаёт начальное.",
+      ddl: "в_продаже INTEGER NOT NULL DEFAULT 1 CHECK (в_продаже IN (0, 1))",
+      risk: "Объявление BOOLEAN даёт NUMERIC сродство и в мягком режиме пропустит текст, а NULL нельзя проверить через = NULL."
+    },
+    weight: {
+      sample: "Вес посылки 2,35 кг, точность до грамма",
+      type: "REAL",
+      storage: "класс REAL",
+      why: "Измерение может быть дробным, точность до грамма достаточна, а сумма веса не обязана совпадать с эталоном до последнего знака. Сравнивают с допуском.",
+      ddl: "вес_кг REAL NOT NULL CHECK (вес_кг > 0)",
+      risk: "INTEGER в килограммах потеряет граммы, а сравнение веса на равенство с литералом может не сработать из-за двоичного приближения."
+    },
+    json: {
+      sample: "Настройки профиля сотрудника: тема оформления и флаги уведомлений",
+      type: "TEXT с проверкой JSON",
+      storage: "класс TEXT",
+      why: "Гибкий необязательный набор полей удобно хранить строкой JSON и читать функцией json_extract. Ограничение json_valid не пропустит синтаксическую опечатку.",
+      ddl: "настройки TEXT NOT NULL CHECK (json_valid(настройки))",
+      risk: "Без json_valid битый JSON сохранится молча, а если по полям нужны JOIN и отчёты, лучше вынести их в обычные столбцы."
+    },
+    file: {
+      sample: "Обложка книги в PDF, файл занимает несколько мегабайт",
+      type: "TEXT с путём к файлу (BLOB только для небольших байтов)",
+      storage: "класс TEXT для пути",
+      why: "Файл хранят в папке проекта, а в таблице держат относительный путь или имя. База остаётся компактной, резервное копирование и sqliteonline работают быстрее.",
+      ddl: "путь_к_обложке TEXT NOT NULL CHECK (length(путь_к_обложке) > 0)",
+      risk: "Большой BLOB раздувает файл базы, замедляет выборку и копирование, а случайная вставка текста в BLOB обнаружится только при открытии файла."
+    }
+  };
+  const cases = [...document.querySelectorAll(".case")];
+  const storage = document.getElementById("storage");
+  const type = document.getElementById("type");
+  const sample = document.getElementById("sample");
+  const why = document.getElementById("why");
+  const ddl = document.getElementById("ddl");
+  const risk = document.getElementById("risk");
+  const pick = document.getElementById("pick");
+  function render(key) {
+    const d = data[key];
+    storage.textContent = d.storage;
+    type.textContent = d.type;
+    sample.textContent = d.sample;
+    why.textContent = d.why;
+    ddl.textContent = d.ddl;
+    risk.textContent = d.risk;
+    pick.textContent = sample.textContent;
+    cases.forEach(b => b.setAttribute("aria-pressed", b.dataset.k === key ? "true" : "false"));
+  }
+  cases.forEach(b => b.addEventListener("click", () => render(b.dataset.k)));
+  render("price");
+</script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Группировка строк и HAVING</title>
+<style>
+  :root { --paper:#FAF7F2; --ink:#2D3142; --muted:#5B5560; --accent:#0F7C66; --deep:#0A5848; --soft:#E1F3EE; --line:rgba(45,49,66,.16); --amber:#8A5A00; --amber-soft:#FFF1D6; --blue:#3E5F8A; --blue-soft:#E8F0FA; --warn:#A33A2B; --warn-soft:#FBE9E5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  .label { display:block; margin:8px 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .controls { display:flex; gap:6px; flex-wrap:wrap; }
+  .controls button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:6px 9px; font:600 10px/1.25 Consolas, monospace; color:var(--muted); cursor:pointer; text-align:left; }
+  .controls button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); }
+  .layout { display:grid; grid-template-columns:.9fr 1.1fr; gap:10px; margin-top:10px; }
+  .panel { background:#fff; border:1px solid var(--line); border-radius:8px; padding:9px 10px; min-width:0; }
+  .panel h3 { margin:0 0 6px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  table { width:100%; border-collapse:collapse; font:10px/1.35 Consolas, monospace; }
+  th { text-align:left; color:var(--muted); font-weight:600; padding:3px 4px; border-bottom:1px solid var(--line); }
+  td { padding:3px 4px; border-bottom:1px solid rgba(45,49,66,.08); overflow-wrap:anywhere; }
+  tr.kept td { background:#F1FAF7; }
+  tr.cut td { color:#9A949C; text-decoration:line-through; }
+  .sql { display:block; margin-top:8px; padding:7px 9px; border:1px solid var(--line); border-radius:6px; background:var(--paper); font:10px/1.45 Consolas, monospace; color:var(--ink); white-space:pre-wrap; overflow-wrap:anywhere; }
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px 10px; min-width:0; }
+  .card h3 { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .card p { margin:0; font-size:11px/1.5 "Segoe UI", system-ui, sans-serif; color:var(--muted); }
+  .card b { color:var(--ink); }
+  .card.groups { border-top:3px solid var(--accent); }
+  .card.totals { border-top:3px solid var(--blue); }
+  .warn { margin-top:8px; padding:7px 9px; border-radius:6px; background:var(--amber-soft); color:var(--amber); font:10px/1.5 Consolas, monospace; }
+  .warn.hidden { display:none; }
+  @media (max-width:560px) { .layout, .cards { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">GROUP BY и HAVING · выберите группировку и фильтр</p>
+
+  <span class="label">Группировка</span>
+  <div class="controls" role="group" aria-label="Столбцы группировки">
+    <button data-group="none" aria-pressed="false">без GROUP BY</button>
+    <button data-group="place" aria-pressed="true">по площадке</button>
+    <button data-group="status" aria-pressed="false">по статусу</button>
+    <button data-group="both" aria-pressed="false">площадка и статус</button>
+  </div>
+
+  <span class="label">Фильтр групп</span>
+  <div class="controls" role="group" aria-label="Условие HAVING">
+    <button data-having="none" aria-pressed="true">без HAVING</button>
+    <button data-having="count2" aria-pressed="false">HAVING COUNT(*) &gt;= 2</button>
+    <button data-having="sum20" aria-pressed="false">HAVING SUM(сумма) &gt;= 20000</button>
+  </div>
+
+  <div class="layout">
+    <div class="panel">
+      <h3>Исходные заказы</h3>
+      <table aria-label="Исходные строки заказов">
+        <thead><tr><th>Площадка</th><th>Статус</th><th>Сумма</th></tr></thead>
+        <tbody id="sourceRows"></tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <h3>Результат запроса</h3>
+      <table aria-label="Результат группировки">
+        <thead id="resultHead"></thead>
+        <tbody id="resultRows"></tbody>
+      </table>
+      <code class="sql" id="sql"></code>
+    </div>
+  </div>
+
+  <div class="cards">
+    <div class="card groups">
+      <h3>Группы</h3>
+      <p id="groupsCard"></p>
+    </div>
+    <div class="card totals">
+      <h3>Итоги</h3>
+      <p id="totalsCard"></p>
+    </div>
+  </div>
+  <div class="warn hidden" id="warn"></div>
+</div>
+
+<script>
+  const rows = [
+    { place: "Москва", status: "выдан", sum: 12000 },
+    { place: "Москва", status: "выдан", sum: 8000 },
+    { place: "Москва", status: "новый", sum: 15000 },
+    { place: "Тверь", status: "отменён", sum: 5000 },
+    { place: "Тверь", status: "отменён", sum: 7000 },
+    { place: "Тверь", status: "выдан", sum: 9000 },
+    { place: "Тула", status: "выдан", sum: 11000 },
+    { place: "Тула", status: "выдан", sum: 13000 },
+    { place: "Тула", status: "новый", sum: 6000 },
+    { place: "Калуга", status: "оплачен", sum: 10000 }
+  ];
+  const totalAll = rows.reduce((a, r) => a + r.sum, 0);
+  const state = { group: "place", having: "none" };
+  const groupButtons = [...document.querySelectorAll("button[data-group]")];
+  const havingButtons = [...document.querySelectorAll("button[data-having]")];
+
+  function groupKey(r, mode) {
+    if (mode === "place") return r.place;
+    if (mode === "status") return r.status;
+    if (mode === "both") return r.place + " / " + r.status;
+    return "все заказы";
+  }
+  function buildGroups() {
+    const map = new Map();
+    for (const r of rows) {
+      const key = groupKey(r, state.group);
+      if (!map.has(key)) map.set(key, { key, rows: [] });
+      map.get(key).rows.push(r);
+    }
+    let groups = [...map.values()].map(g => ({
+      key: g.key,
+      count: g.rows.length,
+      sum: g.rows.reduce((a, r) => a + r.sum, 0),
+      rows: g.rows
+    }));
+    if (state.having === "count2") groups = groups.filter(g => g.count >= 2);
+    if (state.having === "sum20") groups = groups.filter(g => g.sum >= 20000);
+    return groups;
+  }
+  function sqlText() {
+    const select = state.group === "none"
+      ? "COUNT(*) AS заказов, SUM(сумма) AS итог"
+      : (state.group === "both"
+        ? "площадка, статус, COUNT(*) AS заказов, SUM(сумма) AS итог"
+        : (state.group === "place"
+          ? "площадка, COUNT(*) AS заказов, SUM(сумма) AS итог"
+          : "статус, COUNT(*) AS заказов, SUM(сумма) AS итог"));
+    let sql = "SELECT " + select + "\nFROM заказ_сводка";
+    if (state.group !== "none") sql += "\nGROUP BY " + (state.group === "both" ? "площадка, статус" : state.group === "place" ? "площадка" : "статус");
+    if (state.having === "count2") sql += "\nHAVING COUNT(*) >= 2";
+    if (state.having === "sum20") sql += "\nHAVING SUM(сумма) >= 20000";
+    return sql + ";";
+  }
+  function render() {
+    const groups = buildGroups();
+    const keptCounts = new Map(groups.map(g => [g.key, g.count]));
+
+    document.getElementById("sourceRows").innerHTML = rows.map(r => {
+      const key = groupKey(r, state.group);
+      const kept = keptCounts.has(key);
+      const cls = groups.length && !kept ? "cut" : "kept";
+      return '<tr class="' + cls + '"><td>' + r.place + '</td><td>' + r.status + '</td><td>' + r.sum + '</td></tr>';
+    }).join("");
+
+    let head = "<tr><th>Группа</th><th>COUNT(*)</th><th>SUM(сумма)</th></tr>";
+    document.getElementById("resultHead").innerHTML = head;
+    document.getElementById("resultRows").innerHTML = groups.map(g =>
+      '<tr class="kept"><td>' + g.key + '</td><td>' + g.count + '</td><td>' + g.sum + '</td></tr>'
+    ).join("") || '<tr><td colspan="3">Нет групп: HAVING отбросил все строки</td></tr>';
+    document.getElementById("sql").textContent = sqlText();
+
+    const keptSum = groups.reduce((a, g) => a + g.sum, 0);
+    const keptRows = groups.reduce((a, g) => a + g.count, 0);
+    const groupWord = state.group === "none" ? "одна сводная группа" : "групп: " + groups.length;
+    document.getElementById("groupsCard").innerHTML =
+      "<b>" + groupWord + "</b>. Строк в результате: <b>" + groups.length + "</b>, исходных строк в группах: <b>" + keptRows + "</b> из " + rows.length + ".<br>" +
+      "Grain результата: " + (state.group === "none" ? "одна строка на весь набор" : state.group === "both" ? "одна строка на пару площадка и статус" : state.group === "place" ? "одна строка на площадку" : "одна строка на статус") + ".";
+    document.getElementById("totalsCard").innerHTML =
+      "Сумма по группам: <b>" + keptSum + "</b>. Общий итог до HAVING: <b>" + totalAll + "</b>.<br>" +
+      "COUNT(*) даёт <b>" + rows.length + "</b> строк до фильтра и <b>" + keptRows + "</b> после; SUM складывает исходные суммы.";
+    const warn = document.getElementById("warn");
+    if (keptSum !== totalAll) {
+      warn.classList.remove("hidden");
+      warn.textContent = "Часть групп отсечена условием HAVING: " + (totalAll - keptSum) + " не вошли в итог. Такой отчёт показывает только группы, прошедшие фильтр.";
+    } else {
+      warn.classList.add("hidden");
+      warn.textContent = "";
+    }
+    groupButtons.forEach(b => b.setAttribute("aria-pressed", b.dataset.group === state.group ? "true" : "false"));
+    havingButtons.forEach(b => b.setAttribute("aria-pressed", b.dataset.having === state.having ? "true" : "false"));
+  }
+  groupButtons.forEach(b => b.addEventListener("click", () => { state.group = b.dataset.group; render(); }));
+  havingButtons.forEach(b => b.addEventListener("click", () => { state.having = b.dataset.having; render(); }));
+  render();
+</script>
+</body>
+</html>

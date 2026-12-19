@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Проверка доступа: результат и нужное право</title>
+<style>
+  :root { --paper:#FAF7FB; --ink:#2B2733; --muted:#625A6E; --accent:#7A4BB3; --deep:#54307E; --soft:#EFE4F7; --line:rgba(43,39,51,.16); --ok:#0F6E56; --okbg:#E1F5EE; --warn:#A33A2B; --warnbg:#FBE9E5; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:16px 18px 14px; }
+  .eyebrow { margin:0 0 10px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); }
+  .group { margin-bottom:10px; }
+  .group-label { display:block; margin:0 0 5px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); }
+  .buttons { display:flex; flex-wrap:wrap; gap:6px; }
+  button { appearance:none; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 10px; cursor:pointer; color:var(--ink); font:12px/1.25 Consolas, monospace; text-align:left; }
+  button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:var(--deep); font-weight:600; }
+  button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .detail { display:grid; grid-template-columns:1fr 1.2fr; gap:12px; margin-top:12px; }
+  .panel { border:1px solid var(--line); border-radius:10px; background:#fff; padding:12px 14px; min-width:0; }
+  .panel h3 { margin:0 0 8px; font:600 15px/1.25 "Segoe UI", sans-serif; color:var(--ink); }
+  .label { display:block; margin:10px 0 4px; font:600 10px/1.2 Consolas, monospace; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+  .label:first-of-type { margin-top:0; }
+  p { margin:0; font:13px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  p b { color:var(--ink); font-weight:600; }
+  .code { display:block; padding:8px 9px; border:1px solid var(--line); border-radius:7px; background:var(--paper); font:12px/1.5 Consolas, monospace; color:var(--ink); overflow-wrap:anywhere; white-space:pre-wrap; }
+  .result { display:inline-block; margin-bottom:8px; padding:4px 9px; border-radius:999px; font:700 11px/1.3 Consolas, monospace; letter-spacing:.04em; }
+  .result.ok { background:var(--okbg); color:var(--ok); }
+  .result.deny { background:var(--warnbg); color:var(--warn); }
+  .need { margin-top:9px; padding:8px 9px; border-radius:7px; background:var(--soft); color:var(--deep); font:12px/1.45 Consolas, monospace; overflow-wrap:anywhere; }
+  .why { margin-top:8px; padding:8px 9px; border-radius:7px; background:#fff; border:1px solid var(--line); font:12px/1.45 "Segoe UI", sans-serif; color:var(--muted); }
+  .readout { margin-top:10px; display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); font-weight:600; }
+  @media (max-width:620px) {
+    .detail { grid-template-columns:1fr; }
+    .frame { padding:14px 12px 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Проверка доступа · выберите пользователя и операцию</p>
+
+  <div class="group">
+    <span class="group-label">Пользователь и роль</span>
+    <div class="buttons" role="group" aria-label="Пользователь">
+      <button class="user-tab" data-user="seller" aria-pressed="true">Продавец</button>
+      <button class="user-tab" data-user="warehouse" aria-pressed="false">Кладовщик</button>
+      <button class="user-tab" data-user="manager" aria-pressed="false">Менеджер</button>
+    </div>
+  </div>
+
+  <div class="group">
+    <span class="group-label">Попытка операции</span>
+    <div class="buttons" id="ops" role="group" aria-label="Операция"></div>
+  </div>
+
+  <div class="detail">
+    <div class="panel">
+      <span class="result" id="d-result">Разрешено</span>
+      <h3 id="d-attempt">Продавец читает заказ</h3>
+      <span class="label">Кто действует</span>
+      <p id="d-who"></p>
+      <span class="label">Запрос в phpMyAdmin</span>
+      <code class="code" id="d-sql"></code>
+    </div>
+    <div class="panel">
+      <h3>Карточка результата</h3>
+      <span class="label">Нужное право</span>
+      <div class="need" id="d-need"></div>
+      <div class="why" id="d-why"></div>
+      <span class="label">Как проверить</span>
+      <p id="d-check"></p>
+    </div>
+  </div>
+  <div class="readout"><span>попытка: <b id="r-count">1 из 5</b></span><span>пользователь: <b id="r-user">Продавец</b></span><span>результат: <b id="r-result">Разрешено</b></span></div>
+</div>
+
+<script>
+  const users = {
+    seller: {
+      name: "Продавец",
+      account: "учётная запись ivanov с ролью role_seller",
+      ops: [
+        {
+          label: "SELECT из orders",
+          title: "Продавец читает заказ",
+          sql: "SELECT order_id, status\nFROM shop.orders\nWHERE order_id = 41;",
+          need: "SELECT ON shop.orders",
+          ok: true,
+          why: "Роль role_seller читает таблицу orders. Строки не ограничены, поэтому продавец видит заказы всех площадок.",
+          check: "Войти как ivanov и выполнить SELECT из orders. Строка 41 должна вернуться."
+        },
+        {
+          label: "INSERT в orders",
+          title: "Продавец добавляет заказ",
+          sql: "INSERT INTO shop.orders (order_date, status)\nVALUES ('2026-09-02', 'новый');",
+          need: "INSERT ON shop.orders",
+          ok: true,
+          why: "Право INSERT входит в роль продавца: заказ создаётся на кассе, а запись остаётся в истории.",
+          check: "Войти как ivanov и добавить тестовый заказ. Строка должна появиться в orders."
+        },
+        {
+          label: "UPDATE статуса",
+          title: "Продавец меняет статус заказа",
+          sql: "UPDATE shop.orders\nSET status = 'оплачен'\nWHERE order_id = 41;",
+          need: "UPDATE (status) ON shop.orders",
+          ok: false,
+          why: "У роли продавца есть только SELECT и INSERT на orders. Статус меняет менеджер через UPDATE (status).",
+          check: "Войти как ivanov и выполнить UPDATE. Ожидается отказ в доступе."
+        },
+        {
+          label: "DELETE заказа",
+          title: "Продавец удаляет заказ",
+          sql: "DELETE FROM shop.orders\nWHERE order_id = 41;",
+          need: "DELETE ON shop.orders",
+          ok: false,
+          why: "Права DELETE нет ни у одной рабочей роли: заказ отменяют сменой статуса, а строка остаётся в истории.",
+          check: "Войти как ivanov и выполнить DELETE. Ожидается отказ, строка остаётся на месте."
+        },
+        {
+          label: "SELECT из employee",
+          title: "Продавец читает таблицу сотрудников",
+          sql: "SELECT name, salary\nFROM shop.employee;",
+          need: "SELECT ON shop.employee",
+          ok: false,
+          why: "Таблица employee закрыта для продавца: в матрице прав у него нет на неё ни одного права.",
+          check: "Войти как ivanov и выполнить SELECT из employee. Ожидается отказ в доступе."
+        }
+      ]
+    },
+    warehouse: {
+      name: "Кладовщик",
+      account: "учётная запись petrova с ролью role_warehouse",
+      ops: [
+        {
+          label: "UPDATE остатка",
+          title: "Кладовщик меняет остаток на складе",
+          sql: "UPDATE shop.stock\nSET quantity = quantity + 10\nWHERE book_id = 4 AND store_id = 2;",
+          need: "UPDATE ON shop.stock",
+          ok: true,
+          why: "Роль role_warehouse меняет количество на складе после приёмки или отгрузки.",
+          check: "Войти как petrova и увеличить quantity в stock. Новое значение должно сохраниться."
+        },
+        {
+          label: "INSERT поставки",
+          title: "Кладовщик оформляет поставку",
+          sql: "INSERT INTO shop.supply (supply_date, site_id)\nVALUES ('2026-09-02', 2);",
+          need: "INSERT ON shop.supply",
+          ok: true,
+          why: "Кладовщик принимает товар и создаёт запись поставки. Редактировать старые поставки он не должен.",
+          check: "Войти как petrova и добавить поставку. Строка должна появиться в supply."
+        },
+        {
+          label: "UPDATE цены книги",
+          title: "Кладовщик меняет цену книги",
+          sql: "UPDATE shop.book\nSET price = 990\nWHERE book_id = 4;",
+          need: "UPDATE (price) ON shop.book",
+          ok: false,
+          why: "Цену меняет менеджер. У кладовщика на book только SELECT, поэтому UPDATE получит отказ.",
+          check: "Войти как petrova и выполнить UPDATE. Ожидается отказ в доступе."
+        },
+        {
+          label: "DELETE заказа",
+          title: "Кладовщик удаляет заказ",
+          sql: "DELETE FROM shop.orders\nWHERE order_id = 41;",
+          need: "DELETE ON shop.orders",
+          ok: false,
+          why: "Кладовщик видит заказы для сверки, но право DELETE на orders ему не выдано.",
+          check: "Войти как petrova и выполнить DELETE. Ожидается отказ, строка остаётся."
+        },
+        {
+          label: "SELECT из employee",
+          title: "Кладовщик читает таблицу сотрудников",
+          sql: "SELECT name\nFROM shop.employee;",
+          need: "SELECT ON shop.employee",
+          ok: false,
+          why: "Служебная таблица employee недоступна кладовщику: в матрице прав для него там нет прав.",
+          check: "Войти как petrova и выполнить SELECT из employee. Ожидается отказ."
+        }
+      ]
+    },
+    manager: {
+      name: "Менеджер",
+      account: "учётная запись sidorov с ролью role_manager",
+      ops: [
+        {
+          label: "UPDATE статуса",
+          title: "Менеджер меняет статус заказа",
+          sql: "UPDATE shop.orders\nSET status = 'отменён'\nWHERE order_id = 41;",
+          need: "UPDATE (status) ON shop.orders",
+          ok: true,
+          why: "Право UPDATE выдано только на столбец status. Отмена заказа это смена статуса, а не удаление строки.",
+          check: "Войти как sidorov и изменить status. Значение должно сохраниться, строка остаётся."
+        },
+        {
+          label: "UPDATE даты заказа",
+          title: "Менеджер меняет дату заказа",
+          sql: "UPDATE shop.orders\nSET order_date = '2026-09-03'\nWHERE order_id = 41;",
+          need: "UPDATE (order_date) ON shop.orders",
+          ok: false,
+          why: "Столбец order_date не входит в выданное право UPDATE (status), поэтому запрос получит отказ.",
+          check: "Войти как sidorov и изменить order_date. Ожидается отказ по столбцу."
+        },
+        {
+          label: "UPDATE цены книги",
+          title: "Менеджер меняет цену книги",
+          sql: "UPDATE shop.book\nSET price = 1090\nWHERE book_id = 4;",
+          need: "UPDATE (price) ON shop.book",
+          ok: true,
+          why: "Роль менеджера меняет цену книги. Остальные поля book этим правом не открыты.",
+          check: "Войти как sidorov и изменить price. Новое значение должно сохраниться."
+        },
+        {
+          label: "SELECT из employee",
+          title: "Менеджер читает сотрудников",
+          sql: "SELECT name, position\nFROM shop.employee;",
+          need: "SELECT ON shop.employee",
+          ok: true,
+          why: "Менеджеру нужна таблица сотрудников для отчётов, поэтому SELECT на employee выдан.",
+          check: "Войти как sidorov и выполнить SELECT. Строки таблицы должны вернуться."
+        },
+        {
+          label: "DELETE заказа",
+          title: "Менеджер удаляет заказ",
+          sql: "DELETE FROM shop.orders\nWHERE order_id = 41;",
+          need: "DELETE ON shop.orders",
+          ok: false,
+          why: "Заказ отменяют сменой статуса. Права DELETE нет и у менеджера.",
+          check: "Войти как sidorov и выполнить DELETE. Ожидается отказ, строка остаётся."
+        }
+      ]
+    }
+  };
+
+  let userId = "seller";
+  let opIndex = 0;
+
+  function renderOps() {
+    const box = document.getElementById("ops");
+    box.innerHTML = "";
+    users[userId].ops.forEach((op, i) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "op-tab";
+      b.textContent = op.label;
+      b.setAttribute("aria-pressed", i === opIndex ? "true" : "false");
+      b.addEventListener("click", () => { opIndex = i; render(); });
+      box.appendChild(b);
+    });
+  }
+
+  function render() {
+    const u = users[userId];
+    const op = u.ops[opIndex];
+    const res = document.getElementById("d-result");
+    res.textContent = op.ok ? "Разрешено" : "Отказ";
+    res.className = "result " + (op.ok ? "ok" : "deny");
+    document.getElementById("d-attempt").textContent = op.title;
+    document.getElementById("d-who").textContent = u.account + ". Роль активна по умолчанию.";
+    document.getElementById("d-sql").textContent = op.sql;
+    document.getElementById("d-need").textContent = "Нужно право: " + op.need;
+    document.getElementById("d-why").textContent = op.why;
+    document.getElementById("d-check").textContent = op.check;
+    document.getElementById("r-count").textContent = (opIndex + 1) + " из " + u.ops.length;
+    document.getElementById("r-user").textContent = u.name;
+    document.getElementById("r-result").textContent = op.ok ? "Разрешено" : "Отказ";
+    document.querySelectorAll(".user-tab").forEach(b => {
+      b.setAttribute("aria-pressed", b.dataset.user === userId ? "true" : "false");
+    });
+    renderOps();
+  }
+
+  document.querySelectorAll(".user-tab").forEach(b => {
+    b.addEventListener("click", () => {
+      userId = b.dataset.user;
+      opIndex = 0;
+      render();
+    });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const ops = users[userId].ops;
+    if (e.key === "ArrowRight") { opIndex = (opIndex + 1) % ops.length; render(); }
+    if (e.key === "ArrowLeft") { opIndex = (opIndex + ops.length - 1) % ops.length; render(); }
+  });
+
+  render();
+</script>
+</body>
+</html>

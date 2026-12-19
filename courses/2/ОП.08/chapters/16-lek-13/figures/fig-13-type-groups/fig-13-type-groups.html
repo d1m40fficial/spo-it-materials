@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Группы типов SQL</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#6B47A8; --soft:#EBE0EC; --line:rgba(45,49,66,.16); }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 9px; font:600 11px/1.2 Consolas, monospace; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+  .tabs { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:5px; margin-bottom:9px; }
+  .tab { border:1px solid var(--line); border-radius:6px; background:#fff; padding:7px 6px; font:600 12px/1.2 "Segoe UI", sans-serif; color:var(--muted); cursor:pointer; }
+  .tab:hover { border-color:var(--accent); }
+  .tab:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  .tab[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#4A2C7A; }
+  .card { border:1px solid var(--line); border-radius:9px; background:#fff; padding:11px 13px; }
+  .card .group { display:inline-block; margin-bottom:7px; padding:2px 8px; border-radius:999px; font:600 11px/1.4 Consolas, monospace; background:var(--soft); color:#4A2C7A; }
+  .row { border-top:1px solid var(--line); padding-top:8px; margin-top:8px; }
+  .row:first-of-type { border-top:0; padding-top:0; margin-top:0; }
+  .label { display:block; margin-bottom:2px; font:600 11px/1.3 Consolas, monospace; letter-spacing:.05em; text-transform:uppercase; color:var(--accent); }
+  .row p { margin:0; font-size:13px; line-height:1.5; color:var(--muted); }
+  .readout { margin:9px 0 0; font:12px/1.45 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:560px) {
+    .frame { padding:12px; }
+    .tabs { grid-template-columns:1fr 1fr; }
+    .row p { font-size:12.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">Группа типов SQL · примеры, применение, риск</p>
+  <div class="tabs" role="group" aria-label="Группы типов данных">
+    <button type="button" class="tab" data-g="int" aria-pressed="true">Целые</button>
+    <button type="button" class="tab" data-g="real" aria-pressed="false">Дробные</button>
+    <button type="button" class="tab" data-g="text" aria-pressed="false">Строки</button>
+    <button type="button" class="tab" data-g="date" aria-pressed="false">Дата и время</button>
+    <button type="button" class="tab" data-g="bool" aria-pressed="false">Логический</button>
+    <button type="button" class="tab" data-g="json" aria-pressed="false">JSON и бинарные</button>
+  </div>
+  <div class="card" aria-live="polite">
+    <span class="group" id="group">целые</span>
+    <div class="row"><span class="label">Пример</span><p id="example"></p></div>
+    <div class="row"><span class="label">Применение</span><p id="use"></p></div>
+    <div class="row"><span class="label">Риск</span><p id="risk"></p></div>
+  </div>
+  <p class="readout">выбранная группа: <b id="pick"></b></p>
+</div>
+
+<script>
+  const data = {
+    int: {
+      name: "целые",
+      example: "код книги 204, количество 3 экз., цена книги 154000 копеек",
+      use: "ключи, количество, год издания, деньги в минимальных единицах; в SQLite INTEGER до 8 байт, в других СУБД есть SMALLINT, INT и BIGINT",
+      risk: "ведущие нули артикула исчезнут, дробное количество запрет CHECK, а деление 406050 / 100 отбросит копейки без знака 100.0"
+    },
+    real: {
+      name: "дробные",
+      example: "вес посылки 2.35 кг, скидка 0.125, сумма 0.1 + 0.2 = 0.30000000000000004",
+      use: "измерения, коэффициенты, средние значения и координаты, где допустим небольшой допуск",
+      risk: "сравнение 0.1 + 0.2 = 0.3 не выполняется, а деньги и суммы с копейками получают хвост из цифр"
+    },
+    text: {
+      name: "строки",
+      example: "ISBN 978-5-17-118245-7, телефон +7 (4822) 34-56-78, название «Тихий Дон»",
+      use: "имена, адреса, коды с ведущими нулями, артикулы и телефоны; VARCHAR(50) в SQLite не ограничивает длину",
+      risk: "сортировка чисел как текста, разный регистр, а NOCASE и LOWER в SQLite не складывают кириллицу без ICU"
+    },
+    date: {
+      name: "дата и время",
+      example: "дата поставки '2026-11-05', момент создания '2026-11-05 14:30:00'",
+      use: "журналы, сроки, сортировка и сравнение диапазонов; в SQLite удобен текст ISO 8601, CURRENT_TIMESTAMP хранит UTC",
+      risk: "формат 05.11.2026 ломает сортировку, +1 month из 31 января даёт 3 марта, а смешение поясов путает отчёты"
+    },
+    bool: {
+      name: "логический",
+      example: "в_продаже INTEGER NOT NULL DEFAULT 1 CHECK (в_продаже IN (0, 1))",
+      use: "флаги да или нет: доступность книги, активность сотрудника, признак доставки",
+      risk: "в SQLite отдельного логического класса нет, TRUE это 1, BOOLEAN получает NUMERIC сродство, а NULL не равен нулю"
+    },
+    json: {
+      name: "JSON и бинарные",
+      example: "настройки профиля TEXT с CHECK (json_valid(настройки)), обложка книги как путь к файлу",
+      use: "гибкие необязательные поля читают json_extract; небольшие хеши и подписи хранят в BLOB",
+      risk: "JSON без проверки пропустит опечатку, большие BLOB раздувают базу и резервные копии, а связи и отчёты по JSON сложны"
+    }
+  };
+  const tabs = [...document.querySelectorAll(".tab")];
+  const group = document.getElementById("group");
+  const example = document.getElementById("example");
+  const use = document.getElementById("use");
+  const risk = document.getElementById("risk");
+  const pick = document.getElementById("pick");
+  function render(key) {
+    const d = data[key];
+    group.textContent = d.name;
+    example.textContent = d.example;
+    use.textContent = d.use;
+    risk.textContent = d.risk;
+    pick.textContent = d.name;
+    tabs.forEach(b => b.setAttribute("aria-pressed", b.dataset.g === key ? "true" : "false"));
+  }
+  tabs.forEach(b => b.addEventListener("click", () => render(b.dataset.g)));
+  render("int");
+</script>
+</body>
+</html>

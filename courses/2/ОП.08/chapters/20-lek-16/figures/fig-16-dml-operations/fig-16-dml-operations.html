@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Операции DML: INSERT, UPDATE, DELETE</title>
+<style>
+  :root { --paper:#FAF6F3; --ink:#2D3142; --muted:#5B5560; --accent:#0F8A63; --soft:#E1F5EE; --line:rgba(45,49,66,.16); --warn:#A33A2B; --warn-soft:#FBE9E5; --amber:#8A5A00; --amber-soft:#FFF1D6; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; background:transparent; color:var(--ink); font-family:"Segoe UI", system-ui, sans-serif; }
+  .frame { background:var(--paper); border:1px solid var(--line); border-radius:12px; padding:14px 16px 12px; }
+  .eyebrow { margin:0 0 8px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.16em; text-transform:uppercase; color:var(--muted); }
+  svg { display:block; width:100%; height:auto; }
+  .actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; }
+  .actions button { border:1px solid var(--line); border-radius:6px; background:#fff; padding:6px 10px; font:600 11px/1.2 Consolas, monospace; color:var(--muted); cursor:pointer; }
+  .actions button[aria-pressed="true"] { border-color:var(--accent); background:var(--soft); color:#0B5C44; }
+  .cards { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-top:10px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px 10px; min-width:0; }
+  .card h3 { margin:0 0 4px; font:600 9px/1.2 Consolas, monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
+  .card p { margin:0; font-size:11px/1.45 Consolas, monospace; overflow-wrap:anywhere; }
+  .card p.risk { font-family:"Segoe UI", system-ui, sans-serif; }
+  .card.syntax { border-top:3px solid var(--accent); }
+  .card.result { border-top:3px solid #4A6FA5; }
+  .card.risk-card { border-top:3px solid var(--warn); }
+  .readout { margin-top:8px; font:11px/1.4 Consolas, monospace; color:var(--muted); }
+  .readout b { color:var(--accent); }
+  @media (max-width:520px) { .cards { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<div class="frame">
+  <p class="eyebrow">DML · изменение данных</p>
+  <svg viewBox="0 0 680 190" role="img" aria-label="Строки таблицы книга и результат операции DML">
+    <rect x="16" y="14" width="370" height="160" rx="10" fill="#fff" stroke="#D8D2C8"/>
+    <text x="32" y="36" font-family="Consolas, monospace" font-size="11" fill="#5B5560">таблица книга</text>
+    <g font-family="Consolas, monospace" font-size="11">
+      <rect x="28" y="48" width="346" height="22" rx="4" fill="#F1ECE4"/>
+      <text x="40" y="63" fill="#5B5560">код_книги</text>
+      <text x="150" y="63" fill="#5B5560">название</text>
+      <text x="304" y="63" fill="#5B5560">цена_коп</text>
+      <g id="row204">
+        <rect x="28" y="74" width="346" height="22" rx="4" fill="#FFFFFF" stroke="none"/>
+        <text x="40" y="89" fill="#2D3142">204</text><text x="150" y="89" fill="#2D3142">SQL</text><text x="304" y="89" fill="#2D3142">189000</text>
+      </g>
+      <g id="row707">
+        <rect x="28" y="100" width="346" height="22" rx="4" fill="#FFFFFF" stroke="none"/>
+        <text x="40" y="115" fill="#2D3142">707</text><text x="150" y="115" fill="#2D3142">Python</text><text x="304" y="115" fill="#2D3142">199000</text>
+      </g>
+      <g id="row731">
+        <rect x="28" y="126" width="346" height="22" rx="4" fill="#FFFFFF" stroke="none"/>
+        <text x="40" y="141" fill="#2D3142">731</text><text x="150" y="141" fill="#2D3142">Альбом</text><text x="304" y="141" fill="#2D3142">250000</text>
+      </g>
+      <g id="rowNew">
+        <rect x="28" y="152" width="346" height="22" rx="4" fill="#FFFFFF" stroke="none"/>
+        <text x="40" y="167" fill="#2D3142">4802</text><text x="150" y="167" fill="#2D3142">Сборник рецептов</text><text x="304" y="167" fill="#2D3142">175000</text>
+      </g>
+    </g>
+    <rect x="404" y="28" width="260" height="132" rx="10" fill="#fff" stroke="#D8D2C8"/>
+    <text x="420" y="52" font-family="Consolas, monospace" font-size="11" fill="#5B5560">команда</text>
+    <text id="svgOp" x="420" y="80" font-family="Consolas, monospace" font-size="20" font-weight="700" fill="#0F8A63">INSERT</text>
+    <text id="svgEffect" x="420" y="108" font-family="Consolas, monospace" font-size="12" fill="#2D3142">добавлена 1 строка</text>
+    <text id="svgWhere" x="420" y="132" font-family="Consolas, monospace" font-size="11" fill="#5B5560">новые значения</text>
+    <text x="420" y="150" font-family="Consolas, monospace" font-size="10" fill="#5B5560">строки: <tspan id="svgRows">3 → 4</tspan></text>
+  </svg>
+  <div class="actions" role="group" aria-label="Операция DML">
+    <button data-op="insert" aria-pressed="true">INSERT</button>
+    <button data-op="update" aria-pressed="false">UPDATE</button>
+    <button data-op="delete" aria-pressed="false">DELETE</button>
+  </div>
+  <div class="cards">
+    <div class="card syntax"><h3>Синтаксис</h3><p id="syntax"></p></div>
+    <div class="card result"><h3>Результат</h3><p id="result"></p></div>
+    <div class="card risk-card"><h3>Риск</h3><p class="risk" id="risk"></p></div>
+  </div>
+  <div class="readout">после выполнения: <b id="readout"></b></div>
+</div>
+
+<script>
+  const ops = {
+    insert: {
+      syntax: "INSERT INTO книга (isbn, название, код_издательства) VALUES ('978-5-0000-99998', 'SQL', 9);",
+      result: "В таблице появилась одна новая строка. Остальные строки не изменились.",
+      risk: "Пропущен обязательный столбец или указан столбец без DEFAULT: ошибка NOT NULL. Повтор уникального значения даёт UNIQUE constraint failed.",
+      readout: "3 → 4 строки, добавлена строка 4802",
+      effect: "добавлена 1 строка",
+      where: "новые значения",
+      rows: "3 → 4",
+      color: "#0F8A63",
+      fill: { row204: "#FFFFFF", row707: "#FFFFFF", row731: "#FFFFFF", rowNew: "#E1F5EE" }
+    },
+    update: {
+      syntax: "UPDATE книга SET цена_коп = 199000 WHERE код_книги = 707;",
+      result: "Значение столбца меняется в одной существующей строке. Число строк таблицы не меняется.",
+      risk: "Забытое или слишком широкое WHERE меняет все подходящие строки. Перед UPDATE выполните SELECT COUNT(*) с тем же условием.",
+      readout: "changes() = 1, строка 707 изменена",
+      effect: "изменена 1 строка",
+      where: "есть условие WHERE",
+      rows: "4 → 4",
+      color: "#8A5A00",
+      fill: { row204: "#FFFFFF", row707: "#FFF1D6", row731: "#FFFFFF", rowNew: "#FFFFFF" }
+    },
+    delete: {
+      syntax: "DELETE FROM книга WHERE код_книги = 204;",
+      result: "Строка исчезает из таблицы. Таблица и ее ограничения остаются на месте.",
+      risk: "Без WHERE удаляются все строки. Если на книгу ссылаются позиции заказа, внешний ключ вернёт FOREIGN KEY constraint failed.",
+      readout: "строк стало 3, удалена строка 204",
+      effect: "удалена 1 строка",
+      where: "опасное условие",
+      rows: "3 → 3",
+      color: "#A33A2B",
+      fill: { row204: "#FBE9E5", row707: "#FFFFFF", row731: "#FFFFFF", rowNew: "#FFFFFF" }
+    }
+  };
+  const buttons = [...document.querySelectorAll(".actions button")];
+  const syntax = document.getElementById("syntax");
+  const result = document.getElementById("result");
+  const risk = document.getElementById("risk");
+  const readout = document.getElementById("readout");
+  const svgOp = document.getElementById("svgOp");
+  const svgEffect = document.getElementById("svgEffect");
+  const svgWhere = document.getElementById("svgWhere");
+  const svgRows = document.getElementById("svgRows");
+  function render(op) {
+    const d = ops[op];
+    syntax.textContent = d.syntax;
+    result.textContent = d.result;
+    risk.textContent = d.risk;
+    readout.textContent = d.readout;
+    svgOp.textContent = op.toUpperCase();
+    svgOp.setAttribute("fill", d.color);
+    svgEffect.textContent = d.effect;
+    svgWhere.textContent = d.where;
+    svgRows.textContent = d.rows;
+    for (const [id, color] of Object.entries(d.fill)) {
+      document.getElementById(id).querySelector("rect").setAttribute("fill", color);
+    }
+    buttons.forEach(b => b.setAttribute("aria-pressed", b.dataset.op === op ? "true" : "false"));
+  }
+  buttons.forEach(b => b.addEventListener("click", () => render(b.dataset.op)));
+  render("insert");
+</script>
+</body>
+</html>
