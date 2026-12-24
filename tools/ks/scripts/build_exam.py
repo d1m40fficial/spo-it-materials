@@ -200,7 +200,7 @@ EXAM_SCRIPT_TEMPLATE = r"""
     } else {
       var inputType = q.type === 'multi' ? 'checkbox' : 'radio';
       body = '<div class="opts">' + q.options.map(function(opt, oi){
-        return '<label class="opt"><input type="' + inputType + '" name="eq' + i + '_' + oi + '" autocomplete="off"><span>' + esc(opt) + '</span></label>';
+        return '<label class="opt"><input type="' + inputType + '" name="eq' + i + '" autocomplete="off"><span>' + esc(opt) + '</span></label>';
       }).join('') + '</div>';
     }
     var action = i === last ? 'Завершить экзамен' : 'Ответить';
